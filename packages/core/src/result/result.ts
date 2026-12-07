@@ -12,13 +12,24 @@
  * them and they are never renamed or reused (prompt 01 §5.3). Add new codes; never edit old ones.
  */
 export const ERROR_CODES = [
+  // generic
   'VALIDATION_FAILED',
   'NOT_FOUND',
   'ACL_DENIED',
   'REVISION_CONFLICT',
-  'RECURRENCE_INVALID_RULE',
+  // time
+  'TIME_INVALID_INSTANT',
+  'TIME_INVALID_DATE',
+  'TIME_INVALID_ZONE',
+  'TIME_OFFSET_NOT_REPRESENTABLE',
+  'TIME_INVALID_DURATION',
+  'TIME_DURATION_NOT_EXACT',
+  'TIME_INVALID_WINDOW',
+  // items
   'ITEM_INVALID_STATUS',
   'ITEM_ZERO_DURATION',
+  // recurrence
+  'RECURRENCE_INVALID_RULE',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];
