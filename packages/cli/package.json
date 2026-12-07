@@ -1,0 +1,59 @@
+{
+  "name": "@chrono/cli",
+  "version": "0.0.0",
+  "description": "Command-line tool for building, running and packaging extensions.",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/chrono-calendar/chrono.git",
+    "directory": "packages/cli"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "@chrono/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "types": "./dist/index.d.ts",
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      },
+      "./package.json": "./package.json"
+    }
+  },
+  "bin": {
+    "chrono": "./dist/bin.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint . --max-warnings=0",
+    "test": "vitest run --coverage",
+    "clean": "node ../../tools/scripts/rm.mjs dist coverage .turbo"
+  },
+  "dependencies": {
+    "@chrono/protocol": "workspace:*"
+  },
+  "devDependencies": {
+    "@chrono/config": "workspace:*",
+    "@types/node": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "eslint": "catalog:",
+    "tsup": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "name": "@chrono/ai",
+  "version": "0.0.0",
+  "description": "Pure AI parts: provider interface, normalised types, tool schemas, prompts, evals. Provider adapters live in apps/backend.",
+  "private": true,
+  "type": "module",
+  "license": "UNLICENSED",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "@chrono/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint . --max-warnings=0",
+    "test": "vitest run --coverage",
+    "clean": "node ../../tools/scripts/rm.mjs dist coverage .turbo"
+  },
+  "dependencies": {
+    "@chrono/core": "workspace:*",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@chrono/config": "workspace:*",
+    "@vitest/coverage-v8": "catalog:",
+    "eslint": "catalog:",
+    "tsup": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}

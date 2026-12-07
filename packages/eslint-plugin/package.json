@@ -1,0 +1,56 @@
+{
+  "name": "@chrono/eslint-plugin",
+  "version": "0.0.0",
+  "description": "Lint rules for extension authors.",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/chrono-calendar/chrono.git",
+    "directory": "packages/eslint-plugin"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "@chrono/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "types": "./dist/index.d.ts",
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      },
+      "./package.json": "./package.json"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint . --max-warnings=0",
+    "test": "vitest run --coverage",
+    "clean": "node ../../tools/scripts/rm.mjs dist coverage .turbo"
+  },
+  "dependencies": {
+    "@chrono/protocol": "workspace:*"
+  },
+  "devDependencies": {
+    "@chrono/config": "workspace:*",
+    "@types/node": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "eslint": "catalog:",
+    "tsup": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}
