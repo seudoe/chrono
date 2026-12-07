@@ -1,0 +1,5 @@
+{
+  "//": "Default project for the virtual probe files in eslint-config.test.ts (React + DOM settings).",
+  "extends": "../tsconfig/react.json",
+  "files": ["./probe-env.d.ts"]
+}

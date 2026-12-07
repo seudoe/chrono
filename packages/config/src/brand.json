@@ -1,0 +1,8 @@
+{
+  "product": "Chrono",
+  "scope": "chrono",
+  "cli": "chrono",
+  "packageExtension": ".chx",
+  "protocol": "chrono-ext",
+  "appId": "dev.chrono.app"
+}
