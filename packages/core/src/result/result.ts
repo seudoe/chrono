@@ -28,6 +28,7 @@ export const ERROR_CODES = [
   // items
   'ITEM_INVALID_STATUS',
   'ITEM_ZERO_DURATION',
+  'ITEM_INVALID_SHAPE',
   // recurrence
   'RECURRENCE_INVALID_RULE',
 ] as const;
