@@ -1,0 +1,46 @@
+{
+  "name": "chrono-monorepo",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": "^24.11.0 || ^26.14.0"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev --parallel",
+    "typecheck": "turbo run typecheck",
+    "lint": "turbo run lint",
+    "test": "turbo run test && pnpm test:security",
+    "test:security": "vitest run --config vitest.security.config.ts",
+    "test:e2e": "turbo run test:e2e",
+    "clean": "turbo run clean && node tools/scripts/clean-root.mjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check:boundaries": "depcruise --config .dependency-cruiser.cjs apps packages extensions && node tools/scripts/check-boundaries-selftest.mjs",
+    "check:browser": "node tools/scripts/check-browser-bundle.mjs",
+    "check:published": "node tools/scripts/check-published.mjs",
+    "check:template": "node tools/scripts/check-template.mjs",
+    "ci": "turbo run typecheck lint test build && pnpm check:boundaries && pnpm check:browser && pnpm test:security",
+    "seed": "node -e \"console.error('pnpm seed is implemented in prompt 04 (needs the local database).'); process.exit(1)\"",
+    "reset:dev-profile": "node tools/scripts/reset-dev-profile.mjs",
+    "changeset": "changeset",
+    "version-packages": "changeset version",
+    "release": "turbo run build --filter=./packages/* && changeset publish",
+    "prepare": "lefthook install"
+  },
+  "devDependencies": {
+    "@changesets/cli": "catalog:",
+    "@chrono/config": "workspace:*",
+    "@commitlint/cli": "catalog:",
+    "@commitlint/config-conventional": "catalog:",
+    "dependency-cruiser": "catalog:",
+    "eslint": "catalog:",
+    "lefthook": "catalog:",
+    "prettier": "catalog:",
+    "turbo": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}

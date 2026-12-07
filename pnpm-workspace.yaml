@@ -1,0 +1,83 @@
+packages:
+  - apps/*
+  - packages/*
+  - extensions/*
+  - tools
+
+# Install policy (decision: prompt 01 §4/§6). pnpm 12 reads these from here, not .npmrc.
+engineStrict: true
+autoInstallPeers: false
+strictPeerDependencies: true
+
+# Dependencies allowed to run install (build) scripts. Every new entry needs review.
+allowBuilds:
+  esbuild: true
+  lefthook: true
+
+# Every third-party version is pinned exactly, once, here (prompt 01 §4).
+# Packages reference these with "catalog:". Recorded in docs/adr/0001-toolchain.md.
+catalog:
+  '@changesets/cli': 3.1.0
+  '@commitlint/cli': 21.3.0
+  '@commitlint/config-conventional': 21.3.0
+  '@eslint-community/eslint-plugin-eslint-comments': 4.8.1
+  '@eslint/js': 10.0.1
+  '@types/node': 26.6.11
+  '@types/react': 19.3.3
+  '@types/react-dom': 19.3.0
+  '@vitest/coverage-v8': 5.1.2
+  dependency-cruiser: 18.9.0
+  drizzle-orm: 0.45.4
+  esbuild: 0.28.2
+  eslint: 10.16.0
+  eslint-config-prettier: 10.1.9
+  eslint-plugin-import-x: 4.19.0
+  eslint-plugin-jsx-a11y: 6.10.2
+  eslint-plugin-react: 7.37.5
+  eslint-plugin-react-hooks: 7.1.1
+  fast-check: 4.11.0
+  globals: 17.15.0
+  lefthook: 2.3.2
+  prettier: 3.10.2
+  react: 19.3.1
+  react-dom: 19.3.1
+  temporal-polyfill: 1.0.9
+  tsup: 9.0.0
+  turbo: 2.11.14
+  typescript: 6.0.3
+  typescript-eslint: 8.75.0
+  vite: 8.4.1
+  vitest: 5.1.2
+  zod: 4.6.7
+minimumReleaseAgeExclude:
+  - '@typescript-eslint/eslint-plugin@8.75.0'
+  - '@typescript-eslint/parser@8.75.0'
+  - '@typescript-eslint/project-service@8.75.0'
+  - '@typescript-eslint/scope-manager@8.75.0'
+  - '@typescript-eslint/tsconfig-utils@8.75.0'
+  - '@typescript-eslint/type-utils@8.75.0'
+  - '@typescript-eslint/types@8.75.0'
+  - '@typescript-eslint/typescript-estree@8.75.0'
+  - '@typescript-eslint/utils@8.75.0'
+  - '@typescript-eslint/visitor-keys@8.75.0'
+  - lefthook-android-arm64@2.3.2
+  - lefthook-darwin-arm64@2.3.2
+  - lefthook-darwin-x64@2.3.2
+  - lefthook-freebsd-arm64@2.3.2
+  - lefthook-freebsd-x64@2.3.2
+  - lefthook-linux-arm64@2.3.2
+  - lefthook-linux-x64@2.3.2
+  - lefthook-openbsd-arm64@2.3.2
+  - lefthook-openbsd-x64@2.3.2
+  - lefthook-windows-arm64@2.3.2
+  - lefthook-windows-x64@2.3.2
+  - lefthook@2.3.2
+  - typescript-eslint@8.75.0
+
+# eslint-plugin-react and eslint-plugin-jsx-a11y have not published ESLint 10 peer ranges yet.
+# Both are exercised on ESLint 10 by packages/config/test/eslint-config.test.ts; remove these
+# overrides when upstream widens the ranges. See docs/adr/0001-toolchain.md.
+peerDependencyRules:
+  allowedVersions:
+    eslint-plugin-react>eslint: '10'
+    eslint-plugin-jsx-a11y>eslint: '10'
