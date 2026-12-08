@@ -282,6 +282,36 @@
   white-space: nowrap;
 }
 
+/* Narrow schedule: the time moves above the title instead of squeezing it to nothing. */
+@container schedule (max-width: 24rem) {
+  .row {
+    grid-template-areas:
+      'bar time glyphs'
+      'bar main main';
+    grid-template-columns: 4px minmax(0, 1fr) auto;
+    row-gap: 0;
+  }
+
+  .rowTime {
+    grid-area: time;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .rowBar {
+    grid-area: bar;
+  }
+
+  .rowMain {
+    grid-area: main;
+  }
+
+  .row > .glyphs {
+    grid-area: glyphs;
+  }
+}
+
 @media (forced-colors: active) {
   .block,
   .chip[data-filled] {

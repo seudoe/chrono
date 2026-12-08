@@ -3,6 +3,7 @@
   block-size: 100%;
   overflow: auto;
   overscroll-behavior: contain;
+  container: schedule / inline-size;
   background: var(--surface);
   color: var(--text);
 }
@@ -60,6 +61,14 @@
   box-sizing: border-box;
   block-size: calc(var(--row-height) + 12px);
   padding: 2px var(--space-2);
+}
+
+/* Narrow (320 CSS px at 200% text): rows stack time over title, so each row is two lines tall.
+   The row probe sits in the same container, so the virtualizer measures the taller size. */
+@container schedule (max-width: 24rem) {
+  .item {
+    block-size: calc(2 * var(--row-height) + 20px);
+  }
 }
 
 .empty {
