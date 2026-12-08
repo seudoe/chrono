@@ -11,3 +11,4 @@ coverage/
 out/
 .dev-profile/
 *.tgz
+storybook-static/

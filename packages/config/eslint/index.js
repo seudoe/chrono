@@ -20,6 +20,12 @@ const TS = ['**/*.ts', '**/*.tsx', '**/*.mts', '**/*.cts'];
 const TSX = ['**/*.tsx'];
 const TESTS = ['**/*.test.ts', '**/*.test.tsx', '**/test/**', '**/__tests__/**'];
 
+/** Storybook stories: fixtures with demo copy, like tests (they never ship). */
+const STORIES = ['**/*.stories.tsx'];
+
+/** Node build/check scripts inside packages (they report on the console). */
+const SCRIPTS = ['packages/*/scripts/**/*.ts'];
+
 /** Pure packages: must run unchanged in Node, browsers, workers and React Native (§3). */
 const PURE = [
   'packages/config/src/**',
@@ -51,6 +57,7 @@ export function chronoEslintConfig({ rootDir }) {
         '**/out/**',
         '**/coverage/**',
         '**/.turbo/**',
+        '**/storybook-static/**',
         '**/*.d.ts',
         'apps/mobile/**',
       ],
@@ -175,7 +182,7 @@ export function chronoEslintConfig({ rootDir }) {
     {
       // �5.11: user-facing strings come from t('key'), including text-bearing attributes.
       files: UI,
-      ignores: TESTS,
+      ignores: [...TESTS, ...STORIES],
       rules: {
         'react/jsx-no-literals': ['error', { noStrings: true, ignoreProps: true }],
         'no-restricted-syntax': [
@@ -199,6 +206,13 @@ export function chronoEslintConfig({ rootDir }) {
       ...tseslint.configs.disableTypeChecked,
       languageOptions: { globals: { ...globals.node } },
       rules: { ...tseslint.configs.disableTypeChecked.rules, 'no-console': 'off' },
+    },
+
+    // ---- Package scripts (Node) ---------------------------------------------------------------------
+    {
+      files: SCRIPTS,
+      languageOptions: { globals: { ...globals.node } },
+      rules: { 'no-console': 'off' },
     },
 
     // ---- Tests ------------------------------------------------------------------------------------
