@@ -1,4 +1,5 @@
 {
+  "//": "Browser code (src, tests) and config files. No Node types. tokens/ and scripts/ have their own Node tsconfigs.",
   "extends": "../config/tsconfig/react.json",
-  "include": ["src", "test", "*.ts"]
+  "include": ["src", "test", ".storybook/*.ts", ".storybook/*.tsx", "*.ts"]
 }

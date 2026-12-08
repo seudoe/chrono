@@ -1,0 +1,6 @@
+{
+  "//": "Token sources: imported by Node scripts with .ts extensions (native type stripping).",
+  "extends": "../../config/tsconfig/react.json",
+  "compilerOptions": { "allowImportingTsExtensions": true, "types": ["node"] },
+  "include": ["."]
+}

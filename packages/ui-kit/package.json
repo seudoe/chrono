@@ -5,29 +5,48 @@
   "private": true,
   "type": "module",
   "license": "UNLICENSED",
-  "sideEffects": false,
+  "sideEffects": [
+    "**/*.css"
+  ],
   "exports": {
     ".": {
       "@chrono/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./styles.css": {
+      "@chrono/source": "./src/styles/index.css",
+      "default": "./dist/index.css"
+    },
+    "./extension-theme.css": "./src/theme/extension-theme.generated.css",
+    "./public-tokens.json": "./src/theme/public-tokens.generated.json",
     "./package.json": "./package.json"
   },
   "types": "./dist/index.d.ts",
   "files": [
-    "dist"
+    "dist",
+    "src/theme/extension-theme.generated.css",
+    "src/theme/public-tokens.generated.json"
   ],
   "scripts": {
     "build": "tsup",
     "dev": "tsup --watch",
-    "typecheck": "tsc --noEmit -p tsconfig.json",
-    "lint": "eslint . --max-warnings=0",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p scripts/tsconfig.json",
+    "lint": "eslint . --max-warnings=0 && pnpm check:tokens",
     "test": "vitest run --coverage",
-    "clean": "node ../../tools/scripts/rm.mjs dist coverage .turbo"
+    "clean": "node ../../tools/scripts/rm.mjs dist coverage .turbo storybook-static",
+    "tokens": "node scripts/build-tokens.ts",
+    "check:tokens": "node scripts/build-tokens.ts --check && node scripts/check-contrast.ts",
+    "storybook": "storybook dev -p 6006",
+    "build-storybook": "storybook build -o storybook-static",
+    "test:unit": "vitest run --project unit"
   },
   "dependencies": {
-    "@chrono/core": "workspace:*"
+    "@chrono/core": "workspace:*",
+    "@tanstack/react-virtual": "catalog:",
+    "intl-messageformat": "catalog:",
+    "lucide-react": "catalog:",
+    "react-aria-components": "catalog:"
   },
   "peerDependencies": {
     "react": "^19.3.0",
@@ -35,12 +54,26 @@
   },
   "devDependencies": {
     "@chrono/config": "workspace:*",
+    "@storybook/addon-a11y": "catalog:",
+    "@storybook/addon-vitest": "catalog:",
+    "@storybook/react-vite": "catalog:",
+    "@testing-library/dom": "catalog:",
+    "@testing-library/react": "catalog:",
+    "@testing-library/user-event": "catalog:",
+    "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "@vitest/browser": "catalog:",
+    "@vitest/browser-playwright": "catalog:",
     "@vitest/coverage-v8": "catalog:",
+    "axe-core": "catalog:",
     "eslint": "catalog:",
+    "jsdom": "catalog:",
+    "playwright": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
+    "storybook": "catalog:",
     "tsup": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",

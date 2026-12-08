@@ -1,0 +1,3 @@
+/* The kit's global stylesheet: tokens, then the base layer. Import once at the app root. */
+@import './tokens.generated.css';
+@import './base.css';

@@ -1,0 +1,100 @@
+/*
+ * Base layer for every Chrono surface: box model, typography defaults, focus ring, scrollbars and
+ * the global motion / contrast fallbacks. Component styles live in CSS Modules next to each
+ * component. Logical properties only (RTL is a theme switch later).
+ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+:where(html) {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+:where(body) {
+  margin: 0;
+  color: var(--text);
+  background: var(--canvas);
+  font: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+}
+
+:where(button, input, select, textarea) {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+
+:where(h1, h2, h3, h4, h5, h6, p, ul, ol, dl, figure) {
+  margin: 0;
+}
+
+/* Focus is always visible and separate from selection (UI-guide §25.3). */
+:where(
+  a,
+  button,
+  input,
+  select,
+  textarea,
+  [tabindex],
+  [role='gridcell'],
+  [role='treeitem']
+):focus-visible,
+:where([data-focus-visible]) {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: var(--focus-offset);
+}
+
+/* Times, dates and counts never jitter (prompt 03 §2.6). */
+:where(time, .chrono-tabular) {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Themed native scrollbars (ScrollArea keeps them native). */
+:where(html) {
+  scrollbar-color: var(--control-border) transparent;
+}
+
+/* Visually hidden but announced. */
+.chrono-visually-hidden {
+  position: absolute !important;
+  inline-size: 1px !important;
+  block-size: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (forced-colors: active) {
+  :where(
+    a,
+    button,
+    input,
+    select,
+    textarea,
+    [tabindex],
+    [role='gridcell'],
+    [role='treeitem']
+  ):focus-visible,
+  :where([data-focus-visible]) {
+    outline-color: Highlight;
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "theme.system": "System",
+  "theme.light": "Light",
+  "theme.dark": "Dark",
+  "density.compact": "Compact",
+  "density.comfortable": "Comfortable",
+  "count.items": "{count, plural, one {# item} other {# items}}"
+}

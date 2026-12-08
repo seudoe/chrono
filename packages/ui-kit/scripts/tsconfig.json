@@ -1,0 +1,6 @@
+{
+  "//": "Node build and check scripts of the kit.",
+  "extends": "../../config/tsconfig/react.json",
+  "compilerOptions": { "allowImportingTsExtensions": true, "types": ["node"] },
+  "include": [".", "../tokens"]
+}
