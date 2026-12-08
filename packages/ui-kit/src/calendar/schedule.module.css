@@ -1,0 +1,91 @@
+.schedule {
+  position: relative;
+  block-size: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.sizer {
+  position: relative;
+  inline-size: 100%;
+}
+
+.probe {
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.positioned {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+}
+
+.sticky {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+}
+
+.dayHeading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  box-sizing: border-box;
+  block-size: 2rem;
+  margin: 0;
+  padding: 0 var(--space-4);
+  border-block-end: var(--border-width) solid var(--divider-subtle);
+  background: var(--surface-raised);
+  font: var(--font-label);
+}
+
+.dayHeading[aria-current='date'] {
+  box-shadow: inset 3px 0 0 var(--today-marker);
+}
+
+.todayTag {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--today-marker);
+  color: var(--on-today-marker);
+  font: var(--font-caption);
+  font-weight: var(--font-weight-strong);
+}
+
+.item {
+  box-sizing: border-box;
+  block-size: calc(var(--row-height) + 12px);
+  padding: 2px var(--space-2);
+}
+
+.empty {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding-inline: var(--space-4);
+  color: var(--text-muted);
+  font: var(--font-ui);
+  outline: none;
+}
+
+.empty:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: calc(-1 * var(--focus-width));
+}
+
+.nothing {
+  margin: var(--space-6) var(--space-4);
+  color: var(--text-muted);
+}
+
+@media (forced-colors: active) {
+  .todayTag {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}

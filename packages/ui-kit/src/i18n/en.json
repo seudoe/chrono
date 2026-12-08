@@ -114,5 +114,8 @@
   "calendar.movedTo": "{title} moved to {time}",
   "calendar.resizedTo": "{title} now {time}",
   "calendar.time": "Time",
-  "calendar.week": "Week"
+  "calendar.week": "Week",
+  "calendar.today": "Today",
+  "calendar.noItemsOn": "No items on {date}.",
+  "calendar.scheduleEmpty": "Nothing scheduled in this range."
 }

@@ -333,3 +333,5 @@ export { MoreEntries, type MoreEntriesProps } from './calendar/MoreEntries.js';
 export { TimeGrid, type TimeGridProps, type TimeRange } from './calendar/TimeGrid.js';
 export { useNow } from './calendar/useNow.js';
 export { MonthGrid, type MonthGridProps } from './calendar/MonthGrid.js';
+export { scheduleRows, type ScheduleRow } from './calendar/schedule.js';
+export { ScheduleList, type ScheduleListProps } from './calendar/ScheduleList.js';
