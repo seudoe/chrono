@@ -262,3 +262,12 @@ export {
   type PaletteSearch,
 } from './pick/CommandPalette.js';
 export { PALETTE_PREFIX, parsePaletteInput, type PaletteMode } from './pick/palette-modes.js';
+
+// Navigation
+export { Tabs, type TabSpec, type TabsProps } from './navigation/Tabs.js';
+export {
+  Breadcrumbs,
+  foldCrumbs,
+  type BreadcrumbsProps,
+  type Crumb,
+} from './navigation/Breadcrumbs.js';

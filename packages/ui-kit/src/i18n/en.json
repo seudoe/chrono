@@ -93,5 +93,7 @@
   "palette.mode.help": "Show these modes",
   "palette.modes": "Modes",
   "pick.error": "Couldn’t search. Close and try again.",
-  "list.separator": ", "
+  "list.separator": ", ",
+  "tabs.badge": "{count, plural, one {# item} other {# items}}",
+  "breadcrumbs.folded": "{count, plural, one {# more folder} other {# more folders}}"
 }

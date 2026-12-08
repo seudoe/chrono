@@ -1,17 +1,8 @@
 import { type ReactNode, useId } from 'react';
-import {
-  Button,
-  Disclosure,
-  DisclosurePanel,
-  Heading,
-  type Key,
-  Tab,
-  TabList,
-  TabPanel,
-  Tabs,
-} from 'react-aria-components';
+import { Button, Disclosure, DisclosurePanel, Heading } from 'react-aria-components';
 import { useI18n } from '../i18n/I18nProvider.js';
 import { Icon, type IconName } from '../icons/Icon.js';
+import { Tabs } from '../navigation/Tabs.js';
 import { cx } from '../utils/props.js';
 import styles from './shell.module.css';
 
@@ -115,27 +106,11 @@ export function SidebarTabs({
 }: SidebarTabsProps): ReactNode {
   return (
     <Tabs
-      className={cx(styles.tabs, className)}
-      {...(selectedId !== undefined && { selectedKey: selectedId })}
-      {...(onSelectionChange && {
-        onSelectionChange: (key: Key) => {
-          onSelectionChange(String(key));
-        },
-      })}
-    >
-      <TabList aria-label={label} className={styles.tabList}>
-        {tabs.map((tab) => (
-          <Tab key={tab.id} id={tab.id} className={styles.tab}>
-            {tab.icon && <Icon name={tab.icon} size="sm" />}
-            {tab.label}
-          </Tab>
-        ))}
-      </TabList>
-      {tabs.map((tab) => (
-        <TabPanel key={tab.id} id={tab.id} className={styles.tabPanel}>
-          {tab.content}
-        </TabPanel>
-      ))}
-    </Tabs>
+      label={label}
+      tabs={tabs}
+      selectedId={selectedId}
+      onSelectionChange={onSelectionChange}
+      className={cx(styles.sidebarTabs, className)}
+    />
   );
 }

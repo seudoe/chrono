@@ -1,0 +1,188 @@
+/* ---- Tabs ------------------------------------------------------------------------------------ */
+.tabs {
+  display: flex;
+  flex-direction: column;
+  inline-size: 100%;
+  min-block-size: 0;
+}
+
+.tabs[data-orientation='vertical'] {
+  flex-direction: row;
+}
+
+.tabList {
+  display: flex;
+  gap: var(--space-2);
+  padding-inline: var(--space-3);
+  border-block-end: var(--border-width) solid var(--divider-subtle);
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.tabList[data-orientation='vertical'] {
+  flex-direction: column;
+  flex: none;
+  padding: var(--space-3) 0;
+  border-block-end: none;
+  border-inline-end: var(--border-width) solid var(--divider-subtle);
+  overflow: visible auto;
+}
+
+.tab {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--title-bar-height);
+  padding-inline: var(--space-4);
+  color: var(--text-muted);
+  font: var(--font-label);
+  white-space: nowrap;
+  outline: none;
+  cursor: default;
+}
+
+.tab[data-hovered] {
+  color: var(--text);
+}
+
+.tab[data-selected] {
+  color: var(--text);
+  font-weight: var(--font-weight-strong);
+}
+
+.tab[data-disabled] {
+  color: var(--text-disabled);
+}
+
+/* Selected tab: an underline (a side bar when vertical), a shape and not only a colour. */
+.tab[data-selected]::after {
+  content: '';
+  position: absolute;
+  inset-inline: var(--space-3);
+  inset-block-end: -1px;
+  block-size: 2px;
+  background: var(--accent);
+}
+
+.tabList[data-orientation='vertical'] .tab[data-selected]::after {
+  inset-inline: auto -1px;
+  inset-block: var(--space-2);
+  inline-size: 2px;
+  block-size: auto;
+}
+
+.tab[data-focus-visible] {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: calc(-1 * var(--focus-width));
+}
+
+.badge {
+  min-inline-size: 1rem;
+  padding-inline: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--on-accent);
+  font: var(--font-weight-strong) 0.625rem / 1rem var(--font-family);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.tabPanel {
+  flex: 1;
+  min-block-size: 0;
+  min-inline-size: 0;
+  overflow: auto;
+  outline: none;
+}
+
+.tabPanel[data-focus-visible] {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: calc(-1 * var(--focus-width));
+}
+
+/* ---- Breadcrumbs ------------------------------------------------------------------------------ */
+.breadcrumbsNav {
+  min-inline-size: 0;
+}
+
+.breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.crumb {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.crumbLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-inline-size: 16rem;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-control);
+  color: var(--text-muted);
+  font: var(--font-ui);
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  outline: none;
+  cursor: pointer;
+}
+
+.crumbLink[data-hovered] {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+.crumbLink[data-focus-visible] {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: 0;
+}
+
+/* The current entry: plain, stronger text (it is not a link). */
+.current {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-inline-size: 16rem;
+  padding: var(--space-1) var(--space-2);
+  color: var(--text);
+  font: var(--font-ui);
+  font-weight: var(--font-weight-strong);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.separator {
+  flex: none;
+  color: var(--text-muted);
+}
+
+.separator:dir(rtl) {
+  transform: scaleX(-1);
+}
+
+@media (forced-colors: active) {
+  .badge {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .tab[data-selected]::after {
+    background: Highlight;
+  }
+}

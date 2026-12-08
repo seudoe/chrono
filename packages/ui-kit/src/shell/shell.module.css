@@ -379,68 +379,9 @@
   display: none;
 }
 
-/* ---- Tabs (secondary sidebar) ---------------------------------------------------------------- */
-.tabs {
-  display: flex;
-  flex-direction: column;
-  inline-size: 100%;
-  min-block-size: 0;
-}
-
-.tabList {
-  display: flex;
-  gap: var(--space-2);
-  padding-inline: var(--space-3);
-  border-block-end: var(--border-width) solid var(--divider-subtle);
-}
-
-.tab {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-block-size: var(--title-bar-height);
-  padding-inline: var(--space-4);
-  color: var(--text-muted);
-  font: var(--font-label);
-  outline: none;
-  cursor: default;
-}
-
-.tab[data-hovered] {
-  color: var(--text);
-}
-
-.tab[data-selected] {
-  color: var(--text);
-  font-weight: var(--font-weight-strong);
-}
-
-/* Selected tab: an underline (shape), not only colour. */
-.tab[data-selected]::after {
-  content: '';
-  position: absolute;
-  inset-inline: var(--space-3);
-  inset-block-end: -1px;
-  block-size: 2px;
-  background: var(--accent);
-}
-
-.tab[data-focus-visible] {
-  outline: var(--focus-width) solid var(--focus);
-  outline-offset: calc(-1 * var(--focus-width));
-}
-
-.tabPanel {
-  flex: 1;
-  min-block-size: 0;
-  overflow: auto;
-  outline: none;
-}
-
-.tabPanel[data-focus-visible] {
-  outline: var(--focus-width) solid var(--focus);
-  outline-offset: calc(-1 * var(--focus-width));
+/* ---- Tabs (secondary sidebar): the generic Tabs fill the side bar ------------------------------ */
+.sidebarTabs {
+  block-size: 100%;
 }
 
 /* ---- StatusBar --------------------------------------------------------------------------------- */

@@ -26,6 +26,7 @@ declare const styles: {
   readonly sectionToggle: string;
   readonly shell: string;
   readonly sidebarArea: string;
+  readonly sidebarTabs: string;
   readonly sidebarView: string;
   readonly split1: string;
   readonly split2: string;
@@ -37,9 +38,6 @@ declare const styles: {
   readonly statusGroup: string;
   readonly statusItem: string;
   readonly tab: string;
-  readonly tabList: string;
-  readonly tabPanel: string;
-  readonly tabs: string;
   readonly titleArea: string;
   readonly titleBar: string;
   readonly titleCenter: string;
