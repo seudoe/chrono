@@ -435,11 +435,35 @@ and the budget was not loosened.
 | JsonSchemaForm test timed out in jsdom (many React Aria fields, 5 s default)                                            | That file's timeout is 15 s.                                                                                                                                              |
 | Pre-commit lint blocked the editors commit (exhaustive switches, template expressions, `Date.now()` in render)          | Explicit `case`s instead of `default`, `String()` in templates, the preview's "now" captured once in `useState`.                                                          |
 
+### Done: milestone 8, trusted extension UI (`b497588`)
+
+- `IdentityBlock`, `InstallConsentDialog`, `PermissionRequestDialog` (directory checkbox list,
+  N35), `EscalationDialog`, `AccessTraceView`, `ExtensionViewFrame` (a host-drawn frame that an
+  extension can't paint over). Types are local to the ui-kit (N34).
+- The extension theme bridge is the generated extension theme CSS from milestone 1 (N18).
+
+### Done: milestone 9, dashboard, visual regression, acceptance, docs
+
+- `CounterStrip` and `TrackerCard` (`1f0dc34`); view types local to the ui-kit (N36, PROPOSED).
+- §25.8 acceptance stories (`198b341`): edit one occurrence of a series, and large text at
+  320px. The second found a schedule-row overflow, fixed in `a987ef1`.
+- Visual regression (`6f44313`, `9b589a8`): every story is screenshotted in all four
+  theme/density modes and compared with committed win32 Chromium baselines (344 PNGs).
+  `pnpm --filter @chrono/ui-kit test:visual:update` accepts reviewed diffs (N37, PROPOSED).
+- A README for every component folder, with anatomy, states, keyboard and tokens (`6d1b6af`).
+
+### Errors hit and how they were fixed (03, milestones 8–9)
+
+| Error                                                                         | Fix                                                                                   |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Screenshot baselines were never written ("writing is not allowed")            | Storybook's vitest plugin sets `api.allowWrite: false`; the config sets it to `true`. |
+| Schedule rows overflowed at 320px with 200% text                              | Rows reflow into a stacked layout under a container-width breakpoint.                 |
+| The first screenshot commit missed `src/__screenshots__` (acceptance stories) | Committed separately; `.vitest/` and `.vitest-attachments/` are git-ignored.          |
+
 ### Still to do in 03
 
-- Milestone 8: trusted-UI components, extension theme bridge.
-- Milestone 9: counter strip, tracker card, Playwright visual regression, §25.8 acceptance
-  scenarios, the final report (UI-guide deviations, where React Aria didn't fit, decisions).
+- Nothing from the prompt. Open items are the PROPOSED decisions N36 and N37 (CI on another OS
+  needs its own screenshot baselines).
 
 ---
 
