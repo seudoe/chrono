@@ -26,6 +26,14 @@ const MODES = [
 // `include`/`exclude` belong to the unit project; the story projects take theirs from Storybook.
 const { include, exclude, ...shared } = base.test;
 
+/** A fresh object per project: vitest writes instance names into it. */
+const browser = () => ({
+  enabled: true,
+  headless: true,
+  provider: playwright({}),
+  instances: [{ browser: 'chromium' as const }],
+});
+
 export default defineConfig({
   ...base,
   // Pre-bundle runtime dependencies so the browser runner never re-optimises mid-run (a reload
@@ -69,17 +77,24 @@ export default defineConfig({
       },
       ...MODES.map(({ theme, density }) => ({
         extends: true as const,
-        plugins: [storybookTest({ initialGlobals: { theme, density } })],
-        test: {
-          name: `stories:${theme}-${density}`,
-          browser: {
-            enabled: true,
-            headless: true,
-            provider: playwright({}),
-            instances: [{ browser: 'chromium' as const }],
-          },
-        },
+        // `perf` stories assert timings, so they run alone in the `perf` project below.
+        plugins: [
+          storybookTest({ initialGlobals: { theme, density }, tags: { exclude: ['perf'] } }),
+        ],
+        test: { name: `stories:${theme}-${density}`, browser: browser() },
       })),
+      {
+        // Timing assertions (no long tasks, frame budgets) are only meaningful without four
+        // browsers and coverage instrumentation competing for the CPU: `pnpm test:perf`.
+        extends: true as const,
+        plugins: [
+          storybookTest({
+            initialGlobals: { theme: 'light', density: 'compact' },
+            tags: { include: ['perf'] },
+          }),
+        ],
+        test: { name: 'perf', browser: browser() },
+      },
     ],
   },
 });

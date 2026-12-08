@@ -31,6 +31,8 @@ export interface UseContextMenu {
   /** Render once, anywhere: the menu (when open). */
   readonly menu: ReactNode;
   readonly isOpen: boolean;
+  /** Open anchored below an element (keyboard-opened menus of composite widgets). */
+  readonly openFor: (element: HTMLElement) => void;
 }
 
 /**
@@ -102,5 +104,13 @@ export function useContextMenu(
     </>
   );
 
-  return { targetProps, menu, isOpen: open !== null };
+  const openFor = useCallback(
+    (element: HTMLElement) => {
+      const r = element.getBoundingClientRect();
+      openAt(r.left, r.bottom, element);
+    },
+    [openAt],
+  );
+
+  return { targetProps, menu, isOpen: open !== null, openFor };
 }

@@ -1,0 +1,258 @@
+.tree {
+  position: relative;
+  block-size: 100%;
+  min-block-size: 0;
+  overflow: auto;
+  contain: strict;
+  outline: none;
+  scrollbar-color: var(--control-border) transparent;
+}
+
+.probe {
+  position: absolute;
+  inline-size: 0;
+  block-size: var(--row-height);
+  visibility: hidden;
+}
+
+.sizer {
+  position: relative;
+  inline-size: 100%;
+}
+
+.row {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-inline-end: var(--space-3);
+  color: var(--text);
+  font: var(--font-ui);
+  white-space: nowrap;
+  outline: none;
+  cursor: default;
+  user-select: none;
+}
+
+.row:hover {
+  background: var(--surface-hover);
+}
+
+/* Selected: a stronger surface plus an inset bar at the start (shape, not colour alone). */
+.row[data-selected] {
+  background: var(--selection-bg-inactive);
+  color: var(--selection-text);
+}
+
+.tree:focus-within .row[data-selected] {
+  background: var(--selection-bg);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.tree:focus-within .row[data-selected]:dir(rtl) {
+  box-shadow: inset -2px 0 0 var(--accent);
+}
+
+/* Focus: a separate ring, distinct from selection (UI-guide §25.3). */
+.row:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: calc(-1 * var(--focus-width));
+}
+
+.row[data-drop-target] {
+  background: var(--drop-target);
+  outline: 1px dashed var(--drop-target-border);
+  outline-offset: -1px;
+}
+
+.indent {
+  flex: none;
+  inline-size: calc((var(--level) - 1) * 0.75rem + var(--space-3));
+}
+
+.twisty,
+.twistySpacer {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+
+.twisty {
+  color: var(--text-muted);
+  transition: transform var(--motion-fast) var(--ease-standard);
+}
+
+.twisty:dir(rtl) {
+  transform: scaleX(-1);
+}
+
+.twisty[data-expanded] {
+  transform: rotate(90deg);
+}
+
+.check {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+  border: var(--border-width) solid var(--control-border);
+  border-radius: 3px;
+  background: var(--control-bg);
+  color: var(--on-accent);
+}
+
+.check[data-state='checked'],
+.check[data-state='mixed'] {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.glyph {
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+}
+
+.name {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.row[data-cancelled] .name {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+.row[data-completed] .name {
+  color: var(--text-muted);
+}
+
+.cues {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-muted);
+}
+
+.date {
+  font: var(--font-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+.count {
+  min-inline-size: 1.25rem;
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunken);
+  font: var(--font-caption);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.cueDanger {
+  color: var(--danger);
+}
+
+.cueWarning {
+  color: var(--warning);
+}
+
+.cueSuccess {
+  color: var(--success);
+}
+
+.cueMuted {
+  color: var(--text-muted);
+}
+
+.actions {
+  flex: none;
+  display: none;
+  gap: var(--space-1);
+}
+
+.row:hover .actions,
+.row[data-selected] .actions {
+  display: flex;
+}
+
+.action {
+  display: grid;
+  place-items: center;
+  inline-size: calc(var(--row-height) - 4px);
+  block-size: calc(var(--row-height) - 4px);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: inherit;
+}
+
+.action:hover {
+  background: var(--control-bg-hover);
+}
+
+.renameBox {
+  position: relative;
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+.renameInput {
+  inline-size: 100%;
+  block-size: calc(var(--row-height) - 2px);
+  padding-inline: var(--space-2);
+  border: var(--border-width) solid var(--focus);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  outline: none;
+}
+
+.renameInput[aria-invalid='true'] {
+  border-color: var(--danger);
+  border-width: 2px;
+}
+
+.renameError {
+  position: absolute;
+  z-index: var(--z-popover);
+  inset-block-start: 100%;
+  inset-inline: 0;
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--danger);
+  border-radius: var(--radius-control);
+  background: var(--danger-bg);
+  color: var(--danger);
+  font: var(--font-caption);
+  white-space: normal;
+}
+
+@media (forced-colors: active) {
+  .row[data-selected] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .check[data-state='checked'],
+  .check[data-state='mixed'] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .row[data-drop-target] {
+    outline-color: Highlight;
+  }
+}

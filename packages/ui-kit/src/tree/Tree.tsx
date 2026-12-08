@@ -1,0 +1,549 @@
+import { defaultRangeExtractor, useVirtualizer } from '@tanstack/react-virtual';
+import {
+  type DragEvent,
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { useI18n } from '../i18n/I18nProvider.js';
+import { useContextMenu } from '../menus/ContextMenu.js';
+import type { MenuEntry } from '../menus/Menu.js';
+import { useAppearance } from '../theme/ChronoProvider.js';
+import { ITEM_COLOR_HEX } from '../tokens/tokens.generated.js';
+import { cx } from '../utils/props.js';
+import {
+  flattenTree,
+  indexTree,
+  isWithin,
+  rangeIds,
+  type TreeNode,
+  type TreeRow,
+  type TreeRowAction,
+  toggleVisibility,
+  typeaheadIndex,
+  visibilityStates,
+} from './model.js';
+import styles from './tree.module.css';
+import { type TreeRowHandlers, TreeRowView } from './TreeRow.js';
+
+export interface TreeProps {
+  /** Accessible name of the tree ("Directories"). */
+  readonly label: string;
+  readonly roots: readonly TreeNode[];
+  readonly expanded: ReadonlySet<string>;
+  readonly onExpandedChange: (next: ReadonlySet<string>) => void;
+  readonly selected: ReadonlySet<string>;
+  readonly onSelectionChange: (next: ReadonlySet<string>) => void;
+  /** Individually checked directory ids (visibility, G-Q9). */
+  readonly checked: ReadonlySet<string>;
+  readonly onCheckedChange: (next: ReadonlySet<string>) => void;
+  /** Enter or double-click on a row (open an item, reveal a directory). */
+  readonly onAction?: ((id: string) => void) | undefined;
+  /**
+   * Validate and apply an inline rename (F2). Return the message to show when the name is refused
+   * (from `core/tree` codes, already translated), or null when accepted.
+   */
+  readonly onRename?: ((id: string, name: string) => string | null) | undefined;
+  /** Extra drop rules beyond "not into itself" and "not into a read-only directory". */
+  readonly canDrop?: ((ids: readonly string[], targetId: string) => boolean) | undefined;
+  /** Drag and drop result. The keyboard path is a "Move to…" command in `contextMenu`. */
+  readonly onMove?: ((ids: readonly string[], targetId: string) => void) | undefined;
+  /** Context-menu entries for the rows it opens on (the selection). */
+  readonly contextMenu?: ((ids: readonly string[]) => readonly MenuEntry[]) | undefined;
+  readonly onMenuAction?: ((action: string, ids: readonly string[]) => void) | undefined;
+  /** Hover actions. Pointer shortcuts only: every one must also be in `contextMenu`. */
+  readonly rowActions?: ((node: TreeNode) => readonly TreeRowAction[]) | undefined;
+  readonly onRowAction?: ((action: string, id: string) => void) | undefined;
+  readonly className?: string | undefined;
+}
+
+export type { TreeRowAction } from './model.js';
+
+const TYPEAHEAD_RESET_MS = 500;
+const AUTO_EXPAND_MS = 700;
+const AUTO_SCROLL_EDGE = 32;
+const AUTO_SCROLL_STEP = 12;
+
+/** Row height in px from `--row-height`, kept current across density and zoom changes. */
+function useRowHeight(probe: React.RefObject<HTMLDivElement | null>): number {
+  const [height, setHeight] = useState(24);
+  useLayoutEffect(() => {
+    const el = probe.current;
+    if (!el) return;
+    const read = (): void => {
+      if (el.offsetHeight > 0) setHeight(el.offsetHeight);
+    };
+    read();
+    const observer = new ResizeObserver(read);
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+    };
+  }, [probe]);
+  return height;
+}
+
+const isToggleModifier = (e: { ctrlKey: boolean; metaKey: boolean }): boolean =>
+  e.ctrlKey || e.metaKey;
+
+/**
+ * The explorer: an APG tree view (prompt 03 §4), virtualised with `@tanstack/react-virtual`.
+ *
+ * - Focus: one Tab stop (roving tabindex); ↑/↓ move, → expands or enters, ← collapses or goes to
+ *   the parent, Home/End, `*` expands siblings, type-ahead.
+ * - Selection (`aria-multiselectable`): arrows select; Shift extends; Ctrl/⌘ moves focus only and
+ *   Ctrl/⌘+Space toggles; Ctrl/⌘+A selects all. Clicks work the same way.
+ * - Visibility: directories carry `aria-checked` (tri-state); Space toggles it, as does the box.
+ * - Enter activates, F2 renames inline, Shift+F10 / menu key open the context menu.
+ * - Drag and drop moves rows onto directories, with auto-expand and auto-scroll.
+ *
+ * Data, expansion, selection and visibility are controlled props.
+ */
+export function Tree({
+  label,
+  roots,
+  expanded,
+  onExpandedChange,
+  selected,
+  onSelectionChange,
+  checked,
+  onCheckedChange,
+  onAction,
+  onRename,
+  canDrop,
+  onMove,
+  contextMenu,
+  onMenuAction,
+  rowActions,
+  onRowAction,
+  className,
+}: TreeProps): ReactNode {
+  const { t, locale } = useI18n();
+  const { theme } = useAppearance();
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const probeRef = useRef<HTMLDivElement>(null);
+  const rowHeight = useRowHeight(probeRef);
+
+  const rows = useMemo(() => flattenTree(roots, expanded), [roots, expanded]);
+  const index = useMemo(() => indexTree(roots), [roots]);
+  const visibility = useMemo(() => visibilityStates(roots, checked), [roots, checked]);
+  const rowIndex = useMemo(() => new Map(rows.map((r, i) => [r.node.id, i])), [rows]);
+  const collator = useMemo(() => new Intl.Collator(locale, { sensitivity: 'base' }), [locale]);
+
+  const [focusId, setFocusId] = useState<string | null>(null);
+  const [anchorId, setAnchorId] = useState<string | null>(null);
+  const [renaming, setRenaming] = useState<{
+    id: string;
+    value: string;
+    error: string | null;
+  } | null>(null);
+  const [dropTarget, setDropTarget] = useState<string | null>(null);
+  const [menuIds, setMenuIds] = useState<readonly string[]>([]);
+  // Bumped whenever focus must move to the focused row (keyboard moves, end of rename).
+  const [focusRequest, setFocusRequest] = useState(0);
+  const typeahead = useRef({ query: '', at: 0 });
+  const dragging = useRef<readonly string[] | null>(null);
+  const expandTimer = useRef<{ id: string; timer: number } | null>(null);
+
+  // The focused row, or the nearest visible ancestor when its directory collapsed, or the first.
+  const focusIndex = useMemo(() => {
+    for (let id = focusId; id !== null; id = index.parentOf.get(id) ?? null) {
+      const i = rowIndex.get(id);
+      if (i !== undefined) return i;
+    }
+    return rows.length > 0 ? 0 : -1;
+  }, [focusId, rowIndex, index, rows.length]);
+
+  // TanStack Virtual returns fresh functions each render, so React Compiler skips this component;
+  // the expensive values above are memoised by hand.
+  // eslint-disable-next-line react-hooks/incompatible-library -- known, see comment above
+  const virtualizer = useVirtualizer({
+    count: rows.length,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => rowHeight,
+    overscan: 12,
+    // Keep the focused row mounted so focus never drops to <body> while scrolling.
+    rangeExtractor: (range) => {
+      const ids = defaultRangeExtractor(range);
+      if (focusIndex >= 0 && !ids.includes(focusIndex)) ids.push(focusIndex);
+      return ids.sort((a, b) => a - b);
+    },
+  });
+
+  useEffect(() => {
+    virtualizer.measure();
+  }, [rowHeight, virtualizer]);
+
+  // Keyboard moves scroll the focused row into view, then focus it.
+  const lastRequest = useRef(0);
+  useLayoutEffect(() => {
+    if (focusRequest === lastRequest.current || focusIndex < 0) return;
+    lastRequest.current = focusRequest;
+    virtualizer.scrollToIndex(focusIndex, { align: 'auto' });
+    // Synchronous: the range extractor keeps the focused row mounted in this very commit. A
+    // deferred focus could land after a later focus change (e.g. the rename field) and steal it.
+    const id = rows[focusIndex]?.node.id ?? '';
+    scrollRef.current
+      ?.querySelector<HTMLElement>(`[data-row-id="${CSS.escape(id)}"]`)
+      ?.focus({ preventScroll: true });
+  }, [focusRequest, focusIndex, rows, virtualizer]);
+
+  const menuEntries = contextMenu?.(menuIds) ?? [];
+  const context = useContextMenu(menuEntries, label, (action) => {
+    onMenuAction?.(action, menuIds);
+  });
+
+  const focusRow = (i: number): void => {
+    const row = rows[i];
+    if (!row) return;
+    setFocusId(row.node.id);
+    setFocusRequest((n) => n + 1);
+  };
+
+  const selectOnly = (id: string): void => {
+    onSelectionChange(new Set([id]));
+    setAnchorId(id);
+  };
+
+  const toggleSelected = (id: string): void => {
+    const next = new Set(selected);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    onSelectionChange(next);
+    setAnchorId(id);
+  };
+
+  /** Focus row `i` and update the selection the way an arrow key or click does. */
+  const moveTo = (
+    i: number,
+    mods: { shiftKey: boolean; ctrlKey: boolean; metaKey: boolean },
+  ): void => {
+    const row = rows[i];
+    if (!row) return;
+    focusRow(i);
+    if (mods.shiftKey) {
+      const anchor = anchorId === null ? i : (rowIndex.get(anchorId) ?? i);
+      onSelectionChange(new Set(rangeIds(rows, anchor, i)));
+    } else if (!isToggleModifier(mods)) {
+      selectOnly(row.node.id);
+    }
+  };
+
+  const setExpanded = (id: string, open: boolean): void => {
+    if (expanded.has(id) === open) return;
+    const next = new Set(expanded);
+    if (open) next.add(id);
+    else next.delete(id);
+    onExpandedChange(next);
+  };
+
+  const toggleVisible = (row: TreeRow): void => {
+    if (row.node.kind !== 'directory') return;
+    onCheckedChange(
+      toggleVisibility(row.node, checked, visibility.get(row.node.id) ?? 'unchecked'),
+    );
+  };
+
+  const startRename = (row: TreeRow): void => {
+    if (!onRename || row.node.isReadOnly) return;
+    setRenaming({ id: row.node.id, value: row.node.name, error: null });
+  };
+
+  const endRename = (commit: boolean): void => {
+    if (!renaming) return;
+    const value = renaming.value.trim();
+    const original = index.byId.get(renaming.id)?.name;
+    if (commit && value !== original && onRename) {
+      const error = onRename(renaming.id, value);
+      if (error !== null) {
+        setRenaming({ ...renaming, error });
+        return;
+      }
+    }
+    setRenaming(null);
+    setFocusId(renaming.id);
+    setFocusRequest((n) => n + 1);
+  };
+
+  const openMenuFor = (ids: readonly string[], element: HTMLElement): void => {
+    if (!contextMenu) return;
+    setMenuIds(ids);
+    context.openFor(element);
+  };
+
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>): void => {
+    if (renaming || rows.length === 0) return;
+    const i = focusIndex;
+    const row = rows[i];
+    if (!row) return;
+    const node = row.node;
+    let handled = true;
+    switch (e.key) {
+      case 'ArrowDown':
+        moveTo(Math.min(rows.length - 1, i + 1), e);
+        break;
+      case 'ArrowUp':
+        moveTo(Math.max(0, i - 1), e);
+        break;
+      case 'Home':
+        moveTo(0, e);
+        break;
+      case 'End':
+        moveTo(rows.length - 1, e);
+        break;
+      case 'ArrowRight':
+        if (node.kind === 'directory' && node.children.length > 0) {
+          if (!row.expanded) setExpanded(node.id, true);
+          else moveTo(i + 1, { shiftKey: false, ctrlKey: false, metaKey: false });
+        }
+        break;
+      case 'ArrowLeft':
+        if (row.expanded) setExpanded(node.id, false);
+        else if (row.parentId !== null) {
+          const p = rowIndex.get(row.parentId);
+          if (p !== undefined) moveTo(p, { shiftKey: false, ctrlKey: false, metaKey: false });
+        }
+        break;
+      case 'Enter':
+        onAction?.(node.id);
+        break;
+      case ' ':
+        if (isToggleModifier(e)) toggleSelected(node.id);
+        else if (node.kind === 'directory') toggleVisible(row);
+        else toggleSelected(node.id);
+        break;
+      case 'F2':
+        startRename(row);
+        break;
+      case '*': {
+        const siblings = rows.filter(
+          (r) => r.parentId === row.parentId && r.node.kind === 'directory',
+        );
+        const next = new Set(expanded);
+        for (const s of siblings) next.add(s.node.id);
+        onExpandedChange(next);
+        break;
+      }
+      case 'F10':
+      case 'ContextMenu':
+        if (e.key === 'F10' && !e.shiftKey) {
+          handled = false;
+          break;
+        }
+        {
+          const ids = selected.has(node.id) ? [...selected] : [node.id];
+          if (!selected.has(node.id)) selectOnly(node.id);
+          const el = e.target instanceof HTMLElement ? e.target : null;
+          if (el) openMenuFor(ids, el);
+        }
+        break;
+      default:
+        if ((e.key === 'a' || e.key === 'A') && isToggleModifier(e)) {
+          onSelectionChange(new Set(rows.map((r) => r.node.id)));
+        } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          const now = performance.now();
+          const ta = typeahead.current;
+          const query =
+            now - ta.at > TYPEAHEAD_RESET_MS || ta.query === e.key ? e.key : ta.query + e.key;
+          typeahead.current = { query, at: now };
+          const hit = typeaheadIndex(rows, i, query, collator);
+          if (hit >= 0) moveTo(hit, { shiftKey: false, ctrlKey: false, metaKey: false });
+        } else handled = false;
+    }
+    if (handled) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  };
+
+  const onRowClick = (e: MouseEvent<HTMLDivElement>, i: number): void => {
+    const id = rows[i]?.node.id;
+    if (id === undefined || renaming?.id === id) return;
+    if (isToggleModifier(e)) {
+      focusRow(i);
+      toggleSelected(id);
+    } else moveTo(i, e);
+  };
+
+  // ---- Drag and drop ---------------------------------------------------------------------------
+
+  /** The directory a row stands for as a drop target: itself, or an item's parent directory. */
+  const dropDirectoryOf = (row: TreeRow): string | null =>
+    row.node.kind === 'directory' ? row.node.id : row.parentId;
+
+  const allowsDrop = (ids: readonly string[], target: string): boolean => {
+    const dir = index.byId.get(target);
+    if (dir?.kind !== 'directory' || dir.isReadOnly) return false;
+    if (ids.some((id) => isWithin(target, id, index.parentOf))) return false;
+    return canDrop?.(ids, target) ?? true;
+  };
+
+  const clearExpandTimer = (): void => {
+    if (expandTimer.current) window.clearTimeout(expandTimer.current.timer);
+    expandTimer.current = null;
+  };
+
+  const onRowDragStart = (e: DragEvent<HTMLDivElement>, id: string): void => {
+    const ids = selected.has(id) ? [...selected] : [id];
+    if (!selected.has(id)) selectOnly(id);
+    dragging.current = ids;
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', ids.map((x) => index.byId.get(x)?.name ?? x).join('\n'));
+  };
+
+  const onRowDragOver = (e: DragEvent<HTMLDivElement>, row: TreeRow): void => {
+    const ids = dragging.current;
+    const target = dropDirectoryOf(row);
+    if (!ids || target === null || !allowsDrop(ids, target)) {
+      setDropTarget(null);
+      return;
+    }
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    setDropTarget(target);
+    // Hovering a collapsed directory opens it after a pause.
+    if (row.node.kind === 'directory' && !row.expanded && row.node.children.length > 0) {
+      if (expandTimer.current?.id !== row.node.id) {
+        clearExpandTimer();
+        const id = row.node.id;
+        expandTimer.current = {
+          id,
+          timer: window.setTimeout(() => {
+            setExpanded(id, true);
+          }, AUTO_EXPAND_MS),
+        };
+      }
+    } else clearExpandTimer();
+  };
+
+  const onRowDrop = (e: DragEvent<HTMLDivElement>, row: TreeRow): void => {
+    const ids = dragging.current;
+    const target = dropDirectoryOf(row);
+    dragging.current = null;
+    setDropTarget(null);
+    clearExpandTimer();
+    if (!ids || target === null || !allowsDrop(ids, target)) return;
+    e.preventDefault();
+    onMove?.(ids, target);
+  };
+
+  const onDragEnd = (): void => {
+    dragging.current = null;
+    setDropTarget(null);
+    clearExpandTimer();
+  };
+
+  // Auto-scroll while dragging near the top or bottom edge.
+  const onContainerDragOver = (e: DragEvent<HTMLDivElement>): void => {
+    const el = scrollRef.current;
+    if (!el || !dragging.current) return;
+    const r = el.getBoundingClientRect();
+    if (e.clientY < r.top + AUTO_SCROLL_EDGE) el.scrollTop -= AUTO_SCROLL_STEP;
+    else if (e.clientY > r.bottom - AUTO_SCROLL_EDGE) el.scrollTop += AUTO_SCROLL_STEP;
+  };
+
+  // ---- Rendering --------------------------------------------------------------------------------
+
+  const colorOf = (node: TreeNode): string | undefined =>
+    node.color === undefined ? undefined : ITEM_COLOR_HEX[theme][node.color].dot;
+
+  // Rows are memoised; they reach the latest closures through this ref. It is refreshed after
+  // every commit (not during render, which a discarded concurrent render could leave stale);
+  // no event can reach a row before its first layout effect.
+  const handlers = useRef<TreeRowHandlers>(null as unknown as TreeRowHandlers);
+  // No dependency list on purpose: it must refresh after every render. It only stores functions.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional every-commit refresh
+  useLayoutEffect(() => {
+    handlers.current = {
+      click: onRowClick,
+      doubleClick: (id) => {
+        if (renaming?.id !== id) onAction?.(id);
+      },
+      contextMenu: (e, id) => {
+        if (!contextMenu) return;
+        const ids = selected.has(id) ? [...selected] : [id];
+        if (!selected.has(id)) selectOnly(id);
+        setFocusId(id);
+        setMenuIds(ids);
+        context.targetProps.onContextMenu(e);
+      },
+      focus: setFocusId,
+      toggleExpanded: setExpanded,
+      toggleVisible,
+      rowAction: (action, id) => {
+        onRowAction?.(action, id);
+      },
+      dragStart: onRowDragStart,
+      dragOver: onRowDragOver,
+      dragLeave: () => {
+        setDropTarget(null);
+      },
+      drop: onRowDrop,
+      dragEnd: onDragEnd,
+      renameChange: (value) => {
+        if (renaming) setRenaming({ ...renaming, value, error: null });
+      },
+      renameKey: (key) => {
+        endRename(key === 'Enter');
+      },
+      renameBlur: () => {
+        // Blur keeps a valid name and drops an invalid one (no error left dangling).
+        if (renaming?.error === null) endRename(true);
+        else setRenaming(null);
+      },
+    };
+  });
+
+  return (
+    <>
+      {/* The tree owns its keyboard model; rows are focused with a roving tabindex. */}
+      {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus -- focus lives on the treeitems */}
+      <div
+        ref={scrollRef}
+        role="tree"
+        aria-label={label}
+        aria-multiselectable
+        className={cx(styles.tree, className)}
+        onKeyDown={onKeyDown}
+        onDragOver={onContainerDragOver}
+      >
+        <div ref={probeRef} className={styles.probe} aria-hidden />
+        <div role="none" className={styles.sizer} style={{ blockSize: virtualizer.getTotalSize() }}>
+          {virtualizer.getVirtualItems().map((v) => {
+            const row = rows[v.index];
+            if (!row) return null;
+            const node = row.node;
+            const isDir = node.kind === 'directory';
+            return (
+              <TreeRowView
+                key={node.id}
+                row={row}
+                index={v.index}
+                start={v.start}
+                height={rowHeight}
+                isFocusStop={v.index === focusIndex}
+                isSelected={selected.has(node.id)}
+                isDropTarget={isDir && dropTarget === node.id}
+                visibility={isDir ? (visibility.get(node.id) ?? 'unchecked') : undefined}
+                rename={renaming?.id === node.id ? renaming : null}
+                color={colorOf(node)}
+                draggable={
+                  renaming?.id !== node.id && node.isReadOnly !== true && onMove !== undefined
+                }
+                rowActions={rowActions}
+                t={t}
+                handlers={handlers}
+              />
+            );
+          })}
+        </div>
+      </div>
+      {context.menu}
+    </>
+  );
+}

@@ -210,3 +210,21 @@ export {
 } from './shell/Layout.js';
 export { fitByPriority, type Measured } from './shell/fit.js';
 export { SHELL_REGIONS, type ShellRegion } from './shell/regions.js';
+
+// Tree
+export { Tree, type TreeProps, type TreeRowAction } from './tree/Tree.js';
+export {
+  flattenTree,
+  indexTree,
+  isWithin,
+  rangeIds,
+  toggleVisibility,
+  typeaheadIndex,
+  visibilityStates,
+  type TreeDirectory,
+  type TreeItem,
+  type TreeItemState,
+  type TreeNode,
+  type TreeRow,
+  type Visibility,
+} from './tree/model.js';

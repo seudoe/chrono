@@ -12,7 +12,7 @@
     "typecheck": "turbo run typecheck",
     "lint": "turbo run lint",
     "test": "turbo run test && pnpm test:security",
-    "bench": "turbo run bench",
+    "bench": "turbo run bench --concurrency=1",
     "test:security": "vitest run --config vitest.security.config.js",
     "test:e2e": "turbo run test:e2e",
     "clean": "turbo run clean && node tools/scripts/clean-root.mjs",
