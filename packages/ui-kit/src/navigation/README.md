@@ -34,3 +34,18 @@ The path of the selected item: a `navigation` landmark around an ordered list (R
   middle into a "N more folders" menu button. That button is reachable by keyboard and its
   items behave like the links (`foldCrumbs`).
 - **Separators:** decorative chevrons, mirrored in right-to-left layouts.
+
+## Anatomy
+
+A title bar region with a list of tabs or items. Each item is an optional icon, a label and an optional count.
+
+## States
+
+- `data-selected`: the current item.
+- `data-hovered`, `data-focus-visible`: React Aria interaction states.
+- `data-disabled`: the item is disabled.
+- `data-orientation="vertical"`: the list is vertical (arrow keys switch to Up and Down).
+
+## Tokens
+
+The border, divider, focus, font, font-weight, on-colour, radius, space, text and title-bar token families.

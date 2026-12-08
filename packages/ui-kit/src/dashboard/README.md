@@ -19,3 +19,26 @@ item that is not completed, cancelled or missed.
   loses nothing for screen readers. Overdue above 0 gets `data-alert`; colour is never the only cue.
 - Progress is a `progressbar` whose `aria-valuetext` reads "1 of 3".
 - The stale warning is a `role="note"`. The next item carries `aria-current="step"`.
+
+## Anatomy
+
+- **CounterStrip**: a row of counter buttons (label + count). The active counter carries `aria-current="step"`.
+- **TrackerCard**: a header (title, status pill), a body (progress, next step) and footer actions.
+
+## States
+
+| Attribute                            | Meaning                                                              |
+| ------------------------------------ | -------------------------------------------------------------------- |
+| `aria-current="step"`                | the counter whose filter is applied                                  |
+| `data-alert`                         | a counter needs attention (warning/danger tint)                      |
+| `data-condensed`                     | compact rendering in narrow panels                                   |
+| `data-status`                        | `awaiting_update`, `in_progress`, `completed`, `missed`, `cancelled` |
+| `data-hovered`, `data-focus-visible` | React Aria interaction states                                        |
+
+## Keyboard
+
+Only buttons are interactive, so React Aria defaults apply: Tab moves between them; Enter and Space activate.
+
+## Tokens
+
+`--accent`, `--control-border`, `--control-height`, `--danger`, `--warning`, `--success`, `--focus`, `--focus-offset`, `--focus-width`, `--font-caption`, `--font-label`, `--font-title`, `--font-ui`, `--radius-control`, `--radius-panel`, `--radius-pill`, `--space-1`…`--space-4`, `--surface`, `--surface-hover`, `--text`, `--text-muted`.

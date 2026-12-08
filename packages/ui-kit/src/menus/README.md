@@ -8,3 +8,15 @@
 
 Menu entries are data so that extension-contributed menus (prompt 05) can be rendered by the
 same code after validation.
+
+## States
+
+- `data-open`: the menu or its trigger is open.
+- `data-focused`, `data-focus-visible`: the item is focused (for keyboard users, visible).
+- `data-disabled`: the item is disabled and skipped by arrow keys.
+
+Delete on a removable item fires its remove action.
+
+## Tokens
+
+The divider, focus, font, radius, row, selection, space, surface and text token families.

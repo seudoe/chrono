@@ -23,3 +23,15 @@ view, sizes and their persistence. Tokens: `--title-bar-*`, `--activity-bar-*`, 
 
 Manual checks: Electron title-bar dragging and traffic-light insets (prompt 04); NVDA/VoiceOver
 landmark lists; 200% zoom (side bars clamp to their min/max, main keeps `minmax(0, 1fr)`).
+
+## States
+
+| Attribute                                                        | Meaning                                |
+| ---------------------------------------------------------------- | -------------------------------------- |
+| `aria-expanded`                                                  | a collapsible panel or section is open |
+| `aria-pressed`                                                   | a toggle (activity-bar item) is on     |
+| `data-selected`                                                  | the active activity or tab             |
+| `data-drop-target`                                               | a drag is over this region             |
+| `data-focus-mode`                                                | focus mode is on: the chrome is hidden |
+| `data-orientation`                                               | the splitter axis                      |
+| `data-hovered`, `data-focus-visible`, `:hover`, `:focus-visible` | interaction states                     |

@@ -22,3 +22,18 @@ without rendering.
 - Every control has a visible label. Errors are linked to their field and announced.
 - Date segments can be typed or changed with the arrow keys.
 - Exposure warnings and DST adjustments are `role="status"` text, so screen readers announce them.
+
+## Anatomy
+
+A bordered field: the editable region, a placeholder shown while it is empty, and rows of selection or suggestion items below it.
+
+## States
+
+- `data-focused`: the editor has focus.
+- `data-placeholder`: the editor is empty and showing its placeholder.
+
+End moves the caret to the end of the line, the same as a native field.
+
+## Tokens
+
+The border, divider, font, font-ui, radius, row, selection, space and text token families.

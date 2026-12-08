@@ -68,3 +68,21 @@ The generic picker behind "Move to…" (the keyboard path for drag and drop) and
 The `TenThousandCommands` story is tagged `perf` and runs in `pnpm bench`. Typing
 "shw ftr 98" over 10 000 commands must produce no long tasks, measured on React's production
 build (decision N28).
+
+## Anatomy
+
+A search field above a virtualised list. Rows are grouped under headings, and each row has an icon, a label and optional detail text.
+
+## States
+
+- `data-focused`: the row is the active descendant.
+- `data-selected`: the row is picked (multi-select).
+- `data-disabled`: the row cannot be chosen.
+
+## Tokens
+
+`--pick-row`, `--pick-heading` and `--pick-detail` (size and colour), plus the shared space, radius, focus and text tokens.
+
+## PickDialog
+
+A modal that sits near the top of the window, where VS Code puts its quick pick. Esc or a click outside closes it, and focus returns to the opener. Unlike `Dialog`, a click outside dismisses it, because a picker holds nothing that could be lost.

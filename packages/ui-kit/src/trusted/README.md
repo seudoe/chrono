@@ -23,3 +23,20 @@ yet, so the app maps its resolver's output onto them.
 - The unsigned warning and the "choose at least one directory" message use `role="status"`.
   **Allow** stays disabled until at least one directory is chosen.
 - Every diff and trace state is shown with a glyph and a word, so none relies on colour alone.
+
+## Anatomy
+
+A modal with a title, a description of the requested change, a diff list (added and removed lines), the permission rows, and Cancel and Allow actions.
+
+## States
+
+- `data-allowed="true"` / `"false"`: whether the permission is granted.
+- `data-diff="added"` / `"removed"`: the kind of diff line.
+
+## Keyboard
+
+Nothing custom. The React Aria Modal traps Tab inside the dialog, and Esc cancels.
+
+## Tokens
+
+The border, control, divider, font, font-ui, radius, space, surface, text and warning token families.

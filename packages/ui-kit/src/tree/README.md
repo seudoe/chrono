@@ -74,3 +74,7 @@ only rows entering the window. No long tasks (story test with a `longtask` obser
 
 Tokens: `--row-height`, `--selection-bg(-inactive)`, `--selection-text`, `--accent`,
 `--focus`, `--drop-target(-border)`, `--surface-hover`, `--text-muted`, state colours.
+
+## TreeRowView
+
+A memoised row: when the tree scrolls, only the rows that enter the window render. Every row gets its handlers through one stable `TreeRowHandlers` ref, so changing a handler does not re-render the rows. `RenameState` is exported for hosts that drive inline rename.

@@ -13,3 +13,9 @@ Shared tokens: `--surface-overlay`, `--control-border`, `--radius-overlay`, `--s
 
 Manual checks: VoiceOver/NVDA read the dialog title on open; overlays stay inside the viewport
 at 200% zoom; forced-colors mode shows a visible panel border.
+
+## States
+
+- `data-entering`: set during the enter animation. Reduced motion turns the animation off.
+- `data-placement`: `bottom`, `left` or `right` (popover and tooltip). It sets which side the arrow is on.
+- `data-tone="warning"`: the warning-toned variant.

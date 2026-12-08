@@ -80,3 +80,7 @@ alternative.
 - Month with 3 000 entries: < 100 ms median render (`MonthGrid` → `ThreeThousandChips`;
   ~40 ms measured). "+N more" stays a plain button until opened, and entry times are cached
   per entry object.
+
+## MoreEntries
+
+The "+N more" button (UI guide §25.2). It opens a popover listing the entries folded out of a cell as schedule rows, and each row can be opened (acceptance scenario 4). It stays a plain button until it is opened, and the popover is mounted only for the open one, because a month can show 42 of them.
