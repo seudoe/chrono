@@ -228,3 +228,37 @@ export {
   type TreeRow,
   type Visibility,
 } from './tree/model.js';
+
+// Pickers
+export {
+  createRanker,
+  fuzzyMatch,
+  foldText,
+  rankItems,
+  type FuzzyMatch,
+  type MatchRange,
+  type Rankable,
+  type Ranked,
+} from './pick/fuzzy.js';
+export { Highlighted, PickSurface, type PickSurfaceProps } from './pick/PickSurface.js';
+export {
+  activeRow,
+  moveActive,
+  pickRows,
+  type PickEntry,
+  type PickRow,
+  type PickRows,
+} from './pick/model.js';
+export {
+  QuickPick,
+  type MultipleQuickPickProps,
+  type QuickPickProps,
+  type SingleQuickPickProps,
+} from './pick/QuickPick.js';
+export {
+  CommandPalette,
+  type CommandPaletteProps,
+  type PaletteCommand,
+  type PaletteSearch,
+} from './pick/CommandPalette.js';
+export { PALETTE_PREFIX, parsePaletteInput, type PaletteMode } from './pick/palette-modes.js';

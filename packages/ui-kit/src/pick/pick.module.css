@@ -1,0 +1,266 @@
+/* Palette frame: near the top, like VS Code; a light scrim keeps the context visible. */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: calc(var(--title-bar-height) + var(--space-4)) var(--space-6) var(--space-6);
+  background: var(--scrim);
+}
+
+.modal {
+  inline-size: min(100%, 38rem);
+  max-block-size: min(32rem, calc(100dvh - 6rem));
+  display: flex;
+  border: var(--border-width) solid var(--control-border);
+  border-radius: var(--radius-overlay);
+  background: var(--surface-overlay);
+  color: var(--text);
+  box-shadow: var(--shadow-overlay);
+}
+
+.dialog {
+  display: flex;
+  flex-direction: column;
+  inline-size: 100%;
+  min-block-size: 0;
+  outline: none;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  block-size: 100%;
+}
+
+.title {
+  padding: var(--space-4) var(--space-5) 0;
+  font: var(--font-ui-strong);
+}
+
+.field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin: var(--space-4);
+}
+
+.fieldIcon {
+  position: absolute;
+  inset-inline-start: var(--space-4);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.input {
+  inline-size: 100%;
+  block-size: var(--control-height);
+  padding-inline: calc(var(--space-4) + 1.25rem) var(--space-4);
+  border: var(--border-width) solid var(--control-border);
+  border-radius: var(--radius-control);
+  background: var(--control-bg);
+  color: var(--text);
+  font: var(--font-ui);
+  outline: none;
+}
+
+.input:focus {
+  border-color: var(--focus);
+  box-shadow: 0 0 0 1px var(--focus);
+}
+
+.input::placeholder {
+  color: var(--text-muted);
+}
+
+.list {
+  /* Row sizes (read by the virtualiser through the probes below). */
+  --pick-heading-size: calc(var(--row-height) + var(--space-2));
+  --pick-row-size: calc(var(--row-height) + 4px);
+  --pick-detail-size: calc(var(--row-height) + 1rem + 4px);
+
+  position: relative;
+  flex: 1 1 auto;
+  min-block-size: 0;
+  max-block-size: 24rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding-block-end: var(--space-3);
+}
+
+.probe {
+  position: absolute;
+  inline-size: 0;
+  visibility: hidden;
+}
+
+.headingSize {
+  block-size: var(--pick-heading-size);
+}
+
+.rowSize {
+  block-size: var(--pick-row-size);
+}
+
+.detailSize {
+  block-size: var(--pick-detail-size);
+}
+
+.sizer {
+  position: relative;
+}
+
+/* A group wraps its mounted rows without boxing them (rows are positioned in .sizer). */
+.contents {
+  display: contents;
+}
+
+.header {
+  position: absolute;
+  inset-inline: 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-end;
+  padding: 0 var(--space-5) var(--space-1);
+  color: var(--text-muted);
+  font: var(--font-caption);
+  font-weight: var(--font-weight-strong);
+}
+
+.option {
+  position: absolute;
+  inset-inline: 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  overflow: hidden;
+  margin-inline: var(--space-3);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-control);
+  color: var(--text);
+  outline: none;
+  cursor: default;
+}
+
+/* The highlighted entry (virtual focus): selection surface plus an inset bar (shape). */
+.option[data-focused] {
+  background: var(--selection-bg);
+  color: var(--selection-text);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.option[data-focused]:dir(rtl) {
+  box-shadow: inset -2px 0 0 var(--accent);
+}
+
+.option[data-disabled] {
+  color: var(--text-disabled);
+}
+
+.check {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+  border: var(--border-width) solid var(--control-border);
+  border-radius: 3px;
+  color: var(--on-accent);
+}
+
+.check[data-selected] {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.optionIcon {
+  flex: none;
+  color: var(--text-muted);
+}
+
+.text {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.description {
+  margin-inline-start: var(--space-3);
+  color: var(--text-muted);
+  font: var(--font-caption);
+}
+
+.detail {
+  color: var(--text-muted);
+  font: var(--font-caption);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.option[data-focused] .description,
+.option[data-focused] .detail {
+  color: inherit;
+}
+
+/* Matched characters: weight and underline, so the cue survives without colour. */
+.match {
+  background: none;
+  color: inherit;
+  font-weight: var(--font-weight-strong);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+.shortcut {
+  flex: none;
+  color: var(--text-muted);
+  font: var(--font-caption);
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-6);
+  color: var(--text-muted);
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-block-start: var(--border-width) solid var(--divider-subtle);
+}
+
+.count {
+  flex: 1;
+  color: var(--text-muted);
+}
+
+@media (forced-colors: active) {
+  .option[data-focused] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .check[data-selected] {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+}

@@ -77,5 +77,21 @@
   "priority.3": "High priority",
   "priority.4": "Critical priority",
   "tree.rename": "New name",
-  "tree.actions": "Actions for {name}"
+  "tree.actions": "Actions for {name}",
+  "pick.noResults": "No results",
+  "pick.loading": "Searching…",
+  "pick.selectedCount": "{count, plural, one {# selected} other {# selected}}",
+  "pick.ok": "OK",
+  "palette.label": "Command palette",
+  "palette.placeholder": "Go to an item or directory. Type > for commands, ? for help.",
+  "palette.recent": "Recently used",
+  "palette.other": "Other commands",
+  "palette.mode.commands": "Run a command",
+  "palette.mode.goto": "Go to an item or directory",
+  "palette.mode.tags": "Find by tag",
+  "palette.mode.views": "Open a saved view",
+  "palette.mode.help": "Show these modes",
+  "palette.modes": "Modes",
+  "pick.error": "Couldn’t search. Close and try again.",
+  "list.separator": ", "
 }
