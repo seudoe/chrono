@@ -16,6 +16,9 @@ const MS_PER_YEAR_APPROX = 365.2425 * 86_400_000;
 const PROBE_MS = 2 * 86_400_000;
 
 interface Block {
+  /** Block bounds (epoch ms): [startMs, endMs). */
+  readonly startMs: number;
+  readonly endMs: number;
   /** Offset (ms) in force at the block start. */
   readonly initialOffset: number;
   /** Transition instants (epoch ms), ascending. */
@@ -25,6 +28,16 @@ interface Block {
 }
 
 const cache = new Map<string, Map<number, Block>>();
+
+/** Offset in force over [from, to). The last few looked up are kept per zone: expansion asks
+ * about a series start, then consecutive instants in a window, so most calls skip the search. */
+interface Interval {
+  readonly from: number;
+  readonly to: number;
+  readonly offset: number;
+}
+const RECENT_INTERVALS = 8;
+const recentIntervals = new Map<string, Interval[]>();
 
 function blockStartMs(index: number): number {
   return daysFromCivil(index * BLOCK_YEARS, 1, 1) * MS_PER_DAY;
@@ -44,7 +57,13 @@ function buildBlock(zone: string, index: number): Block {
     offset.push(next.offsetNanoseconds / 1e6);
     zdt = next;
   }
-  return { initialOffset, at: Float64Array.from(at), offset: Float64Array.from(offset) };
+  return {
+    startMs: start,
+    endMs: end,
+    initialOffset,
+    at: Float64Array.from(at),
+    offset: Float64Array.from(offset),
+  };
 }
 
 function blockFor(zone: string, epochMs: number): Block {
@@ -68,6 +87,12 @@ function blockFor(zone: string, epochMs: number): Block {
 
 /** UTC offset (ms) of `zone` at the instant `epochMs`. */
 export function offsetAt(zone: string, epochMs: number): number {
+  let recent = recentIntervals.get(zone);
+  if (recent === undefined) {
+    recent = [];
+    recentIntervals.set(zone, recent);
+  }
+  for (const r of recent) if (r.from <= epochMs && epochMs < r.to) return r.offset;
   const b = blockFor(zone, epochMs);
   let lo = 0;
   let hi = b.at.length;
@@ -76,7 +101,13 @@ export function offsetAt(zone: string, epochMs: number): number {
     if ((b.at[mid] ?? Infinity) <= epochMs) lo = mid + 1;
     else hi = mid;
   }
-  return lo === 0 ? b.initialOffset : (b.offset[lo - 1] ?? b.initialOffset);
+  const interval: Interval = {
+    from: lo === 0 ? b.startMs : (b.at[lo - 1] ?? b.startMs),
+    to: b.at[lo] ?? b.endMs,
+    offset: lo === 0 ? b.initialOffset : (b.offset[lo - 1] ?? b.initialOffset),
+  };
+  if (recent.unshift(interval) > RECENT_INTERVALS) recent.pop();
+  return interval.offset;
 }
 
 /** Wall-clock time (local ms) in `zone` at the instant `epochMs`. */
@@ -98,8 +129,8 @@ export function localMsToUtc(zone: string, localMs: number): LocalMsResolution {
   const before = offsetAt(zone, localMs - PROBE_MS);
   const after = offsetAt(zone, localMs + PROBE_MS);
   const t1 = localMs - before;
-  const ok1 = offsetAt(zone, t1) === before;
   if (before === after) return { epochMs: t1, gap: false };
+  const ok1 = offsetAt(zone, t1) === before;
   const t2 = localMs - after;
   const ok2 = offsetAt(zone, t2) === after;
   if (ok1 && ok2) return { epochMs: Math.min(t1, t2), gap: false };
@@ -112,4 +143,5 @@ export function localMsToUtc(zone: string, localMs: number): LocalMsResolution {
 /** Drops cached transitions (tests). */
 export function clearZoneCache(): void {
   cache.clear();
+  recentIntervals.clear();
 }

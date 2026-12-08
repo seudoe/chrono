@@ -203,114 +203,213 @@ function dayMatches(p: Plan, rule: RRule, day: number): boolean {
   return passesDayLimits(p, rule, day, y, m, d);
 }
 
-export function createEngine(input: EngineInput): Engine {
-  const { rule, dtstart, dateOnly, skip, untilLocal, maxIterations } = input;
-  const plan = makePlan(rule, dtstart, dateOnly);
-  const day0 = Math.floor(dtstart / MS_PER_DAY);
-  const c0 = civilFromDays(day0);
-  const wkst = weekdayIndex(rule.wkst);
-  const weekStart0 = day0 - ((weekdayOf(day0) - wkst + 7) % 7);
-  const hour0 = Math.floor(dtstart / MS_PER_HOUR);
-  const minute0 = Math.floor(dtstart / MS_PER_MINUTE);
+/** Day offsets from the week start, sorted, when only plain weekdays limit a WEEKLY rule. */
+function plainWeekOffsets(plan: Plan, wkst: number): readonly number[] | undefined {
+  if (
+    plan.byMonth !== undefined ||
+    plan.byMonthDay !== undefined ||
+    plan.byYearDay !== undefined ||
+    plan.byWeekNo !== undefined ||
+    plan.nthWeekdays.length > 0
+  ) {
+    return undefined;
+  }
+  return [...new Set(plan.weekdays.map((wd) => (wd - wkst + 7) % 7))].sort((a, b) => a - b);
+}
 
-  let periodIndex = 0;
-  let buffer: number[] = [];
-  let bufferPos = 0;
-  let emitted = 0;
-  let last = -Infinity;
-  let dtstartPending = true;
-  let done = false;
-  let truncated = false;
-  let budget = maxIterations;
+/**
+ * The engine as a class: per-series state lives in fields and the logic on the prototype, so
+ * creating one (once per series per expansion) allocates no closures.
+ */
+class RuleEngine implements Engine {
+  readonly #rule: RRule;
+  readonly #plan: Plan;
+  readonly #dtstart: number;
+  readonly #skip: Skip;
+  readonly #untilLocal: number | undefined;
+  readonly #day0: number;
+  readonly #y0: number;
+  readonly #m0: number;
+  readonly #weekStart0: number;
+  readonly #weekOffsets: readonly number[] | undefined;
+  readonly #hour0: number;
+  readonly #minute0: number;
+  /** Times of day (ms) for day-or-longer periods, sorted. */
+  readonly #times: readonly number[];
 
-  const spend = (n: number): boolean => {
-    budget -= n;
-    if (budget < 0) {
-      truncated = true;
-      done = true;
+  #periodIndex = 0;
+  #buffer: readonly number[] = [];
+  #bufferPos = 0;
+  #emitted = 0;
+  #last = -Infinity;
+  #dtstartPending = true;
+  #done = false;
+  #truncated = false;
+  #budget: number;
+
+  constructor(input: EngineInput) {
+    const { rule, dtstart, dateOnly } = input;
+    this.#rule = rule;
+    this.#plan = makePlan(rule, dtstart, dateOnly);
+    this.#dtstart = dtstart;
+    this.#skip = input.skip;
+    this.#untilLocal = input.untilLocal;
+    this.#budget = input.maxIterations;
+    this.#day0 = Math.floor(dtstart / MS_PER_DAY);
+    const c0 = civilFromDays(this.#day0);
+    this.#y0 = c0.y;
+    this.#m0 = c0.m;
+    const wkst = weekdayIndex(rule.wkst);
+    this.#weekStart0 = this.#day0 - ((weekdayOf(this.#day0) - wkst + 7) % 7);
+    this.#weekOffsets = plainWeekOffsets(this.#plan, wkst);
+    this.#hour0 = Math.floor(dtstart / MS_PER_HOUR);
+    this.#minute0 = Math.floor(dtstart / MS_PER_MINUTE);
+    const times: number[] = [];
+    for (const h of this.#plan.hours) {
+      for (const mi of this.#plan.minutes) {
+        times.push(h * MS_PER_HOUR + mi * MS_PER_MINUTE + this.#plan.second);
+      }
+    }
+    this.#times = times.sort((a, b) => a - b);
+  }
+
+  get truncated(): boolean {
+    return this.#truncated;
+  }
+
+  next(): number | null {
+    if (this.#dtstartPending) {
+      this.#dtstartPending = false;
+      return this.#accept(this.#dtstart);
+    }
+    for (;;) {
+      if (this.#done) return null;
+      this.#fill();
+      // #fill() only leaves the buffer exhausted when done.
+      if (this.#bufferPos >= this.#buffer.length) return null;
+      const v = this.#buffer[this.#bufferPos];
+      this.#bufferPos += 1;
+      if (v === undefined || v <= this.#last || v < this.#dtstart) continue;
+      return this.#accept(v);
+    }
+  }
+
+  seek(localMs: number): void {
+    const rule = this.#rule;
+    if (rule.count !== undefined || localMs <= this.#dtstart) return;
+    this.#dtstartPending = false;
+    this.#last = Math.max(this.#last, this.#dtstart);
+    const day = Math.floor(localMs / MS_PER_DAY);
+    let k = 0;
+    switch (rule.freq) {
+      case 'YEARLY':
+        k = Math.floor((civilFromDays(day).y - this.#y0) / rule.interval);
+        break;
+      case 'MONTHLY': {
+        const c = civilFromDays(day);
+        k = Math.floor((c.y * 12 + c.m - (this.#y0 * 12 + this.#m0)) / rule.interval);
+        break;
+      }
+      case 'WEEKLY':
+        k = Math.floor((day - this.#weekStart0) / (7 * rule.interval));
+        break;
+      case 'DAILY':
+        k = Math.floor((day - this.#day0) / rule.interval);
+        break;
+      case 'HOURLY':
+        k = Math.floor((Math.floor(localMs / MS_PER_HOUR) - this.#hour0) / rule.interval);
+        break;
+      case 'MINUTELY':
+        k = Math.floor((Math.floor(localMs / MS_PER_MINUTE) - this.#minute0) / rule.interval);
+        break;
+    }
+    // SKIP=forward can push a day into the next period: start one period earlier.
+    if (this.#skip === 'forward') k -= 1;
+    if (k > this.#periodIndex) {
+      this.#periodIndex = k;
+      this.#buffer = [];
+      this.#bufferPos = 0;
+    }
+    this.#last = Math.max(this.#last, localMs - 1);
+  }
+
+  #spend(n: number): boolean {
+    this.#budget -= n;
+    if (this.#budget < 0) {
+      this.#truncated = true;
+      this.#done = true;
       return false;
     }
     return true;
-  };
+  }
 
-  /** Times of day (ms) for day-or-longer periods, sorted. */
-  const times: number[] = [];
-  for (const h of plan.hours)
-    for (const mi of plan.minutes) times.push(h * MS_PER_HOUR + mi * MS_PER_MINUTE + plan.second);
-  times.sort((a, b) => a - b);
-
-  const addSkipped = (days: number[], y: number, m: number): void => {
-    if (skip === 'omit' || plan.byMonthDay === undefined) return;
-    if (plan.byMonth !== undefined && !plan.byMonth.includes(m)) return;
-    const dim = daysInMonth(y, m);
-    for (const md of plan.byMonthDay) {
-      if (md <= dim) continue;
-      const day = skip === 'backward' ? daysFromCivil(y, m, dim) : daysFromCivil(y, m, dim) + 1;
-      const c = civilFromDays(day);
-      if (passesDayLimits(plan, rule, day, c.y, c.m, c.d)) days.push(day);
+  #accept(v: number): number | null {
+    if (this.#untilLocal !== undefined && v > this.#untilLocal) {
+      this.#done = true;
+      return null;
     }
-  };
+    this.#emitted += 1;
+    this.#last = v;
+    if (this.#rule.count !== undefined && this.#emitted >= this.#rule.count) this.#done = true;
+    return v;
+  }
 
-  /** Candidate days of the current period. */
-  const periodDays = (): number[] => {
-    const days: number[] = [];
-    const scan = (from: number, to: number): void => {
-      if (!spend(to - from)) return;
-      for (let day = from; day < to; day++) if (dayMatches(plan, rule, day)) days.push(day);
-    };
+  #fill(): void {
+    while (!this.#done && this.#bufferPos >= this.#buffer.length) {
+      if (!this.#spend(1)) return;
+      this.#buffer = this.#periodCandidates();
+      this.#bufferPos = 0;
+      this.#periodIndex += 1;
+      // A period that starts after UNTIL ends the series.
+      if (
+        this.#untilLocal !== undefined &&
+        this.#buffer.length === 0 &&
+        this.#periodStartBeyond(this.#untilLocal)
+      ) {
+        this.#done = true;
+      }
+    }
+  }
+
+  /** Does the current period start after `until`? (Ends rules whose periods stop matching.) */
+  #periodStartBeyond(until: number): boolean {
+    const rule = this.#rule;
+    const k = this.#periodIndex * rule.interval;
     switch (rule.freq) {
-      case 'YEARLY': {
-        const y = c0.y + periodIndex * rule.interval;
-        const months = plan.byMonth ?? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
-        for (const m of months) {
-          scan(daysFromCivil(y, m, 1), daysFromCivil(y, m, 1) + daysInMonth(y, m));
-          addSkipped(days, y, m);
-        }
-        break;
-      }
+      case 'DAILY':
+        return (this.#day0 + k) * MS_PER_DAY > until;
+      case 'WEEKLY':
+        return (this.#weekStart0 + 7 * k) * MS_PER_DAY > until;
       case 'MONTHLY': {
-        const mi = c0.y * 12 + (c0.m - 1) + periodIndex * rule.interval;
-        const y = Math.floor(mi / 12);
-        const m = (mi % 12) + 1;
-        scan(daysFromCivil(y, m, 1), daysFromCivil(y, m, 1) + daysInMonth(y, m));
-        addSkipped(days, y, m);
-        break;
+        const mi = this.#y0 * 12 + (this.#m0 - 1) + k;
+        return daysFromCivil(Math.floor(mi / 12), (mi % 12) + 1, 1) * MS_PER_DAY > until;
       }
-      case 'WEEKLY': {
-        const start = weekStart0 + periodIndex * 7 * rule.interval;
-        scan(start, start + 7);
-        break;
-      }
-      case 'DAILY': {
-        const day = day0 + periodIndex * rule.interval;
-        scan(day, day + 1);
-        break;
-      }
+      case 'YEARLY':
+        return daysFromCivil(this.#y0 + k, 1, 1) * MS_PER_DAY > until;
       case 'HOURLY':
-      case 'MINUTELY': {
-        const unit = rule.freq === 'HOURLY' ? MS_PER_HOUR : MS_PER_MINUTE;
-        const base = rule.freq === 'HOURLY' ? hour0 : minute0;
-        const day = Math.floor(((base + periodIndex * rule.interval) * unit) / MS_PER_DAY);
-        scan(day, day + 1);
-        break;
-      }
+        return (this.#hour0 + k) * MS_PER_HOUR > until;
+      case 'MINUTELY':
+        return (this.#minute0 + k) * MS_PER_MINUTE > until;
     }
-    return [...new Set(days)].sort((a, b) => a - b);
-  };
+  }
 
   /** Candidate datetimes (local ms) of the current period, BYSETPOS applied. */
-  const periodCandidates = (): number[] => {
+  #periodCandidates(): number[] {
+    const rule = this.#rule;
+    const plan = this.#plan;
     let out: number[] = [];
-    const days = periodDays();
+    const days = this.#periodDays();
     if (rule.freq === 'HOURLY' || rule.freq === 'MINUTELY') {
       if (days.length === 0) return out;
       const unit = rule.freq === 'HOURLY' ? MS_PER_HOUR : MS_PER_MINUTE;
       const start =
-        ((rule.freq === 'HOURLY' ? hour0 : minute0) + periodIndex * rule.interval) * unit;
+        ((rule.freq === 'HOURLY' ? this.#hour0 : this.#minute0) +
+          this.#periodIndex * rule.interval) *
+        unit;
       const h = Math.floor((start % MS_PER_DAY) / MS_PER_HOUR);
       if (rule.byHour !== undefined && !rule.byHour.includes(h)) return out;
       if (rule.freq === 'HOURLY') {
-        const mins = rule.byMinute ?? [Math.floor((dtstart % MS_PER_HOUR) / MS_PER_MINUTE)];
+        const mins = rule.byMinute ?? [Math.floor((this.#dtstart % MS_PER_HOUR) / MS_PER_MINUTE)];
         out = mins.map((mi) => start + mi * MS_PER_MINUTE + plan.second);
       } else {
         const mi = Math.floor((start % MS_PER_HOUR) / MS_PER_MINUTE);
@@ -318,7 +417,7 @@ export function createEngine(input: EngineInput): Engine {
         out = [start + plan.second];
       }
     } else {
-      for (const day of days) for (const t of times) out.push(day * MS_PER_DAY + t);
+      for (const day of days) for (const t of this.#times) out.push(day * MS_PER_DAY + t);
     }
     if (rule.bySetPos !== undefined && out.length > 0) {
       const picked = new Set<number>();
@@ -329,108 +428,105 @@ export function createEngine(input: EngineInput): Engine {
       out = [...picked].sort((a, b) => a - b);
     }
     return out;
-  };
+  }
 
-  const fill = (): void => {
-    while (!done && bufferPos >= buffer.length) {
-      if (!spend(1)) return;
-      buffer = periodCandidates();
-      bufferPos = 0;
-      periodIndex += 1;
-      // A period that starts after UNTIL ends the series.
-      if (untilLocal !== undefined && buffer.length === 0 && periodStartBeyond(untilLocal)) {
-        done = true;
+  /** Candidate days of the current period, sorted and unique. */
+  #periodDays(): number[] {
+    const rule = this.#rule;
+    const days: number[] = [];
+    const k = this.#periodIndex * rule.interval;
+    switch (rule.freq) {
+      case 'YEARLY': {
+        const y = this.#y0 + k;
+        for (const m of this.#plan.byMonth ?? ALL_MONTHS) {
+          this.#scanMonth(days, y, m);
+          this.#addSkipped(days, y, m);
+        }
+        break;
       }
-    }
-  };
-
-  /** Does the current period start after `until`? (Ends rules whose periods stop matching.) */
-  const periodStartBeyond = (until: number): boolean => {
-    const unitDays: Record<string, number> = { DAILY: 1, WEEKLY: 7 };
-    const span = unitDays[rule.freq];
-    if (span !== undefined) {
-      const start =
-        (rule.freq === 'WEEKLY' ? weekStart0 : day0) + periodIndex * span * rule.interval;
-      return start * MS_PER_DAY > until;
-    }
-    if (rule.freq === 'MONTHLY') {
-      const mi = c0.y * 12 + (c0.m - 1) + periodIndex * rule.interval;
-      return daysFromCivil(Math.floor(mi / 12), (mi % 12) + 1, 1) * MS_PER_DAY > until;
-    }
-    if (rule.freq === 'YEARLY')
-      return daysFromCivil(c0.y + periodIndex * rule.interval, 1, 1) * MS_PER_DAY > until;
-    const unit = rule.freq === 'HOURLY' ? MS_PER_HOUR : MS_PER_MINUTE;
-    return (
-      ((rule.freq === 'HOURLY' ? hour0 : minute0) + periodIndex * rule.interval) * unit > until
-    );
-  };
-
-  const accept = (v: number): number | null => {
-    if (untilLocal !== undefined && v > untilLocal) {
-      done = true;
-      return null;
-    }
-    emitted += 1;
-    last = v;
-    if (rule.count !== undefined && emitted >= rule.count) done = true;
-    return v;
-  };
-
-  return {
-    get truncated() {
-      return truncated;
-    },
-    next(): number | null {
-      if (dtstartPending) {
-        dtstartPending = false;
-        return accept(dtstart);
+      case 'MONTHLY': {
+        const mi = this.#y0 * 12 + (this.#m0 - 1) + k;
+        const y = Math.floor(mi / 12);
+        const m = (mi % 12) + 1;
+        this.#scanMonth(days, y, m);
+        this.#addSkipped(days, y, m);
+        break;
       }
-      for (;;) {
-        if (done) return null;
-        fill();
-        if (bufferPos >= buffer.length) return null; // fill() only leaves the buffer empty when done
-        const v = buffer[bufferPos];
-        bufferPos += 1;
-        if (v === undefined || v <= last || v < dtstart) continue;
-        return accept(v);
-      }
-    },
-    seek(localMs: number): void {
-      if (rule.count !== undefined || localMs <= dtstart) return;
-      dtstartPending = false;
-      last = Math.max(last, dtstart);
-      const day = Math.floor(localMs / MS_PER_DAY);
-      let k = 0;
-      switch (rule.freq) {
-        case 'YEARLY':
-          k = Math.floor((civilFromDays(day).y - c0.y) / rule.interval);
-          break;
-        case 'MONTHLY': {
-          const c = civilFromDays(day);
-          k = Math.floor((c.y * 12 + c.m - (c0.y * 12 + c0.m)) / rule.interval);
+      case 'WEEKLY': {
+        const start = this.#weekStart0 + 7 * k;
+        if (this.#weekOffsets === undefined) {
+          this.#scan(days, start, start + 7);
           break;
         }
-        case 'WEEKLY':
-          k = Math.floor((day - weekStart0) / (7 * rule.interval));
-          break;
-        case 'DAILY':
-          k = Math.floor((day - day0) / rule.interval);
-          break;
-        case 'HOURLY':
-          k = Math.floor((Math.floor(localMs / MS_PER_HOUR) - hour0) / rule.interval);
-          break;
-        case 'MINUTELY':
-          k = Math.floor((Math.floor(localMs / MS_PER_MINUTE) - minute0) / rule.interval);
-          break;
+        // Only plain weekdays limit the week: place them directly (same result as #scan()).
+        if (!this.#spend(7)) return days;
+        return this.#weekOffsets.map((o) => start + o); // sorted and unique already
       }
-      // Step back one period: SKIP=forward can push a day into the next period.
-      k -= 1;
-      if (k > periodIndex) {
-        periodIndex = k;
-        buffer = [];
-        bufferPos = 0;
+      case 'DAILY': {
+        const day = this.#day0 + k;
+        this.#scan(days, day, day + 1);
+        break;
       }
-      last = Math.max(last, localMs - 1);
-    },
-  };
+      case 'HOURLY':
+      case 'MINUTELY': {
+        const unit = rule.freq === 'HOURLY' ? MS_PER_HOUR : MS_PER_MINUTE;
+        const base = rule.freq === 'HOURLY' ? this.#hour0 : this.#minute0;
+        const day = Math.floor(((base + k) * unit) / MS_PER_DAY);
+        this.#scan(days, day, day + 1);
+        break;
+      }
+    }
+    return days.length < 2 ? days : [...new Set(days)].sort((a, b) => a - b);
+  }
+
+  /** Adds the matching days of [from, to). */
+  #scan(days: number[], from: number, to: number): void {
+    if (!this.#spend(to - from)) return;
+    for (let day = from; day < to; day++) {
+      if (dayMatches(this.#plan, this.#rule, day)) days.push(day);
+    }
+  }
+
+  /** Same result as #scan() over the month, without per-day calendar conversions. */
+  #scanMonth(days: number[], y: number, m: number): void {
+    const plan = this.#plan;
+    const dim = daysInMonth(y, m);
+    if (!this.#spend(dim)) return;
+    if (plan.byMonth !== undefined && !plan.byMonth.includes(m)) return;
+    const first = daysFromCivil(y, m, 1);
+    if (plan.byMonthDay === undefined) {
+      for (let d = 1; d <= dim; d++) {
+        if (passesDayLimits(plan, this.#rule, first + d - 1, y, m, d)) days.push(first + d - 1);
+      }
+      return;
+    }
+    // Only the listed month days can match: test those instead of every day.
+    for (const md of plan.byMonthDay) {
+      const d = md > 0 ? md : dim + md + 1;
+      if (d >= 1 && d <= dim && passesDayLimits(plan, this.#rule, first + d - 1, y, m, d)) {
+        days.push(first + d - 1);
+      }
+    }
+  }
+
+  /** SKIP (RFC 7529): replacements for listed month days this month doesn't have. */
+  #addSkipped(days: number[], y: number, m: number): void {
+    const plan = this.#plan;
+    if (this.#skip === 'omit' || plan.byMonthDay === undefined) return;
+    if (plan.byMonth !== undefined && !plan.byMonth.includes(m)) return;
+    const dim = daysInMonth(y, m);
+    for (const md of plan.byMonthDay) {
+      if (md <= dim) continue;
+      const day =
+        this.#skip === 'backward' ? daysFromCivil(y, m, dim) : daysFromCivil(y, m, dim) + 1;
+      const c = civilFromDays(day);
+      if (passesDayLimits(plan, this.#rule, day, c.y, c.m, c.d)) days.push(day);
+    }
+  }
+}
+
+const ALL_MONTHS: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+
+export function createEngine(input: EngineInput): Engine {
+  return new RuleEngine(input);
 }

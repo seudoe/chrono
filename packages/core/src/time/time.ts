@@ -14,6 +14,7 @@
  */
 import type { Brand } from '../ids/ids.js';
 import { domainError, err, ok, type DomainError, type Result } from '../result/result.js';
+import { MS_PER_DAY, civilFromDays, daysFromCivil } from './civil.js';
 import { Temporal } from './temporal.js';
 
 /** An absolute instant: a canonical ISO 8601 UTC string, e.g. `2026-12-05T09:30:00Z`. Millisecond precision. */
@@ -48,12 +49,104 @@ export function isPlainDateString(value: string): value is PlainDate {
 
 /** Builds an instant from epoch milliseconds. Throws only on a non-integer or out-of-range value (programmer bug). */
 export function instantFromEpochMs(ms: number): Instant {
-  return Temporal.Instant.fromEpochMilliseconds(ms).toString() as Instant;
+  // Fast path (hot in expansion): civil math for integer ms in years 1000–9999, identical to
+  // Temporal's canonical output (differential-tested). Everything else goes to Temporal.
+  const days = Math.floor(ms / MS_PER_DAY);
+  const datePart = datePrefix(days);
+  if (datePart === '' || !Number.isInteger(ms)) {
+    return Temporal.Instant.fromEpochMilliseconds(ms).toString() as Instant;
+  }
+  return `${datePart}${timeSuffix(ms - days * MS_PER_DAY)}` as Instant;
+}
+
+/*
+ * Formatting memos. Expansion formats long runs of instants that share a day (an occurrence's
+ * start and end) or a time of day (every occurrence of a series), so the last results are kept.
+ */
+let prefixDays = NaN;
+let prefixY = 0;
+let prefixM = 0;
+let prefixD = 0;
+let prefix = '';
+let suffixT0 = NaN;
+let suffix0 = '';
+let suffixT1 = NaN;
+let suffix1 = '';
+const two = (n: number): string => (n < 10 ? `0${String(n)}` : String(n));
+
+/** `YYYY-MM-DDT` of an epoch day, or '' outside years 1000–9999 (Temporal handles those). */
+function datePrefix(days: number): string {
+  if (days === prefixDays) return prefix;
+  const step = days - prefixDays;
+  if (step > 0 && step < 28 && prefixD + step <= 28) {
+    prefixD += step; // still inside the same month: no calendar conversion needed
+  } else {
+    const c = civilFromDays(days);
+    prefixY = c.y;
+    prefixM = c.m;
+    prefixD = c.d;
+  }
+  prefixDays = days;
+  prefix =
+    prefixY < 1000 || prefixY > 9999 ? '' : `${String(prefixY)}-${two(prefixM)}-${two(prefixD)}T`;
+  return prefix;
+}
+
+/** `HH:MM:SS[.fff]Z` of a time of day in ms. */
+function timeSuffix(t: number): string {
+  if (t === suffixT0) return suffix0;
+  if (t === suffixT1) return suffix1;
+  const msPart = t % 1000;
+  const sec = (t - msPart) / 1000;
+  const fraction =
+    msPart === 0
+      ? ''
+      : `.${String(msPart + 1000)
+          .slice(1)
+          .replace(/0+$/, '')}`;
+  const text = `${two(Math.floor(sec / 3600))}:${two(Math.floor(sec / 60) % 60)}:${two(sec % 60)}${fraction}Z`;
+  suffixT1 = suffixT0;
+  suffix1 = suffix0;
+  suffixT0 = t;
+  suffix0 = text;
+  return text;
+}
+
+/** Digits of `s` in [from, to) as a number, or NaN when any is not 0–9. */
+function digits(s: string, from: number, to: number): number {
+  let n = 0;
+  for (let i = from; i < to; i++) {
+    const d = s.charCodeAt(i) - 48;
+    if (d < 0 || d > 9) return NaN;
+    n = n * 10 + d;
+  }
+  return n;
 }
 
 /** Epoch milliseconds of an instant (the storage form, prompt 02 §3). */
 export function instantToEpochMs(instant: Instant): number {
-  return Temporal.Instant.from(instant).epochMilliseconds;
+  // Fast path for the canonical `YYYY-MM-DDTHH:MM:SS[.f{1,3}]Z` form; anything else → Temporal.
+  const len = instant.length;
+  const ms =
+    len === 20
+      ? 0
+      : len >= 22 && len <= 24 && instant[19] === '.'
+        ? digits(instant, 20, len - 1) * 10 ** (24 - len)
+        : NaN;
+  const value =
+    instant[4] === '-' &&
+    instant[7] === '-' &&
+    instant[10] === 'T' &&
+    instant[13] === ':' &&
+    instant[16] === ':' &&
+    instant[len - 1] === 'Z'
+      ? daysFromCivil(digits(instant, 0, 4), digits(instant, 5, 7), digits(instant, 8, 10)) *
+          MS_PER_DAY +
+        ((digits(instant, 11, 13) * 60 + digits(instant, 14, 16)) * 60 + digits(instant, 17, 19)) *
+          1000 +
+        ms
+      : NaN;
+  return Number.isNaN(value) ? Temporal.Instant.from(instant).epochMilliseconds : value;
 }
 
 /**

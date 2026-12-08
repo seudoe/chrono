@@ -10,6 +10,10 @@
  *   an override moved into the window is included even if its original start is outside it,
  *   and one moved out is dropped.
  * - Each occurrence keeps the series' exact duration (an 8-hour event stays 8 hours).
+ *
+ * Performance (budget: a month over 5 000 series < 50 ms, prompt 02 §16): the inner loop works
+ * on numbers. Sources return plain start numbers, occurrences are only sorted when something
+ * arrived out of order, and conversions shared by every series of one call are memoised.
  */
 import type { ItemId } from '../ids/ids.js';
 import type { Item, ItemTemporal, RecurrenceException } from '../model/item.js';
@@ -27,8 +31,8 @@ import {
 import { windowToDates, type Window } from '../time/window.js';
 import { localMsToUtc, utcToLocalMs } from '../time/zone-rules.js';
 import { exactDurationMs } from '../time/duration.js';
-import { createEngine, type Engine } from './engine.js';
-import { parseRRule, type RRule } from './rrule.js';
+import { createEngine } from './engine.js';
+import { parseRRule, type RRule, type RRuleError } from './rrule.js';
 
 export interface Occurrence {
   readonly seriesId: ItemId;
@@ -57,13 +61,6 @@ export interface Expansion {
 
 export type ExpandError = DomainError<'RECURRENCE_INVALID_RULE'>;
 
-/** One generated (original) occurrence, before exceptions. */
-interface Raw {
-  /** Start: epoch ms (timed) or epoch day (date series). */
-  readonly start: number;
-  readonly gap: boolean;
-}
-
 /** What the generator needs to know about a series. */
 interface SeriesShape {
   readonly dateOnly: boolean;
@@ -90,10 +87,34 @@ function shapeOf(item: Item): SeriesShape {
   }
 }
 
-/** A lazy generator of original occurrences in increasing start order. */
+/** Parsed rules by text: calendars repeat a handful of rule strings across thousands of series. */
+const ruleCaches = {
+  daily: new Map<string, Result<RRule, RRuleError>>(),
+  subDaily: new Map<string, Result<RRule, RRuleError>>(),
+};
+const RULE_CACHE_SIZE = 1024;
+
+function parseRRuleCached(text: string, allowSubDaily: boolean): Result<RRule, RRuleError> {
+  // Keyed by the stored string itself: V8 caches its hash, a concatenated key would be rehashed.
+  const cache = allowSubDaily ? ruleCaches.subDaily : ruleCaches.daily;
+  let parsed = cache.get(text);
+  if (parsed === undefined) {
+    parsed = parseRRule(text, allowSubDaily ? { allowSubDaily: true } : {});
+    if (cache.size >= RULE_CACHE_SIZE) cache.clear();
+    cache.set(text, parsed);
+  }
+  return parsed;
+}
+
+/** A lazy generator of original occurrence starts, increasing. */
 interface Source {
-  /** The next occurrence, or null when exhausted. Callers never call again after null. */
-  next(): Raw | null;
+  /**
+   * The next start (epoch ms, or epoch day for date series), or null when exhausted. Callers
+   * never call again after null.
+   */
+  next(): number | null;
+  /** Whether the start last returned by next() was shifted out of a DST gap. */
+  readonly gap: boolean;
   /** Skip to the first occurrence whose start is ≥ `start` (when the rule allows it). */
   seek(start: number): void;
   readonly truncated: boolean;
@@ -105,8 +126,6 @@ function ruleSource(
   skip: 'omit' | 'backward' | 'forward',
   maxIterations: number,
 ): Source {
-  const toLocal = (start: number): number =>
-    shape.dateOnly ? start * MS_PER_DAY : utcToLocalMs(shape.zone, start);
   let untilLocal: number | undefined;
   let untilExact: number | undefined; // timed series: compare instants exactly
   if (rule.until !== undefined) {
@@ -125,30 +144,35 @@ function ruleSource(
       untilLocal = utcToLocalMs(shape.zone, untilExact) + MS_PER_DAY;
     }
   }
-  const engine: Engine = createEngine({
+  const engine = createEngine({
     rule,
-    dtstart: toLocal(shape.start),
+    dtstart: shape.dateOnly ? shape.start * MS_PER_DAY : utcToLocalMs(shape.zone, shape.start),
     dateOnly: shape.dateOnly,
     skip,
     ...(untilLocal === undefined ? {} : { untilLocal }),
     maxIterations,
   });
   let lastStart = -Infinity;
+  let gap = false;
   return {
     get truncated() {
       return engine.truncated;
+    },
+    get gap() {
+      return gap;
     },
     next() {
       for (;;) {
         const local = engine.next();
         if (local === null) return null;
-        if (shape.dateOnly) return { start: local / MS_PER_DAY, gap: false };
+        if (shape.dateOnly) return local / MS_PER_DAY;
         const r = localMsToUtc(shape.zone, local);
         if (untilExact !== undefined && r.epochMs > untilExact) return null;
         // A DST gap can map two local times onto one instant (or an earlier one): keep the first.
         if (r.epochMs <= lastStart) continue;
         lastStart = r.epochMs;
-        return { start: r.epochMs, gap: r.gap };
+        gap = r.gap;
+        return r.epochMs;
       }
     },
     seek(start) {
@@ -170,6 +194,7 @@ function intervalSource(
   let truncated = false;
   let budget = maxIterations;
   return {
+    gap: false,
     get truncated() {
       return truncated;
     },
@@ -182,7 +207,7 @@ function intervalSource(
       const start = shape.start + k * every;
       if (until !== undefined && start > until) return null;
       k += 1;
-      return { start, gap: false };
+      return start;
     },
     seek(start) {
       if (count !== undefined) return; // keeps k exact; the caller filters
@@ -195,28 +220,35 @@ function intervalSource(
 function withRDates(source: Source, rdates: readonly number[]): Source {
   const extra = [...new Set(rdates)].sort((a, b) => a - b);
   let i = 0;
-  let pending: Raw | null | undefined;
+  let pending: number | null | undefined; // fetched from `source`, not yet returned
   let last = -Infinity;
+  let gap = false;
   return {
     get truncated() {
       return source.truncated;
+    },
+    get gap() {
+      return gap;
     },
     next() {
       for (;;) {
         if (pending === undefined) pending = source.next();
         const fromRule = pending;
         const fromExtra = extra[i];
-        let out: Raw | null;
-        if (fromRule === null && fromExtra === undefined) return null;
-        if (fromExtra !== undefined && (fromRule === null || fromExtra < fromRule.start)) {
-          out = { start: fromExtra, gap: false };
+        let out: number;
+        if (fromRule !== null && (fromExtra === undefined || fromRule <= fromExtra)) {
+          out = fromRule;
+          gap = source.gap; // `source` has not been advanced since `pending` was fetched
+          pending = undefined;
+        } else if (fromExtra !== undefined) {
+          out = fromExtra;
+          gap = false;
           i += 1;
         } else {
-          out = fromRule;
-          pending = undefined;
+          return null;
         }
-        if (out !== null && out.start > last) {
-          last = out.start;
+        if (out > last) {
+          last = out;
           return out;
         }
       }
@@ -239,11 +271,12 @@ function buildSource(
   if (rec === undefined) {
     let done = false;
     return ok({
+      gap: false,
       truncated: false,
       next: () => {
         if (done) return null;
         done = true;
-        return { start: shape.start, gap: false };
+        return shape.start;
       },
       seek: () => undefined,
     });
@@ -268,7 +301,7 @@ function buildSource(
       ),
     );
   }
-  const parsed = parseRRule(rec.rrule, opts.allowSubDaily === true ? { allowSubDaily: true } : {});
+  const parsed = parseRRuleCached(rec.rrule, opts.allowSubDaily === true);
   if (!parsed.ok) return parsed;
   const rule = parsed.value;
   if (
@@ -297,28 +330,40 @@ function buildSource(
 const ridOf = (shape: SeriesShape, start: number): Instant | PlainDate =>
   shape.dateOnly ? (formatDate(start) as PlainDate) : instantFromEpochMs(start);
 
-function temporalAt(series: Item, shape: SeriesShape, start: number): ItemTemporal {
+/** The series' temporal moved to `start`; `rid` is `start` already formatted (as ridOf does). */
+function temporalAt(
+  series: Item,
+  shape: SeriesShape,
+  start: number,
+  rid: Instant | PlainDate,
+): ItemTemporal {
   const t = series.temporal;
   switch (t.shape) {
     case 'moment':
-      return { ...t, at: instantFromEpochMs(start) };
+      return { ...t, at: rid as Instant };
     case 'interval':
       return {
         ...t,
-        start: instantFromEpochMs(start),
+        start: rid as Instant,
         end: instantFromEpochMs(start + shape.length),
       };
     case 'calendar_period':
       return {
         ...t,
-        startDate: formatDate(start) as PlainDate,
+        startDate: rid as PlainDate,
         endDate: formatDate(start + shape.length) as PlainDate,
       };
   }
 }
 
-/** [start, end) of a temporal in the window's units (epoch ms, or epoch days for periods). */
-function span(t: ItemTemporal): { dateOnly: boolean; start: number; end: number } {
+/** [start, end) of a temporal: epoch ms, or epoch days for calendar periods. */
+interface Span {
+  readonly dateOnly: boolean;
+  readonly start: number;
+  readonly end: number;
+}
+
+function span(t: ItemTemporal): Span {
   switch (t.shape) {
     case 'moment': {
       const at = instantToEpochMs(t.at);
@@ -335,33 +380,57 @@ function span(t: ItemTemporal): { dateOnly: boolean; start: number; end: number 
   }
 }
 
-interface WindowUnits {
-  readonly ms: { start: number; end: number };
-  readonly days: { start: number; end: number };
+/** Sort key of a start: epoch ms (a date counts from its UTC midnight). */
+const keyOf = (dateOnly: boolean, start: number): number => (dateOnly ? start * MS_PER_DAY : start);
+
+interface Range {
+  readonly start: number;
+  readonly end: number;
 }
 
-function overlaps(t: ItemTemporal, w: WindowUnits): boolean {
-  const s = span(t);
-  const win = s.dateOnly ? w.days : w.ms;
-  if (s.start === s.end) return win.start <= s.start && s.start < win.end; // a moment
-  return s.start < win.end && s.end > win.start;
+/** The last window converted: callers expand many series over one window. */
+let lastWindow: { window: Window; zone: IanaZone; ms: Range; days?: Range } | undefined;
+
+/** A window in both units. The date form costs a zone conversion, so it is computed on demand. */
+class WindowUnits {
+  readonly ms: Range;
+  readonly #memo: NonNullable<typeof lastWindow>;
+  constructor(window: Window, viewerZone: IanaZone) {
+    const memo = lastWindow;
+    this.#memo =
+      memo?.zone === viewerZone &&
+      memo.window.start === window.start &&
+      memo.window.end === window.end
+        ? memo
+        : {
+            window,
+            zone: viewerZone,
+            ms: { start: instantToEpochMs(window.start), end: instantToEpochMs(window.end) },
+          };
+    lastWindow = this.#memo;
+    this.ms = this.#memo.ms;
+  }
+  get days(): Range {
+    if (this.#memo.days === undefined) {
+      const d = windowToDates(this.#memo.window, this.#memo.zone);
+      this.#memo.days = { start: parseDateToDays(d.startDate), end: parseDateToDays(d.endDate) };
+    }
+    return this.#memo.days;
+  }
+  overlaps(dateOnly: boolean, start: number, end: number): boolean {
+    const win = dateOnly ? this.days : this.ms;
+    if (start === end) return win.start <= start && start < win.end; // a moment
+    return start < win.end && end > win.start;
+  }
 }
 
-function occurrenceItem(
-  series: Item,
-  temporal: ItemTemporal,
-  exception: RecurrenceException | undefined,
-): Item {
-  const { recurrence: _recurrence, ...rest } = series;
-  const base: Item = { ...rest, temporal };
-  if (exception?.kind !== 'override' || exception.override === undefined) return base;
-  return { ...base, ...exception.override } as Item;
-}
+const NO_EXCEPTIONS: ReadonlyMap<string, RecurrenceException> = new Map();
 
 function exceptionMap(
   series: Item,
   exceptions: readonly RecurrenceException[],
-): Map<string, RecurrenceException> {
+): ReadonlyMap<string, RecurrenceException> {
+  if (exceptions.length === 0) return NO_EXCEPTIONS;
   const map = new Map<string, RecurrenceException>();
   for (const e of exceptions) if (e.seriesId === series.id) map.set(e.recurrenceId, e);
   return map;
@@ -373,9 +442,120 @@ function generates(series: Item, shape: SeriesShape, start: number, opts: Expand
   if (!src.ok) return false;
   src.value.seek(start);
   for (;;) {
-    const raw = src.value.next();
-    if (raw === null || raw.start > start) return false;
-    if (raw.start === start) return true;
+    const s = src.value.next();
+    if (s === null || s > start) return false;
+    if (s === start) return true;
+  }
+}
+
+/**
+ * Builds the occurrences of one series. The series is split once, not per occurrence, and the
+ * span of the last occurrence built is left in fields instead of a fresh object.
+ */
+class OccurrenceFactory {
+  readonly exMap: ReadonlyMap<string, RecurrenceException>;
+  /** The series without `recurrence` / `temporal`, built on first use. */
+  #base: Omit<Item, 'recurrence' | 'temporal'> | undefined;
+  /** Span of the occurrence last returned by generated(). */
+  dateOnly = false;
+  start = 0;
+  end = 0;
+
+  constructor(
+    readonly series: Item,
+    readonly shape: SeriesShape,
+    exceptions: readonly RecurrenceException[],
+  ) {
+    this.exMap = exceptionMap(series, exceptions);
+  }
+
+  /** The generated occurrence starting at `start` (its override applied), or null if cancelled. */
+  generated(start: number, gap: boolean, rid: Instant | PlainDate): Occurrence | null {
+    const ex = this.exMap.size === 0 ? undefined : this.exMap.get(rid);
+    if (ex?.kind === 'cancelled') return null;
+    const moved = ex?.override?.temporal;
+    if (moved === undefined) {
+      this.dateOnly = this.shape.dateOnly;
+      this.start = start;
+      this.end = start + this.shape.length;
+    } else {
+      const s = span(moved);
+      this.dateOnly = s.dateOnly;
+      this.start = s.start;
+      this.end = s.end;
+    }
+    const item = this.#item(moved ?? temporalAt(this.series, this.shape, start, rid), ex);
+    return gap && moved === undefined
+      ? {
+          seriesId: this.series.id,
+          recurrenceId: rid,
+          item,
+          isException: ex !== undefined,
+          adjusted: 'dst-gap',
+        }
+      : { seriesId: this.series.id, recurrenceId: rid, item, isException: ex !== undefined };
+  }
+
+  /** Overrides whose original occurrence was not generated, with their new span. */
+  *movedIn(seen: Set<string>): Generator<{ span: Span; occ: Occurrence; start: number }> {
+    if (this.series.recurrence === undefined) return;
+    for (const [rid, ex] of this.exMap) {
+      const moved = ex.kind === 'override' ? ex.override?.temporal : undefined;
+      if (seen.has(rid) || moved === undefined) continue;
+      yield {
+        span: span(moved),
+        start: this.shape.dateOnly ? parseDateToDays(rid) : instantToEpochMs(rid as Instant),
+        occ: {
+          seriesId: this.series.id,
+          recurrenceId: rid as Instant | PlainDate,
+          item: this.#item(moved, ex),
+          isException: true,
+        },
+      };
+    }
+  }
+
+  #item(temporal: ItemTemporal, ex: RecurrenceException | undefined): Item {
+    if (this.#base === undefined) {
+      const { recurrence: _recurrence, temporal: _temporal, ...base } = this.series;
+      this.#base = base;
+    }
+    const item = { ...this.#base, temporal } as Item;
+    return ex?.kind === 'override' && ex.override !== undefined
+      ? ({ ...item, ...ex.override } as Item)
+      : item;
+  }
+}
+
+/**
+ * Collects occurrences, noting whether they arrived in start order. Without exceptions they
+ * always do, so sorting (and its allocations) only happens when overrides moved some.
+ */
+class Collector {
+  readonly occs: Occurrence[] = [];
+  /** Start keys in arrival order. */
+  readonly keys: number[] = [];
+  #lastKey = -Infinity;
+  #inOrder = true;
+
+  push(key: number, occ: Occurrence): void {
+    // Equal keys need the recurrenceId tie-break, so they count as out of order too.
+    if (key <= this.#lastKey) this.#inOrder = false;
+    this.#lastKey = key;
+    this.keys.push(key);
+    this.occs.push(occ);
+  }
+
+  /** Occurrences by start, ties by recurrenceId (unique within a series, so never equal). */
+  sorted(): Occurrence[] {
+    if (this.#inOrder) return this.occs;
+    return this.occs
+      .map((occ) => {
+        const s = span(occ.item.temporal);
+        return { occ, key: keyOf(s.dateOnly, s.start) };
+      })
+      .sort((a, b) => a.key - b.key || (a.occ.recurrenceId < b.occ.recurrenceId ? -1 : 1))
+      .map((p) => p.occ);
   }
 }
 
@@ -393,62 +573,36 @@ export function expand(
   const srcResult = buildSource(series, shape, opts);
   if (!srcResult.ok) return srcResult;
   const src = srcResult.value;
-  const dates = windowToDates(window, opts.viewerZone ?? UTC);
-  const w: WindowUnits = {
-    ms: { start: instantToEpochMs(window.start), end: instantToEpochMs(window.end) },
-    days: { start: parseDateToDays(dates.startDate), end: parseDateToDays(dates.endDate) },
-  };
+  const w = new WindowUnits(window, opts.viewerZone ?? UTC);
   const win = shape.dateOnly ? w.days : w.ms;
-  const exMap = exceptionMap(series, exceptions);
+  const factory = new OccurrenceFactory(series, shape, exceptions);
+  const tracking = factory.exMap.size > 0;
   const seen = new Set<string>();
-  const out: Occurrence[] = [];
+  const out = new Collector();
 
   src.seek(win.start - shape.length);
   for (;;) {
-    const raw = src.next();
-    if (raw === null || raw.start >= win.end) break;
-    const rid = ridOf(shape, raw.start);
-    const ex = exMap.get(rid);
-    seen.add(rid);
-    if (ex?.kind === 'cancelled') continue;
-    const temporal = ex?.override?.temporal ?? temporalAt(series, shape, raw.start);
-    if (!overlaps(temporal, w)) continue;
-    out.push({
-      seriesId: series.id,
-      recurrenceId: rid,
-      item: occurrenceItem(series, temporal, ex),
-      isException: ex !== undefined,
-      ...(raw.gap && ex?.override?.temporal === undefined ? { adjusted: 'dst-gap' as const } : {}),
-    });
-  }
-
-  // Overrides moved INTO the window from an original start outside it.
-  if (series.recurrence !== undefined) {
-    for (const [rid, ex] of exMap) {
-      if (seen.has(rid) || ex.kind !== 'override' || ex.override?.temporal === undefined) continue;
-      if (!overlaps(ex.override.temporal, w)) continue;
-      const start = shape.dateOnly ? parseDateToDays(rid) : instantToEpochMs(rid as Instant);
-      if (!generates(series, shape, start, opts)) continue; // orphaned override
-      out.push({
-        seriesId: series.id,
-        recurrenceId: rid as Instant | PlainDate,
-        item: occurrenceItem(series, ex.override.temporal, ex),
-        isException: true,
-      });
+    const start = src.next();
+    if (start === null || start >= win.end) break;
+    const rid = ridOf(shape, start);
+    if (tracking) seen.add(rid);
+    const occ = factory.generated(start, src.gap, rid);
+    if (occ !== null && w.overlaps(factory.dateOnly, factory.start, factory.end)) {
+      out.push(keyOf(factory.dateOnly, factory.start), occ);
     }
   }
 
-  out.sort((a, b) => compareOccurrences(a, b));
-  return ok({ occurrences: out, truncated: src.truncated });
-}
+  // Overrides moved INTO the window from an original start outside it (orphans are ignored).
+  for (const m of factory.movedIn(seen)) {
+    if (
+      w.overlaps(m.span.dateOnly, m.span.start, m.span.end) &&
+      generates(series, shape, m.start, opts)
+    ) {
+      out.push(keyOf(m.span.dateOnly, m.span.start), m.occ);
+    }
+  }
 
-function compareOccurrences(a: Occurrence, b: Occurrence): number {
-  const sa = span(a.item.temporal);
-  const sb = span(b.item.temporal);
-  const ka = sa.dateOnly ? sa.start * MS_PER_DAY : sa.start;
-  const kb = sb.dateOnly ? sb.start * MS_PER_DAY : sb.start;
-  // recurrenceIds are unique within a series, so a tie on start never ends in equality.
-  return ka - kb || (a.recurrenceId < b.recurrenceId ? -1 : 1);
+  return ok({ occurrences: out.sorted(), truncated: src.truncated });
 }
 
 /**
@@ -468,50 +622,29 @@ export function nextOccurrences(
   if (!srcResult.ok) return srcResult;
   const src = srcResult.value;
   const afterMs = instantToEpochMs(after);
-  const startKey = (t: ItemTemporal): number => {
-    const s = span(t);
-    return s.dateOnly ? s.start * MS_PER_DAY : s.start;
-  };
-  const exMap = exceptionMap(series, exceptions);
+  const factory = new OccurrenceFactory(series, shape, exceptions);
+  const tracking = factory.exMap.size > 0;
   const seen = new Set<string>();
-  const found: Occurrence[] = [];
+  const found = new Collector();
 
   src.seek(shape.dateOnly ? Math.floor(afterMs / MS_PER_DAY) : afterMs);
   for (;;) {
-    const raw = src.next();
-    if (raw === null) break;
-    const rawKey = shape.dateOnly ? raw.start * MS_PER_DAY : raw.start;
+    const start = src.next();
+    if (start === null) break;
     // Stop once n found occurrences all start before this one: later ones can't make the cut.
-    if (found.filter((o) => startKey(o.item.temporal) < rawKey).length >= n) break;
-    const rid = ridOf(shape, raw.start);
-    const ex = exMap.get(rid);
-    seen.add(rid);
-    if (ex?.kind === 'cancelled') continue;
-    const temporal = ex?.override?.temporal ?? temporalAt(series, shape, raw.start);
-    if (startKey(temporal) <= afterMs) continue;
-    found.push({
-      seriesId: series.id,
-      recurrenceId: rid,
-      item: occurrenceItem(series, temporal, ex),
-      isException: ex !== undefined,
-      ...(raw.gap && ex?.override?.temporal === undefined ? { adjusted: 'dst-gap' as const } : {}),
-    });
+    const rawKey = keyOf(shape.dateOnly, start);
+    if (found.keys.filter((k) => k < rawKey).length >= n) break;
+    const rid = ridOf(shape, start);
+    if (tracking) seen.add(rid);
+    const occ = factory.generated(start, src.gap, rid);
+    const key = keyOf(factory.dateOnly, factory.start);
+    if (occ !== null && key > afterMs) found.push(key, occ);
   }
-  if (series.recurrence !== undefined) {
-    for (const [rid, ex] of exMap) {
-      if (seen.has(rid) || ex.kind !== 'override' || ex.override?.temporal === undefined) continue;
-      if (startKey(ex.override.temporal) <= afterMs) continue;
-      const start = shape.dateOnly ? parseDateToDays(rid) : instantToEpochMs(rid as Instant);
-      if (!generates(series, shape, start, opts)) continue;
-      found.push({
-        seriesId: series.id,
-        recurrenceId: rid as Instant | PlainDate,
-        item: occurrenceItem(series, ex.override.temporal, ex),
-        isException: true,
-      });
-    }
+  for (const m of factory.movedIn(seen)) {
+    const key = keyOf(m.span.dateOnly, m.span.start);
+    if (key > afterMs && generates(series, shape, m.start, opts)) found.push(key, m.occ);
   }
-  return ok(found.sort(compareOccurrences).slice(0, n));
+  return ok(found.sorted().slice(0, n));
 }
 
 /**

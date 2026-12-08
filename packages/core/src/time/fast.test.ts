@@ -15,6 +15,7 @@ import {
   weekdayOf,
 } from './civil.js';
 import { Temporal } from './temporal.js';
+import { instantFromEpochMs, instantToEpochMs } from './time.js';
 import { clearZoneCache, localMsToUtc, offsetAt, utcToLocalMs } from './zone-rules.js';
 
 const ZONES = [
@@ -134,5 +135,55 @@ describe('zone rules (vs Temporal)', () => {
     const apia = localMsToUtc('Pacific/Apia', local('2011-12-30T12:00:00'));
     expect(apia.gap).toBe(true);
     expect(apia.epochMs).toBe(Date.parse('2011-12-30T22:00:00Z')); // = Dec 31 12:00 local
+  });
+});
+
+describe('instant fast paths (vs Temporal)', () => {
+  const range = { min: -62_198_755_200_000, max: 253_433_923_200_000 }; // -0001-01-01 … 10000-01-02
+
+  it('instantFromEpochMs prints exactly what Temporal prints', () => {
+    fc.assert(
+      fc.property(fc.integer(range), (ms) => {
+        expect(instantFromEpochMs(ms)).toBe(Temporal.Instant.fromEpochMilliseconds(ms).toString());
+      }),
+      { numRuns: 5000 },
+    );
+    for (const ms of [0, 1, 10, 100, 999, -1, 86_399_999, 951_782_400_000]) {
+      expect(instantFromEpochMs(ms)).toBe(Temporal.Instant.fromEpochMilliseconds(ms).toString());
+    }
+  });
+
+  it('instantToEpochMs inverts it, and agrees with Temporal', () => {
+    fc.assert(
+      fc.property(fc.integer(range), (ms) => {
+        const s = instantFromEpochMs(ms);
+        expect(instantToEpochMs(s)).toBe(ms);
+        expect(instantToEpochMs(s)).toBe(Temporal.Instant.from(s).epochMilliseconds);
+      }),
+      { numRuns: 5000 },
+    );
+  });
+
+  it('sequential formatting (memoised day/time paths) matches Temporal', () => {
+    const from = Temporal.Instant.from('2026-01-01T00:00:00Z').epochMilliseconds;
+    const to = Temporal.Instant.from('2030-01-01T00:00:00Z').epochMilliseconds;
+    for (let ms = from; ms < to; ms += 37 * 60_000) {
+      expect(instantFromEpochMs(ms)).toBe(Temporal.Instant.fromEpochMilliseconds(ms).toString());
+    }
+    for (const ms of [from + 5, from + 5, from + 86_400_000 * 3 + 5, from + 1]) {
+      expect(instantFromEpochMs(ms)).toBe(Temporal.Instant.fromEpochMilliseconds(ms).toString());
+    }
+  });
+
+  it('non-canonical or malformed strings take the Temporal path', () => {
+    expect(instantToEpochMs('2026-06-01T12:00:00+00:00' as never)).toBe(1_780_315_200_000);
+    expect(() => instantToEpochMs('2026-1x-01T00:00:00Z' as never)).toThrow();
+  });
+
+  it('falls back to Temporal outside years 0000–9999', () => {
+    const far = 8_640_000_000_000_000;
+    expect(instantFromEpochMs(far)).toBe('+275760-09-13T00:00:00Z');
+    expect(instantToEpochMs(instantFromEpochMs(-far))).toBe(-far);
+    expect(() => instantFromEpochMs(0.5)).toThrow();
   });
 });
