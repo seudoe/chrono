@@ -347,6 +347,19 @@ green (89 tasks), `pnpm bench` green (24 tasks).
 measured ~50 ms, its limit. On mains it is 40–41 ms median. Core is unchanged since `67db8a2`,
 and the budget was not loosened.
 
+### Done: milestone 5, calendar layout and entries (`ee3d901`)
+
+- `CalendarEntry` view model (`toCalendarEntry(item | occurrence, viewerZone)`) and
+  `CalendarProvider` (zone, week start, hour cycle, working hours, snap step).
+- `layoutTimedEvents`: overlap clusters, greedy columns plus expansion to the right, "+N more"
+  past `maxColumns`, midnight-spanning entries split into segments, wall-clock positions on
+  23/25-hour DST days, a minimum height for moments. 500 occurrences < 4 ms median (perf story).
+- `layoutAllDayLane`: row packing with continuation flags and per-day hidden lists.
+- `EventBlock`, `EventChip` and `EventRow` share one cue helper: every state is a glyph or a
+  shape plus a word in the accessible name. Private blocks show "Busy" and nothing else.
+
+**Numbers:** 289 ui-kit tests, coverage 94.6% statements, 86.5% branches.
+
 ### Errors hit and how they were fixed (03)
 
 | Problem                                                                                                                 | Fix                                                                                                                                                                       |
@@ -380,12 +393,12 @@ and the budget was not loosened.
 | `measureElement` re-rendered the list as rows mounted                                                                   | Fixed row sizes from CSS tokens via probes (`useMeasuredSize`).                                                                                                           |
 | Perf stories flaky: one 60–110 ms task at a random point                                                                | Garbage collection of the fixture's setup; `longTasksDuring` collects garbage and yields before measuring (N28). Two perf files in parallel also measured each other.     |
 | Query spaces were matched and highlighted, splitting the label's text                                                   | Whitespace in the query is a word separator only.                                                                                                                         |
+| Flex children add a space before each comma in the computed name ("Standup , 9:00")                                     | Stories match names with an `' ?,'`-tolerant pattern; the label still reads as one phrase.                                                                                |
+| First story run after adding a file rendered empty `<div>`s                                                             | Vite's dependency reload on first import; the rerun passes (same as the earlier `optimizeDeps` issue).                                                                    |
 | axe (only once an open palette was audited): label-in-name mismatch, scrollable region not focusable                    | Options are named from their content; the scroll container is the listbox itself (the combobox's popup). An open-palette story now runs axe in all four modes.            |
 
 ### Still to do in 03
 
-- Milestone 5: calendar layout algorithms (`layoutTimedEvents` for 500 occurrences < 4 ms),
-  EventBlock / EventChip / EventRow.
 - Milestone 6: TimeGrid, MonthGrid (3 000 chips < 100 ms), ScheduleList, MiniCalendar,
   YearView, CalendarToolbar, with keyboard alternatives for every drag.
 - Milestone 7: item editors, JsonSchemaForm.
