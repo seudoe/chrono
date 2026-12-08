@@ -46,5 +46,18 @@
   "color.purple": "Purple",
   "color.pink": "Pink",
   "color.brown": "Brown",
-  "color.graphite": "Graphite"
+  "color.graphite": "Graphite",
+  "shell.activityBar": "Views",
+  "shell.primarySidebar": "Primary side bar",
+  "shell.secondarySidebar": "Secondary side bar",
+  "shell.resizePrimary": "Resize primary side bar",
+  "shell.resizeSecondary": "Resize secondary side bar",
+  "activity.badge": "{label}, {count, plural, one {# notification} other {# notifications}}",
+  "activity.options": "Options for {label}",
+  "activity.moveUp": "Move up",
+  "activity.moveDown": "Move down",
+  "activity.hide": "Hide from activity bar",
+  "activity.shownViews": "Shown views",
+  "statusBar.more": "More status items",
+  "section.actions": "{title} actions"
 }

@@ -114,6 +114,10 @@
 /* Segmented control */
 .segmented {
   display: inline-flex;
+  /* Stretch-aligned grid/flex parents would otherwise widen the track past its options. */
+  justify-self: start;
+  align-self: start;
+  inline-size: fit-content;
   padding: 2px;
   gap: 2px;
   border: var(--border-width) solid var(--control-border);

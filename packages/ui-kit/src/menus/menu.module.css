@@ -1,0 +1,112 @@
+.menu {
+  display: grid;
+  min-inline-size: 12rem;
+  padding: var(--space-2);
+  outline: none;
+}
+
+.item {
+  display: grid;
+  grid-template-columns: 1rem 1fr auto auto;
+  grid-template-areas:
+    'check label shortcut chevron'
+    '. description description .';
+  align-items: center;
+  column-gap: var(--space-4);
+  min-block-size: var(--row-height);
+  padding-inline: var(--space-3) var(--space-4);
+  border-radius: var(--radius-control);
+  color: var(--text);
+  outline: none;
+  cursor: default;
+}
+
+.item[data-focused] {
+  background: var(--selection-bg);
+  color: var(--selection-text);
+}
+
+.item[data-focus-visible] {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: calc(-1 * var(--focus-width));
+}
+
+.item[data-disabled] {
+  color: var(--text-disabled);
+}
+
+.item[data-open] {
+  background: var(--surface-hover);
+}
+
+.check {
+  grid-area: check;
+  display: grid;
+  place-items: center;
+}
+
+.label {
+  grid-area: label;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.shortcut {
+  grid-area: shortcut;
+  font: var(--font-caption);
+  color: var(--text-muted);
+}
+
+.item[data-focused] .shortcut {
+  color: inherit;
+}
+
+.chevron {
+  grid-area: chevron;
+}
+
+/* Disabled-with-reason: the reason is visible text, not a tooltip-only hint. */
+.description {
+  grid-area: description;
+  padding-block-end: var(--space-2);
+  font: var(--font-caption);
+  color: var(--text-muted);
+}
+
+.item[data-focused] .description {
+  color: inherit;
+}
+
+.separator {
+  block-size: 1px;
+  margin-block: var(--space-2);
+  background: var(--divider-subtle);
+}
+
+.sectionHeader {
+  padding: var(--space-3) var(--space-4) var(--space-1) calc(1rem + var(--space-3) + var(--space-4));
+  font: var(--font-caption);
+  color: var(--text-muted);
+}
+
+/* Invisible anchor at the pointer position for context menus. */
+.anchor {
+  position: fixed;
+  inline-size: 0;
+  block-size: 0;
+  pointer-events: none;
+}
+
+@media (forced-colors: active) {
+  .item[data-focused] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .separator {
+    background: CanvasText;
+  }
+}

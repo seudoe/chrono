@@ -1,0 +1,588 @@
+/* ---- AppShell: VS Code region grid ---------------------------------------------------------- */
+.shell {
+  display: grid;
+  grid-template-columns: auto auto 0 minmax(0, 1fr) 0 auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'title title title title title title'
+    'activity sidebar split1 main split2 secondary'
+    'status status status status status status';
+  block-size: 100dvh;
+  overflow: hidden;
+  background: var(--canvas);
+  color: var(--text);
+}
+
+.titleArea {
+  grid-area: title;
+}
+
+.activityArea {
+  grid-area: activity;
+  display: flex;
+}
+
+.sidebarArea {
+  grid-area: sidebar;
+  min-inline-size: 0;
+  display: flex;
+  overflow: hidden;
+  background: var(--sidebar-bg);
+  border-inline-end: var(--border-width) solid var(--divider-subtle);
+}
+
+.secondaryArea {
+  grid-area: secondary;
+  min-inline-size: 0;
+  display: flex;
+  overflow: hidden;
+  background: var(--sidebar-bg);
+  border-inline-start: var(--border-width) solid var(--divider-subtle);
+}
+
+.sidebarArea[hidden],
+.secondaryArea[hidden] {
+  display: none;
+}
+
+.mainArea {
+  grid-area: main;
+  min-inline-size: 0;
+  min-block-size: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  outline: none;
+}
+
+.split1 {
+  grid-area: split1;
+  position: relative;
+  z-index: var(--z-sticky);
+}
+
+.split2 {
+  grid-area: split2;
+  position: relative;
+  z-index: var(--z-sticky);
+}
+
+.statusArea {
+  grid-area: status;
+}
+
+.shell[data-focus-mode] .activityArea,
+.shell[data-focus-mode] .sidebarArea,
+.shell[data-focus-mode] .secondaryArea,
+.shell[data-focus-mode] .split1,
+.shell[data-focus-mode] .split2,
+.shell[data-focus-mode] .statusArea {
+  display: none;
+}
+
+/* ---- Splitter ------------------------------------------------------------------------------- */
+.splitter {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: -4px;
+  inline-size: 8px;
+  cursor: col-resize;
+  touch-action: none;
+  outline: none;
+}
+
+.splitter[data-orientation='horizontal'] {
+  inset-inline: 0;
+  inset-block: -4px auto;
+  inline-size: auto;
+  block-size: 8px;
+  cursor: row-resize;
+}
+
+.splitter::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 3px;
+  inline-size: 2px;
+  background: transparent;
+  transition: background-color var(--motion-fast) var(--ease-standard);
+}
+
+.splitter[data-orientation='horizontal']::after {
+  inset-inline: 0;
+  inset-block-start: 3px;
+  inline-size: auto;
+  block-size: 2px;
+}
+
+.splitter:hover::after,
+.splitter:focus-visible::after {
+  background: var(--focus);
+}
+
+.splitter:focus-visible {
+  outline: none;
+}
+
+/* ---- Generic SplitPane ---------------------------------------------------------------------- */
+.splitPane {
+  display: flex;
+  min-inline-size: 0;
+  min-block-size: 0;
+  block-size: 100%;
+}
+
+.splitPane[data-orientation='horizontal'] {
+  flex-direction: column;
+}
+
+.pane {
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: auto;
+}
+
+.paneRest {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: auto;
+}
+
+.splitHost {
+  position: relative;
+  flex: none;
+}
+
+/* ---- TitleBar -------------------------------------------------------------------------------- */
+.titleBar {
+  display: grid;
+  grid-template-columns: var(--inset-start, 0) minmax(0, 1fr) minmax(0, 40rem) minmax(0, 1fr) var(
+      --inset-end,
+      0
+    );
+  align-items: center;
+  block-size: var(--title-bar-height);
+  padding-inline: var(--space-4);
+  background: var(--title-bar-bg);
+  color: var(--title-bar-text);
+  border-block-end: var(--border-width) solid var(--divider-subtle);
+  -webkit-app-region: drag;
+  app-region: drag;
+  user-select: none;
+}
+
+/* Interactive children stay clickable inside the drag region. */
+.titleBar
+  :where(button, input, a, select, textarea, [role='button'], [role='combobox'], [tabindex]) {
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
+
+.titleLeading {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-inline-size: 0;
+  font: var(--font-ui-strong);
+}
+
+.titleCenter {
+  grid-column: 3;
+  min-inline-size: 0;
+}
+
+.titleTrailing {
+  grid-column: 4;
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+/* ---- ActivityBar ---------------------------------------------------------------------------- */
+.activityBar {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  inline-size: var(--activity-item-size);
+  background: var(--activity-bar-bg);
+  border-inline-end: var(--border-width) solid var(--divider-subtle);
+}
+
+.activityGroup {
+  display: flex;
+  flex-direction: column;
+}
+
+.activityItem {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: var(--activity-item-size);
+  block-size: var(--activity-item-size);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--activity-bar-fg);
+  outline: none;
+  cursor: default;
+}
+
+.activityItem[data-hovered],
+.activityItem[aria-pressed='true'] {
+  color: var(--activity-bar-fg-active);
+}
+
+/* Active view: an indicator bar (shape) as well as the brighter icon. */
+.activityItem[aria-pressed='true']::before {
+  content: '';
+  position: absolute;
+  inset-block: var(--space-3);
+  inset-inline-start: 0;
+  inline-size: 2px;
+  background: var(--activity-bar-indicator);
+}
+
+.activityItem[data-focus-visible] {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: calc(-1 * var(--focus-width) - 2px);
+}
+
+.activitySlot {
+  position: relative;
+}
+
+.activitySlot[data-drop-target]::after {
+  content: '';
+  position: absolute;
+  inset-inline: var(--space-2);
+  inset-block-start: 0;
+  block-size: 2px;
+  background: var(--drop-target-border);
+}
+
+.badge {
+  position: absolute;
+  inset-block-end: var(--space-3);
+  inset-inline-end: var(--space-3);
+  min-inline-size: 1rem;
+  padding-inline: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--on-accent);
+  font: var(--font-weight-strong) 0.625rem / 1rem var(--font-family);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* ---- Sidebar view and sections -------------------------------------------------------------- */
+.sidebarView {
+  display: flex;
+  flex-direction: column;
+  inline-size: 100%;
+  min-block-size: 0;
+}
+
+.viewHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--title-bar-height);
+  padding-inline: var(--space-5) var(--space-3);
+}
+
+.viewTitle {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--font-caption);
+  font-weight: var(--font-weight-strong);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.viewBody {
+  flex: 1;
+  min-block-size: 0;
+  overflow: auto;
+}
+
+.section {
+  border-block-start: var(--border-width) solid var(--divider-subtle);
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--row-height);
+  padding-inline-end: var(--space-2);
+}
+
+.sectionToggle {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  min-block-size: var(--row-height);
+  padding-inline: var(--space-2);
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: var(--font-caption);
+  font-weight: var(--font-weight-strong);
+  text-align: start;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  cursor: default;
+  outline: none;
+}
+
+.sectionToggle[data-focus-visible] {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: calc(-1 * var(--focus-width));
+}
+
+.twisty {
+  transition: transform var(--motion-fast) var(--ease-standard);
+}
+
+.sectionToggle[aria-expanded='true'] .twisty {
+  transform: rotate(90deg);
+}
+
+.sectionToggle[aria-expanded='true'] .twisty:dir(rtl) {
+  transform: rotate(-90deg);
+}
+
+.sectionToggle:dir(rtl) .twisty {
+  transform: scaleX(-1);
+}
+
+.sectionActions {
+  display: flex;
+  gap: var(--space-1);
+  opacity: 0;
+}
+
+/* Actions show on hover or keyboard focus (never hidden from keyboard users). */
+.sectionHeader:hover .sectionActions,
+.sectionHeader:focus-within .sectionActions {
+  opacity: 1;
+}
+
+.sectionPanel[hidden] {
+  display: none;
+}
+
+/* ---- Tabs (secondary sidebar) ---------------------------------------------------------------- */
+.tabs {
+  display: flex;
+  flex-direction: column;
+  inline-size: 100%;
+  min-block-size: 0;
+}
+
+.tabList {
+  display: flex;
+  gap: var(--space-2);
+  padding-inline: var(--space-3);
+  border-block-end: var(--border-width) solid var(--divider-subtle);
+}
+
+.tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--title-bar-height);
+  padding-inline: var(--space-4);
+  color: var(--text-muted);
+  font: var(--font-label);
+  outline: none;
+  cursor: default;
+}
+
+.tab[data-hovered] {
+  color: var(--text);
+}
+
+.tab[data-selected] {
+  color: var(--text);
+  font-weight: var(--font-weight-strong);
+}
+
+/* Selected tab: an underline (shape), not only colour. */
+.tab[data-selected]::after {
+  content: '';
+  position: absolute;
+  inset-inline: var(--space-3);
+  inset-block-end: -1px;
+  block-size: 2px;
+  background: var(--accent);
+}
+
+.tab[data-focus-visible] {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: calc(-1 * var(--focus-width));
+}
+
+.tabPanel {
+  flex: 1;
+  min-block-size: 0;
+  overflow: auto;
+  outline: none;
+}
+
+.tabPanel[data-focus-visible] {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: calc(-1 * var(--focus-width));
+}
+
+/* ---- StatusBar --------------------------------------------------------------------------------- */
+.statusBar {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: var(--space-4);
+  block-size: var(--status-bar-height);
+  padding-inline: var(--space-3);
+  background: var(--status-bar-bg);
+  color: var(--status-bar-text);
+  font: var(--font-caption);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.statusGroup {
+  display: flex;
+  align-items: stretch;
+  min-inline-size: 0;
+}
+
+.statusItem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-inline: var(--space-3);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  outline: none;
+}
+
+button.statusItem[data-hovered] {
+  background: var(--status-bar-hover);
+}
+
+/* Focus ring in the bar's own text colour: --focus would vanish on the accent background. */
+.statusItem[data-focus-visible] {
+  outline: var(--focus-width) solid var(--status-bar-text);
+  outline-offset: -3px;
+}
+
+.measure {
+  position: absolute;
+  inline-size: max-content;
+  visibility: hidden;
+  pointer-events: none;
+  display: flex;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+}
+
+.contents {
+  display: contents;
+}
+
+/* ---- Panel, Section, Toolbar, ScrollArea --------------------------------------------------------- */
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  border: var(--border-width) solid var(--divider-subtle);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+}
+
+.panelHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-block-size: calc(var(--row-height) + var(--space-3));
+  padding-inline: var(--space-5) var(--space-3);
+  border-block-end: var(--border-width) solid var(--divider-subtle);
+}
+
+.panelTitle {
+  flex: 1;
+  font: var(--font-ui-strong);
+}
+
+.panelBody {
+  min-block-size: 0;
+  padding: var(--space-5);
+}
+
+.contentSection {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.contentSectionTitle {
+  font: var(--font-ui-strong);
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.toolbar[data-orientation='vertical'] {
+  flex-direction: column;
+}
+
+.scrollArea {
+  min-block-size: 0;
+  overflow: auto;
+  scrollbar-gutter: stable;
+  scrollbar-color: var(--control-border) transparent;
+}
+
+.scrollArea:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: calc(-1 * var(--focus-width));
+}
+
+@media (forced-colors: active) {
+  .activityItem[aria-pressed='true']::before,
+  .tab[data-selected]::after,
+  .splitter:hover::after,
+  .splitter:focus-visible::after {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+
+  .statusBar {
+    border-block-start: 1px solid CanvasText;
+  }
+
+  .badge {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .sectionActions {
+    opacity: 1;
+  }
+}

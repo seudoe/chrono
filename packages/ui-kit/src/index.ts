@@ -146,3 +146,67 @@ export {
   type Platform,
 } from './feedback/KeyboardShortcut.js';
 export { TONE_ICON, type Tone } from './feedback/tone.js';
+
+// Menus
+export {
+  MenuButton,
+  MenuList,
+  type MenuActionSpec,
+  type MenuButtonProps,
+  type MenuEntry,
+  type MenuListProps,
+  type MenuSectionSpec,
+  type MenuSeparatorSpec,
+} from './menus/Menu.js';
+export {
+  useContextMenu,
+  type ContextMenuTargetProps,
+  type UseContextMenu,
+} from './menus/ContextMenu.js';
+
+// Shell
+export {
+  AppShell,
+  PRIMARY_SIDEBAR_LIMITS,
+  SECONDARY_SIDEBAR_LIMITS,
+  type AppShellProps,
+  type SidebarLimits,
+  type SidebarState,
+} from './shell/AppShell.js';
+export { TitleBar, type TitleBarProps } from './shell/TitleBar.js';
+export {
+  ActivityBar,
+  moveId,
+  orderedTopIds,
+  type ActivityBarProps,
+  type ActivityItem,
+} from './shell/ActivityBar.js';
+export {
+  SidebarSection,
+  SidebarTabs,
+  SidebarView,
+  type SidebarSectionProps,
+  type SidebarTab,
+  type SidebarTabsProps,
+  type SidebarViewProps,
+} from './shell/Sidebar.js';
+export { StatusBar, type StatusBarProps, type StatusItem } from './shell/StatusBar.js';
+export {
+  Splitter,
+  SPLITTER_LARGE_STEP,
+  SPLITTER_STEP,
+  type SplitterProps,
+} from './shell/Splitter.js';
+export { SplitPane, type SplitPaneProps } from './shell/SplitPane.js';
+export {
+  Panel,
+  ScrollArea,
+  Section,
+  Toolbar,
+  type PanelProps,
+  type ScrollAreaProps,
+  type SectionProps,
+  type ToolbarProps,
+} from './shell/Layout.js';
+export { fitByPriority, type Measured } from './shell/fit.js';
+export { SHELL_REGIONS, type ShellRegion } from './shell/regions.js';

@@ -22,7 +22,12 @@ import { ChronoProvider, Button } from '@chrono/ui-kit'; // also loads the globa
 | `src/theme/`                                   | `ChronoProvider` (theme preference, density, locale), the extension theme files.                                                                                                                            |
 | `src/i18n/`                                    | `en.json` and the ICU `t()` translator. Every visible string is a key.                                                                                                                                      |
 | `src/icons/`                                   | `Icon` (Lucide + domain glyphs).                                                                                                                                                                            |
-| `src/forms/`, `src/overlays/`, `src/feedback/` | Components; each folder has a README (purpose, anatomy, states, keyboard, accessibility, tokens).                                                                                                           |
+| `src/shell/`                                   | App shell: `AppShell` regions and landmarks, title bar, activity bar, side bars, status bar, splitters, layout primitives.                                                                                  |
+| `src/menus/`                                   | Data-driven menus, menu button and context menus.                                                                                                                                                           |
+| `src/forms/`, `src/overlays/`, `src/feedback/` | Standard controls, dialogs and popovers, feedback.                                                                                                                                                          |
+
+Each component folder has a README: purpose, anatomy, states, keyboard, accessibility notes and
+tokens.
 
 ## Commands
 
