@@ -5,6 +5,7 @@ import type { MenuEntry } from '../menus/Menu.js';
 import { largeTree, SAMPLE_TREE } from './fixtures.js';
 import type { TreeNode } from './model.js';
 import { Tree } from './Tree.js';
+import { longTasksDuring } from '../../test/perf.js';
 
 const meta: Meta = { title: 'Navigation/Tree' };
 export default meta;
@@ -295,16 +296,12 @@ export const TenThousandRows: StoryObj = {
     const rendered = within(tree).getAllByRole('treeitem').length;
     await expect(rendered).toBeLessThan(80);
 
-    const longTasks: number[] = [];
-    const observer = new PerformanceObserver((list) => {
-      for (const e of list.getEntries()) longTasks.push(e.duration);
+    const longTasks = await longTasksDuring(async () => {
+      for (let y = 0; y <= tree.scrollHeight; y += tree.clientHeight) {
+        tree.scrollTop = y;
+        await new Promise((r) => requestAnimationFrame(r));
+      }
     });
-    observer.observe({ type: 'longtask' });
-    for (let y = 0; y <= tree.scrollHeight; y += tree.clientHeight) {
-      tree.scrollTop = y;
-      await new Promise((r) => requestAnimationFrame(r));
-    }
-    observer.disconnect();
     await expect(longTasks).toEqual([]);
     await waitFor(() =>
       expect(

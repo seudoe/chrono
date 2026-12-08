@@ -27,10 +27,10 @@ const MODES = [
 const { include, exclude, ...shared } = base.test;
 
 /** A fresh object per project: vitest writes instance names into it. */
-const browser = () => ({
+const browser = (launchArgs: readonly string[] = []) => ({
   enabled: true,
   headless: true,
-  provider: playwright({}),
+  provider: playwright({ launchOptions: { args: [...launchArgs] } }),
   instances: [{ browser: 'chromium' as const }],
 });
 
@@ -85,7 +85,11 @@ export default defineConfig({
       })),
       {
         // Timing assertions (no long tasks, frame budgets) are only meaningful without four
-        // browsers and coverage instrumentation competing for the CPU: `pnpm test:perf`.
+        // browsers and coverage instrumentation competing for the CPU, and against React's
+        // production build, as users run it: `pnpm bench` (scripts/bench.ts) runs this project
+        // alone with NODE_ENV=production. React's development build adds per-commit
+        // instrumentation (owner stacks, deep diffs of changed props for performance tracks)
+        // costing tens of milliseconds when a prop holds thousands of entries (decision N28).
         extends: true as const,
         plugins: [
           storybookTest({
@@ -93,7 +97,12 @@ export default defineConfig({
             tags: { include: ['perf'] },
           }),
         ],
-        test: { name: 'perf', browser: browser() },
+        // One story file at a time, too: two perf stories in parallel measure each other.
+        test: {
+          name: 'perf',
+          browser: browser(['--js-flags=--expose-gc']),
+          fileParallelism: false,
+        },
       },
     ],
   },

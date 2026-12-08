@@ -47,12 +47,12 @@ describe('flattenTree', () => {
     });
   });
 
-  it('flattens 10 000 rows quickly', () => {
+  // Timing is gated by the 10 000-row perf story (N27); this checks scale and correctness.
+  it('flattens 10 000 rows', () => {
     const { roots, expanded } = largeTree(100, 99);
-    const t0 = performance.now();
     const rows = flattenTree(roots, expanded);
     expect(rows).toHaveLength(10_000);
-    expect(performance.now() - t0).toBeLessThan(50);
+    expect(rows[9_999]).toMatchObject({ level: 2, posinset: 99, setsize: 99 });
   });
 });
 
