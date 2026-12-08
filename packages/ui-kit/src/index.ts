@@ -421,3 +421,14 @@ export {
   type ExtensionViewFrameProps,
   type FrameAction,
 } from './trusted/ExtensionViewFrame.js';
+// Dashboard (prompt 03 §5.3)
+export { CounterStrip, type CounterStripProps } from './dashboard/CounterStrip.js';
+export { TrackerCard, type TrackerCardProps } from './dashboard/TrackerCard.js';
+export {
+  COUNTER_KINDS,
+  type CounterKind,
+  type Counters,
+  nextTrackerItem,
+  type TrackerLinkedItem,
+  trackerProgress,
+} from './dashboard/model.js';
