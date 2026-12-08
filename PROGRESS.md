@@ -32,7 +32,7 @@ Every other package builds on it.
 | ----- | ------------------------------------------------------------------- | ------------------------------------------------ |
 | 01    | Repo conventions & tooling                                          | **Done**, with leftovers (see below)             |
 | 02    | Core domain library (`packages/core`) + interop                     | **In progress**: milestones 1–3 done; 4–11 to do |
-| 03    | UI kit (`packages/ui-kit`)                                          | **In progress**: 1–3 done, 4 mostly; 5–9 to do   |
+| 03    | UI kit (`packages/ui-kit`)                                          | **In progress**: milestones 1–4 done; 5–9 to do  |
 | 04–10 | Desktop app, extension host, SDK, dev tooling, backend, AI, capture | Not started                                      |
 
 Checks currently green: `pnpm run ci` (typecheck, lint, test and build of every package via
@@ -328,7 +328,19 @@ keyboard contract. Each story runs under axe in four modes.
 - Performance gate: typing over 10 000 commands produces no long tasks, measured on React's
   production build (N28).
 
-**Numbers:** 231 ui-kit tests, coverage 94.8% statements, 86.9% branches. `pnpm run ci`
+### Done: milestone 4, part 3, tabs and breadcrumbs
+
+- `Tabs`:
+  - APG tabs on React Aria, with automatic or manual activation and horizontal or vertical
+    orientation.
+  - Badge counts are read with the name ("Problems, 3 items").
+  - `SidebarTabs` now wraps it.
+- `Breadcrumbs`:
+  - A navigation landmark with an ordered list. Directories are links; the current entry is
+    plain text with `aria-current`, not a disabled link.
+  - Long paths fold their middle into a "N more folders" menu.
+
+**Numbers:** 254 ui-kit tests, coverage 95.0% statements, 87.0% branches. `pnpm run ci`
 green (89 tasks), `pnpm bench` green (24 tasks).
 
 **Bench note:** on battery power (Windows "Balanced"), core's 5 000-series month budget
@@ -372,7 +384,6 @@ and the budget was not loosened.
 
 ### Still to do in 03
 
-- Milestone 4 (rest): generic Tabs, Breadcrumbs.
 - Milestone 5: calendar layout algorithms (`layoutTimedEvents` for 500 occurrences < 4 ms),
   EventBlock / EventChip / EventRow.
 - Milestone 6: TimeGrid, MonthGrid (3 000 chips < 100 ms), ScheduleList, MiniCalendar,
