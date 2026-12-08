@@ -32,7 +32,7 @@ Every other package builds on it.
 | ----- | ------------------------------------------------------------------- | ------------------------------------------------ |
 | 01    | Repo conventions & tooling                                          | **Done**, with leftovers (see below)             |
 | 02    | Core domain library (`packages/core`) + interop                     | **In progress**: milestones 1–3 done; 4–11 to do |
-| 03    | UI kit (`packages/ui-kit`)                                          | **In progress**: milestones 1–3 done; 4–9 to do  |
+| 03    | UI kit (`packages/ui-kit`)                                          | **In progress**: 1–3 done, 4 mostly; 5–9 to do   |
 | 04–10 | Desktop app, extension host, SDK, dev tooling, backend, AI, capture | Not started                                      |
 
 Checks currently green: `pnpm run ci` (typecheck, lint, test and build of every package via
@@ -294,6 +294,47 @@ keyboard contract. Each story runs under axe in four modes.
 **Numbers:** 156 tests (unit + every story × 4 modes), coverage 94% statements, 87% branches.
 `pnpm run ci` green (89 tasks).
 
+### Done: milestone 4, part 1, the explorer tree (`0242496`, `a5f8138`)
+
+- `Tree`: a hand-built APG tree view on `@tanstack/react-virtual`. React Aria's `Tree` only
+  virtualises through its own `Virtualizer`, and the prompt asks for TanStack Virtual.
+  - Keyboard: roving tabindex, arrows, Home/End, `*`, type-ahead, Shift/Ctrl multi-select,
+    Ctrl+A.
+  - F2 inline rename with refusal messages; Shift+F10 opens the context menu.
+  - Drag and drop onto directories, with auto-expand and auto-scroll. "Move to…" in the
+    context menu is the keyboard path.
+- Tri-state directory visibility is `aria-checked` on the treeitem (N26, a deviation from "a
+  separate focus stop"). Space or the box toggles a whole subtree.
+- Item rows show the type glyph, a compact date and every state cue in words.
+- Pure helpers in `tree/model.ts`, exported.
+- 10 000 rows: only a window is mounted, and scrolling end to end has no long tasks (perf
+  story, N27/N28).
+
+### Done: milestone 4, part 2, command palette and quick pick (`f87f3bd`, `e746a6e`)
+
+- `PickSurface`, shared by both: an APG combobox whose listbox is always visible. Its rows are
+  virtualised at sizes read from CSS tokens. It is hand-built because React Aria's
+  Autocomplete + ListBox rebuild their whole collection on every keystroke (N29).
+- `CommandPalette`:
+  - Prefix modes: `>` commands, none = go to, `#` tags, `@` views, `?` help.
+  - Empty query: recently used commands first, then category groups.
+  - Shortcut hints and visible disabled reasons.
+  - Async providers get an `AbortSignal`, with a loading row and an error state.
+- `QuickPick`: single pick, or multiple with OK / Ctrl+Enter and an announced count.
+- `fuzzy.ts`:
+  - DP subsequence scoring and folded diacritics.
+  - Query whitespace acts as separators; keywords match too.
+  - `createRanker` narrows the previous matches as the query grows.
+- Performance gate: typing over 10 000 commands produces no long tasks, measured on React's
+  production build (N28).
+
+**Numbers:** 231 ui-kit tests, coverage 94.8% statements, 86.9% branches. `pnpm run ci`
+green (89 tasks), `pnpm bench` green (24 tasks).
+
+**Bench note:** on battery power (Windows "Balanced"), core's 5 000-series month budget
+measured ~50 ms, its limit. On mains it is 40–41 ms median. Core is unchanged since `67db8a2`,
+and the budget was not loosened.
+
 ### Errors hit and how they were fixed (03)
 
 | Problem                                                                                                                 | Fix                                                                                                                                                                       |
@@ -317,12 +358,21 @@ keyboard contract. Each story runs under axe in four modes.
 | Status-bar overflow measured squeezed widths                                                                            | The absolute ruler shrank to the bar; it is `inline-size: max-content` now.                                                                                               |
 | Drag-to-reorder did nothing                                                                                             | React Aria buttons drop `draggable` and drag handlers. They moved to a wrapper; the dragged id lives in a ref (drag data is unreadable during dragover).                  |
 | A CI run reformatted `core/test/golden/recurrence.json` (same data, different whitespace and line endings)              | Restored from git; the parsed JSON was identical.                                                                                                                         |
+| Tree: focus didn't return to the row after Esc in rename; then a rAF focus stole focus from the new rename field        | Focus moves through a request counter and is applied synchronously in a layout effect; the range extractor keeps the focused row mounted.                                 |
+| Tree ↔ TreeRow import cycle                                                                                             | `TreeRowAction` moved into `model.ts`.                                                                                                                                    |
+| 10 000-row scroll had 50–59 ms tasks under parallel load                                                                | Memoised rows (p95 17.5 ms per frame); perf stories run alone in `pnpm bench` (N27).                                                                                      |
+| Vitest: "nested project already defined"                                                                                | Vitest writes into the `browser` object; each project gets a fresh one.                                                                                                   |
+| Greedy fuzzy matcher chose bad alignments ("crev" in "Create event")                                                    | Rewritten as dynamic programming with reused buffers and a subsequence precheck.                                                                                          |
+| Palette on React Aria Autocomplete + ListBox: 300–600 ms per keystroke with 10 000 commands (65–130 ms with 200)        | Hand-built combobox + TanStack-virtualised listbox (N29).                                                                                                                 |
+| Still 60–140 ms per keystroke afterwards                                                                                | CPU profile: React's dev-build instrumentation (owner stacks, deep diffs of a 10 000-entry prop). Ranking made incremental; perf gate runs on production React (N28).     |
+| `measureElement` re-rendered the list as rows mounted                                                                   | Fixed row sizes from CSS tokens via probes (`useMeasuredSize`).                                                                                                           |
+| Perf stories flaky: one 60–110 ms task at a random point                                                                | Garbage collection of the fixture's setup; `longTasksDuring` collects garbage and yields before measuring (N28). Two perf files in parallel also measured each other.     |
+| Query spaces were matched and highlighted, splitting the label's text                                                   | Whitespace in the query is a word separator only.                                                                                                                         |
+| axe (only once an open palette was audited): label-in-name mismatch, scrollable region not focusable                    | Options are named from their content; the scroll container is the listbox itself (the combobox's popup). An open-palette story now runs axe in all four modes.            |
 
 ### Still to do in 03
 
-- Milestone 4: Tree (APG tree, tri-state visibility checkbox, F2 rename, drag and drop with a
-  "Move to…" alternative, virtualised to 10 000 rows), CommandPalette, QuickPick, Tabs,
-  Breadcrumbs.
+- Milestone 4 (rest): generic Tabs, Breadcrumbs.
 - Milestone 5: calendar layout algorithms (`layoutTimedEvents` for 500 occurrences < 4 ms),
   EventBlock / EventChip / EventRow.
 - Milestone 6: TimeGrid, MonthGrid (3 000 chips < 100 ms), ScheduleList, MiniCalendar,
@@ -340,7 +390,7 @@ keyboard contract. Each story runs under axe in four modes.
 pnpm install
 pnpm run ci              # typecheck + lint + test + build, boundaries, browser bundle, @security
 pnpm check:published     # published packages install and type-check standalone
-pnpm bench               # builds, reports vitest bench, enforces the budgets
+pnpm bench               # core budgets on the built package, then ui-kit perf stories on production React
 python tools/golden/generate.py   # regenerate the golden recurrence suite (needs requirements.txt)
 pnpm --filter @chrono/ui-kit storybook   # component workshop at http://localhost:6006
 pnpm --filter @chrono/ui-kit tokens      # after editing tokens/ or a *.module.css
