@@ -360,6 +360,19 @@ and the budget was not loosened.
 
 **Numbers:** 289 ui-kit tests, coverage 94.6% statements, 86.5% branches.
 
+### Done: milestone 6, calendar views (`58ba0f5`, `b09c88d`, `58bc53b`, `af662e6`)
+
+- `TimeGrid` (day, week, N-day): hour slots, all-day lane, now line, roving focus across
+  slots, bars, segments and "+N more" (`buildFocusModel`/`nextFocus`), drag to move/resize
+  with keyboard alternatives and snapping.
+- `MonthGrid`: 3 000 chips render inside the 100 ms budget; Enter opens the day.
+- `ScheduleList`: virtualised agenda with day headers; Home/End jump to the ends.
+- `MiniMonth`/`MiniCalendar`, `YearView` (12 mini months), `CalendarToolbar` (view switch,
+  prev/today/next, ICU range title) sharing `views.ts` (`visibleRange`, `stepDate`,
+  `rangeTitle`, `dateGridTarget`) and `useDateFocus`.
+
+**Numbers:** CI green, ui-kit coverage 86.45% branches (gate 85%).
+
 ### Errors hit and how they were fixed (03)
 
 | Problem                                                                                                                 | Fix                                                                                                                                                                       |
@@ -396,11 +409,14 @@ and the budget was not loosened.
 | Flex children add a space before each comma in the computed name ("Standup , 9:00")                                     | Stories match names with an `' ?,'`-tolerant pattern; the label still reads as one phrase.                                                                                |
 | First story run after adding a file rendered empty `<div>`s                                                             | Vite's dependency reload on first import; the rerun passes (same as the earlier `optimizeDeps` issue).                                                                    |
 | axe (only once an open palette was audited): label-in-name mismatch, scrollable region not focusable                    | Options are named from their content; the scroll container is the listbox itself (the combobox's popup). An open-palette story now runs axe in all four modes.            |
+| A calendar fixture ended a day early                                                                                    | Fixed the exclusive end date in the fixture.                                                                                                                              |
+| Tiny event blocks and month cells failed axe (no name / label-in-name)                                                  | Blocks always carry an accessible name; cell names start with their visible text.                                                                                         |
+| A click fired after a drag ended on the same block                                                                      | A stale-click guard ignores the click that ends a drag.                                                                                                                   |
+| ScheduleList rendered rows without limit and grew memory                                                                | Range is bounded and virtualised; End jumps to the last loaded row.                                                                                                       |
+| Branch coverage fell to 84.3% after milestone 6                                                                         | Unit tests for the remaining `views.ts` and `time-grid.ts` focus branches.                                                                                                |
 
 ### Still to do in 03
 
-- Milestone 6: TimeGrid, MonthGrid (3 000 chips < 100 ms), ScheduleList, MiniCalendar,
-  YearView, CalendarToolbar, with keyboard alternatives for every drag.
 - Milestone 7: item editors, JsonSchemaForm.
 - Milestone 8: trusted-UI components, extension theme bridge.
 - Milestone 9: counter strip, tracker card, Playwright visual regression, §25.8 acceptance
