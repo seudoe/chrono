@@ -1,0 +1,19 @@
+.mini {
+  inline-size: 100%;
+  max-inline-size: 18rem;
+  padding: var(--space-2);
+  color: var(--text);
+}
+
+.header {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  margin-block-end: var(--space-1);
+}
+
+.title {
+  margin: 0;
+  font: var(--font-label);
+  text-align: center;
+}

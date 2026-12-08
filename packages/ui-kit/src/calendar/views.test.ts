@@ -47,3 +47,30 @@ describe('date-grid keys', () => {
     expect(logicalArrow('ArrowLeft', true)).toBe('ArrowRight');
   });
 });
+
+describe('remaining view branches', () => {
+  it('covers day, schedule and step units', () => {
+    expect(visibleRange('day', d('2026-03-10'), 1)).toEqual({ start: '2026-03-10', days: 1 });
+    expect(visibleRange('schedule', d('2026-03-10'), 1)).toEqual({ start: '2026-03-10', days: 30 });
+    expect(visibleRange('year', d('2026-06-01'), 1).days).toBe(365);
+    expect(visibleRange('year', d('2100-06-01'), 1).days).toBe(365);
+    expect(visibleRange('year', d('2000-06-01'), 1).days).toBe(366);
+    expect(stepDate('day', d('2026-03-10'), -1)).toBe('2026-03-09');
+    expect(stepDate('week', d('2026-03-10'), 1)).toBe('2026-03-17');
+    expect(stepDate('schedule', d('2026-03-10'), -1)).toBe('2026-03-03');
+  });
+
+  it('titles the year and n-day views; arrows and keys', () => {
+    const ctx = { locale: 'en-GB' };
+    expect(rangeTitle('year', d('2026-03-10'), 1, ctx, t)).toBe('2026');
+    expect(plain(rangeTitle('nday', d('2026-03-10'), 1, ctx, t, 3))).toBe('10 – 12 Mar 2026');
+    expect(logicalArrow('ArrowRight', true)).toBe('ArrowLeft');
+    expect(logicalArrow('ArrowUp', true)).toBe('ArrowUp');
+    expect(logicalArrow('ArrowLeft', false)).toBe('ArrowLeft');
+    const date = d('2026-01-31');
+    expect(dateGridTarget(date, 'ArrowLeft', false, 1)).toBe('2026-01-30');
+    expect(dateGridTarget(date, 'ArrowDown', false, 1)).toBe('2026-02-07');
+    expect(dateGridTarget(date, 'PageUp', false, 1)).toBe('2025-12-31');
+    expect(dateGridTarget(date, 'PageDown', true, 1)).toBe('2027-01-31');
+  });
+});

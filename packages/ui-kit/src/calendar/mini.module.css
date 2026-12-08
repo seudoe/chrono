@@ -1,0 +1,119 @@
+.month {
+  min-inline-size: 0;
+}
+
+.monthHeading {
+  margin: 0 0 var(--space-1);
+  padding-inline: var(--space-1);
+  font: var(--font-label);
+}
+
+.table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.weekday {
+  padding: 2px 0;
+  color: var(--text-muted);
+  font: var(--font-caption);
+  font-weight: var(--font-weight-regular);
+  text-align: center;
+}
+
+.blank {
+  block-size: 28px;
+}
+
+.day {
+  position: relative;
+  block-size: 28px;
+  min-inline-size: 24px;
+  padding: 0;
+  border-radius: var(--radius-control);
+  font: var(--font-caption);
+  text-align: center;
+  cursor: pointer;
+  outline: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.day:hover {
+  background: var(--surface-hover);
+}
+
+.day:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: -2px;
+}
+
+.day[data-highlight] {
+  background: color-mix(in oklab, var(--accent) 12%, transparent);
+}
+
+.day[aria-selected='true'] {
+  background: var(--selection-bg);
+  color: var(--selection-text);
+  font-weight: var(--font-weight-strong);
+}
+
+.number {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 22px;
+  block-size: 22px;
+  border-radius: var(--radius-pill);
+}
+
+/* Today: filled circle plus aria-current (shape and colour). */
+.day[aria-current='date'] .number {
+  background: var(--today-marker);
+  color: var(--on-today-marker);
+}
+
+.marker {
+  position: absolute;
+  inset-block-end: 1px;
+  inset-inline-start: 50%;
+  inline-size: 4px;
+  block-size: 4px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  transform: translateX(-50%);
+}
+
+/* Heat: size grows with the level; the top level adds a ring (shape, not only colour). */
+.day[data-level='1'] .marker {
+  background: color-mix(in oklab, var(--accent) 45%, var(--text-muted));
+}
+
+.day[data-level='2'] .marker {
+  inline-size: 6px;
+  block-size: 6px;
+  background: color-mix(in oklab, var(--accent) 70%, var(--text-muted));
+}
+
+.day[data-level='3'] .marker {
+  inline-size: 8px;
+  block-size: 8px;
+  background: var(--accent);
+}
+
+.day[data-level='4'] .marker {
+  inline-size: 8px;
+  block-size: 8px;
+  background: var(--accent);
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 0 3px var(--accent);
+}
+
+@media (forced-colors: active) {
+  .marker,
+  .day[aria-current='date'] .number {
+    forced-color-adjust: none;
+    background: CanvasText;
+    color: Canvas;
+  }
+}

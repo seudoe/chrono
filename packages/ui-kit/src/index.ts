@@ -335,3 +335,7 @@ export { useNow } from './calendar/useNow.js';
 export { MonthGrid, type MonthGridProps } from './calendar/MonthGrid.js';
 export { scheduleRows, type ScheduleRow } from './calendar/schedule.js';
 export { ScheduleList, type ScheduleListProps } from './calendar/ScheduleList.js';
+export { MiniMonth, heatLevel, type MiniMonthProps } from './calendar/MiniMonth.js';
+export { MiniCalendar, type MiniCalendarProps } from './calendar/MiniCalendar.js';
+export { YearView, type YearViewProps } from './calendar/YearView.js';
+export { CalendarToolbar, type CalendarToolbarProps } from './calendar/CalendarToolbar.js';

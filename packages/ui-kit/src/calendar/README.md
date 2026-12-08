@@ -50,3 +50,33 @@ priority, Tentative".
 
 Item colours come from the 16-colour palette tokens (`--item-<colour>-fill/border/text/dot`);
 forced-colours mode draws outlines with system colours.
+
+## Views
+
+All views read viewer settings from `CalendarProvider`, take expanded entries and a `label`
+(use `rangeTitle`), and accept a fixed `now` for tests (otherwise one shared minute clock).
+
+| View              | Semantics and keyboard                                                                                                                                                                                                                                                                   |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TimeGrid`        | `role="grid"`, day columns × hour rows, all-day lane. ↑/↓ walk slots and the items in them, ←/→ days, Home/End, Ctrl+Home/End, PageUp/Down. Enter creates on a slot, opens an item. On an item: `M` move editor, Alt+↑/↓ shift by the snap step, Alt+Shift+↑/↓ resize, Alt+←/→ by a day. |
+| `MonthGrid`       | APG date grid: arrows, Home/End, PageUp/Down (month), Shift+PageUp/Down (year), `onNavigate` past the shown weeks. Enter goes into a day's items (↑/↓, Esc back) or creates on an empty day. "+N more" lists every folded item.                                                          |
+| `ScheduleList`    | Day headings (`h3`, today `aria-current`), entries as buttons, ↑/↓/Home/End/PageUp/Down. Virtualised, sticky headings, `onReachStart/End` for loading more; prepending keeps the reading position. Empty-day rows with a loading note.                                                   |
+| `MiniCalendar`    | APG date grid; dots for days with items (counts are spoken); the main view's range tinted; arrows past the edge page the month.                                                                                                                                                          |
+| `YearView`        | Twelve `MiniMonth` grids, one roving focus; heat markers grow and gain a ring with the count (and the count is spoken). Enter or click opens the day.                                                                                                                                    |
+| `CalendarToolbar` | Today, previous/next by the view's unit, range title as a polite live region, view switcher, N-day stepper, saved-view and search slots, Create.                                                                                                                                         |
+
+### Drags (time grid)
+
+Pointer drags on empty space create, on a block move, on its bottom edge resize. They snap to
+`snapMinutes`, show the proposed time beside a dashed preview and in a live region, and Esc
+cancels. Read-only items and `canDrop` refusals show and speak the reason. Drag state lives in a
+small external store read only by the preview, so the grid does not re-render while dragging.
+Every drag has a keyboard equivalent (above) and the app's details editor as the single-pointer
+alternative.
+
+### Budgets
+
+- `layoutTimedEvents`, 500 occurrences: < 4 ms median (`Entries` → `LayoutBudget`).
+- Month with 3 000 entries: < 100 ms median render (`MonthGrid` → `ThreeThousandChips`;
+  ~40 ms measured). "+N more" stays a plain button until opened, and entry times are cached
+  per entry object.
