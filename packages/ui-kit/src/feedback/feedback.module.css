@@ -1,0 +1,288 @@
+/* Spinner */
+.spinner {
+  display: inline-flex;
+  color: currentColor;
+}
+
+.spinnerGlyph {
+  animation: spin 900ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* No rotation; the label and pulsing opacity still say "busy". */
+  .spinnerGlyph {
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* Toast region and toast */
+.toastRegion {
+  position: fixed;
+  inset-block-end: calc(var(--status-bar-height) + var(--space-5));
+  inset-inline-end: var(--space-6);
+  z-index: var(--z-toast);
+  display: flex;
+  flex-direction: column-reverse;
+  gap: var(--space-4);
+  outline: none;
+}
+
+.toastRegion[data-focus-visible] {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: 4px;
+}
+
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+  inline-size: min(24rem, calc(100vw - 2 * var(--space-6)));
+  padding: var(--space-4) var(--space-4) var(--space-4) var(--space-5);
+  border: var(--border-width) solid var(--control-border);
+  border-inline-start-width: 4px;
+  border-radius: var(--radius-panel);
+  background: var(--surface-overlay);
+  color: var(--text);
+  box-shadow: var(--shadow-overlay);
+  outline: none;
+}
+
+.toast[data-focus-visible] {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: var(--focus-offset);
+}
+
+.toastContent {
+  flex: 1;
+  display: grid;
+  gap: var(--space-1);
+  padding-block: var(--space-2);
+}
+
+.toastTitle {
+  font: var(--font-ui-strong);
+}
+
+.toastDescription {
+  font: var(--font-caption);
+  color: var(--text-muted);
+}
+
+/* Tones: icon + border colour (icon shape differs per tone, not only colour). */
+[data-tone='info'] {
+  --tone: var(--info);
+  --tone-bg: var(--info-bg);
+}
+
+[data-tone='success'] {
+  --tone: var(--success);
+  --tone-bg: var(--success-bg);
+}
+
+[data-tone='warning'] {
+  --tone: var(--warning);
+  --tone-bg: var(--warning-bg);
+}
+
+[data-tone='danger'] {
+  --tone: var(--danger);
+  --tone-bg: var(--danger-bg);
+}
+
+.toast[data-tone],
+.banner[data-tone] {
+  border-inline-start-color: var(--tone);
+}
+
+.toneIcon {
+  flex: none;
+  margin-block-start: var(--space-2);
+  color: var(--tone);
+}
+
+/* Banner: persistent condition across the top of a region */
+.banner {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-5);
+  padding: var(--space-3) var(--space-5);
+  border-block-end: var(--border-width) solid var(--divider-subtle);
+  border-inline-start: 4px solid transparent;
+  background: var(--tone-bg);
+  color: var(--text);
+}
+
+.banner .toneIcon {
+  margin: 0;
+}
+
+.bannerText {
+  flex: 1 1 16rem;
+}
+
+.bannerActions {
+  display: flex;
+  gap: var(--space-3);
+}
+
+/* Inline message */
+.inline {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) solid var(--tone);
+  border-radius: var(--radius-control);
+  background: var(--tone-bg);
+  color: var(--text);
+}
+
+.inline .toneIcon {
+  margin-block-start: 1px;
+}
+
+/* Progress bar */
+.progress {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-2) var(--space-4);
+}
+
+.progressLabel {
+  font: var(--font-label);
+}
+
+.progressValue {
+  font: var(--font-caption);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.progressTrack {
+  grid-column: 1 / -1;
+  block-size: 0.375rem;
+  overflow: hidden;
+  border: var(--border-width) solid var(--control-border);
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunken);
+}
+
+.progressFill {
+  block-size: 100%;
+  background: var(--accent);
+}
+
+.progressFill[data-indeterminate] {
+  inline-size: 30%;
+  animation: slide 1.4s ease-in-out infinite;
+}
+
+@keyframes slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(340%);
+  }
+}
+
+/* Skeleton */
+.skeleton {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.skeletonLine {
+  block-size: 0.75rem;
+  border-radius: var(--radius-control);
+  background: var(--surface-sunken);
+  animation: pulse 1.6s ease-in-out infinite;
+}
+
+/* Empty and error states: different icon, heading wording and tone (UI-guide §20). */
+.state {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+  max-inline-size: 28rem;
+  margin-inline: auto;
+  padding: var(--space-7) var(--space-6);
+  text-align: center;
+}
+
+.stateIcon {
+  color: var(--text-muted);
+}
+
+.state[data-kind='error'] .stateIcon {
+  color: var(--danger);
+}
+
+.stateTitle {
+  font: var(--font-title);
+}
+
+.stateBody {
+  color: var(--text-muted);
+}
+
+.stateDetail {
+  font: var(--font-mono);
+  color: var(--text-muted);
+}
+
+/* Keyboard shortcut */
+.kbd {
+  display: inline-flex;
+  gap: var(--space-1);
+  font: var(--font-caption);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.kbd kbd {
+  min-inline-size: 1.25em;
+  padding-inline: var(--space-2);
+  border: var(--border-width) solid var(--divider-subtle);
+  border-block-end-width: 2px;
+  border-radius: 3px;
+  font: inherit;
+  text-align: center;
+}
+
+@media (forced-colors: active) {
+  .toast,
+  .banner,
+  .inline {
+    border-color: CanvasText;
+  }
+
+  .progressFill {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progressFill[data-indeterminate] {
+    inline-size: 100%;
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+
+  .skeletonLine {
+    animation: none;
+  }
+}

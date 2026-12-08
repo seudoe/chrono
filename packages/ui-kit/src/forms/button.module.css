@@ -1,0 +1,130 @@
+.button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  min-block-size: var(--control-height);
+  min-inline-size: var(--control-height);
+  padding-inline: var(--space-5);
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-control);
+  font: var(--font-label);
+  white-space: nowrap;
+  cursor: default;
+  user-select: none;
+  transition:
+    background-color var(--motion-fast) var(--ease-standard),
+    border-color var(--motion-fast) var(--ease-standard);
+}
+
+.button[data-disabled] {
+  color: var(--text-disabled);
+  background: transparent;
+  border-color: var(--divider-subtle);
+}
+
+.primary {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+.primary[data-hovered] {
+  background: var(--accent-hover);
+}
+
+.secondary {
+  color: var(--text);
+  background: var(--control-bg);
+  border-color: var(--control-border);
+}
+
+.secondary[data-hovered] {
+  background: var(--control-bg-hover);
+}
+
+.secondary[data-pressed] {
+  background: var(--control-bg-pressed);
+}
+
+.ghost {
+  color: var(--text);
+  background: transparent;
+}
+
+.ghost[data-hovered] {
+  background: var(--surface-hover);
+}
+
+.ghost[data-pressed] {
+  background: var(--control-bg-pressed);
+}
+
+.danger {
+  color: var(--on-danger);
+  background: var(--danger);
+}
+
+.danger[data-hovered] {
+  filter: brightness(0.92);
+}
+
+/* Pending: the label keeps its width (no layout jump); the spinner sits on top. */
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* opacity, not visibility: the label must stay in the accessibility tree as the button's name. */
+.button[data-pending] .label {
+  opacity: 0;
+}
+
+.spinner {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.iconOnly {
+  padding: 0;
+  inline-size: var(--icon-button-size);
+  min-inline-size: var(--icon-button-size);
+  block-size: var(--icon-button-size);
+  min-block-size: var(--icon-button-size);
+}
+
+/* VS Code-style toggles in toolbars: pressed state has its own surface and a border cue. */
+.iconOnly[data-selected] {
+  background: var(--selection-bg);
+  color: var(--selection-text);
+  border-color: var(--control-border);
+}
+
+@media (forced-colors: active) {
+  .button {
+    border-color: ButtonText;
+  }
+
+  .primary,
+  .danger {
+    forced-color-adjust: none;
+    background: ButtonText;
+    color: ButtonFace;
+  }
+
+  .button[data-disabled] {
+    forced-color-adjust: none;
+    color: GrayText;
+    background: ButtonFace;
+    border-color: GrayText;
+  }
+
+  .iconOnly[data-selected] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}

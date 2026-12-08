@@ -28,6 +28,23 @@ const { include, exclude, ...shared } = base.test;
 
 export default defineConfig({
   ...base,
+  // Pre-bundle runtime dependencies so the browser runner never re-optimises mid-run (a reload
+  // there loads a second React and every story fails).
+  optimizeDeps: {
+    include: [
+      'react',
+      'react-dom',
+      'react-dom/client',
+      'react/jsx-runtime',
+      'react/jsx-dev-runtime',
+      'react-aria-components',
+      'lucide-react',
+      'intl-messageformat',
+      '@tanstack/react-virtual',
+      'temporal-polyfill',
+      'zod',
+    ],
+  },
   test: {
     ...shared,
     coverage: {

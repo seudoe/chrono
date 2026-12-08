@@ -1,0 +1,98 @@
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-block-size: 1.5rem;
+  padding-inline: var(--space-3) var(--space-1);
+  border: var(--border-width) solid var(--control-border);
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunken);
+  color: var(--text);
+  font: var(--font-ui);
+  outline: none;
+}
+
+.tag[data-focus-visible] {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: var(--focus-offset);
+}
+
+.remove {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.remove[data-hovered] {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.status {
+  font: var(--font-caption);
+  color: var(--warning);
+}
+
+/* Colour swatch picker */
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(8, 1.75rem);
+  gap: var(--space-2);
+}
+
+.swatchItem {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  border-radius: 50%;
+  outline: none;
+}
+
+.swatchItem[data-focus-visible] {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: 2px;
+}
+
+.swatch {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  border: var(--border-width) solid var(--control-border);
+  border-radius: 50%;
+}
+
+/* Selected: a ring and a check mark, not colour alone. */
+.swatchItem[data-selected] .swatch {
+  box-shadow:
+    0 0 0 2px var(--surface-overlay),
+    0 0 0 4px var(--text);
+}
+
+.swatchCheck {
+  position: absolute;
+  color: var(--text);
+  filter: drop-shadow(0 0 1px var(--surface));
+}
+
+@media (forced-colors: active) {
+  .swatch {
+    forced-color-adjust: none;
+  }
+
+  .swatchItem[data-selected] .swatch {
+    box-shadow: 0 0 0 3px Highlight;
+  }
+}

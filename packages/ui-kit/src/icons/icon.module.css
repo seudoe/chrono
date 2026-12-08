@@ -1,0 +1,26 @@
+.icon {
+  flex: none;
+  inline-size: var(--icon-size);
+  block-size: var(--icon-size);
+  vertical-align: middle;
+}
+
+.xs {
+  --icon-size: 0.75rem;
+}
+
+.sm {
+  --icon-size: 0.875rem;
+}
+
+.md {
+  --icon-size: 1rem;
+}
+
+.lg {
+  --icon-size: 1.25rem;
+}
+
+.xl {
+  --icon-size: 1.5rem;
+}

@@ -32,9 +32,8 @@ export function createTranslator(locale: string, overrides: Messages = {}): Tran
       format = new IntlMessageFormat(source, locale);
       cache.set(key, format);
     }
-    const out = format.format(values);
-    // Rich-text tags are not used by the kit, so the result is always a string.
-    return typeof out === 'string' ? out : String(out);
+    // Kit messages use no rich-text tags, so formatting always yields a string.
+    return format.format<string>(values) as string;
   };
   return { locale, t };
 }

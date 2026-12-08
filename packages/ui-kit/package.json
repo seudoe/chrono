@@ -35,8 +35,8 @@
     "lint": "eslint . --max-warnings=0 && pnpm check:tokens",
     "test": "vitest run --coverage",
     "clean": "node ../../tools/scripts/rm.mjs dist coverage .turbo storybook-static",
-    "tokens": "node scripts/build-tokens.ts",
-    "check:tokens": "node scripts/build-tokens.ts --check && node scripts/check-contrast.ts",
+    "tokens": "node scripts/build-tokens.ts && node scripts/css-types.ts",
+    "check:tokens": "node scripts/build-tokens.ts --check && node scripts/css-types.ts --check && node scripts/check-contrast.ts",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build -o storybook-static",
     "test:unit": "vitest run --project unit"
