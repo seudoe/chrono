@@ -4,7 +4,7 @@ Living log of what is built, what broke, and how it was fixed. Update it at the 
 component (and when something notable happens mid-way). Newest component last.
 
 - **Source of truth for decisions:** `../PROMPTS/00-decision-log.md` (sections A–N; my
-  implementation decisions are **N1–N17**, all PROPOSED until you confirm or overrule them).
+  implementation decisions are **N1–N25**, all PROPOSED until you confirm or overrule them).
 - **Prompts:** `../PROMPTS/01-…` to `10-…`, one per component.
 - **Commits:** Conventional Commits, one per verified step (`git log --oneline`).
 
@@ -32,7 +32,7 @@ Every other package builds on it.
 | ----- | ------------------------------------------------------------------- | ------------------------------------------------ |
 | 01    | Repo conventions & tooling                                          | **Done**, with leftovers (see below)             |
 | 02    | Core domain library (`packages/core`) + interop                     | **In progress**: milestones 1–3 done; 4–11 to do |
-| 03    | UI kit                                                              | Not started (next)                               |
+| 03    | UI kit (`packages/ui-kit`)                                          | **In progress**: milestones 1–3 done; 4–9 to do  |
 | 04–10 | Desktop app, extension host, SDK, dev tooling, backend, AI, capture | Not started                                      |
 
 Checks currently green: `pnpm run ci` (typecheck, lint, test and build of every package via
@@ -243,6 +243,97 @@ so a calendar computes identically everywhere:
 
 ---
 
+## Component 03: UI kit (`packages/ui-kit`)
+
+### Idea
+
+The design system every screen is built from: tokens and themes, the VS Code-style app shell,
+the explorer tree and command palette, calendar views, form controls and editors, feedback, and
+the trusted-UI pieces the extension host uses. Behaviour comes from **React Aria Components**
+(keyboard, focus, ARIA), looks from **CSS Modules over design tokens**. Every visible string is
+an ICU message key, and every component has a Storybook story whose `play` function tests its
+keyboard contract. Each story runs under axe in four modes.
+
+### Done: milestone 1, tokens, themes, density, contrast gate, Storybook (`8a0d5f0`)
+
+- Tokens as TypeScript: primitives (5 families × 15 steps, OKLCH), 51 semantic colour roles for
+  light and dark, 16 item colours with fill/border/dot/text per theme, density scales (compact
+  default, comfortable), type, shape, motion, layers, elevation.
+- `build-tokens.ts` generates CSS variables (`data-theme`, `data-density`,
+  `prefers-contrast: more`, `forced-colors`), TS constants, the extension theme and
+  `docs/dev/theming.md`. `check-contrast.ts` gates **1 260/1 260** pairs at WCAG 2.2 AA.
+- `ChronoProvider` (theme preference incl. system, density, locale, messages) and the `t()`
+  translator (ICU via `intl-messageformat`).
+- Storybook 11 with the a11y and vitest addons. 4 browser projects in vitest
+  (`stories:<theme>-<density>`) plus a jsdom `unit` project.
+
+### Done: milestone 2, standard controls, overlays, feedback (`ba1790b`, `9c9e3b8`)
+
+- `Icon` (Lucide + domain glyphs for types, shapes, availability, priority).
+- Forms: Button (pending state keeps width and name), IconButton (label required, doubles as
+  tooltip), ToggleIconButton, Field, TextField, TextArea, NumberField, Select, ComboBox,
+  Checkbox (tri-state), Switch, RadioGroup, SegmentedControl, Slider, TagInput,
+  ColorSwatchPicker.
+- Overlays: Dialog, AlertDialog (focus on Cancel), Popover, Tooltip.
+- Feedback: toast queue + region with Undo, Banner, InlineMessage, ProgressBar, Spinner,
+  Skeleton, EmptyState vs ErrorState, platform-aware KeyboardShortcut.
+- Typed CSS Modules (N20).
+
+### Done: milestone 3, app shell, splitters, status bar, menus (`3ad0638`)
+
+- `AppShell` (landmarks, F6 region cycling, focus mode), `TitleBar` (drag region, OS insets),
+  `ActivityBar` (APG toolbar, badges, drag reorder + context-menu alternative),
+  `SidebarView` / `SidebarSection` / `SidebarTabs`, `StatusBar` (live region, priority
+  overflow), `Splitter` / `SplitPane` (APG window splitter, RTL-aware), `Panel`, `Section`,
+  `Toolbar`, `ScrollArea`.
+- Menus (pulled forward from milestone 4, needed by the activity and status bars):
+  `MenuButton`, data-driven `MenuList` (submenus, checkable sections, shortcut hints, visible
+  disabled reasons, N24) and `useContextMenu` (right-click, Shift+F10, menu key).
+- Checked visually in light and dark from a Storybook build (`Shell/App shell/Overview`).
+
+**Numbers:** 156 tests (unit + every story × 4 modes), coverage 94% statements, 87% branches.
+`pnpm run ci` green (89 tasks).
+
+### Errors hit and how they were fixed (03)
+
+| Problem                                                                                                                 | Fix                                                                                                                                                                       |
+| ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ESLint couldn't lint `tsconfig.node.json` files ("not found by project service")                                        | Split into the main `tsconfig.json` plus `tokens/` and `scripts/` tsconfigs.                                                                                              |
+| depcruise flagged Node builtins in ui-kit scripts and the `storybook-static` output                                     | Excluded `scripts/`, `tokens/`, `.storybook/` and `storybook-static/` from the boundary rules.                                                                            |
+| tsup emitted no CSS                                                                                                     | The entry imported no stylesheet; `index.ts` now imports `styles/index.css`.                                                                                              |
+| `pnpm ci` ran pnpm's own clean-install command                                                                          | The script is invoked as `pnpm run ci`.                                                                                                                                   |
+| CSS Module classes typed `string \| undefined` (`noUncheckedIndexedAccess`)                                             | Generated typed declarations (N20).                                                                                                                                       |
+| `exactOptionalPropertyTypes` clashes with React Aria props                                                              | Coerce booleans (`?? false`), forward optionals with `defined()`, use React Aria's `Key`.                                                                                 |
+| Every story failed: "Vite unexpectedly reloaded", `useSyncExternalStore` of null (two Reacts)                           | Pre-bundle React, React Aria and friends in `optimizeDeps.include`.                                                                                                       |
+| axe: a pending Button had no accessible name                                                                            | The label was `visibility: hidden`; now `opacity: 0`.                                                                                                                     |
+| ComboBox showed nothing for no matches                                                                                  | `allowsEmptyCollection` + an empty state.                                                                                                                                 |
+| TagInput read "Tags Tags", reopened its list after each add (hiding the tags from AT), and announced "Remove Work Work" | Removed the extra `aria-label`; suggestions only while typing; remove label is just "Remove" (React Aria appends the tag).                                                |
+| ProgressBar had no accessible name                                                                                      | Uses React Aria `Label`.                                                                                                                                                  |
+| React Aria 1.23 deprecated `Checkbox`/`Switch`/`Radio` and `selectedKey`                                                | Moved to `CheckboxField`+`CheckboxButton` (etc.) and `value`/`onChange`.                                                                                                  |
+| Coverage fell to 82% functions after milestone 2                                                                        | Icon gallery story and unit tests for Icon, props helpers, KeyboardShortcut.                                                                                              |
+| `check:tokens` reported generated files stale after formatting                                                          | Prettier reads `.prettierignore` from the **working directory**; running it inside `packages/ui-kit` reformatted generated files. Always run Prettier from the repo root. |
+| F6 and Home/End did nothing inside the activity bar                                                                     | React Aria's `useToolbar` stops keydown propagation and has no Home/End. F6 is handled in the capture phase; Home/End are added by a capture-phase wrapper.               |
+| Context menu opened without focusing an item                                                                            | A standalone `Menu` needs `autoFocus="first"`.                                                                                                                            |
+| Status-bar overflow measured squeezed widths                                                                            | The absolute ruler shrank to the bar; it is `inline-size: max-content` now.                                                                                               |
+| Drag-to-reorder did nothing                                                                                             | React Aria buttons drop `draggable` and drag handlers. They moved to a wrapper; the dragged id lives in a ref (drag data is unreadable during dragover).                  |
+| A CI run reformatted `core/test/golden/recurrence.json` (same data, different whitespace and line endings)              | Restored from git; the parsed JSON was identical.                                                                                                                         |
+
+### Still to do in 03
+
+- Milestone 4: Tree (APG tree, tri-state visibility checkbox, F2 rename, drag and drop with a
+  "Move to…" alternative, virtualised to 10 000 rows), CommandPalette, QuickPick, Tabs,
+  Breadcrumbs.
+- Milestone 5: calendar layout algorithms (`layoutTimedEvents` for 500 occurrences < 4 ms),
+  EventBlock / EventChip / EventRow.
+- Milestone 6: TimeGrid, MonthGrid (3 000 chips < 100 ms), ScheduleList, MiniCalendar,
+  YearView, CalendarToolbar, with keyboard alternatives for every drag.
+- Milestone 7: item editors, JsonSchemaForm.
+- Milestone 8: trusted-UI components, extension theme bridge.
+- Milestone 9: counter strip, tracker card, Playwright visual regression, §25.8 acceptance
+  scenarios, the final report (UI-guide deviations, where React Aria didn't fit, decisions).
+
+---
+
 ## How to verify everything
 
 ```sh
@@ -251,4 +342,6 @@ pnpm run ci              # typecheck + lint + test + build, boundaries, browser 
 pnpm check:published     # published packages install and type-check standalone
 pnpm bench               # builds, reports vitest bench, enforces the budgets
 python tools/golden/generate.py   # regenerate the golden recurrence suite (needs requirements.txt)
+pnpm --filter @chrono/ui-kit storybook   # component workshop at http://localhost:6006
+pnpm --filter @chrono/ui-kit tokens      # after editing tokens/ or a *.module.css
 ```
