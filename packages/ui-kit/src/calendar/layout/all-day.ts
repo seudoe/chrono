@@ -1,4 +1,5 @@
-import { daysBetween, type PlainDate } from '@chrono/core';
+import type { PlainDate } from '@chrono/core';
+import { diffDays } from '../dates.js';
 import type { CalendarEntry } from '../model.js';
 
 /** One bar in an all-day lane (or a month-grid week row). */
@@ -29,8 +30,8 @@ export interface LaneOptions {
 /**
  * Row packing for calendar periods and multi-day items over `days` columns starting at
  * `rangeStart` (prompt 03 §5.1). Entries use their dates (`startDate` inclusive, `endDate`
- * exclusive). Earlier starts first, longer first; each bar takes the first row free over its
- * columns. Bars are clipped to the range with continuation flags.
+ * exclusive). Earlier starts first, longer first, then all-day before timed and by time; each
+ * bar takes the first row free over its columns. Bars are clipped to the range with continuation flags.
  */
 export function layoutAllDayLane(
   entries: readonly CalendarEntry[],
@@ -41,12 +42,21 @@ export function layoutAllDayLane(
   const maxRows = options.maxRows ?? Number.POSITIVE_INFINITY;
   const items = entries
     .map((entry) => {
-      const s = daysBetween(rangeStart, entry.startDate);
-      const e = Math.max(s + 1, daysBetween(rangeStart, entry.endDate));
+      const s = diffDays(rangeStart, entry.startDate);
+      const e = Math.max(s + 1, diffDays(rangeStart, entry.endDate));
       return { entry, s, e, start: Math.max(0, s), end: Math.min(days, e) };
     })
     .filter((x) => x.start < x.end)
-    .sort((a, b) => a.s - b.s || b.e - b.s - (a.e - a.s) || (a.entry.id < b.entry.id ? -1 : 1));
+    .sort(
+      (a, b) =>
+        a.s - b.s ||
+        b.e - b.s - (a.e - a.s) ||
+        // Same start and length (e.g. single-day items in a month cell): all-day first, then
+        // by time.
+        (a.entry.kind === b.entry.kind ? 0 : a.entry.kind === 'allDay' ? -1 : 1) ||
+        a.entry.startMs - b.entry.startMs ||
+        (a.entry.id < b.entry.id ? -1 : 1),
+    );
 
   // rowsUsed[row][column]: occupied.
   const rowsUsed: boolean[][] = [];

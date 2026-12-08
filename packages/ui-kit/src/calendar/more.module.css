@@ -1,0 +1,38 @@
+.more {
+  inline-size: 100%;
+  min-block-size: 20px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--event-block-radius);
+  background: transparent;
+  color: var(--text);
+  font: var(--font-caption);
+  font-weight: var(--font-weight-strong);
+  text-align: start;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.more[data-hovered] {
+  background: var(--surface-hover);
+}
+
+.more[data-focus-visible] {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: -2px;
+}
+
+.popover {
+  inline-size: min(24rem, 90vw);
+}
+
+.heading {
+  margin: 0 0 var(--space-2);
+  font: var(--font-label);
+}
+
+.list {
+  display: grid;
+  max-block-size: 20rem;
+  overflow: auto;
+}

@@ -306,3 +306,27 @@ export {
 export { EventBlock, type EventBlockProps } from './calendar/EventBlock.js';
 export { EventChip, type EventChipProps } from './calendar/EventChip.js';
 export { EventRow, type EventRowProps } from './calendar/EventRow.js';
+export { timedRange } from './calendar/model.js';
+export {
+  dayNumber,
+  diffDays,
+  fromDayNumber,
+  isoWeekNumber,
+  isoWeekday,
+  monthWeeks,
+  plusDays,
+  plusMonths,
+  startOfWeek,
+} from './calendar/dates.js';
+export {
+  CALENDAR_VIEWS,
+  clampNDays,
+  rangeTitle,
+  stepDate,
+  visibleRange,
+  type CalendarView,
+  type VisibleRange,
+} from './calendar/views.js';
+export { MoreEntries, type MoreEntriesProps } from './calendar/MoreEntries.js';
+export { TimeGrid, type TimeGridProps, type TimeRange } from './calendar/TimeGrid.js';
+export { useNow } from './calendar/useNow.js';

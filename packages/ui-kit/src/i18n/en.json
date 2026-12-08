@@ -102,5 +102,16 @@
   "calendar.continuesBefore": "Continues from the previous day",
   "calendar.continuesAfter": "Continues on the next day",
   "calendar.moreVisible": "+{count} more",
-  "calendar.moreLabel": "{count, plural, one {# more item} other {# more items}}, {range}"
+  "calendar.scheduleFrom": "From {date}",
+  "calendar.slot": "{time}, {date}",
+  "calendar.allDayCell": "All day, {date}",
+  "calendar.weekNumber": "Week {week}",
+  "calendar.weekNumberShort": "W{week}",
+  "calendar.proposed": "{title}: {time}",
+  "calendar.newItem": "New item",
+  "calendar.dragCancelled": "Change cancelled",
+  "calendar.readOnlyRefused": "{title} is read-only and can't be changed",
+  "calendar.movedTo": "{title} moved to {time}",
+  "calendar.resizedTo": "{title} now {time}",
+  "calendar.time": "Time"
 }

@@ -14,6 +14,8 @@ export interface EventChipProps {
   readonly continuesAfter?: boolean | undefined;
   readonly isSelected?: boolean | undefined;
   readonly tabIndex?: number | undefined;
+  /** `data-key` for roving focus in the views. */
+  readonly focusKey?: string | undefined;
   readonly style?: CSSProperties | undefined;
   readonly className?: string | undefined;
   readonly onPress?: ((entry: CalendarEntry) => void) | undefined;
@@ -32,6 +34,7 @@ export function EventChip({
   continuesAfter = false,
   isSelected = false,
   tabIndex,
+  focusKey,
   style,
   className,
   onPress,
@@ -53,6 +56,7 @@ export function EventChip({
       type="button"
       className={cx(styles.chip, className)}
       data-filled={filled || undefined}
+      data-key={focusKey}
       data-selected={isSelected || undefined}
       data-continues-before={continuesBefore || undefined}
       data-continues-after={continuesAfter || undefined}

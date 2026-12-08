@@ -1,5 +1,5 @@
 import { instantToEpochMs, localToInstant, type IanaZone, type PlainDate } from '@chrono/core';
-import type { CalendarEntry } from './model.js';
+import { type CalendarEntry, timedRange } from './model.js';
 
 /** Epoch ms of a local wall time ("2026-03-10T09:30") in `zone`. */
 export function at(local: string, zone: IanaZone): number {
@@ -20,11 +20,7 @@ export function timed(
     id,
     title: id,
     type: 'event',
-    kind: 'timed',
-    startMs: at(start, zone),
-    endMs: at(end, zone),
-    startDate: start.slice(0, 10) as PlainDate,
-    endDate: end.slice(0, 10) as PlainDate,
+    ...timedRange(at(start, zone), at(end, zone), zone),
     ...extra,
   };
 }

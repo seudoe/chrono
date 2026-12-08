@@ -82,10 +82,20 @@ export function toCalendarEntry(
   }
   const start = t.shape === 'moment' ? t.at : t.start;
   const end = t.shape === 'moment' ? t.at : t.end;
-  const startMs = instantToEpochMs(start);
-  const endMs = instantToEpochMs(end);
-  const startDate = dateInZone(start, viewerZone);
-  // Exclusive end date: the day after the last day touched (an end at midnight touches nothing).
+  return { ...base, ...timedRange(instantToEpochMs(start), instantToEpochMs(end), viewerZone) };
+}
+
+/**
+ * The timed fields of an entry from its instants: the dates it touches in the viewer zone, with
+ * an exclusive end date (the day after the last day touched; an end at midnight touches nothing).
+ * Use it to rebuild an entry after a move or resize.
+ */
+export function timedRange(
+  startMs: number,
+  endMs: number,
+  viewerZone: IanaZone,
+): Pick<CalendarEntry, 'kind' | 'startMs' | 'endMs' | 'startDate' | 'endDate'> {
+  const startDate = dateInZone(instantFromEpochMs(startMs), viewerZone);
   const lastDate = dateInZone(instantFromEpochMs(Math.max(startMs, endMs - 1)), viewerZone);
-  return { ...base, kind: 'timed', startMs, endMs, startDate, endDate: addDays(lastDate, 1) };
+  return { kind: 'timed', startMs, endMs, startDate, endDate: addDays(lastDate, 1) };
 }

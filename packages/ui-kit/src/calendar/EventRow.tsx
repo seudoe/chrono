@@ -13,6 +13,8 @@ export interface EventRowProps {
   /** Already over: drawn muted (setting "dim past items"), still ≥ 4.5:1. */
   readonly isPast?: boolean | undefined;
   readonly tabIndex?: number | undefined;
+  /** `data-key` for roving focus in the views. */
+  readonly focusKey?: string | undefined;
   readonly className?: string | undefined;
   readonly onPress?: ((entry: CalendarEntry) => void) | undefined;
   readonly onKeyDown?: ((e: KeyboardEvent<HTMLButtonElement>) => void) | undefined;
@@ -29,6 +31,7 @@ export function EventRow({
   isSelected = false,
   isPast = false,
   tabIndex,
+  focusKey,
   className,
   onPress,
   onKeyDown,
@@ -47,6 +50,7 @@ export function EventRow({
       ref={ref}
       type="button"
       className={cx(styles.row, className)}
+      data-key={focusKey}
       data-selected={isSelected || undefined}
       data-past={isPast || undefined}
       {...entryStateAttributes(entry)}

@@ -18,6 +18,8 @@ export interface EventBlockProps {
   /** Being dragged: drawn as a ghost while the preview shows the proposed time. */
   readonly isDragging?: boolean | undefined;
   readonly tabIndex?: number | undefined;
+  /** `data-key` for roving focus in the views. */
+  readonly focusKey?: string | undefined;
   readonly style?: CSSProperties | undefined;
   readonly className?: string | undefined;
   readonly onPress?: ((entry: CalendarEntry) => void) | undefined;
@@ -40,6 +42,7 @@ export function EventBlock({
   isSelected = false,
   isDragging = false,
   tabIndex,
+  focusKey,
   style,
   className,
   onPress,
@@ -64,6 +67,7 @@ export function EventBlock({
       type="button"
       className={cx(styles.block, className)}
       data-size={size}
+      data-key={focusKey}
       data-selected={isSelected || undefined}
       data-dragging={isDragging || undefined}
       data-continues-before={continuesBefore || undefined}
