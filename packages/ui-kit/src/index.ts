@@ -339,3 +339,48 @@ export { MiniMonth, heatLevel, type MiniMonthProps } from './calendar/MiniMonth.
 export { MiniCalendar, type MiniCalendarProps } from './calendar/MiniCalendar.js';
 export { YearView, type YearViewProps } from './calendar/YearView.js';
 export { CalendarToolbar, type CalendarToolbarProps } from './calendar/CalendarToolbar.js';
+
+// Editors
+export { JsonSchemaForm, errorText, type JsonSchemaFormProps } from './editors/JsonSchemaForm.js';
+export {
+  isSupported,
+  defaultValue,
+  validate,
+  type JsonValue,
+  type JsonObject,
+  type JsonSchema,
+  type SchemaErrorCode,
+  type SchemaError,
+} from './editors/json-schema.js';
+export { AlertsEditor, alertSummary, type AlertsEditorProps } from './editors/AlertsEditor.js';
+export { RecurrenceEditor, type RecurrenceEditorProps } from './editors/RecurrenceEditor.js';
+export { describeRecurrence, presetLabel, type Anchor } from './editors/recurrence-model.js';
+export {
+  RecurrenceScopeDialog,
+  type RecurrenceScopeDialogProps,
+} from './editors/RecurrenceScopeDialog.js';
+export {
+  planScopes,
+  type EditScope,
+  type ScopeFacts,
+  type ScopePlan,
+} from './editors/scope-model.js';
+export { TemporalEditor, type TemporalEditorProps } from './editors/TemporalEditor.js';
+export { temporalIssues, type TemporalIssue } from './editors/temporal-model.js';
+export { DirectoryPicker, type DirectoryPickerProps } from './editors/DirectoryPicker.js';
+export {
+  StatusPicker,
+  SemanticTypePicker,
+  AvailabilityPicker,
+  PriorityPicker,
+  type StatusPickerProps,
+} from './editors/Pickers.js';
+export {
+  TimeInput,
+  ZonePicker,
+  DateInput,
+  zoneOffsetLabel,
+  type TimeInputProps,
+  type ZonePickerProps,
+  type DateInputProps,
+} from './editors/DateTime.js';

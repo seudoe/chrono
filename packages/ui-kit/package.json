@@ -44,6 +44,7 @@
   },
   "dependencies": {
     "@chrono/core": "workspace:*",
+    "@internationalized/date": "catalog:",
     "@tanstack/react-virtual": "catalog:",
     "intl-messageformat": "catalog:",
     "lucide-react": "catalog:",

@@ -1,0 +1,104 @@
+/* Calendar editors (prompt 03 §6): shared layout for the composite editors. */
+.segments {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-inline-size: 0;
+  padding-inline: var(--space-3);
+  font: var(--font-ui);
+  color: var(--text);
+}
+
+.segment {
+  padding-inline: var(--space-1);
+  border-radius: var(--radius-control);
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+
+.segment[data-placeholder] {
+  color: var(--text-muted);
+}
+
+.segment[data-focused] {
+  background: var(--selection-bg);
+  color: var(--selection-text);
+}
+
+.stack {
+  display: grid;
+  gap: var(--space-4);
+  min-inline-size: 0;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.summary {
+  font: var(--font-ui-strong);
+  color: var(--text);
+}
+
+.muted {
+  font: var(--font-caption);
+  color: var(--text-muted);
+}
+
+.list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.listItem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-block-size: var(--row-height);
+  padding-inline: var(--space-3);
+  border: var(--border-width) solid var(--divider-subtle);
+  border-radius: var(--radius-control);
+}
+
+.grow {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.warning {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  font: var(--font-caption);
+  color: var(--warning);
+}
+
+.popover {
+  display: grid;
+  gap: var(--space-3);
+  inline-size: 18rem;
+  max-block-size: 24rem;
+  padding: var(--space-3);
+  overflow: auto;
+}
+
+.fieldset {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--divider-subtle);
+  border-radius: var(--radius-control);
+}
+
+.legend {
+  padding-inline: var(--space-1);
+  font: var(--font-label);
+  color: var(--text);
+}
