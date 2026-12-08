@@ -373,6 +373,22 @@ and the budget was not loosened.
 
 **Numbers:** CI green, ui-kit coverage 86.45% branches (gate 85%).
 
+### Done: milestone 7, item editors (`9033161`)
+
+- `JsonSchemaForm`: renders the supported JSON Schema subset (string/number/integer/boolean,
+  enums, nested objects, arrays of scalars) with React Aria fields. Unsupported schemas show a
+  clear fallback. Errors from core's validator appear per field once it has been touched.
+- `TemporalEditor`: all-day/timed switch, start/end `DateTime` with zone, duration kept on
+  start change, validation messages from core.
+- `RecurrenceEditor`: presets (none, daily, weekdays, weekly on anchor day, monthly, yearly,
+  custom), a custom panel (interval, by-day, count/until), and a preview of the next
+  occurrences through core's engine. `RecurrenceScopeDialog` asks this / this-and-following /
+  all.
+- `AlertsEditor`: list of alerts with offset/unit/policy, add/remove, keyboard reachable.
+- `DirectoryPicker` (flat path list with exposure warnings), `PriorityPicker`, `StatusPicker`.
+
+**Numbers:** 14 test files, 83 unit tests for the editors; lint and typecheck clean.
+
 ### Errors hit and how they were fixed (03)
 
 | Problem                                                                                                                 | Fix                                                                                                                                                                       |
@@ -414,10 +430,13 @@ and the budget was not loosened.
 | A click fired after a drag ended on the same block                                                                      | A stale-click guard ignores the click that ends a drag.                                                                                                                   |
 | ScheduleList rendered rows without limit and grew memory                                                                | Range is bounded and virtualised; End jumps to the last loaded row.                                                                                                       |
 | Branch coverage fell to 84.3% after milestone 6                                                                         | Unit tests for the remaining `views.ts` and `time-grid.ts` focus branches.                                                                                                |
+| DirectoryPicker: React Aria's `onAction` never fires on a single-selection ListBox                                      | The picker selects in `onSelectionChange`.                                                                                                                                |
+| DateTime zone label: ICU renders UTC as "GMT+00:00" in some environments                                                | The test matches `/^GMT([+-]00:00)?$/`.                                                                                                                                   |
+| JsonSchemaForm test timed out in jsdom (many React Aria fields, 5 s default)                                            | That file's timeout is 15 s.                                                                                                                                              |
+| Pre-commit lint blocked the editors commit (exhaustive switches, template expressions, `Date.now()` in render)          | Explicit `case`s instead of `default`, `String()` in templates, the preview's "now" captured once in `useState`.                                                          |
 
 ### Still to do in 03
 
-- Milestone 7: item editors, JsonSchemaForm.
 - Milestone 8: trusted-UI components, extension theme bridge.
 - Milestone 9: counter strip, tracker card, Playwright visual regression, §25.8 acceptance
   scenarios, the final report (UI-guide deviations, where React Aria didn't fit, decisions).
