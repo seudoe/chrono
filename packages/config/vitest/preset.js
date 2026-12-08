@@ -6,7 +6,7 @@
  * - Resolves workspace packages to their TypeScript sources through the `@chrono/source`
  *   export condition, so tests never need a prior build.
  * - `*.security.test.ts` files are excluded here and run by the repo-level security project
- *   (vitest.security.config.ts), which CI always runs.
+ *   (vitest.security.config.js), which CI always runs.
  * - Coverage thresholds: 85% lines by default; core passes stricter numbers.
  */
 import { defaultClientConditions, defaultServerConditions } from 'vite';
