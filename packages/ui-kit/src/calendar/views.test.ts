@@ -1,7 +1,7 @@
 import type { PlainDate } from '@chrono/core';
 import { describe, expect, it } from 'vitest';
 import { createTranslator } from '../i18n/translator.js';
-import { rangeTitle, stepDate, visibleRange } from './views.js';
+import { dateGridTarget, logicalArrow, rangeTitle, stepDate, visibleRange } from './views.js';
 
 const d = (s: string): PlainDate => s as PlainDate;
 const { t } = createTranslator('en-GB');
@@ -30,5 +30,20 @@ describe('view ranges', () => {
     expect(plain(rangeTitle('week', d('2026-03-31'), 1, ctx, t))).toBe('30 Mar – 5 Apr 2026');
     expect(plain(rangeTitle('month', d('2026-03-10'), 1, ctx, t))).toBe('March 2026');
     expect(plain(rangeTitle('schedule', d('2026-03-10'), 1, ctx, t))).toBe('From 10 Mar 2026');
+  });
+});
+
+describe('date-grid keys', () => {
+  it('moves by day, week, month and year, and to week edges', () => {
+    const date = d('2026-01-31');
+    expect(dateGridTarget(date, 'ArrowRight', false, 1)).toBe('2026-02-01');
+    expect(dateGridTarget(date, 'ArrowUp', false, 1)).toBe('2026-01-24');
+    expect(dateGridTarget(date, 'PageDown', false, 1)).toBe('2026-02-28');
+    expect(dateGridTarget(date, 'PageUp', true, 1)).toBe('2025-01-31');
+    // 31 Jan 2026 is a Saturday.
+    expect(dateGridTarget(date, 'Home', false, 1)).toBe('2026-01-26');
+    expect(dateGridTarget(date, 'End', false, 7)).toBe('2026-01-31');
+    expect(dateGridTarget(date, 'Tab', false, 1)).toBeUndefined();
+    expect(logicalArrow('ArrowLeft', true)).toBe('ArrowRight');
   });
 });

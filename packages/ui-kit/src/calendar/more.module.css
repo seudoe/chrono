@@ -13,11 +13,11 @@
   cursor: pointer;
 }
 
-.more[data-hovered] {
+.more:hover {
   background: var(--surface-hover);
 }
 
-.more[data-focus-visible] {
+.more:focus-visible {
   outline: var(--focus-width) solid var(--focus);
   outline-offset: -2px;
 }

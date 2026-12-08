@@ -1,5 +1,6 @@
-import { addDays, type IanaZone, type PlainDate } from '@chrono/core';
+import type { IanaZone, PlainDate } from '@chrono/core';
 import type { Translate } from '../i18n/translator.js';
+import { plusDays } from './dates.js';
 import type { CalendarEntry } from './model.js';
 
 export interface FormatContext {
@@ -52,8 +53,21 @@ export function formatTime(ms: number, ctx: FormatContext): string {
  * "Mon 9 Mar, 22:00 – Tue 10 Mar, 02:00", "All day" or "Mon 9 – Wed 11 Mar".
  */
 export function formatEntryTime(entry: CalendarEntry, ctx: FormatContext, t: Translate): string {
+  // Views format the same entries on every render (focus moves, resizes): cache per entry
+  // object, keyed by everything that changes the text.
+  const key = `${ctx.locale}|${ctx.zone}|${ctx.hourCycle ?? ''}|${String(entry.startMs)}|${String(entry.endMs)}|${entry.startDate}|${entry.endDate}|${entry.kind}`;
+  const cached = timeCache.get(entry);
+  if (cached?.key === key) return cached.text;
+  const text = formatEntryTimeUncached(entry, ctx, t);
+  timeCache.set(entry, { key, text });
+  return text;
+}
+
+const timeCache = new WeakMap<CalendarEntry, { readonly key: string; readonly text: string }>();
+
+function formatEntryTimeUncached(entry: CalendarEntry, ctx: FormatContext, t: Translate): string {
   if (entry.kind === 'allDay') {
-    const last = addDays(entry.endDate, -1);
+    const last = plusDays(entry.endDate, -1);
     if (last <= entry.startDate) return t('calendar.allDay');
     return dateFormat(ctx, DATE, 'UTC').formatRange(
       plainDateToUtc(entry.startDate),
@@ -61,7 +75,7 @@ export function formatEntryTime(entry: CalendarEntry, ctx: FormatContext, t: Tra
     );
   }
   if (entry.endMs <= entry.startMs) return formatTime(entry.startMs, ctx);
-  const sameDay = entry.endDate <= addDays(entry.startDate, 1);
+  const sameDay = entry.endDate <= plusDays(entry.startDate, 1);
   return dateFormat(ctx, sameDay ? TIME : DAY_TIME).formatRange(entry.startMs, entry.endMs);
 }
 

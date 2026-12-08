@@ -113,5 +113,6 @@
   "calendar.readOnlyRefused": "{title} is read-only and can't be changed",
   "calendar.movedTo": "{title} moved to {time}",
   "calendar.resizedTo": "{title} now {time}",
-  "calendar.time": "Time"
+  "calendar.time": "Time",
+  "calendar.week": "Week"
 }

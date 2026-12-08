@@ -126,3 +126,39 @@ export const sameMonth = (date: PlainDate, reference: PlainDate): boolean =>
   yearOf(date) === yearOf(reference) && monthOf(date) === monthOf(reference);
 
 export const isFirstOfMonth = (date: PlainDate): boolean => dayOf(date) === 1;
+
+/**
+ * Date-grid keyboard (APG date grid; month grid, mini calendar, year view): the date focus
+ * moves to, or `undefined` when the key isn't handled. ←/→ are already mirrored for RTL.
+ */
+export function dateGridTarget(
+  date: PlainDate,
+  key: string,
+  shift: boolean,
+  weekStart: number,
+): PlainDate | undefined {
+  switch (key) {
+    case 'ArrowLeft':
+      return plusDays(date, -1);
+    case 'ArrowRight':
+      return plusDays(date, 1);
+    case 'ArrowUp':
+      return plusDays(date, -7);
+    case 'ArrowDown':
+      return plusDays(date, 7);
+    case 'Home':
+      return startOfWeek(date, weekStart);
+    case 'End':
+      return plusDays(startOfWeek(date, weekStart), 6);
+    case 'PageUp':
+      return plusMonths(date, shift ? -12 : -1);
+    case 'PageDown':
+      return plusMonths(date, shift ? 12 : 1);
+    default:
+      return undefined;
+  }
+}
+
+/** Mirrors ←/→ in right-to-left layouts (visual direction, not date direction). */
+export const logicalArrow = (key: string, rtl: boolean): string =>
+  !rtl ? key : key === 'ArrowLeft' ? 'ArrowRight' : key === 'ArrowRight' ? 'ArrowLeft' : key;

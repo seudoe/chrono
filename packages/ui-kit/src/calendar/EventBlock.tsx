@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import type { CSSProperties, KeyboardEvent, PointerEvent, ReactNode, Ref } from 'react';
 import { useI18n } from '../i18n/I18nProvider.js';
 import { Icon } from '../icons/Icon.js';
@@ -34,7 +35,7 @@ export interface EventBlockProps {
  * text plus hidden details: "Technical interview, 4:00 – 5:00 PM, Career / Internships, High
  * priority, Tentative". Short blocks keep a ≥ 24 px target (the layout's minimum height).
  */
-export function EventBlock({
+export const EventBlock = memo(function EventBlock({
   entry,
   size = 'regular',
   continuesBefore = false,
@@ -91,4 +92,4 @@ export function EventBlock({
       {continuesAfter && <Icon name="chevron-down" size="xs" className={styles.continuationEnd} />}
     </button>
   );
-}
+});

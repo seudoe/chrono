@@ -1,0 +1,120 @@
+/* Month grid (prompt 03 §5.2). Rows use subgrid so every row is a real ARIA row. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(var(--lead), 2.25rem) repeat(7, minmax(0, 1fr));
+  grid-template-rows: auto minmax(0, 1fr);
+  block-size: 100%;
+  min-block-size: calc(var(--weeks) * 5.5rem + 2rem);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.headRow,
+.week {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+
+.headRow {
+  border-block-end: var(--border-width) solid var(--divider-subtle);
+}
+
+.body {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  grid-template-rows: repeat(var(--weeks), minmax(5.5rem, 1fr));
+}
+
+.weekday,
+.weekHead {
+  padding: var(--space-2);
+  color: var(--text-muted);
+  font: var(--font-caption);
+  text-align: center;
+}
+
+.weekNumber {
+  padding: var(--space-2) var(--space-1);
+  color: var(--text-muted);
+  font: var(--font-caption);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.day {
+  position: relative;
+  min-inline-size: 0;
+  border-block-end: var(--border-width) solid var(--divider-subtle);
+  border-inline-start: var(--border-width) solid var(--divider-subtle);
+  outline: none;
+}
+
+.day[data-weekend] {
+  background: var(--weekend-tint);
+}
+
+.day[data-outside] .number {
+  color: var(--text-muted);
+}
+
+.day:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: calc(-1 * var(--focus-width));
+  z-index: 2;
+}
+
+.number {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 24px;
+  block-size: 24px;
+  margin: 2px;
+  padding: 0 var(--space-1);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text);
+  font: var(--font-caption);
+  font-weight: var(--font-weight-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+button.number {
+  cursor: pointer;
+}
+
+button.number:hover {
+  background: var(--surface-hover);
+}
+
+button.number:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+}
+
+/* Today: filled circle plus aria-current (shape and colour). */
+.day[aria-current='date'] .number {
+  background: var(--today-marker);
+  color: var(--on-today-marker);
+}
+
+.bar {
+  position: absolute;
+  inset-block-start: calc(28px + var(--row) * 22px);
+  inset-inline-start: 2px;
+  z-index: 1;
+  inline-size: calc(var(--span) * 100% - 4px);
+}
+
+.chip {
+  min-block-size: 20px;
+}
+
+@media (forced-colors: active) {
+  .day[aria-current='date'] .number {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}

@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import type { KeyboardEvent, ReactNode, Ref } from 'react';
 import { useI18n } from '../i18n/I18nProvider.js';
 import { cx } from '../utils/props.js';
@@ -26,7 +27,7 @@ export interface EventRowProps {
  * glyphs. The schedule list is the accessible alternative to every spatial view, so the row's
  * name reads in full: "Standup, 9:00 – 9:15, Work, Repeats".
  */
-export function EventRow({
+export const EventRow = memo(function EventRow({
   entry,
   isSelected = false,
   isPast = false,
@@ -76,4 +77,4 @@ export function EventRow({
       <SpokenDetails entry={entry} t={t} />
     </button>
   );
-}
+});

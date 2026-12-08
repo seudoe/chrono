@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import type { CSSProperties, KeyboardEvent, ReactNode, Ref } from 'react';
 import { useI18n } from '../i18n/I18nProvider.js';
 import { Icon } from '../icons/Icon.js';
@@ -28,7 +29,7 @@ export interface EventChipProps {
  * filled bars with continuation arrows across week edges; timed ones show a colour dot and the
  * start time before the title. The spoken name carries the full time range and details.
  */
-export function EventChip({
+export const EventChip = memo(function EventChip({
   entry,
   continuesBefore = false,
   continuesAfter = false,
@@ -84,4 +85,4 @@ export function EventChip({
       )}
     </button>
   );
-}
+});

@@ -321,6 +321,8 @@ export {
 export {
   CALENDAR_VIEWS,
   clampNDays,
+  dateGridTarget,
+  logicalArrow,
   rangeTitle,
   stepDate,
   visibleRange,
@@ -330,3 +332,4 @@ export {
 export { MoreEntries, type MoreEntriesProps } from './calendar/MoreEntries.js';
 export { TimeGrid, type TimeGridProps, type TimeRange } from './calendar/TimeGrid.js';
 export { useNow } from './calendar/useNow.js';
+export { MonthGrid, type MonthGridProps } from './calendar/MonthGrid.js';
