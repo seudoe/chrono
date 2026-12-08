@@ -271,3 +271,38 @@ export {
   type BreadcrumbsProps,
   type Crumb,
 } from './navigation/Breadcrumbs.js';
+
+// Calendar
+export { toCalendarEntry, type CalendarEntry, type EntryExtras } from './calendar/model.js';
+export {
+  CalendarProvider,
+  DEFAULT_CALENDAR_SETTINGS,
+  useCalendarSettings,
+  type CalendarProviderProps,
+  type CalendarSettings,
+} from './calendar/settings.js';
+export {
+  dateFormat,
+  entryDetails,
+  entryTitle,
+  formatEntryTime,
+  formatTime,
+  type FormatContext,
+} from './calendar/format.js';
+export { dayFrame, type DayFrame } from './calendar/layout/day.js';
+export {
+  layoutTimedEvents,
+  type TimedLayout,
+  type TimedLayoutOptions,
+  type TimedOverflow,
+  type TimedSegment,
+} from './calendar/layout/timed.js';
+export {
+  layoutAllDayLane,
+  type LaneBar,
+  type LaneLayout,
+  type LaneOptions,
+} from './calendar/layout/all-day.js';
+export { EventBlock, type EventBlockProps } from './calendar/EventBlock.js';
+export { EventChip, type EventChipProps } from './calendar/EventChip.js';
+export { EventRow, type EventRowProps } from './calendar/EventRow.js';

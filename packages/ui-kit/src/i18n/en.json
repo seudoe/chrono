@@ -95,5 +95,12 @@
   "pick.error": "Couldn’t search. Close and try again.",
   "list.separator": ", ",
   "tabs.badge": "{count, plural, one {# item} other {# items}}",
-  "breadcrumbs.folded": "{count, plural, one {# more folder} other {# more folders}}"
+  "breadcrumbs.folded": "{count, plural, one {# more folder} other {# more folders}}",
+  "calendar.allDay": "All day",
+  "calendar.busy": "Busy",
+  "calendar.recurring": "Repeats",
+  "calendar.continuesBefore": "Continues from the previous day",
+  "calendar.continuesAfter": "Continues on the next day",
+  "calendar.moreVisible": "+{count} more",
+  "calendar.moreLabel": "{count, plural, one {# more item} other {# more items}}, {range}"
 }
