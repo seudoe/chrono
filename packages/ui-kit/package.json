@@ -40,6 +40,7 @@
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build -o storybook-static",
     "test:unit": "vitest run --project unit",
+    "test:visual:update": "vitest run --project 'stories:*' --update",
     "bench": "node scripts/bench.ts"
   },
   "dependencies": {

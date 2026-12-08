@@ -32,6 +32,8 @@ const browser = (launchArgs: readonly string[] = []) => ({
   headless: true,
   provider: playwright({ launchOptions: { args: [...launchArgs] } }),
   instances: [{ browser: 'chromium' as const }],
+  // Loopback only; allowWrite must be explicit or the Storybook plugin forces it off. Screenshot baselines (§11.4) need it.
+  api: { host: '127.0.0.1', allowWrite: true },
 });
 
 export default defineConfig({
@@ -81,7 +83,11 @@ export default defineConfig({
         plugins: [
           storybookTest({ initialGlobals: { theme, density }, tags: { exclude: ['perf'] } }),
         ],
-        test: { name: `stories:${theme}-${density}`, browser: browser() },
+        test: {
+          name: `stories:${theme}-${density}`,
+          browser: browser(),
+          setupFiles: ['./test/setup-visual.ts'],
+        },
       })),
       {
         // Timing assertions (no long tasks, frame budgets) are only meaningful without four

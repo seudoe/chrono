@@ -12,3 +12,6 @@ out/
 .dev-profile/
 *.tgz
 storybook-static/
+
+# Vitest screenshot failure output (actual/diff images)
+.vitest-attachments/
