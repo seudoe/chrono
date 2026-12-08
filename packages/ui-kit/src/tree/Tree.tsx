@@ -30,6 +30,7 @@ import {
 } from './model.js';
 import styles from './tree.module.css';
 import { type TreeRowHandlers, TreeRowView } from './TreeRow.js';
+import { useMeasuredSize } from '../utils/useMeasuredSize.js';
 
 export interface TreeProps {
   /** Accessible name of the tree ("Directories"). */
@@ -70,24 +71,6 @@ const AUTO_SCROLL_EDGE = 32;
 const AUTO_SCROLL_STEP = 12;
 
 /** Row height in px from `--row-height`, kept current across density and zoom changes. */
-function useRowHeight(probe: React.RefObject<HTMLDivElement | null>): number {
-  const [height, setHeight] = useState(24);
-  useLayoutEffect(() => {
-    const el = probe.current;
-    if (!el) return;
-    const read = (): void => {
-      if (el.offsetHeight > 0) setHeight(el.offsetHeight);
-    };
-    read();
-    const observer = new ResizeObserver(read);
-    observer.observe(el);
-    return () => {
-      observer.disconnect();
-    };
-  }, [probe]);
-  return height;
-}
-
 const isToggleModifier = (e: { ctrlKey: boolean; metaKey: boolean }): boolean =>
   e.ctrlKey || e.metaKey;
 
@@ -127,7 +110,7 @@ export function Tree({
   const { theme } = useAppearance();
   const scrollRef = useRef<HTMLDivElement>(null);
   const probeRef = useRef<HTMLDivElement>(null);
-  const rowHeight = useRowHeight(probeRef);
+  const rowHeight = useMeasuredSize(probeRef, 24);
 
   const rows = useMemo(() => flattenTree(roots, expanded), [roots, expanded]);
   const index = useMemo(() => indexTree(roots), [roots]);
