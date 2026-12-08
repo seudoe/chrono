@@ -1,0 +1,194 @@
+/* Trusted extension UI (prompt 03 §8): host-drawn chrome an extension cannot restyle. */
+.stack {
+  display: grid;
+  gap: var(--space-4);
+  min-inline-size: 0;
+}
+
+.section {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.heading {
+  margin: 0;
+  font: var(--font-label);
+  color: var(--text);
+}
+
+.muted {
+  font: var(--font-caption);
+  color: var(--text-muted);
+}
+
+.warning {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  font: var(--font-caption);
+  color: var(--warning);
+}
+
+.list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-inline-start: var(--space-5);
+  font: var(--font-ui);
+  color: var(--text);
+}
+
+.list[data-diff='added'] > li {
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-control);
+  background: var(--warning-bg);
+}
+
+.list[data-diff='removed'] > li {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+.capability {
+  display: grid;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  font: var(--font-caption);
+}
+
+.facts dt {
+  color: var(--text-muted);
+}
+
+.facts dd {
+  margin: 0;
+  color: var(--text);
+}
+
+.reason {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.blockquote {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-inline-start: 3px solid var(--control-border);
+  font: var(--font-ui);
+  color: var(--text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.fieldset {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+
+.identity {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.identityIcon {
+  flex: none;
+  inline-size: 32px;
+  block-size: 32px;
+  border-radius: var(--radius-control);
+  object-fit: cover;
+}
+
+.identityText {
+  display: grid;
+  min-inline-size: 0;
+}
+
+.identityName {
+  font: var(--font-ui-strong);
+  color: var(--text);
+}
+
+.identityId {
+  font: var(--font-caption);
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.identityMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  font: var(--font-caption);
+  color: var(--text-muted);
+}
+
+.source {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.traces {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trace {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  font: var(--font-ui);
+  color: var(--text);
+}
+
+.trace[data-allowed='true'] > svg {
+  color: var(--success);
+}
+
+.trace[data-allowed='false'] > svg {
+  color: var(--danger);
+}
+
+.frame {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-block-size: 0;
+  border: var(--border-width) solid var(--control-border);
+  border-radius: var(--radius-panel);
+  overflow: hidden;
+}
+
+.frameHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-block-end: var(--border-width) solid var(--divider-subtle);
+  background: var(--surface-sunken);
+}
+
+.frameHeader > :last-child {
+  margin-inline-start: auto;
+}
+
+.frameBody {
+  min-block-size: 0;
+  overflow: auto;
+}

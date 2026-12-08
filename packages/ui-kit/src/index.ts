@@ -384,3 +384,40 @@ export {
   type ZonePickerProps,
   type DateInputProps,
 } from './editors/DateTime.js';
+export {
+  ACCESS_LEVELS,
+  GRANT_DURATIONS,
+  diffCapabilities,
+  shortHash,
+  type AccessLevel,
+  type CapabilityDiff,
+  type CapabilityGroup,
+  type ExtensionIdentity,
+  type ExtensionSource,
+  type GrantDuration,
+  type PermissionDecision,
+  type ResolutionTrace,
+  type TraceStep,
+} from './trusted/model.js';
+export { IdentityBlock, type IdentityBlockProps } from './trusted/IdentityBlock.js';
+export {
+  InstallConsentDialog,
+  CapabilityList,
+  type InstallConsentDialogProps,
+} from './trusted/InstallConsentDialog.js';
+export {
+  PermissionRequestDialog,
+  type PermissionDirectory,
+  type PermissionRequestDialogProps,
+} from './trusted/PermissionRequestDialog.js';
+export { EscalationDialog, type EscalationDialogProps } from './trusted/EscalationDialog.js';
+export {
+  AccessTraceView,
+  formatTrace,
+  type AccessTraceViewProps,
+} from './trusted/AccessTraceView.js';
+export {
+  ExtensionViewFrame,
+  type ExtensionViewFrameProps,
+  type FrameAction,
+} from './trusted/ExtensionViewFrame.js';
