@@ -545,6 +545,7 @@ describe('benchmark-ish: compileAccess scale', () => {
     const c = ctxOf(dirs, grants);
     const t = performance.now();
     compileAccess(c, GH, 'read_full');
-    expect(performance.now() - t).toBeLessThan(20 * 3); // loose in unit tests; the strict budget is in bench
+    // Single cold (un-warmed) run, so this is only a gross-regression guard; the strict budget is in bench.
+    expect(performance.now() - t).toBeLessThan(250);
   });
 });
