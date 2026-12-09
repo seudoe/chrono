@@ -40,6 +40,7 @@ export const ERROR_CODES = [
   'QUERY_INVALID',
   // operations
   'OP_INVALID',
+  'UNDO_CONFLICT',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

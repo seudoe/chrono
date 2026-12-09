@@ -1,0 +1,647 @@
+/* eslint-disable @typescript-eslint/explicit-module-boundary-types -- internal service; every method is typed by the IPC contract */
+/**
+ * The data service: owns the database and implements every contract method. It runs inside a
+ * `utilityProcess` (see `entry.ts`) but has no Electron dependency, so tests drive it directly.
+ */
+import { randomBytes, randomUUID } from 'node:crypto';
+import { mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import {
+  OpBuilder,
+  appendSortKey,
+  counters,
+  createUuidV7Generator,
+  domainError,
+  err,
+  newDirectoryId,
+  newItemId,
+  newOpGroupId,
+  newOpId,
+  ok,
+  pathOf,
+  planDelete,
+  planRestore,
+  selectionClosure as coreSelectionClosure,
+  treeOf,
+  type Directory,
+  type DeviceId,
+  type DirectoryId,
+  type DomainError,
+  type IanaZone,
+  type IdGenerator,
+  type Instant,
+  type Item,
+  type Operation,
+  type OpContext,
+  type Principal,
+  type Result,
+  type UserId,
+} from '@chrono/core';
+import type { IpcError, IpcResult } from '../shared/ipc/define.js';
+import type { ItemDetail, ProfileInfo, SavedView, VirtualFolder } from '../shared/ipc/contract.js';
+import { openDb, type Db } from './db.js';
+import { redo, undo, canRedo, canUndo, type HistoryDeps } from './history.js';
+import { CURRENT_SCHEMA_VERSION, migrate, pendingMigrations, schemaVersion } from './migrations.js';
+import { applyOperations, type ChangeBatch, type PipelineDeps } from './pipeline.js';
+import {
+  exceptionsFor,
+  getItem,
+  listDirectories,
+  queryWindow,
+  search,
+  specFor,
+  trashed,
+} from './queries.js';
+import { parseItem } from './store.js';
+
+export interface ServiceOptions {
+  readonly dir: string;
+  readonly appVersion: string;
+  readonly platform: string;
+  readonly systemZone: string;
+  readonly safeMode?: boolean;
+  readonly now?: () => Instant;
+  readonly ids?: IdGenerator;
+  readonly onChange?: (b: ChangeBatch) => void;
+}
+
+const toIpcError = (e: DomainError): IpcError => ({
+  code: e.code,
+  message: e.message,
+  details: e.details,
+});
+
+export class DataService {
+  readonly db: Db;
+  readonly profile: ProfileInfo;
+  private readonly ids: IdGenerator;
+  private readonly nowFn: () => Instant;
+  private readonly actor: Principal;
+  private readonly deviceId: DeviceId;
+  private readonly userId: UserId;
+  private readonly onChange: (b: ChangeBatch) => void;
+
+  constructor(readonly opts: ServiceOptions) {
+    mkdirSync(opts.dir, { recursive: true });
+    mkdirSync(join(opts.dir, 'backups'), { recursive: true });
+    this.db = openDb(join(opts.dir, 'chrono.db'));
+    this.nowFn = opts.now ?? (() => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z') as Instant);
+    this.ids =
+      opts.ids ??
+      createUuidV7Generator({
+        nowMs: () => Date.now(),
+        randomBytes: (n) => new Uint8Array(randomBytes(n)),
+      });
+    this.onChange = opts.onChange ?? (() => undefined);
+
+    // Snapshot before migrating an existing database (prompt 04 §4.5).
+    const pending = pendingMigrations(this.db);
+    if (pending.length > 0 && schemaVersion(this.db) > 0) this.snapshot('pre-migration');
+    migrate(this.db, this.nowFn);
+
+    const meta = (key: string, make: () => string): string => {
+      const v = this.db.get('SELECT value FROM meta WHERE key = ?', [key])?.value;
+      if (typeof v === 'string') return v;
+      const created = make();
+      this.db.run('INSERT INTO meta(key, value) VALUES (?, ?)', [key, created]);
+      return created;
+    };
+    this.userId = meta('user_id', () => String(this.ids.next())) as UserId;
+    this.deviceId = meta('device_id', () => randomUUID()) as DeviceId;
+    const profileId = meta('profile_id', () => randomUUID());
+    this.actor = { type: 'user', id: this.userId };
+    this.profile = {
+      profileId,
+      userId: this.userId,
+      deviceId: this.deviceId,
+      systemZone: opts.systemZone,
+      schemaVersion: CURRENT_SCHEMA_VERSION,
+      appVersion: opts.appVersion,
+      platform: opts.platform,
+      safeMode: opts.safeMode === true,
+      recovery: false,
+    };
+  }
+
+  close(): void {
+    this.db.close();
+  }
+
+  // ---- plumbing -------------------------------------------------------------------------------
+
+  private get deps(): PipelineDeps {
+    return { db: this.db, ids: this.ids, now: this.nowFn, publish: this.onChange };
+  }
+  private get historyDeps(): HistoryDeps {
+    return { ...this.deps, actor: this.actor, deviceId: this.deviceId };
+  }
+  private ctx(): OpContext {
+    return {
+      actor: this.actor,
+      deviceId: this.deviceId,
+      groupId: newOpGroupId(this.ids),
+      now: this.nowFn(),
+      newOpId: () => newOpId(this.ids),
+    };
+  }
+  private apply(ops: Operation[], origin: 'ui' | 'import' = 'ui') {
+    return applyOperations(this.deps, this.actor, ops, {
+      origin,
+      inTx: (d) => {
+        d.run("INSERT OR REPLACE INTO meta(key, value) VALUES ('redo_stack', '[]')");
+      },
+    });
+  }
+  private fail<T>(e: DomainError): IpcResult<T> {
+    return err(toIpcError(e));
+  }
+
+  snapshot(label: string): string {
+    const name = `${new Date().toISOString().replace(/[:.]/g, '-')}-${label}.db`;
+    this.db.snapshotTo(join(this.opts.dir, 'backups', name));
+    return name;
+  }
+
+  // ---- profile ----------------------------------------------------------------------------------
+
+  profileGet(): IpcResult<ProfileInfo> {
+    return ok(this.profile);
+  }
+
+  // ---- directories ------------------------------------------------------------------------------
+
+  directoriesList(p: { includeDeleted?: boolean | undefined }): IpcResult<Directory[]> {
+    return ok(listDirectories(this.db, p.includeDeleted === true));
+  }
+
+  directoriesCreate(p: {
+    parentId: string | null;
+    name: string;
+    color?: string | undefined;
+    icon?: string | undefined;
+  }): IpcResult<Directory> {
+    const tree = treeOf(listDirectories(this.db, true));
+    const now = this.nowFn();
+    const dir = {
+      id: newDirectoryId(this.ids),
+      parentId: p.parentId as DirectoryId | null,
+      name: p.name.trim(),
+      kind: 'normal' as const,
+      sortKey: appendSortKey(tree, p.parentId as DirectoryId | null),
+      hidden: false,
+      ownerScope: { type: 'user' as const, id: this.userId },
+      revision: 0,
+      createdAt: now,
+      updatedAt: now,
+      ...(p.color === undefined ? {} : { color: p.color }),
+      ...(p.icon === undefined ? {} : { icon: p.icon }),
+    } satisfies Directory;
+    const r = this.apply([new OpBuilder(this.ctx()).createDirectory(dir)]);
+    return r.ok ? ok(this.requireDirectory(dir.id)) : this.fail(r.error);
+  }
+
+  directoriesRename(p: { id: string; name: string }): IpcResult<Directory> {
+    const d = this.directory(p.id);
+    if (d === undefined)
+      return this.fail(domainError('NOT_FOUND', 'The directory does not exist.'));
+    const r = this.apply([new OpBuilder(this.ctx()).renameDirectory(d, p.name.trim())]);
+    return r.ok ? ok(this.requireDirectory(p.id)) : this.fail(r.error);
+  }
+
+  directoriesMove(p: { id: string; parentId: string | null }): IpcResult<Directory> {
+    const d = this.directory(p.id);
+    if (d === undefined)
+      return this.fail(domainError('NOT_FOUND', 'The directory does not exist.'));
+    const tree = treeOf(listDirectories(this.db, true));
+    const key = appendSortKey(tree, p.parentId as DirectoryId | null);
+    const r = this.apply([
+      new OpBuilder(this.ctx()).moveDirectory(d, p.parentId as DirectoryId | null, key),
+    ]);
+    return r.ok ? ok(this.requireDirectory(p.id)) : this.fail(r.error);
+  }
+
+  directoriesPatch(p: {
+    id: string;
+    hidden?: boolean | undefined;
+    color?: string | null | undefined;
+    icon?: string | null | undefined;
+  }): IpcResult<Directory> {
+    const d = this.directory(p.id);
+    if (d === undefined)
+      return this.fail(domainError('NOT_FOUND', 'The directory does not exist.'));
+    const { color: _c, icon: _i, ...rest } = d;
+    const next: Directory = {
+      ...rest,
+      hidden: p.hidden ?? d.hidden,
+      ...(p.color === undefined
+        ? d.color === undefined
+          ? {}
+          : { color: d.color }
+        : p.color === null
+          ? {}
+          : { color: p.color }),
+      ...(p.icon === undefined
+        ? d.icon === undefined
+          ? {}
+          : { icon: d.icon }
+        : p.icon === null
+          ? {}
+          : { icon: p.icon }),
+    };
+    const op = new OpBuilder(this.ctx()).patchDirectory(d, next);
+    if (op === undefined) return ok(d);
+    const r = this.apply([op]);
+    return r.ok ? ok(this.requireDirectory(p.id)) : this.fail(r.error);
+  }
+
+  directoriesDelete(p: { id: string }): IpcResult<{ items: number; directories: number }> {
+    const d = this.directory(p.id);
+    if (d === undefined)
+      return this.fail(domainError('NOT_FOUND', 'The directory does not exist.'));
+    const tree = treeOf(listDirectories(this.db, true));
+    const items = this.itemsUnder(tree, p.id, false);
+    const plan = planDelete(tree, items, p.id as DirectoryId);
+    const r = this.apply([new OpBuilder(this.ctx()).deleteDirectory(d, plan)]);
+    return r.ok
+      ? ok({ items: plan.itemIds.length, directories: plan.directoryIds.length })
+      : this.fail(r.error);
+  }
+
+  directoriesRestore(p: { id: string }): IpcResult<{ items: number; directories: number }> {
+    const d = this.directory(p.id);
+    if (d === undefined)
+      return this.fail(domainError('NOT_FOUND', 'The directory does not exist.'));
+    const tree = treeOf(listDirectories(this.db, true));
+    const items = this.itemsUnder(tree, p.id, true);
+    const plan = planRestore(tree, items, p.id as DirectoryId);
+    if (!plan.ok) return this.fail(plan.error);
+    const r = this.apply([new OpBuilder(this.ctx()).restoreDirectory(d, plan.value)]);
+    return r.ok
+      ? ok({ items: plan.value.itemIds.length, directories: plan.value.directoryIds.length })
+      : this.fail(r.error);
+  }
+
+  private directory(id: string): Directory | undefined {
+    return listDirectories(this.db, true).find((d) => d.id === id);
+  }
+  private requireDirectory(id: string): Directory {
+    const d = this.directory(id);
+    if (d === undefined) throw new Error(`Directory ${id} vanished after commit`);
+    return d;
+  }
+  /** Items in a directory subtree (live ones, or deleted ones when `deleted`). */
+  private itemsUnder(tree: ReturnType<typeof treeOf>, id: string, deleted: boolean): Item[] {
+    const ids = [id, ...[...tree.keys()].filter((k) => this.isDescendant(tree, k, id))];
+    const out: Item[] = [];
+    for (let i = 0; i < ids.length; i += 500) {
+      const chunk = ids.slice(i, i + 500);
+      for (const r of this.db.all(
+        `SELECT json FROM items WHERE directory_id IN (${chunk.map(() => '?').join(',')}) AND deleted_at IS ${deleted ? 'NOT ' : ''}NULL`,
+        chunk,
+      ))
+        out.push(parseItem(r.json));
+    }
+    return out;
+  }
+  private isDescendant(
+    tree: ReturnType<typeof treeOf>,
+    id: DirectoryId,
+    ancestor: string,
+  ): boolean {
+    const parentOf = (d: DirectoryId): DirectoryId | null => tree.get(d)?.parentId ?? null;
+    for (
+      let cur = parentOf(id), guard = 0;
+      cur !== null && guard < 64;
+      cur = parentOf(cur), guard++
+    ) {
+      if (cur === ancestor) return true;
+    }
+    return false;
+  }
+
+  // ---- items ------------------------------------------------------------------------------------
+
+  itemsWindow(p: {
+    start: string;
+    end: string;
+    viewerZone: string;
+    directoryIds: string[] | null;
+    query?: string | undefined;
+    weekStart?: number | undefined;
+  }) {
+    const r = queryWindow(
+      this.db,
+      {
+        start: p.start as Instant,
+        end: p.end as Instant,
+        viewerZone: p.viewerZone as IanaZone,
+        directoryIds: p.directoryIds,
+        query: p.query,
+        ...(p.weekStart === undefined ? {} : { weekStart: p.weekStart }),
+      },
+      this.nowFn(),
+    );
+    return ok(r);
+  }
+
+  itemsGet(p: { id: string }): IpcResult<ItemDetail> {
+    const item = getItem(this.db, p.id);
+    if (item === undefined) return this.fail(domainError('NOT_FOUND', 'The item does not exist.'));
+    const alerts = this.db
+      .all('SELECT json FROM alerts WHERE item_id = ?', [p.id])
+      .map((r) => JSON.parse(String(r.json)) as never);
+    const exceptions = exceptionsFor(this.db, [p.id]).get(p.id) ?? [];
+    const tree = treeOf(listDirectories(this.db, true));
+    return ok({
+      item,
+      alerts,
+      exceptions,
+      directoryPath: item.directoryId === null ? null : pathOf(tree, item.directoryId),
+    });
+  }
+
+  itemsCreate(p: { draft: Record<string, unknown> }): IpcResult<Item> {
+    const now = this.nowFn();
+    const item = {
+      tags: [],
+      availability: 'busy',
+      priority: 2,
+      status: 'planned',
+      directoryId: null,
+      metadata: {},
+      ...p.draft,
+      id: newItemId(this.ids),
+      ownerScope: { type: 'user', id: this.userId },
+      createdBy: { type: 'user', id: this.userId },
+      source: { kind: 'personal' },
+      managedBy: null,
+      syncMode: 'none',
+      revision: 0,
+      createdAt: now,
+      updatedAt: now,
+    } as unknown as Item;
+    const r = this.apply([new OpBuilder(this.ctx()).createItem(item)]);
+    return r.ok ? ok(getItem(this.db, item.id) ?? item) : this.fail(r.error);
+  }
+
+  itemsUpdate(p: {
+    id: string;
+    changes: Record<string, unknown>;
+    removeFields?: string[] | undefined;
+    expectedRevision?: number | undefined;
+  }): IpcResult<Item> {
+    const before = getItem(this.db, p.id);
+    if (before === undefined)
+      return this.fail(domainError('NOT_FOUND', 'The item does not exist.'));
+    const merged: Record<string, unknown> = { ...before, ...p.changes };
+    for (const f of p.removeFields ?? []) Reflect.deleteProperty(merged, f);
+    const b = new OpBuilder(this.ctx());
+    const base =
+      p.expectedRevision === undefined ? before : { ...before, revision: p.expectedRevision };
+    const op = b.patchItem(base, merged as unknown as Item);
+    if (op === undefined) return ok(before);
+    const r = this.apply([op]);
+    return r.ok ? ok(getItem(this.db, p.id) ?? before) : this.fail(r.error);
+  }
+
+  private batchItems(
+    ids: readonly string[],
+    make: (b: OpBuilder, item: Item) => Operation | undefined,
+  ): Result<number> {
+    const b = new OpBuilder(this.ctx());
+    const ops: Operation[] = [];
+    for (const id of ids) {
+      const it = getItem(this.db, id);
+      if (it === undefined) return err(domainError('NOT_FOUND', 'An item does not exist.', { id }));
+      const op = make(b, it);
+      if (op !== undefined) ops.push(op);
+    }
+    if (ops.length === 0) return ok(0);
+    const r = this.apply(ops);
+    return r.ok ? ok(ops.length) : err(r.error);
+  }
+
+  itemsMove(p: { ids: string[]; directoryId: string | null }): IpcResult<{ moved: number }> {
+    const r = this.batchItems(p.ids, (b, it) =>
+      it.directoryId === p.directoryId
+        ? undefined
+        : b.moveItem(it, p.directoryId as DirectoryId | null),
+    );
+    return r.ok ? ok({ moved: r.value }) : this.fail(r.error);
+  }
+  itemsDelete(p: { ids: string[] }): IpcResult<{ deleted: number }> {
+    const r = this.batchItems(p.ids, (b, it) =>
+      it.deletedAt === undefined ? b.deleteItem(it) : undefined,
+    );
+    return r.ok ? ok({ deleted: r.value }) : this.fail(r.error);
+  }
+  itemsRestore(p: { ids: string[] }): IpcResult<{ restored: number }> {
+    const r = this.batchItems(p.ids, (b, it) =>
+      it.deletedAt === undefined ? undefined : b.restoreItem(it),
+    );
+    return r.ok ? ok({ restored: r.value }) : this.fail(r.error);
+  }
+
+  itemsCounters(p: { directoryIds: string[] | null; zone: string }) {
+    const tree = treeOf(listDirectories(this.db));
+    const sel =
+      p.directoryIds === null
+        ? ('all' as const)
+        : coreSelectionClosure(tree, p.directoryIds as DirectoryId[]);
+    const rows = this.db.all(
+      "SELECT json FROM items WHERE deleted_at IS NULL AND status IN ('planned','in_progress','awaiting_update') OR (deleted_at IS NULL AND start_ms >= ? AND start_ms < ?)",
+      [Date.now() - 86_400_000 * 2, Date.now() + 86_400_000 * 2],
+    );
+    const items = rows.map((r) => parseItem(r.json));
+    return ok(counters(items, sel, this.nowFn(), p.zone as IanaZone));
+  }
+
+  itemsRecent(p: { limit: number }) {
+    return ok(
+      this.db
+        .all('SELECT json FROM items WHERE deleted_at IS NULL ORDER BY updated_at DESC LIMIT ?', [
+          p.limit,
+        ])
+        .map((r) => parseItem(r.json)),
+    );
+  }
+
+  // ---- history ----------------------------------------------------------------------------------
+
+  opsUndo(p: { force?: boolean | undefined }): IpcResult<{ summary: string }> {
+    const r = undo(this.historyDeps, { force: p.force === true });
+    return r.ok
+      ? ok({ summary: r.value.summary })
+      : err({ ...toIpcError(r.error), details: r.error.conflicts ?? r.error.details });
+  }
+  opsRedo(p: { force?: boolean | undefined }): IpcResult<{ summary: string }> {
+    const r = redo(this.historyDeps, { force: p.force === true });
+    return r.ok
+      ? ok({ summary: r.value.summary })
+      : err({ ...toIpcError(r.error), details: r.error.conflicts ?? r.error.details });
+  }
+  opsStatus() {
+    return ok({ canUndo: canUndo(this.db, Date.parse(this.nowFn())), canRedo: canRedo(this.db) });
+  }
+
+  // ---- search -----------------------------------------------------------------------------------
+
+  searchQuery(p: { text: string; limit: number; zone: string }) {
+    const tree = treeOf(listDirectories(this.db, true));
+    const hits = search(this.db, p.text, {
+      zone: p.zone as IanaZone,
+      now: this.nowFn(),
+      limit: p.limit,
+    });
+    return ok(
+      hits.map((h) => ({
+        item: h.item,
+        ...(h.snippet === undefined ? {} : { snippet: h.snippet }),
+        directoryPath: h.item.directoryId === null ? null : pathOf(tree, h.item.directoryId),
+      })),
+    );
+  }
+  searchFilterSpec(p: { text: string; zone: string }) {
+    return ok(specFor(p.text, p.zone as IanaZone, this.nowFn(), listDirectories(this.db), 1));
+  }
+
+  // ---- settings, views, folders -------------------------------------------------------------------
+
+  settingsGetAll() {
+    const out: Record<string, unknown> = {};
+    for (const r of this.db.all('SELECT key, json FROM settings'))
+      out[String(r.key)] = JSON.parse(String(r.json));
+    return ok(out);
+  }
+  settingsSet(p: { key: string; value: unknown }) {
+    this.db.run('INSERT OR REPLACE INTO settings(key, json) VALUES (?, ?)', [
+      p.key,
+      JSON.stringify(p.value ?? null),
+    ]);
+    return ok({});
+  }
+  viewsList() {
+    return ok(
+      this.db
+        .all('SELECT json FROM saved_views ORDER BY name')
+        .map((r) => JSON.parse(String(r.json)) as SavedView),
+    );
+  }
+  viewsSave(p: SavedView) {
+    this.db.run('INSERT OR REPLACE INTO saved_views(id, name, json) VALUES (?,?,?)', [
+      p.id,
+      p.name,
+      JSON.stringify(p),
+    ]);
+    return ok({});
+  }
+  viewsRemove(p: { id: string }) {
+    this.db.run('DELETE FROM saved_views WHERE id = ?', [p.id]);
+    return ok({});
+  }
+  foldersList() {
+    return ok(
+      this.db
+        .all('SELECT json FROM virtual_folders ORDER BY name')
+        .map((r) => JSON.parse(String(r.json)) as VirtualFolder),
+    );
+  }
+  foldersSave(p: VirtualFolder) {
+    this.db.run('INSERT OR REPLACE INTO virtual_folders(id, name, json) VALUES (?,?,?)', [
+      p.id,
+      p.name,
+      JSON.stringify(p),
+    ]);
+    return ok({});
+  }
+  foldersRemove(p: { id: string }) {
+    this.db.run('DELETE FROM virtual_folders WHERE id = ?', [p.id]);
+    return ok({});
+  }
+
+  // ---- trash, backups -----------------------------------------------------------------------------
+
+  trashList() {
+    return ok(trashed(this.db));
+  }
+
+  /** Permanently removes trash older than `olderThanDays` (default: everything in the trash). */
+  trashPurge(p: { olderThanDays?: number | undefined }) {
+    const cutoff = new Date(
+      Date.parse(this.nowFn()) - (p.olderThanDays ?? 0) * 86_400_000,
+    ).toISOString();
+    return ok({
+      purged: this.db.immediate(() => {
+        const ids = this.db
+          .all('SELECT id FROM items WHERE deleted_at IS NOT NULL AND deleted_at <= ?', [cutoff])
+          .map((r) => String(r.id));
+        for (const id of ids) {
+          this.db.run('DELETE FROM recurrence_exceptions WHERE series_id = ?', [id]);
+          this.db.run('DELETE FROM alerts WHERE item_id = ?', [id]);
+          this.db.run('DELETE FROM tracker_links WHERE item_id = ? OR tracker_id = ?', [id, id]);
+          this.db.run('DELETE FROM overlays WHERE item_id = ?', [id]);
+          this.db.run('DELETE FROM items WHERE id = ?', [id]);
+        }
+        this.db.run(
+          `DELETE FROM directories WHERE deleted_at IS NOT NULL AND deleted_at <= ?
+             AND id NOT IN (SELECT directory_id FROM items WHERE directory_id IS NOT NULL)
+             AND id NOT IN (SELECT parent_id FROM directories WHERE parent_id IS NOT NULL)`,
+          [cutoff],
+        );
+        return ids.length;
+      }),
+    });
+  }
+
+  backupsList() {
+    const dir = join(this.opts.dir, 'backups');
+    return ok(
+      readdirSync(dir)
+        .filter((f) => f.endsWith('.db'))
+        .map((name) => {
+          const s = statSync(join(dir, name));
+          return { name, bytes: s.size, at: s.mtime.toISOString() };
+        })
+        .sort((a, b) => b.at.localeCompare(a.at)),
+    );
+  }
+  backupsCreate() {
+    return ok({ name: this.snapshot('manual') });
+  }
+
+  /** Keeps 7 daily and 4 weekly snapshots (prompt 04 §8.3). Returns the number removed. */
+  pruneBackups(nowMs = Date.now()): number {
+    const dir = join(this.opts.dir, 'backups');
+    const files = readdirSync(dir)
+      .filter((f) => f.endsWith('.db'))
+      .map((name) => ({ name, at: statSync(join(dir, name)).mtimeMs }));
+    files.sort((a, b) => b.at - a.at);
+    const keep = new Set<string>();
+    const days = new Set<string>();
+    const weeks = new Set<string>();
+    for (const f of files) {
+      if (f.name.includes('pre-migration') || f.name.includes('pre-import')) {
+        if (nowMs - f.at < 30 * 86_400_000) keep.add(f.name);
+        continue;
+      }
+      const day = new Date(f.at).toISOString().slice(0, 10);
+      const week = String(Math.floor(f.at / (7 * 86_400_000)));
+      if (days.size < 7 && !days.has(day)) {
+        days.add(day);
+        keep.add(f.name);
+      } else if (weeks.size < 4 && !weeks.has(week)) {
+        weeks.add(week);
+        keep.add(f.name);
+      }
+    }
+    let removed = 0;
+    for (const f of files)
+      if (!keep.has(f.name)) {
+        rmSync(join(dir, f.name), { force: true });
+        removed++;
+      }
+    return removed;
+  }
+}
+
+/* eslint-enable @typescript-eslint/explicit-module-boundary-types -- end of the contract-typed service */

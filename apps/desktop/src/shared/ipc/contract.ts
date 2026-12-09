@@ -1,0 +1,272 @@
+import type {
+  Alert,
+  Counters,
+  Directory,
+  ErrorCode,
+  FilterSpec,
+  Item,
+  RecurrenceException,
+} from '@chrono/core';
+import { z } from 'zod';
+import { entity, method, type ClientApi } from './define.js';
+
+const id = z.string().min(1).max(64);
+const instant = z.string().min(20).max(40);
+const zone = z.string().min(1).max(64);
+const bool = z.boolean();
+const STD: ErrorCode[] = [
+  'VALIDATION_FAILED',
+  'NOT_FOUND',
+  'REVISION_CONFLICT',
+  'ACL_DENIED',
+  'OP_INVALID',
+];
+const TREE: ErrorCode[] = [
+  ...STD,
+  'TREE_NAME_INVALID',
+  'TREE_NAME_TAKEN',
+  'TREE_CYCLE',
+  'TREE_TOO_DEEP',
+];
+
+export interface ProfileInfo {
+  readonly profileId: string;
+  readonly userId: string;
+  readonly deviceId: string;
+  readonly systemZone: string;
+  readonly schemaVersion: number;
+  readonly appVersion: string;
+  readonly platform: string;
+  readonly safeMode: boolean;
+  readonly recovery: boolean;
+}
+
+export interface OpsStatus {
+  readonly canUndo: boolean;
+  readonly canRedo: boolean;
+}
+
+export interface WindowEntryDto {
+  readonly item: Item;
+  readonly series?: {
+    readonly seriesId: string;
+    readonly recurrenceId: string;
+    readonly isException: boolean;
+  };
+}
+
+export interface ItemDetail {
+  readonly item: Item;
+  readonly alerts: Alert[];
+  readonly exceptions: RecurrenceException[];
+  readonly directoryPath: string | null;
+}
+
+export interface SavedView {
+  readonly id: string;
+  readonly name: string;
+  readonly view: 'day' | 'week' | 'nday' | 'month' | 'year' | 'schedule';
+  readonly nDays: number;
+  readonly directoryIds: string[] | null;
+  readonly query: string;
+}
+export interface VirtualFolder {
+  readonly id: string;
+  readonly name: string;
+  readonly query: string;
+}
+
+export interface SearchHitDto {
+  readonly item: Item;
+  readonly snippet?: string;
+  readonly directoryPath: string | null;
+}
+
+export interface ChangeBatchDto {
+  readonly aclVersion: number;
+  readonly seq: number;
+  readonly groupId: string;
+  readonly entities: readonly {
+    type: string;
+    id: string;
+    kind: 'created' | 'updated' | 'deleted';
+  }[];
+}
+
+export const contract = {
+  profile: {
+    get: method({ params: z.object({}), result: entity<ProfileInfo>(), errors: [] }),
+  },
+  directories: {
+    list: method({
+      params: z.object({ includeDeleted: bool.optional() }),
+      result: entity<Directory[]>(),
+      errors: [],
+    }),
+    create: method({
+      params: z.object({
+        parentId: id.nullable(),
+        name: z.string().max(200),
+        color: z.string().optional(),
+        icon: z.string().optional(),
+      }),
+      result: entity<Directory>(),
+      errors: TREE,
+    }),
+    rename: method({
+      params: z.object({ id, name: z.string().max(200) }),
+      result: entity<Directory>(),
+      errors: TREE,
+    }),
+    move: method({
+      params: z.object({ id, parentId: id.nullable(), expectedExposure: bool.optional() }),
+      result: entity<Directory>(),
+      errors: TREE,
+    }),
+    patch: method({
+      params: z.object({
+        id,
+        hidden: bool.optional(),
+        color: z.string().nullable().optional(),
+        icon: z.string().nullable().optional(),
+      }),
+      result: entity<Directory>(),
+      errors: STD,
+    }),
+    delete: method({
+      params: z.object({ id }),
+      result: z.object({ items: z.number(), directories: z.number() }),
+      errors: STD,
+    }),
+    restore: method({
+      params: z.object({ id }),
+      result: z.object({ items: z.number(), directories: z.number() }),
+      errors: TREE,
+    }),
+  },
+  items: {
+    window: method({
+      params: z.object({
+        start: instant,
+        end: instant,
+        viewerZone: zone,
+        directoryIds: z.array(id).nullable(),
+        query: z.string().max(500).optional(),
+        weekStart: z.number().int().min(1).max(7).optional(),
+      }),
+      result: z.object({ entries: entity<WindowEntryDto[]>(), truncated: bool }),
+      errors: [],
+    }),
+    get: method({ params: z.object({ id }), result: entity<ItemDetail>(), errors: ['NOT_FOUND'] }),
+    create: method({
+      params: z.object({ draft: entity<Record<string, unknown>>() }),
+      result: entity<Item>(),
+      errors: STD,
+    }),
+    update: method({
+      params: z.object({
+        id,
+        changes: entity<Record<string, unknown>>(),
+        removeFields: z.array(z.string()).optional(),
+        expectedRevision: z.number().int().optional(),
+      }),
+      result: entity<Item>(),
+      errors: STD,
+    }),
+    move: method({
+      params: z.object({ ids: z.array(id).min(1).max(5000), directoryId: id.nullable() }),
+      result: z.object({ moved: z.number() }),
+      errors: STD,
+    }),
+    delete: method({
+      params: z.object({ ids: z.array(id).min(1).max(5000) }),
+      result: z.object({ deleted: z.number() }),
+      errors: STD,
+    }),
+    restore: method({
+      params: z.object({ ids: z.array(id).min(1).max(5000) }),
+      result: z.object({ restored: z.number() }),
+      errors: STD,
+    }),
+    counters: method({
+      params: z.object({ directoryIds: z.array(id).nullable(), zone }),
+      result: entity<Counters>(),
+      errors: [],
+    }),
+    recent: method({
+      params: z.object({ limit: z.number().int().min(1).max(200) }),
+      result: entity<Item[]>(),
+      errors: [],
+    }),
+  },
+  ops: {
+    undo: method({
+      params: z.object({ force: bool.optional() }),
+      result: z.object({ summary: z.string() }),
+      errors: ['NOT_FOUND', 'UNDO_CONFLICT', ...STD],
+    }),
+    redo: method({
+      params: z.object({ force: bool.optional() }),
+      result: z.object({ summary: z.string() }),
+      errors: ['NOT_FOUND', 'UNDO_CONFLICT', ...STD],
+    }),
+    status: method({ params: z.object({}), result: entity<OpsStatus>(), errors: [] }),
+  },
+  search: {
+    query: method({
+      params: z.object({
+        text: z.string().max(500),
+        limit: z.number().int().min(1).max(500),
+        zone,
+      }),
+      result: entity<SearchHitDto[]>(),
+      errors: [],
+    }),
+    filterSpec: method({
+      params: z.object({ text: z.string().max(500), zone }),
+      result: entity<FilterSpec | null>(),
+      errors: [],
+    }),
+  },
+  settings: {
+    getAll: method({ params: z.object({}), result: z.record(z.string(), z.unknown()), errors: [] }),
+    set: method({
+      params: z.object({ key: z.string().min(1).max(120), value: z.unknown() }),
+      result: z.object({}),
+      errors: [],
+    }),
+  },
+  views: {
+    list: method({ params: z.object({}), result: entity<SavedView[]>(), errors: [] }),
+    save: method({ params: entity<SavedView>(), result: z.object({}), errors: [] }),
+    remove: method({ params: z.object({ id }), result: z.object({}), errors: [] }),
+  },
+  folders: {
+    list: method({ params: z.object({}), result: entity<VirtualFolder[]>(), errors: [] }),
+    save: method({ params: entity<VirtualFolder>(), result: z.object({}), errors: [] }),
+    remove: method({ params: z.object({ id }), result: z.object({}), errors: [] }),
+  },
+  trash: {
+    list: method({
+      params: z.object({}),
+      result: entity<{ directories: Directory[]; items: Item[] }>(),
+      errors: [],
+    }),
+    purge: method({
+      params: z.object({ olderThanDays: z.number().int().min(0).optional() }),
+      result: z.object({ purged: z.number() }),
+      errors: [],
+    }),
+  },
+  backups: {
+    list: method({
+      params: z.object({}),
+      result: entity<{ name: string; bytes: number; at: string }[]>(),
+      errors: [],
+    }),
+    create: method({ params: z.object({}), result: z.object({ name: z.string() }), errors: [] }),
+  },
+} as const;
+
+export type AppContract = typeof contract;
+export type ChronoApi = ClientApi<AppContract>;
