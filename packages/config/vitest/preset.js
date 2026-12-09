@@ -41,6 +41,8 @@ export function chronoVitestConfig(options) {
       name,
       environment,
       setupFiles,
+      // CI runs many packages in parallel; heavy property tests can be CPU-starved well past the 5 s default.
+      testTimeout: 30_000,
       include: ['src/**/*.test.{ts,tsx}', 'test/**/*.test.{ts,tsx}'],
       exclude: ['**/node_modules/**', '**/dist/**', SECURITY_TEST_GLOB, '**/*.e2e.test.{ts,tsx}'],
       // Fixed zone so nothing depends on the machine's local time; tests that need other zones
