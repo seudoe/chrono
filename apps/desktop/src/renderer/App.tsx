@@ -13,10 +13,18 @@ import { t } from './i18n.js';
 import { api } from './api.js';
 import { toasts, undo } from './actions.js';
 import { CalendarView } from './CalendarView.js';
-import { commandFor, COMMANDS, paletteCommands } from './commands.js';
+import {
+  setShortcutOverrides,
+  shortcutOverrides,
+  commandFor,
+  COMMANDS,
+  paletteCommands,
+} from './commands.js';
 import { Details } from './Details.js';
 import { NotificationCentre } from './NotificationCentre.js';
+import { FirstRun } from './FirstRun.js';
 import { QuickAdd } from './QuickAdd.js';
+import { SettingsView } from './SettingsView.js';
 import { SearchView } from './SearchView.js';
 import { TrashView } from './TrashView.js';
 import { Explorer } from './Explorer.js';
@@ -30,6 +38,13 @@ import {
   useSettings,
 } from './queries.js';
 import { useViewer } from './viewer.js';
+
+/** `rgb(r, g, b)` / `rgba(...)` → `#rrggbb`; anything else falls back (Electron wants hex). */
+function cssToHex(css: string, fallback: string): string {
+  const m = /^rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(css);
+  if (m === null) return fallback;
+  return `#${[m[1], m[2], m[3]].map((x) => Number(x).toString(16).padStart(2, '0')).join('')}`;
+}
 
 const ACTIVITIES: readonly ActivityItem[] = [
   { id: 'calendar', label: t('nav.calendar'), icon: 'calendar-days' },
@@ -171,6 +186,32 @@ export function App(): ReactNode {
     [],
   );
 
+  const allSettings = useSettings().data;
+  useEffect(() => {
+    setShortcutOverrides(shortcutOverrides(allSettings ?? {}));
+  }, [allSettings]);
+
+  // Keep the native title bar and window background in step with the app theme.
+  useEffect(() => {
+    const sync = (): void => {
+      const cs = getComputedStyle(document.body);
+      const forced = document.documentElement.dataset.theme;
+      const dark =
+        forced === undefined
+          ? window.matchMedia('(prefers-color-scheme: dark)').matches
+          : forced === 'dark';
+      void api.window.setTheme({
+        background: cssToHex(cs.backgroundColor, dark ? '#14161a' : '#ffffff'),
+        foreground: cssToHex(cs.color, dark ? '#e6e8eb' : '#1f2328'),
+        dark,
+      });
+    };
+    const id = window.requestAnimationFrame(sync);
+    return () => {
+      window.cancelAnimationFrame(id);
+    };
+  }, [viewer.theme]);
+
   const status = useMemo((): StatusItem[] => {
     const items: StatusItem[] = [
       {
@@ -222,6 +263,8 @@ export function App(): ReactNode {
       ) : (
         <SearchView viewer={viewer} />
       )
+    ) : ui.activity === 'settings' ? (
+      <SettingsView />
     ) : (
       <div style={{ padding: 24 }}>
         <h1 style={{ fontSize: 18 }}>{t(`nav.${ui.activity}`)}</h1>
@@ -269,6 +312,7 @@ export function App(): ReactNode {
       </AppShell>
       <QuickAdd viewer={viewer} />
       <NotificationCentre />
+      <FirstRun />
       <CommandPalette
         isOpen={ui.paletteOpen}
         onOpenChange={(o) => {

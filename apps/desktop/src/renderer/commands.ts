@@ -177,13 +177,47 @@ export const COMMANDS: readonly Command[] = [
   },
 ];
 
+/** User overrides (command id → shortcut), applied over the defaults. */
+let overrides: Readonly<Record<string, string>> = {};
+
+export function shortcutOverrides(
+  settings: Readonly<Record<string, unknown>>,
+): Record<string, string> {
+  const raw = settings.keybindings;
+  const out: Record<string, string> = {};
+  if (typeof raw === 'object' && raw !== null)
+    for (const [id, v] of Object.entries(raw)) if (typeof v === 'string' && v !== '') out[id] = v;
+  return out;
+}
+
+export function setShortcutOverrides(next: Readonly<Record<string, string>>): void {
+  overrides = next;
+}
+
+const shortcutOf = (c: Command): string | undefined => overrides[c.id] ?? c.shortcut;
+
+/** Other commands that use the same shortcut. */
+export function conflicts(
+  id: string,
+  shortcut: string,
+  withOverrides: Readonly<Record<string, string>>,
+): string[] {
+  const want = shortcut.toLowerCase();
+  return COMMANDS.filter(
+    (c) => c.id !== id && (withOverrides[c.id] ?? c.shortcut ?? '').toLowerCase() === want,
+  ).map((c) => c.label);
+}
+
 export const paletteCommands = (): PaletteCommand[] =>
-  COMMANDS.map((c) => ({
-    id: c.id,
-    label: c.label,
-    category: c.category,
-    ...(c.shortcut === undefined ? {} : { shortcut: c.shortcut }),
-  }));
+  COMMANDS.map((c) => {
+    const shortcut = shortcutOf(c);
+    return {
+      id: c.id,
+      label: c.label,
+      category: c.category,
+      ...(shortcut === undefined ? {} : { shortcut }),
+    };
+  });
 
 const isTextTarget = (el: EventTarget | null): boolean => {
   if (!(el instanceof HTMLElement)) return false;
@@ -211,10 +245,11 @@ export function matches(e: KeyboardEvent, shortcut: string, mac: boolean): boole
 export function commandFor(e: KeyboardEvent, mac: boolean): Command | undefined {
   const typing = isTextTarget(e.target);
   return COMMANDS.find((c) => {
-    if (c.shortcut === undefined) return false;
-    const bare = !c.shortcut.includes('+') || c.shortcut.startsWith('Alt+');
+    const shortcut = shortcutOf(c);
+    if (shortcut === undefined) return false;
+    const bare = !shortcut.includes('+') || shortcut.startsWith('Alt+');
     if (typing && bare) return false;
     if (typing && (c.id === 'edit.undo' || c.id === 'edit.redo')) return false; // text undo wins
-    return matches(e, c.shortcut, mac);
+    return matches(e, shortcut, mac);
   });
 }
