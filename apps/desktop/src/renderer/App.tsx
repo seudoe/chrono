@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   ActivityBar,
+  CommandPalette,
   AppShell,
-  Button,
-  SidebarView,
   StatusBar,
   TitleBar,
   ToastRegion,
@@ -14,6 +13,9 @@ import { t } from './i18n.js';
 import { api } from './api.js';
 import { toasts, undo } from './actions.js';
 import { CalendarView } from './CalendarView.js';
+import { commandFor, COMMANDS, paletteCommands } from './commands.js';
+import { Details } from './Details.js';
+import { QuickAdd } from './QuickAdd.js';
 import { Explorer } from './Explorer.js';
 import { persistable, useUi, type ActivityId, type PersistedUi, type UiState } from './store.js';
 import {
@@ -21,7 +23,6 @@ import {
   queryClient,
   useChangeEvents,
   useDirectories,
-  useItem,
   useProfile,
   useSettings,
 } from './queries.js';
@@ -115,39 +116,6 @@ function useAutoCheckNewDirectories(): void {
   }, [hydrated, dirs]);
 }
 
-function DetailsPanel(): ReactNode {
-  const { selection, creating } = useUi();
-  const item = useItem(selection.itemId).data;
-  return (
-    <SidebarView title={t('details.title')}>
-      <div style={{ padding: 12, fontSize: 13 }}>
-        {creating !== null && <p>{t('details.creating')}</p>}
-        {creating === null && item === undefined && (
-          <p style={{ opacity: 0.7 }}>{t('details.empty')}</p>
-        )}
-        {creating === null && item !== undefined && (
-          <>
-            <h2 style={{ margin: '0 0 8px', fontSize: 16 }}>{item.item.title}</h2>
-            <p style={{ margin: 0, opacity: 0.8 }}>
-              {t('details.typeStatus', { type: item.item.semanticType, status: item.item.status })}
-            </p>
-            {item.item.description !== undefined && <p>{item.item.description}</p>}
-          </>
-        )}
-        <div style={{ marginBlockStart: 12 }}>
-          <Button
-            onPress={() => {
-              useUi.getState().set({ selection: { itemId: null }, creating: null });
-            }}
-          >
-            {t('details.close')}
-          </Button>
-        </div>
-      </div>
-    </SidebarView>
-  );
-}
-
 export function App(): ReactNode {
   useChangeEvents();
   usePersistedUi();
@@ -158,6 +126,33 @@ export function App(): ReactNode {
   const dirs = useDirectories().data;
   const [order, setOrder] = useState<readonly string[]>(ACTIVITIES.map((a) => a.id));
   const [hidden, setHidden] = useState<readonly string[]>([]);
+
+  useEffect(() => {
+    const mac = api.platform === 'darwin';
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.defaultPrevented) return;
+      const palette =
+        (mac ? e.metaKey : e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'k'
+          ? 'commands'
+          : (mac ? e.metaKey : e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'p'
+            ? 'commands'
+            : undefined;
+      if (palette !== undefined) {
+        e.preventDefault();
+        useUi.getState().set({ paletteOpen: true, paletteMode: palette });
+        return;
+      }
+      const cmd = commandFor(e, mac);
+      if (cmd !== undefined) {
+        e.preventDefault();
+        cmd.run({ zone: viewer.zone });
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [viewer.zone]);
 
   useEffect(
     () =>
@@ -233,7 +228,7 @@ export function App(): ReactNode {
           />
         }
         sidebar={dirs === undefined ? null : <Explorer viewer={viewer} />}
-        secondarySidebar={<DetailsPanel />}
+        secondarySidebar={<Details viewer={viewer} />}
         statusBar={<StatusBar items={status} />}
         sidebarState={ui.sidebar}
         onSidebarStateChange={(s) => {
@@ -248,6 +243,33 @@ export function App(): ReactNode {
       >
         {main}
       </AppShell>
+      <QuickAdd viewer={viewer} />
+      <CommandPalette
+        isOpen={ui.paletteOpen}
+        onOpenChange={(o) => {
+          useUi.getState().set({ paletteOpen: o });
+        }}
+        initialValue=">"
+        commands={paletteCommands()}
+        onRunCommand={(id) => {
+          useUi.getState().set({ paletteOpen: false });
+          COMMANDS.find((c) => c.id === id)?.run({ zone: viewer.zone });
+        }}
+        searchItems={async (q, signal) => {
+          if (q.trim() === '') return [];
+          const r = await api.search.query({ text: q, limit: 20, zone: viewer.zone });
+          if (signal.aborted || !r.ok) return [];
+          return r.value.map((h) => ({
+            id: h.item.id,
+            label: h.item.title,
+            ...(h.directoryPath === null ? {} : { description: h.directoryPath }),
+          }));
+        }}
+        onPick={(mode, id) => {
+          useUi.getState().set({ paletteOpen: false });
+          if (mode === 'goto') useUi.getState().select(id);
+        }}
+      />
       <ToastRegion queue={toasts} />
     </>
   );

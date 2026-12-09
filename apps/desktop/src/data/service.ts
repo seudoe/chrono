@@ -13,6 +13,7 @@ import {
   createUuidV7Generator,
   domainError,
   err,
+  newAlertId,
   newDirectoryId,
   newItemId,
   newOpGroupId,
@@ -23,6 +24,7 @@ import {
   planRestore,
   selectionClosure as coreSelectionClosure,
   treeOf,
+  type Alert,
   type Directory,
   type DeviceId,
   type DirectoryId,
@@ -34,6 +36,7 @@ import {
   type Operation,
   type OpContext,
   type Principal,
+  type RecurrenceException,
   type Result,
   type UserId,
 } from '@chrono/core';
@@ -419,6 +422,95 @@ export class DataService {
     if (ops.length === 0) return ok(0);
     const r = this.apply(ops);
     return r.ok ? ok(ops.length) : err(r.error);
+  }
+
+  itemsSetAlerts(p: { id: string; alerts: Alert[] }): IpcResult<{ alerts: number }> {
+    const item = getItem(this.db, p.id);
+    if (item === undefined) return this.fail(domainError('NOT_FOUND', 'The item does not exist.'));
+    const existing = this.db
+      .all('SELECT json FROM alerts WHERE item_id = ?', [p.id])
+      .map((r) => JSON.parse(String(r.json)) as Alert);
+    const known = new Map(existing.map((a) => [a.id as string, a]));
+    const b = new OpBuilder(this.ctx());
+    const ops: Operation[] = [];
+    const keep = new Set<string>();
+    for (const next of p.alerts) {
+      const before = known.get(next.id) ?? null;
+      const alert: Alert =
+        before === null ? { ...next, id: newAlertId(this.ids), itemId: item.id } : next;
+      if (before !== null) keep.add(alert.id);
+      if (before === null || JSON.stringify(before) !== JSON.stringify(alert)) {
+        ops.push(b.upsertAlert(before, alert));
+      }
+    }
+    for (const a of existing)
+      if (!keep.has(a.id) && a.source === 'user') ops.push(b.removeAlert(a));
+    if (ops.length === 0) return ok({ alerts: p.alerts.length });
+    const r = this.apply(ops);
+    return r.ok ? ok({ alerts: p.alerts.length }) : this.fail(r.error);
+  }
+
+  private exceptionOf(seriesId: string, recurrenceId: string): RecurrenceException | null {
+    return (
+      (exceptionsFor(this.db, [seriesId]).get(seriesId) ?? []).find(
+        (e) => e.recurrenceId === recurrenceId,
+      ) ?? null
+    );
+  }
+
+  itemsEditOccurrence(p: {
+    seriesId: string;
+    recurrenceId: string;
+    changes: Record<string, unknown>;
+  }): IpcResult<{ ok: true }> {
+    const series = getItem(this.db, p.seriesId);
+    if (series?.recurrence === undefined) {
+      return this.fail(domainError('NOT_FOUND', 'The recurring item does not exist.'));
+    }
+    const before = this.exceptionOf(p.seriesId, p.recurrenceId);
+    const b = new OpBuilder(this.ctx());
+    const op =
+      Object.keys(p.changes).length === 0
+        ? before === null
+          ? undefined
+          : b.removeException(before)
+        : b.upsertException(before, {
+            seriesId: series.id,
+            recurrenceId: p.recurrenceId,
+            kind: 'override',
+            override: { ...before?.override, ...p.changes },
+            revision: before === null ? 0 : before.revision + 1,
+          } as unknown as RecurrenceException);
+    if (op === undefined) return ok({ ok: true });
+    const r = this.apply([op]);
+    return r.ok ? ok({ ok: true }) : this.fail(r.error);
+  }
+
+  itemsCancelOccurrence(p: {
+    seriesId: string;
+    recurrenceId: string;
+    cancelled: boolean;
+  }): IpcResult<{ ok: true }> {
+    const series = getItem(this.db, p.seriesId);
+    if (series?.recurrence === undefined) {
+      return this.fail(domainError('NOT_FOUND', 'The recurring item does not exist.'));
+    }
+    const before = this.exceptionOf(p.seriesId, p.recurrenceId);
+    const b = new OpBuilder(this.ctx());
+    let op: Operation | undefined;
+    if (p.cancelled) {
+      op = b.upsertException(before, {
+        seriesId: series.id,
+        recurrenceId: p.recurrenceId,
+        kind: 'cancelled',
+        revision: before === null ? 0 : before.revision + 1,
+      } as unknown as RecurrenceException);
+    } else if (before !== null) {
+      op = b.removeException(before);
+    }
+    if (op === undefined) return ok({ ok: true });
+    const r = this.apply([op]);
+    return r.ok ? ok({ ok: true }) : this.fail(r.error);
   }
 
   itemsMove(p: { ids: string[]; directoryId: string | null }): IpcResult<{ moved: number }> {

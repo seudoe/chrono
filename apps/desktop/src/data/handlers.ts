@@ -43,6 +43,15 @@ export function buildHandlers(
     'items.move': h((p: Parameters<DataService['itemsMove']>[0]) => svc.itemsMove(p)),
     'items.delete': h((p: Parameters<DataService['itemsDelete']>[0]) => svc.itemsDelete(p)),
     'items.restore': h((p: Parameters<DataService['itemsRestore']>[0]) => svc.itemsRestore(p)),
+    'items.setAlerts': h((p: Parameters<DataService['itemsSetAlerts']>[0]) =>
+      svc.itemsSetAlerts(p),
+    ),
+    'items.editOccurrence': h((p: Parameters<DataService['itemsEditOccurrence']>[0]) =>
+      svc.itemsEditOccurrence(p),
+    ),
+    'items.cancelOccurrence': h((p: Parameters<DataService['itemsCancelOccurrence']>[0]) =>
+      svc.itemsCancelOccurrence(p),
+    ),
     'items.counters': h((p: Parameters<DataService['itemsCounters']>[0]) => svc.itemsCounters(p)),
     'items.rows': h(() => svc.itemsRows()),
     'items.recent': h((p: Parameters<DataService['itemsRecent']>[0]) => svc.itemsRecent(p)),

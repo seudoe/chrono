@@ -41,6 +41,7 @@
     "react": "catalog:",
     "react-dom": "catalog:",
     "zod": "catalog:",
+    "chrono-node": "catalog:",
     "intl-messageformat": "catalog:",
     "zustand": "catalog:"
   },

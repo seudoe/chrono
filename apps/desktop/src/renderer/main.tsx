@@ -4,6 +4,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { CalendarProvider, ChronoProvider } from '@chrono/ui-kit';
 import '@chrono/ui-kit/styles.css';
 import { App } from './App.js';
+import { ErrorBoundary } from './ErrorBoundary.js';
 import { queryClient } from './queries.js';
 import { useViewer } from './viewer.js';
 
@@ -20,7 +21,9 @@ function Root(): ReactNode {
           snapMinutes: v.snapMinutes,
         }}
       >
-        <App />
+        <ErrorBoundary>
+          <App />
+        </ErrorBoundary>
       </CalendarProvider>
     </ChronoProvider>
   );

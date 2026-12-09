@@ -100,6 +100,72 @@ describe('data service', () => {
     expect(r.entries[0]?.series?.seriesId).toBeDefined();
   });
 
+  it('overrides and cancels single occurrences, and syncs alerts', () => {
+    const series = must(
+      svc.itemsCreate({
+        draft: draft('Daily', '2026-12-01T09:00:00Z', '2026-12-01T09:15:00Z', {
+          recurrence: { kind: 'rule', rrule: 'FREQ=DAILY;COUNT=10' },
+        }),
+      }),
+    );
+    const win = () =>
+      must(
+        svc.itemsWindow({
+          start: '2026-12-03T00:00:00Z',
+          end: '2026-12-06T00:00:00Z',
+          viewerZone: 'UTC',
+          directoryIds: null,
+        }),
+      ).entries;
+    must(
+      svc.itemsEditOccurrence({
+        seriesId: series.id,
+        recurrenceId: '2026-12-04T09:00:00Z',
+        changes: { title: 'Moved standup' },
+      }),
+    );
+    expect(win().map((e) => e.item.title)).toEqual(['Daily', 'Moved standup', 'Daily']);
+    must(
+      svc.itemsCancelOccurrence({
+        seriesId: series.id,
+        recurrenceId: '2026-12-05T09:00:00Z',
+        cancelled: true,
+      }),
+    );
+    expect(win()).toHaveLength(2);
+    must(
+      svc.itemsCancelOccurrence({
+        seriesId: series.id,
+        recurrenceId: '2026-12-05T09:00:00Z',
+        cancelled: false,
+      }),
+    );
+    must(
+      svc.itemsEditOccurrence({
+        seriesId: series.id,
+        recurrenceId: '2026-12-04T09:00:00Z',
+        changes: {},
+      }),
+    );
+    expect(win().map((e) => e.item.title)).toEqual(['Daily', 'Daily', 'Daily']);
+
+    const alert = {
+      id: 'tmp-1',
+      itemId: series.id,
+      trigger: { type: 'relative', anchor: 'start', offset: '-PT10M' },
+      source: 'user',
+      channels: ['desktop'],
+      persistent: false,
+      enabled: true,
+    };
+    must(svc.itemsSetAlerts({ id: series.id, alerts: [alert as never] }));
+    const saved = must(svc.itemsGet({ id: series.id })).alerts;
+    expect(saved).toHaveLength(1);
+    expect(saved[0]?.id).not.toBe('tmp-1');
+    must(svc.itemsSetAlerts({ id: series.id, alerts: [] }));
+    expect(must(svc.itemsGet({ id: series.id })).alerts).toHaveLength(0);
+  });
+
   it('rejects invalid input with a domain error and changes nothing', () => {
     const bad = svc.itemsCreate({
       draft: draft('', '2026-12-09T10:00:00Z', '2026-12-09T10:30:00Z'),

@@ -197,6 +197,26 @@ export const contract = {
       result: z.object({ deleted: z.number() }),
       errors: STD,
     }),
+    setAlerts: method({
+      params: z.object({ id, alerts: entity<Alert[]>() }),
+      result: z.object({ alerts: z.number() }),
+      errors: STD,
+    }),
+    editOccurrence: method({
+      params: z.object({
+        seriesId: id,
+        recurrenceId: z.string(),
+        /** Fields to override on this occurrence only; an empty object clears the override. */
+        changes: entity<Record<string, unknown>>(),
+      }),
+      result: z.object({ ok: z.literal(true) }),
+      errors: STD,
+    }),
+    cancelOccurrence: method({
+      params: z.object({ seriesId: id, recurrenceId: z.string(), cancelled: bool }),
+      result: z.object({ ok: z.literal(true) }),
+      errors: STD,
+    }),
     restore: method({
       params: z.object({ ids: z.array(id).min(1).max(5000) }),
       result: z.object({ restored: z.number() }),

@@ -1,0 +1,202 @@
+/** Every user action is a command (prompt 04 §9): menus, shortcuts and the palette share this list. */
+import { stepDate, type PaletteCommand } from '@chrono/ui-kit';
+import { redo, undo } from './actions.js';
+import { startEditingSelected } from './editing.js';
+import { t } from './i18n.js';
+import { useUi } from './store.js';
+import { todayIn } from './time.js';
+
+export interface Command {
+  readonly id: string;
+  readonly label: string;
+  readonly category: string;
+  /** `Mod` is Ctrl on Windows/Linux and ⌘ on macOS. Single keys only fire outside text fields. */
+  readonly shortcut?: string;
+  readonly run: (ctx: CommandContext) => void;
+}
+
+export interface CommandContext {
+  readonly zone: string;
+}
+
+const ui = (): ReturnType<typeof useUi.getState> => useUi.getState();
+const setView =
+  (view: 'day' | 'week' | 'month' | 'year' | 'schedule' | 'nday'): (() => void) =>
+  (): void => {
+    ui().set({ view, activity: 'calendar' });
+  };
+
+export const COMMANDS: readonly Command[] = [
+  {
+    id: 'item.new',
+    label: t('cmd.newItem'),
+    category: t('cmd.catItem'),
+    shortcut: 'Mod+N',
+    run: (): void => {
+      ui().set({ creating: { draft: {} }, secondary: { ...ui().secondary, collapsed: false } });
+    },
+  },
+  {
+    id: 'item.quickAdd',
+    label: t('cmd.quickAdd'),
+    category: t('cmd.catItem'),
+    shortcut: 'Mod+Shift+N',
+    run: (): void => {
+      ui().set({ quickAddOpen: true });
+    },
+  },
+  {
+    id: 'item.edit',
+    label: t('cmd.edit'),
+    category: t('cmd.catItem'),
+    shortcut: 'E',
+    run: startEditingSelected,
+  },
+  {
+    id: 'edit.undo',
+    label: t('cmd.undo'),
+    category: t('cmd.catEdit'),
+    shortcut: 'Mod+Z',
+    run: (): void => void undo(),
+  },
+  {
+    id: 'edit.redo',
+    label: t('cmd.redo'),
+    category: t('cmd.catEdit'),
+    shortcut: 'Mod+Shift+Z',
+    run: (): void => void redo(),
+  },
+  {
+    id: 'nav.today',
+    label: t('cmd.today'),
+    category: t('cmd.catNav'),
+    shortcut: 'T',
+    run: (c: CommandContext): void => {
+      ui().set({ date: todayIn(c.zone as never) });
+    },
+  },
+  {
+    id: 'nav.prev',
+    label: t('cmd.prev'),
+    category: t('cmd.catNav'),
+    shortcut: 'Alt+ArrowLeft',
+    run: (c: CommandContext): void => {
+      const s = ui();
+      s.set({ date: stepDate(s.view, s.date ?? todayIn(c.zone as never), -1, s.nDays) });
+    },
+  },
+  {
+    id: 'nav.next',
+    label: t('cmd.next'),
+    category: t('cmd.catNav'),
+    shortcut: 'Alt+ArrowRight',
+    run: (c: CommandContext): void => {
+      const s = ui();
+      s.set({ date: stepDate(s.view, s.date ?? todayIn(c.zone as never), 1, s.nDays) });
+    },
+  },
+  {
+    id: 'view.day',
+    label: t('cmd.viewDay'),
+    category: t('cmd.catView'),
+    shortcut: 'Mod+1',
+    run: setView('day'),
+  },
+  {
+    id: 'view.week',
+    label: t('cmd.viewWeek'),
+    category: t('cmd.catView'),
+    shortcut: 'Mod+2',
+    run: setView('week'),
+  },
+  {
+    id: 'view.month',
+    label: t('cmd.viewMonth'),
+    category: t('cmd.catView'),
+    shortcut: 'Mod+3',
+    run: setView('month'),
+  },
+  {
+    id: 'view.year',
+    label: t('cmd.viewYear'),
+    category: t('cmd.catView'),
+    shortcut: 'Mod+4',
+    run: setView('year'),
+  },
+  {
+    id: 'view.schedule',
+    label: t('cmd.viewSchedule'),
+    category: t('cmd.catView'),
+    shortcut: 'Mod+5',
+    run: setView('schedule'),
+  },
+  {
+    id: 'view.sidebar',
+    label: t('cmd.toggleSidebar'),
+    category: t('cmd.catView'),
+    shortcut: 'Mod+B',
+    run: (): void => {
+      ui().set({ sidebar: { ...ui().sidebar, collapsed: !ui().sidebar.collapsed } });
+    },
+  },
+  {
+    id: 'view.details',
+    label: t('cmd.toggleDetails'),
+    category: t('cmd.catView'),
+    shortcut: 'Mod+Alt+B',
+    run: (): void => {
+      ui().set({ secondary: { ...ui().secondary, collapsed: !ui().secondary.collapsed } });
+    },
+  },
+  {
+    id: 'view.focus',
+    label: t('cmd.focusMode'),
+    category: t('cmd.catView'),
+    shortcut: 'Mod+Shift+F',
+    run: (): void => {
+      ui().set({ focusMode: !ui().focusMode });
+    },
+  },
+];
+
+export const paletteCommands = (): PaletteCommand[] =>
+  COMMANDS.map((c) => ({
+    id: c.id,
+    label: c.label,
+    category: c.category,
+    ...(c.shortcut === undefined ? {} : { shortcut: c.shortcut }),
+  }));
+
+const isTextTarget = (el: EventTarget | null): boolean => {
+  if (!(el instanceof HTMLElement)) return false;
+  return (
+    el.isContentEditable ||
+    ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) ||
+    ['textbox', 'combobox', 'searchbox', 'spinbutton'].includes(el.getAttribute('role') ?? '')
+  );
+};
+
+/** Does this keyboard event press the shortcut (e.g. `Mod+Shift+N`)? */
+export function matches(e: KeyboardEvent, shortcut: string, mac: boolean): boolean {
+  const parts = shortcut.split('+');
+  const key = parts[parts.length - 1] ?? '';
+  const want = new Set(parts.slice(0, -1));
+  const mod = mac ? e.metaKey : e.ctrlKey;
+  if (want.has('Mod') !== mod) return false;
+  if (want.has('Shift') !== e.shiftKey) return false;
+  if (want.has('Alt') !== e.altKey) return false;
+  if (!mac && e.metaKey) return false;
+  return e.key.length === 1 ? e.key.toLowerCase() === key.toLowerCase() : e.key === key;
+}
+
+/** Finds the command for a key press; bare keys are ignored while typing. */
+export function commandFor(e: KeyboardEvent, mac: boolean): Command | undefined {
+  const typing = isTextTarget(e.target);
+  return COMMANDS.find((c) => {
+    if (c.shortcut === undefined) return false;
+    const bare = !c.shortcut.includes('+') || c.shortcut.startsWith('Alt+');
+    if (typing && bare) return false;
+    if (typing && (c.id === 'edit.undo' || c.id === 'edit.redo')) return false; // text undo wins
+    return matches(e, c.shortcut, mac);
+  });
+}
