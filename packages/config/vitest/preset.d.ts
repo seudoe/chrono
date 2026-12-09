@@ -17,6 +17,8 @@ export interface ChronoVitestOptions {
     readonly statements?: number;
   };
   readonly setupFiles?: string[];
+  /** Extra globs (relative to the package) left out of coverage, for shells tested end to end. */
+  readonly coverageExclude?: string[];
 }
 
 export declare function chronoVitestConfig(

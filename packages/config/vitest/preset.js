@@ -22,11 +22,18 @@ export const SECURITY_TEST_GLOB = '**/*.security.test.{ts,tsx}';
  *   environment?: 'node' | 'jsdom',
  *   thresholds?: { lines?: number, branches?: number, functions?: number, statements?: number },
  *   setupFiles?: string[],
+ *   coverageExclude?: string[],
  * }} options
  * @returns {import('vite').UserConfig & { test: import('vitest/node').InlineConfig }}
  */
 export function chronoVitestConfig(options) {
-  const { name, environment = 'node', thresholds = { lines: 85 }, setupFiles = [] } = options;
+  const {
+    name,
+    environment = 'node',
+    thresholds = { lines: 85 },
+    setupFiles = [],
+    coverageExclude = [],
+  } = options;
   return {
     resolve: { conditions: [SOURCE_CONDITION, ...defaultClientConditions] },
     ssr: { resolve: { conditions: [SOURCE_CONDITION, ...defaultServerConditions] } },
@@ -52,6 +59,7 @@ export function chronoVitestConfig(options) {
           'src/**/index.ts',
           'src/**/types.ts',
           'src/bin.ts',
+          ...coverageExclude,
         ],
         reporter: ['text-summary', 'lcov'],
         thresholds,
