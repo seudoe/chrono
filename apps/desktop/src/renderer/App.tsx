@@ -297,7 +297,7 @@ export function App(): ReactNode {
           />
         }
         sidebar={dirs === undefined ? null : <Explorer viewer={viewer} />}
-        secondarySidebar={<Details viewer={viewer} />}
+        secondarySidebar={ui.activity === 'settings' ? null : <Details viewer={viewer} />}
         statusBar={<StatusBar items={status} />}
         sidebarState={ui.sidebar}
         onSidebarStateChange={(s) => {

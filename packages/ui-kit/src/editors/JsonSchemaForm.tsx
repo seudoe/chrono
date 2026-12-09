@@ -106,7 +106,10 @@ function renderField(
   };
 
   if (schema.enum !== undefined) {
-    const opts = schema.enum.map((o) => ({ id: String(o), label: String(o) }));
+    const opts = schema.enum.map((o) => ({
+      id: String(o),
+      label: schema.enumLabels?.[String(o)] ?? String(o),
+    }));
     return (
       <Select
         key={path}

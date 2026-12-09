@@ -1,10 +1,9 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Button, InlineMessage, JsonSchemaForm, TextField, type JsonObject } from '@chrono/ui-kit';
-import { api, unwrap } from './api.js';
 import { attempt } from './actions.js';
 import { COMMANDS, conflicts, shortcutOverrides } from './commands.js';
 import { t } from './i18n.js';
-import { useSettings } from './queries.js';
+import { saveSetting, useSettings } from './queries.js';
 import { fromForm, settingsSchema, toForm, validZone } from './settingsModel.js';
 
 function Shortcuts(): ReactNode {
@@ -15,10 +14,7 @@ function Shortcuts(): ReactNode {
   const save = (id: string, value: string): void => {
     const next = Object.fromEntries(Object.entries(overrides).filter(([k]) => k !== id));
     if (value.trim() !== '') next[id] = value.trim();
-    void attempt(
-      () => unwrap(api.settings.set({ key: 'keybindings', value: next })),
-      t('settings.saveFailed'),
-    );
+    void attempt(() => saveSetting('keybindings', next), t('settings.saveFailed'));
   };
   return (
     <section style={{ display: 'grid', gap: 8 }}>
@@ -72,7 +68,7 @@ export function SettingsView(): ReactNode {
     void attempt(async () => {
       for (const [key, v] of Object.entries(changes)) {
         if (JSON.stringify(v) === JSON.stringify(flat?.[key])) continue;
-        await unwrap(api.settings.set({ key, value: v ?? null }));
+        await saveSetting(key, v);
       }
     }, t('settings.saveFailed'));
   };
@@ -98,7 +94,7 @@ export function SettingsView(): ReactNode {
           variant="secondary"
           onPress={() => {
             void attempt(async () => {
-              await unwrap(api.settings.set({ key: 'keybindings', value: {} }));
+              await saveSetting('keybindings', {});
             });
           }}
         >

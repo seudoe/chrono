@@ -7,6 +7,7 @@ declare const styles: {
   readonly option: string;
   readonly sectionHeader: string;
   readonly trigger: string;
+  readonly triggerValue: string;
   readonly value: string;
 };
 export default styles;

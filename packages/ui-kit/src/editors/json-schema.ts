@@ -13,6 +13,8 @@ export interface JsonSchema {
   readonly description?: string | undefined;
   readonly default?: JsonValue | undefined;
   readonly enum?: readonly (string | number)[] | undefined;
+  /** Display text for enum values (by `String(value)`); the raw value is shown when missing. */
+  readonly enumLabels?: Readonly<Record<string, string>> | undefined;
   readonly minLength?: number | undefined;
   readonly maxLength?: number | undefined;
   readonly pattern?: string | undefined;

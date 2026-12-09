@@ -94,7 +94,7 @@ export function Select<K extends Key = string>({
     >
       <FieldLabel label={label} isRequired={isRequired} />
       <AriaButton className={`${fieldStyles.box} ${styles.trigger}`}>
-        <SelectValue className={styles.value} />
+        <SelectValue className={styles.triggerValue} />
         <Icon name="chevron-down" size="sm" />
       </AriaButton>
       <FieldHelp description={description} errorMessage={errorMessage} />

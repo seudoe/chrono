@@ -28,6 +28,18 @@ export const keys = {
   search: (p: unknown) => ['search', p] as const,
 };
 
+/**
+ * Stores one setting and updates the cached settings straight away. Settings are not part of
+ * change batches, so without this the form (and everything reading the viewer) kept the old value.
+ */
+export async function saveSetting(key: string, value: unknown): Promise<void> {
+  await unwrap(api.settings.set({ key, value: value ?? null }));
+  queryClient.setQueryData<Record<string, unknown>>(keys.settings, (old) => {
+    const rest = Object.fromEntries(Object.entries(old ?? {}).filter(([k]) => k !== key));
+    return value === undefined || value === null ? rest : { ...rest, [key]: value };
+  });
+}
+
 /** Subscribe once at the root: every committed batch refreshes what it touched. No polling. */
 export function useChangeEvents(): void {
   const qc = useQueryClient();

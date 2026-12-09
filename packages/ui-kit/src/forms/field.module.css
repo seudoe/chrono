@@ -5,6 +5,11 @@
   min-inline-size: 0;
 }
 
+/* The wrapper never shows the ring; the control inside does. */
+.field[data-focus-visible] {
+  outline: none;
+}
+
 .label {
   font: var(--font-label);
   color: var(--text);

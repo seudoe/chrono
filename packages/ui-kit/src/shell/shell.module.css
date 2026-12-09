@@ -8,7 +8,7 @@
     'activity sidebar split1 main split2 secondary'
     'status status status status status status';
   block-size: 100dvh;
-  overflow: hidden;
+  overflow: clip;
   background: var(--canvas);
   color: var(--text);
 }

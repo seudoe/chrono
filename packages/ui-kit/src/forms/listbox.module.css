@@ -71,7 +71,8 @@
   text-align: start;
 }
 
-.value[data-placeholder] {
+.value[data-placeholder],
+.triggerValue[data-placeholder] {
   color: var(--text-muted);
 }
 
@@ -87,4 +88,21 @@
     background: Highlight;
     color: HighlightText;
   }
+}
+
+/* The closed trigger shows the choice on one line: icon, label, no description. */
+.triggerValue {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-align: start;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.triggerValue br,
+.triggerValue [slot='description'] {
+  display: none;
 }

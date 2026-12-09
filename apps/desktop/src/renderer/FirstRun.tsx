@@ -1,9 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import { Button, Dialog } from '@chrono/ui-kit';
-import { api, unwrap } from './api.js';
 import { attempt, createDirectory } from './actions.js';
 import { t } from './i18n.js';
-import { useDirectories, useSettings } from './queries.js';
+import { saveSetting, useDirectories, useSettings } from './queries.js';
 
 /** Shown once, on an empty profile (prompt 04 §9, first run). */
 export function FirstRun(): ReactNode {
@@ -23,7 +22,7 @@ export function FirstRun(): ReactNode {
         await createDirectory(null, t('welcome.personal'));
         await createDirectory(null, t('welcome.work'));
       }
-      await unwrap(api.settings.set({ key: 'app.firstRunDone', value: true }));
+      await saveSetting('app.firstRunDone', true);
     });
   };
 

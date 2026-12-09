@@ -16,6 +16,9 @@ export function settingsSchema(): JsonSchema {
     type: 'string',
     title,
     enum: values,
+    enumLabels: Object.fromEntries(
+      values.map((v) => [v, t(`settings.opt.${v}` as Parameters<typeof t>[0])]),
+    ),
     ...(description === undefined ? {} : { description }),
   });
   return {

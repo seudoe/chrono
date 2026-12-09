@@ -92,13 +92,20 @@
   display: grid;
   gap: var(--space-3);
   margin: 0;
-  padding: var(--space-3);
-  border: var(--border-width) solid var(--divider-subtle);
-  border-radius: var(--radius-control);
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
 }
 
 .legend {
-  padding-inline: var(--space-1);
-  font: var(--font-label);
+  float: inline-start;
+  inline-size: 100%;
+  margin-block-end: var(--space-3);
+  padding: 0;
+  font: var(--font-title);
   color: var(--text);
+}
+
+.legend + * {
+  clear: both;
 }
