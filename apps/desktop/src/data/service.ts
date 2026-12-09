@@ -46,6 +46,8 @@ import {
   type Result,
   type UserId,
 } from '@chrono/core';
+import { DEFAULT_LIMITS } from '../extensions/config.js';
+import { ExtData } from './extData.js';
 import type { IpcError, IpcResult } from '../shared/ipc/define.js';
 import type {
   AlertFireDto,
@@ -91,6 +93,8 @@ const toIpcError = (e: DomainError): IpcError => ({
 export class DataService {
   readonly db: Db;
   readonly profile: ProfileInfo;
+  /** Extension-facing data API (prompt 05). */
+  readonly ext: ExtData;
   private readonly ids: IdGenerator;
   private readonly nowFn: () => Instant;
   private readonly actor: Principal;
@@ -127,6 +131,7 @@ export class DataService {
     this.deviceId = meta('device_id', () => randomUUID()) as DeviceId;
     const profileId = meta('profile_id', () => randomUUID());
     this.actor = { type: 'user', id: this.userId };
+    this.ext = new ExtData(this.deps, this.userId, this.deviceId, DEFAULT_LIMITS);
     this.profile = {
       profileId,
       userId: this.userId,

@@ -147,6 +147,15 @@ export interface ApplyOptions {
   readonly origin: Origin;
   /** Runs inside the transaction after the entities are written (undo bookkeeping). */
   readonly inTx?: (db: Db) => void;
+  /**
+   * Required for any non-owner actor. Runs INSIDE the write transaction against the state the
+   * operations will change, so a revocation committed a moment earlier is always seen (G7).
+   */
+  readonly authorize?: (
+    db: Db,
+    before: OpsState,
+    ops: readonly Operation[],
+  ) => PipelineError | undefined;
 }
 
 export interface Applied {
@@ -156,8 +165,7 @@ export interface Applied {
 
 /**
  * Applies `ops` atomically. The caller built them with `OpBuilder` (so `baseRevision` carries the
- * revision the author saw). Owners only in this milestone: other principals are refused until the
- * ACL path (extensions, prompt 05) is wired in.
+ * revision the author saw). Non-owner actors must pass `opts.authorize`, which runs in the transaction.
  */
 export function applyOperations(
   deps: PipelineDeps,
@@ -166,7 +174,7 @@ export function applyOperations(
   opts: ApplyOptions,
 ): Result<Applied> {
   if (ops.length === 0) return err(domainError('OP_INVALID', 'There is nothing to apply.'));
-  if (actor.type !== 'user') {
+  if (actor.type !== 'user' && opts.authorize === undefined) {
     return err(domainError('ACL_DENIED', 'Only the owner can change data through this path.'));
   }
   const { db } = deps;
@@ -192,6 +200,8 @@ export function applyOperations(
       const touched = newTouched();
       for (const op of ops) touch(touched, op);
       const before = loadState(db, touched);
+      const denied = opts.authorize?.(db, before, ops);
+      if (denied !== undefined) throw new Rollback(denied);
       const after = reduceAll(before, ops);
       if (!after.ok) throw new Rollback(after.error);
       const invalid = validateEntities(db, before, after.value, touched);

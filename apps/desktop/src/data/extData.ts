@@ -1,0 +1,942 @@
+/**
+ * The data side of the extension API (prompt 05 §5.4). Everything that reads or writes user data
+ * on behalf of an extension runs here, next to the database: the installation row is re-read on
+ * every call (so a revoke is visible at once), reads are filtered and cut down per item, and
+ * writes go through `applyOperations` with the in-transaction authoriser.
+ */
+import {
+  OpBuilder,
+  appendSortKey,
+  effectiveReadLevel,
+  evaluate,
+  newDirectoryId,
+  newItemId,
+  newOpGroupId,
+  newOpId,
+  project,
+  resolve,
+  resolveInDirectory,
+  treeOf,
+  type Capability,
+  type DeviceId,
+  type Directory,
+  type DirectoryId,
+  type Instant,
+  type Item,
+  type Operation,
+  type Principal,
+  type ProjectedItem,
+  type UserId,
+} from '@chrono/core';
+import {
+  METHODS,
+  type ItemInput,
+  type ItemPatch,
+  type MethodName,
+  type QueryOptions,
+} from '@chrono/protocol';
+import { err, ok } from '@chrono/core';
+import { extError, type ExtError, type ExtResult } from '../extensions/errors.js';
+import {
+  authorizeOps,
+  loadAclContext,
+  type InstallationRow,
+  type InstallStatus,
+} from './authorize.js';
+import type { Db } from './db.js';
+import { applyOperations, type PipelineDeps } from './pipeline.js';
+import { getItem, listDirectories, queryWindow, specFor } from './queries.js';
+import { parseItem } from './store.js';
+
+export interface ExtDataLimits {
+  readonly kvValueBytes: number;
+  readonly kvTotalLocalBytes: number;
+  readonly kvTotalSyncedBytes: number;
+  readonly maxUpsertMany: number;
+}
+
+export interface InstallInput {
+  readonly id: string;
+  readonly version: string;
+  readonly dev: boolean;
+  readonly source: string;
+  readonly sha256: string;
+  readonly approved: readonly Capability[];
+  readonly manageOwnItems: boolean;
+  readonly approvedOrigins: readonly string[];
+  readonly manifest: unknown;
+  readonly mountDirectoryId: string | null;
+}
+
+const DATA_METHODS = new Set<string>([
+  'items.get',
+  'items.query',
+  'items.create',
+  'items.update',
+  'items.upsert',
+  'items.upsertMany',
+  'items.delete',
+  'items.restore',
+  'items.move',
+  'items.changesSince',
+  'occurrences.query',
+  'directories.list',
+  'directories.get',
+  'directories.create',
+  'directories.rename',
+  'directories.move',
+  'availability.query',
+]);
+
+export const isDataMethod = (m: string): boolean => DATA_METHODS.has(m);
+const isStorage = (m: string): boolean => m.startsWith('storage.');
+
+function rowOf(r: Record<string, unknown>): InstallationRow {
+  return {
+    id: String(r.id),
+    version: String(r.version),
+    status: r.status as InstallStatus,
+    dev: Number(r.dev) === 1,
+    approved: JSON.parse(String(r.approved)) as Capability[],
+    manageOwnItems: Number(r.manage_own_items) === 1,
+    approvedOrigins: JSON.parse(String(r.approved_origins)) as string[],
+    mountDirectoryId: typeof r.mount_directory_id === 'string' ? r.mount_directory_id : null,
+  };
+}
+
+export class ExtData {
+  constructor(
+    private readonly deps: PipelineDeps,
+    private readonly userId: UserId,
+    private readonly deviceId: DeviceId,
+    private readonly limits: ExtDataLimits,
+  ) {}
+
+  private get db(): Db {
+    return this.deps.db;
+  }
+
+  // ---- installations ----------------------------------------------------------------------------
+
+  installation(id: string): InstallationRow | undefined {
+    const r = this.db.get('SELECT * FROM installations WHERE id = ?', [id]);
+    return r === undefined ? undefined : rowOf(r);
+  }
+
+  installations(): (InstallationRow & {
+    manifest: unknown;
+    sha256: string;
+    source: string;
+    mountDirectoryId: string | null;
+    installedAt: string;
+    crashes: number[];
+  })[] {
+    return this.db.all('SELECT * FROM installations ORDER BY id').map((r) => ({
+      ...rowOf(r),
+      manifest: JSON.parse(String(r.manifest)) as unknown,
+      sha256: String(r.sha256),
+      source: String(r.source),
+      mountDirectoryId: typeof r.mount_directory_id === 'string' ? r.mount_directory_id : null,
+      installedAt: String(r.installed_at),
+      crashes: JSON.parse(String(r.crashes)) as number[],
+    }));
+  }
+
+  /** Inserts or updates; a changed approval bumps `acl_version` so cached decisions are dropped. */
+  installationUpsert(i: InstallInput): void {
+    const now = this.deps.now();
+    this.db.immediate(() => {
+      this.db.run(
+        `INSERT INTO installations(id, version, status, dev, source, sha256, approved, manage_own_items,
+           approved_origins, manifest, mount_directory_id, installed_at, updated_at)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
+         ON CONFLICT(id) DO UPDATE SET version=excluded.version, status='active', dev=excluded.dev,
+           source=excluded.source, sha256=excluded.sha256, approved=excluded.approved,
+           manage_own_items=excluded.manage_own_items, approved_origins=excluded.approved_origins,
+           manifest=excluded.manifest, mount_directory_id=excluded.mount_directory_id,
+           updated_at=excluded.updated_at`,
+        [
+          i.id,
+          i.version,
+          'active',
+          i.dev ? 1 : 0,
+          i.source,
+          i.sha256,
+          JSON.stringify(i.approved),
+          i.manageOwnItems ? 1 : 0,
+          JSON.stringify(i.approvedOrigins),
+          JSON.stringify(i.manifest),
+          i.mountDirectoryId,
+          now,
+          now,
+        ],
+      );
+      this.bumpAcl();
+    });
+  }
+
+  setStatus(id: string, status: InstallStatus): void {
+    this.db.immediate(() => {
+      this.db.run('UPDATE installations SET status = ?, updated_at = ? WHERE id = ?', [
+        status,
+        this.deps.now(),
+        id,
+      ]);
+      this.bumpAcl();
+    });
+  }
+
+  setApproval(
+    id: string,
+    approved: readonly Capability[],
+    origins: readonly string[],
+    manage: boolean,
+  ): void {
+    this.db.immediate(() => {
+      this.db.run(
+        'UPDATE installations SET approved=?, approved_origins=?, manage_own_items=?, updated_at=? WHERE id=?',
+        [JSON.stringify(approved), JSON.stringify(origins), manage ? 1 : 0, this.deps.now(), id],
+      );
+      this.bumpAcl();
+    });
+  }
+
+  recordCrash(id: string, at: number, windowMs: number): number[] {
+    const row = this.db.get('SELECT crashes FROM installations WHERE id = ?', [id]);
+    const all = (row === undefined ? [] : (JSON.parse(String(row.crashes)) as number[])).filter(
+      (t) => at - t < windowMs,
+    );
+    all.push(at);
+    this.db.run('UPDATE installations SET crashes = ? WHERE id = ?', [JSON.stringify(all), id]);
+    return all;
+  }
+
+  /** Removes the installation and everything it stored; items it created stay (owner's data). */
+  uninstall(id: string, deleteItems: boolean): number {
+    let removed = 0;
+    this.db.immediate(() => {
+      for (const t of ['extension_kv', 'extension_secrets', 'ext_jobs', 'ext_connections']) {
+        this.db.run(`DELETE FROM ${t} WHERE ext_id = ?`, [id]);
+      }
+      this.db.run('DELETE FROM installations WHERE id = ?', [id]);
+      this.db.run('DELETE FROM grants WHERE json LIKE ?', [`%"installation","id":"${id}"%`]);
+      this.db.run(
+        "UPDATE items SET managed_by = NULL, json = json_set(json, '$.managedBy', NULL) WHERE managed_by = ?",
+        [id],
+      );
+      if (deleteItems) {
+        removed = this.db.run(
+          'UPDATE items SET deleted_at = ? WHERE source_extension_id = ? AND deleted_at IS NULL',
+          [this.deps.now(), id],
+        ).changes;
+      }
+      this.bumpAcl();
+    });
+    return removed;
+  }
+
+  private bumpAcl(): void {
+    this.db.run("UPDATE meta SET value = CAST(value AS INTEGER) + 1 WHERE key = 'acl_version'");
+  }
+
+  audit(extId: string, method: string, outcome: 'ok' | 'denied' | 'error', code?: string): void {
+    this.db.run('INSERT INTO ext_audit(at, ext_id, method, outcome, code) VALUES (?,?,?,?,?)', [
+      this.deps.now(),
+      extId,
+      method,
+      outcome,
+      code ?? null,
+    ]);
+    // Keep the log bounded: the newest 2000 rows per extension.
+    this.db.run(
+      'DELETE FROM ext_audit WHERE ext_id = ? AND seq <= (SELECT MAX(seq) - 2000 FROM ext_audit WHERE ext_id = ?)',
+      [extId, extId],
+    );
+  }
+
+  auditList(extId: string, limit = 100): unknown[] {
+    return this.db.all(
+      'SELECT at, method, outcome, code FROM ext_audit WHERE ext_id = ? ORDER BY seq DESC LIMIT ?',
+      [extId, limit],
+    );
+  }
+
+  // ---- storage and secrets ----------------------------------------------------------------------
+
+  private storage(
+    extId: string,
+    scope: 'local' | 'synced',
+    op: string,
+    p: { key?: string; value?: unknown },
+  ): ExtResult<unknown> {
+    const cap = scope === 'local' ? this.limits.kvTotalLocalBytes : this.limits.kvTotalSyncedBytes;
+    switch (op) {
+      case 'get': {
+        const r = this.db.get(
+          'SELECT json FROM extension_kv WHERE ext_id=? AND scope=? AND key=?',
+          [extId, scope, p.key ?? ''],
+        );
+        return ok(r === undefined ? null : (JSON.parse(String(r.json)) as unknown));
+      }
+      case 'keys':
+        return ok(
+          this.db
+            .all('SELECT key FROM extension_kv WHERE ext_id=? AND scope=? ORDER BY key', [
+              extId,
+              scope,
+            ])
+            .map((r) => String(r.key)),
+        );
+      case 'delete':
+        this.db.run('DELETE FROM extension_kv WHERE ext_id=? AND scope=? AND key=?', [
+          extId,
+          scope,
+          p.key ?? '',
+        ]);
+        return ok(null);
+      case 'clear':
+        this.db.run('DELETE FROM extension_kv WHERE ext_id=? AND scope=?', [extId, scope]);
+        return ok(null);
+      case 'set': {
+        const json = JSON.stringify(p.value ?? null);
+        const size = Buffer.byteLength(json) + Buffer.byteLength(p.key ?? '');
+        if (size > this.limits.kvValueBytes)
+          return err(extError('PAYLOAD_TOO_LARGE', 'That value is too large to store.'));
+        return this.db.immediate(() => {
+          const used = Number(
+            this.db.get(
+              'SELECT COALESCE(SUM(size),0) AS n FROM extension_kv WHERE ext_id=? AND scope=? AND key<>?',
+              [extId, scope, p.key ?? ''],
+            )?.n ?? 0,
+          );
+          if (used + size > cap)
+            return err(extError('QUOTA_EXCEEDED', 'This extension has used all of its storage.'));
+          this.db.run(
+            `INSERT INTO extension_kv(ext_id, scope, key, json, size) VALUES (?,?,?,?,?)
+             ON CONFLICT(ext_id, scope, key) DO UPDATE SET json=excluded.json, size=excluded.size`,
+            [extId, scope, p.key ?? '', json, size],
+          );
+          return ok(null);
+        });
+      }
+      default:
+        break;
+    }
+    return err(extError('METHOD_NOT_FOUND', 'Unknown storage method.'));
+  }
+
+  secretPut(extId: string, key: string, blob: Uint8Array): void {
+    this.db.run(
+      'INSERT INTO extension_secrets(ext_id,key,blob) VALUES (?,?,?) ON CONFLICT(ext_id,key) DO UPDATE SET blob=excluded.blob',
+      [extId, key, blob],
+    );
+  }
+  secretGet(extId: string, key: string): Uint8Array | undefined {
+    const r = this.db.get('SELECT blob FROM extension_secrets WHERE ext_id=? AND key=?', [
+      extId,
+      key,
+    ]);
+    return r === undefined ? undefined : (r.blob as Uint8Array);
+  }
+  secretDelete(extId: string, key: string): void {
+    this.db.run('DELETE FROM extension_secrets WHERE ext_id=? AND key=?', [extId, key]);
+  }
+
+  // ---- the call ---------------------------------------------------------------------------------
+
+  /** Runs one data/storage method. Re-checks status and capability from the database first. */
+  call(extId: string, method: string, params: unknown): ExtResult<unknown> {
+    const inst = this.installation(extId);
+    if (inst === undefined)
+      return err(extError('EXTENSION_DISABLED', 'This extension is not installed.'));
+    if (inst.status !== 'active')
+      return err(extError('EXTENSION_DISABLED', 'This extension is not active.'));
+    const def = METHODS[method as MethodName] as { requires: readonly Capability[] } | undefined;
+    if (def === undefined) return err(extError('METHOD_NOT_FOUND', 'Unknown method.'));
+    if (def.requires.length > 0 && !def.requires.some((c) => inst.approved.includes(c))) {
+      return err(
+        extError('CAPABILITY_MISSING', 'This extension has not been given that permission.', {
+          capability: def.requires[0],
+        }),
+      );
+    }
+    const actor: Principal = { type: 'installation', id: extId as never };
+    const p = params as Record<string, unknown>;
+    if (isStorage(method)) {
+      const [, scope, op] = method.split('.');
+      return this.storage(extId, scope as 'local' | 'synced', op ?? '', p);
+    }
+    switch (method) {
+      case 'items.get':
+        return this.itemsGet(actor, String(p.id));
+      case 'items.query':
+        return this.itemsQuery(actor, p);
+      case 'occurrences.query':
+        return this.occurrences(
+          actor,
+          p as { start: string; end: string; directoryIds?: string[]; limit?: number },
+        );
+      case 'items.create':
+        return this.itemsCreate(actor, inst, p as unknown as ItemInput);
+      case 'items.update':
+        return this.itemsUpdate(
+          actor,
+          String(p.id),
+          p.patch as ItemPatch,
+          p.expectedRevision as number | undefined,
+        );
+      case 'items.upsert':
+        return this.upsertOne(actor, inst, p as { externalId: string; item: ItemInput });
+      case 'items.upsertMany':
+        return this.upsertMany(
+          actor,
+          inst,
+          p as { items: { externalId: string; item: ItemInput }[]; atomic?: boolean },
+        );
+      case 'items.delete':
+        return this.batch(
+          actor,
+          p.ids as string[],
+          (b, it) => (it.deletedAt === undefined ? b.deleteItem(it) : undefined),
+          'deleted',
+        );
+      case 'items.restore':
+        return this.batch(
+          actor,
+          p.ids as string[],
+          (b, it) => (it.deletedAt === undefined ? undefined : b.restoreItem(it)),
+          'restored',
+        );
+      case 'items.move':
+        return this.batch(
+          actor,
+          p.ids as string[],
+          (b, it) =>
+            it.directoryId === p.directoryId
+              ? undefined
+              : b.moveItem(it, p.directoryId as DirectoryId | null),
+          'moved',
+        );
+      case 'items.changesSince':
+        return this.changesSince(actor, Number(p.cursor));
+      case 'directories.list':
+        return this.directoriesList(actor);
+      case 'directories.get':
+        return this.directoryGet(actor, String(p.id));
+      case 'directories.create':
+        return this.directoryCreate(actor, p as { parentId?: string | null; name: string });
+      case 'directories.rename':
+        return this.directoryOp(actor, String(p.id), (b, d) =>
+          b.renameDirectory(d, String(p.name).trim()),
+        );
+      case 'directories.move':
+        return this.directoryMove(actor, String(p.id), p.parentId as string | null);
+      case 'availability.query':
+        return this.availability(actor, String(p.start), String(p.end));
+      default:
+        break;
+    }
+    return err(extError('METHOD_NOT_FOUND', `${method} is not available.`));
+  }
+
+  // ---- helpers ----------------------------------------------------------------------------------
+
+  private builder(actor: Principal): OpBuilder {
+    return new OpBuilder({
+      actor,
+      deviceId: this.deviceId,
+      groupId: newOpGroupId(this.deps.ids),
+      now: this.deps.now(),
+      newOpId: () => newOpId(this.deps.ids),
+    });
+  }
+
+  private write(actor: Principal, ops: Operation[]): ExtResult<null> {
+    if (ops.length === 0) return ok(null);
+    const r = applyOperations(this.deps, actor, ops, {
+      origin: 'extension',
+      authorize: (db, before, o) =>
+        authorizeOps(loadAclContext(db, this.deps.now()), actor, before, o),
+    });
+    return r.ok ? ok(null) : err(r.error as ExtError);
+  }
+
+  private view(
+    actor: Principal,
+    ctx: ReturnType<typeof loadAclContext>,
+    it: Item,
+  ): ProjectedItem | null {
+    const level = effectiveReadLevel(ctx, actor, it);
+    return level === null
+      ? null
+      : project(it, level, actor.type === 'installation' ? actor.id : null);
+  }
+
+  private itemsGet(actor: Principal, id: string): ExtResult<unknown> {
+    const it = getItem(this.db, id);
+    const ctx = loadAclContext(this.db, this.deps.now());
+    const v = it === undefined || it.deletedAt !== undefined ? null : this.view(actor, ctx, it);
+    return v === null ? err(extError('NOT_FOUND', 'That item does not exist.')) : ok(v);
+  }
+
+  private itemsQuery(actor: Principal, q: QueryOptions): ExtResult<unknown> {
+    const ctx = loadAclContext(this.db, this.deps.now());
+    const ns = (actor as { id: string }).id;
+    const limit = q.limit ?? 100;
+    const offset = q.cursor === undefined ? 0 : Math.max(0, Number.parseInt(q.cursor, 10) || 0);
+    let items: Item[];
+    if (q.window !== undefined) {
+      const r = queryWindow(
+        this.db,
+        {
+          start: q.window.start as Instant,
+          end: q.window.end as Instant,
+          viewerZone: 'UTC' as never,
+          directoryIds: q.directoryIds ?? null,
+          ...(q.filter === undefined ? {} : { query: q.filter }),
+        },
+        this.deps.now(),
+      );
+      const seen = new Map<string, Item>();
+      for (const e of r.entries)
+        if (!seen.has(e.item.id)) seen.set(e.item.id, getItem(this.db, e.item.id) ?? e.item);
+      items = [...seen.values()];
+    } else {
+      const where: string[] = ['deleted_at IS NULL'];
+      const args: (string | number)[] = [];
+      if (q.managedOnly === true) {
+        where.push('managed_by = ?');
+        args.push(ns);
+      }
+      if (q.semanticTypes !== undefined && q.semanticTypes.length > 0) {
+        where.push(`semantic_type IN (${q.semanticTypes.map(() => '?').join(',')})`);
+        args.push(...q.semanticTypes);
+      }
+      items = this.db
+        .all(`SELECT json FROM items WHERE ${where.join(' AND ')} ORDER BY seq`, args)
+        .map((r) => parseItem(r.json));
+      if (q.directoryIds !== undefined) {
+        const want = closure(ctx, q.directoryIds, q.includeDescendants !== false);
+        items = items.filter((i) => i.directoryId !== null && want.has(i.directoryId));
+      }
+      if (q.filter !== undefined && q.filter.trim() !== '') {
+        const spec = specFor(
+          q.filter,
+          'UTC' as never,
+          this.deps.now(),
+          listDirectories(this.db),
+          1,
+        );
+        if (spec !== null) items = items.filter((i) => evaluate(i, spec, {}));
+      }
+    }
+    if (q.managedOnly === true) items = items.filter((i) => i.managedBy === ns);
+    const out: ProjectedItem[] = [];
+    for (const it of items) {
+      const v = this.view(actor, ctx, it);
+      if (v !== null) out.push(v);
+    }
+    const page = out.slice(offset, offset + limit);
+    const next = offset + limit < out.length ? String(offset + limit) : null;
+    return ok({ items: page, nextCursor: next });
+  }
+
+  private occurrences(
+    actor: Principal,
+    q: { start: string; end: string; directoryIds?: string[]; limit?: number },
+  ): ExtResult<unknown> {
+    const ctx = loadAclContext(this.db, this.deps.now());
+    const r = queryWindow(
+      this.db,
+      {
+        start: q.start as Instant,
+        end: q.end as Instant,
+        viewerZone: 'UTC' as never,
+        directoryIds: q.directoryIds ?? null,
+      },
+      this.deps.now(),
+    );
+    const out: unknown[] = [];
+    for (const e of r.entries) {
+      const v = this.view(actor, ctx, e.item);
+      if (v === null) continue;
+      out.push(e.series === undefined ? { item: v } : { item: v, series: e.series });
+      if (out.length >= (q.limit ?? 500)) break;
+    }
+    return ok({ occurrences: out, truncated: r.truncated });
+  }
+
+  private availability(actor: Principal, start: string, end: string): ExtResult<unknown> {
+    const ctx = loadAclContext(this.db, this.deps.now());
+    const r = queryWindow(
+      this.db,
+      {
+        start: start as Instant,
+        end: end as Instant,
+        viewerZone: 'UTC' as never,
+        directoryIds: null,
+      },
+      this.deps.now(),
+    );
+    const out: ProjectedItem[] = [];
+    for (const e of r.entries) {
+      const level = effectiveReadLevel(ctx, actor, e.item);
+      if (level === null || level === 'discover') continue;
+      out.push(project(e.item, 'availability', null));
+    }
+    return ok({ busy: out });
+  }
+
+  private buildItem(inst: InstallationRow, input: ItemInput): Item {
+    const now = this.deps.now();
+    const ns = inst.id;
+    const { externalId, metadata, metadataVisibility, managed, ...fields } = input;
+    return {
+      tags: [],
+      availability: 'busy',
+      priority: 2,
+      status: 'planned',
+      semanticType: 'event',
+      ...fields,
+      directoryId: input.directoryId ?? inst.mountDirectoryId ?? null,
+      id: newItemId(this.deps.ids),
+      ownerScope: { type: 'user', id: this.userId },
+      createdBy: { type: 'installation', id: ns },
+      source: {
+        kind: 'extension',
+        extensionId: ns,
+        ...(externalId === undefined ? {} : { externalId }),
+      },
+      managedBy: managed === true && inst.manageOwnItems ? ns : null,
+      syncMode: 'none',
+      metadata:
+        metadata === undefined
+          ? {}
+          : { [ns]: { visibility: metadataVisibility ?? 'private', data: metadata } },
+      revision: 0,
+      createdAt: now,
+      updatedAt: now,
+    } as unknown as Item;
+  }
+
+  private patched(before: Item, patch: ItemPatch | ItemInput, ns: string): Item {
+    const next: Record<string, unknown> = { ...before };
+    for (const [k, v] of Object.entries(patch)) {
+      if (k === 'metadata' || k === 'metadataVisibility' || k === 'externalId' || k === 'managed')
+        continue;
+      if (v === null) Reflect.deleteProperty(next, k);
+      else if (v !== undefined) next[k] = v;
+    }
+    const md = (patch as { metadata?: Record<string, unknown> }).metadata;
+    if (md !== undefined) {
+      const vis =
+        (patch as { metadataVisibility?: 'private' | 'public' }).metadataVisibility ??
+        before.metadata[ns]?.visibility ??
+        'private';
+      next.metadata = { ...before.metadata, [ns]: { visibility: vis, data: md } };
+    }
+    return next as unknown as Item;
+  }
+
+  private itemsCreate(
+    actor: Principal,
+    inst: InstallationRow,
+    input: ItemInput,
+  ): ExtResult<unknown> {
+    const item = this.buildItem(inst, input);
+    const w = this.write(actor, [this.builder(actor).createItem(item)]);
+    if (!w.ok) return w;
+    return ok(
+      this.itemsGet(actor, item.id).ok
+        ? (this.itemsGet(actor, item.id) as { value: unknown }).value
+        : { id: item.id },
+    );
+  }
+
+  private itemsUpdate(
+    actor: Principal,
+    id: string,
+    patch: ItemPatch,
+    expected: number | undefined,
+  ): ExtResult<unknown> {
+    const before = getItem(this.db, id);
+    const ctx = loadAclContext(this.db, this.deps.now());
+    if (
+      before === undefined ||
+      before.deletedAt !== undefined ||
+      !resolve(ctx, actor, before, 'discover').allowed
+    ) {
+      return err(extError('NOT_FOUND', 'That item does not exist.'));
+    }
+    const base = expected === undefined ? before : { ...before, revision: expected };
+    const op = this.builder(actor).patchItem(
+      base,
+      this.patched(before, patch, (actor as { id: string }).id),
+    );
+    if (op === undefined) return this.itemsGet(actor, id);
+    const w = this.write(actor, [op]);
+    return w.ok ? this.itemsGet(actor, id) : w;
+  }
+
+  private findByExternal(extId: string, externalId: string): Item | undefined {
+    const r = this.db.get(
+      'SELECT json FROM items WHERE source_extension_id = ? AND source_external_id = ?',
+      [extId, externalId],
+    );
+    return r === undefined ? undefined : parseItem(r.json);
+  }
+
+  /** Ops for one upsert, and which bucket it lands in. */
+  private upsertOps(
+    inst: InstallationRow,
+    e: { externalId: string; item: ItemInput },
+    b: OpBuilder,
+  ): { ops: Operation[]; kind: 'created' | 'updated' | 'unchanged'; id: string } {
+    const existing = this.findByExternal(inst.id, e.externalId);
+    if (existing === undefined) {
+      const item = this.buildItem(inst, { ...e.item, externalId: e.externalId });
+      return { ops: [b.createItem(item)], kind: 'created', id: item.id };
+    }
+    const ops: Operation[] = [];
+    let base = existing;
+    if (existing.deletedAt !== undefined) {
+      ops.push(b.restoreItem(existing));
+      base = { ...existing, deletedAt: undefined };
+    }
+    const op = b.patchItem(base, this.patched(base, e.item, inst.id));
+    if (op !== undefined) ops.push(op);
+    return { ops, kind: ops.length === 0 ? 'unchanged' : 'updated', id: existing.id };
+  }
+
+  private upsertOne(
+    actor: Principal,
+    inst: InstallationRow,
+    e: { externalId: string; item: ItemInput },
+  ): ExtResult<unknown> {
+    const r = this.upsertMany(actor, inst, { items: [e], atomic: true });
+    if (!r.ok) return r;
+    const v = r.value as {
+      created: string[];
+      updated: string[];
+      unchanged: string[];
+      failed: { error: { code: string; message: string } }[];
+    };
+    const f = v.failed[0];
+    if (f !== undefined) return err(extError(f.error.code as never, f.error.message));
+    const id = v.created[0] ?? v.updated[0] ?? v.unchanged[0] ?? '';
+    return this.itemsGet(actor, id);
+  }
+
+  private upsertMany(
+    actor: Principal,
+    inst: InstallationRow,
+    p: { items: { externalId: string; item: ItemInput }[]; atomic?: boolean },
+  ): ExtResult<unknown> {
+    if (p.items.length > this.limits.maxUpsertMany)
+      return err(extError('PAYLOAD_TOO_LARGE', 'Too many items in one call.'));
+    const result = {
+      created: [] as string[],
+      updated: [] as string[],
+      unchanged: [] as string[],
+      failed: [] as { index: number; error: { code: string; message: string } }[],
+    };
+    const seen = new Set<string>();
+    const plan: {
+      index: number;
+      ops: Operation[];
+      kind: 'created' | 'updated' | 'unchanged';
+      id: string;
+    }[] = [];
+    p.items.forEach((e, index) => {
+      if (seen.has(e.externalId)) {
+        result.failed.push({
+          index,
+          error: { code: 'VALIDATION_FAILED', message: 'Duplicate externalId in one call.' },
+        });
+        return;
+      }
+      seen.add(e.externalId);
+      plan.push({ index, ...this.upsertOps(inst, e, this.builder(actor)) });
+    });
+    // One group for the whole batch keeps it a single undoable/auditable step.
+    const group = newOpGroupId(this.deps.ids);
+    const regroup = (ops: Operation[]): Operation[] => ops.map((o) => ({ ...o, groupId: group }));
+    const all = regroup(plan.flatMap((x) => x.ops));
+    const first = this.write(actor, all);
+    if (first.ok) {
+      for (const x of plan) result[x.kind].push(x.id);
+      return ok(result);
+    }
+    if (p.atomic === true) {
+      if (result.failed.length === 0 && plan.length === 1) {
+        result.failed.push({
+          index: plan[0]?.index ?? 0,
+          error: { code: first.error.code, message: first.error.message },
+        });
+      } else {
+        return first;
+      }
+      return ok(result);
+    }
+    for (const x of plan) {
+      const w = this.write(
+        actor,
+        regroup(x.ops).map((o) => ({ ...o, groupId: newOpGroupId(this.deps.ids) })),
+      );
+      if (w.ok) result[x.kind].push(x.id);
+      else
+        result.failed.push({
+          index: x.index,
+          error: { code: w.error.code, message: w.error.message },
+        });
+    }
+    return ok(result);
+  }
+
+  private batch(
+    actor: Principal,
+    ids: string[],
+    make: (b: OpBuilder, it: Item) => Operation | undefined,
+    key: string,
+  ): ExtResult<unknown> {
+    const b = this.builder(actor);
+    const ops: Operation[] = [];
+    const ctx = loadAclContext(this.db, this.deps.now());
+    for (const id of ids) {
+      const it = getItem(this.db, id);
+      if (it === undefined || !resolve(ctx, actor, it, 'discover').allowed)
+        return err(extError('NOT_FOUND', 'That item does not exist.'));
+      const op = make(b, it);
+      if (op !== undefined) ops.push(op);
+    }
+    const w = this.write(actor, ops);
+    return w.ok ? ok({ [key]: ops.length }) : w;
+  }
+
+  private changesSince(actor: Principal, cursor: number): ExtResult<unknown> {
+    const ctx = loadAclContext(this.db, this.deps.now());
+    const rows = this.db.all(
+      "SELECT seq, entity_id FROM oplog WHERE seq > ? AND entity_type = 'item' ORDER BY seq LIMIT 1000",
+      [cursor],
+    );
+    const upserted = new Set<string>();
+    const removed = new Set<string>();
+    let next = cursor;
+    for (const r of rows) {
+      next = Number(r.seq);
+      const id = String(r.entity_id);
+      const it = getItem(this.db, id);
+      if (it === undefined) continue;
+      const visible = { ...it, deletedAt: undefined } as unknown as Item;
+      if (!resolve(ctx, actor, visible, 'discover').allowed) continue;
+      if (it.deletedAt !== undefined) {
+        upserted.delete(id);
+        removed.add(id);
+      } else {
+        removed.delete(id);
+        upserted.add(id);
+      }
+    }
+    const items: ProjectedItem[] = [];
+    for (const id of upserted) {
+      const it = getItem(this.db, id);
+      const v = it === undefined ? null : this.view(actor, ctx, it);
+      if (v !== null) items.push(v);
+    }
+    return ok({ items, removed: [...removed], cursor: next, more: rows.length === 1000 });
+  }
+
+  private visibleDirs(actor: Principal): Directory[] {
+    const ctx = loadAclContext(this.db, this.deps.now());
+    return listDirectories(this.db).filter(
+      (d) => resolveInDirectory(ctx, actor, d.id, 'discover').allowed,
+    );
+  }
+
+  private directoriesList(actor: Principal): ExtResult<unknown> {
+    return ok({ directories: this.visibleDirs(actor).map(dirDto) });
+  }
+
+  private directoryGet(actor: Principal, id: string): ExtResult<unknown> {
+    const d = this.visibleDirs(actor).find((x) => x.id === id);
+    return d === undefined
+      ? err(extError('NOT_FOUND', 'That directory does not exist.'))
+      : ok(dirDto(d));
+  }
+
+  private directoryCreate(
+    actor: Principal,
+    p: { parentId?: string | null; name: string },
+  ): ExtResult<unknown> {
+    const inst = this.installation((actor as { id: string }).id);
+    const parent = (
+      p.parentId === undefined ? (inst?.mountDirectoryId ?? null) : p.parentId
+    ) as DirectoryId | null;
+    const tree = treeOf(listDirectories(this.db, true));
+    const now = this.deps.now();
+    const dir = {
+      id: newDirectoryId(this.deps.ids),
+      parentId: parent,
+      name: p.name.trim(),
+      kind: 'normal' as const,
+      sortKey: appendSortKey(tree, parent),
+      hidden: false,
+      ownerScope: { type: 'user' as const, id: this.userId },
+      revision: 0,
+      createdAt: now,
+      updatedAt: now,
+    } satisfies Directory;
+    const w = this.write(actor, [this.builder(actor).createDirectory(dir)]);
+    return w.ok ? ok(dirDto(dir)) : w;
+  }
+
+  private directoryOp(
+    actor: Principal,
+    id: string,
+    make: (b: OpBuilder, d: Directory) => Operation,
+  ): ExtResult<unknown> {
+    const d = listDirectories(this.db).find((x) => x.id === id);
+    if (d === undefined) return err(extError('NOT_FOUND', 'That directory does not exist.'));
+    const w = this.write(actor, [make(this.builder(actor), d)]);
+    return w.ok ? ok(null) : w;
+  }
+
+  private directoryMove(actor: Principal, id: string, parentId: string | null): ExtResult<unknown> {
+    const tree = treeOf(listDirectories(this.db, true));
+    return this.directoryOp(actor, id, (b, d) =>
+      b.moveDirectory(
+        d,
+        parentId as DirectoryId | null,
+        appendSortKey(tree, parentId as DirectoryId | null),
+      ),
+    );
+  }
+}
+
+const dirDto = (d: Directory): Record<string, unknown> => ({
+  id: d.id,
+  parentId: d.parentId,
+  name: d.name,
+  ...(d.color === undefined ? {} : { color: d.color }),
+  ...(d.icon === undefined ? {} : { icon: d.icon }),
+});
+
+function closure(
+  ctx: ReturnType<typeof loadAclContext>,
+  roots: readonly string[],
+  descendants: boolean,
+): Set<string> {
+  const out = new Set<string>(roots);
+  if (!descendants) return out;
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const d of ctx.tree.values()) {
+      if (d.parentId !== null && out.has(d.parentId) && !out.has(d.id)) {
+        out.add(d.id);
+        grew = true;
+      }
+    }
+  }
+  return out;
+}

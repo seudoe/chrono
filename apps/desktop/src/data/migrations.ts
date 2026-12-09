@@ -147,6 +147,56 @@ CREATE INDEX attachments_sha ON attachments(sha256);
 INSERT INTO meta(key, value) VALUES ('acl_version', '0'), ('seq', '0');
 `,
   },
+  {
+    version: 2,
+    name: 'extensions',
+    sql: `
+CREATE TABLE installations (
+  id TEXT PRIMARY KEY,
+  version TEXT NOT NULL,
+  status TEXT NOT NULL,
+  dev INTEGER NOT NULL DEFAULT 0,
+  source TEXT NOT NULL,
+  sha256 TEXT NOT NULL,
+  approved TEXT NOT NULL,
+  manage_own_items INTEGER NOT NULL DEFAULT 1,
+  approved_origins TEXT NOT NULL DEFAULT '[]',
+  manifest TEXT NOT NULL,
+  mount_directory_id TEXT,
+  crashes TEXT NOT NULL DEFAULT '[]',
+  installed_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE TABLE extension_kv (
+  ext_id TEXT NOT NULL,
+  scope TEXT NOT NULL,
+  key TEXT NOT NULL,
+  json TEXT NOT NULL,
+  size INTEGER NOT NULL,
+  PRIMARY KEY (ext_id, scope, key)
+);
+CREATE TABLE extension_secrets (
+  ext_id TEXT NOT NULL, key TEXT NOT NULL, blob BLOB NOT NULL,
+  PRIMARY KEY (ext_id, key)
+);
+CREATE TABLE ext_audit (
+  seq INTEGER PRIMARY KEY AUTOINCREMENT,
+  at TEXT NOT NULL, ext_id TEXT NOT NULL, method TEXT NOT NULL,
+  outcome TEXT NOT NULL, code TEXT, detail TEXT
+);
+CREATE INDEX ext_audit_ext ON ext_audit(ext_id, seq);
+CREATE TABLE ext_jobs (
+  ext_id TEXT NOT NULL, id TEXT NOT NULL, spec TEXT NOT NULL,
+  next_run_at INTEGER NOT NULL, failures INTEGER NOT NULL DEFAULT 0, last_run_at INTEGER,
+  PRIMARY KEY (ext_id, id)
+);
+CREATE TABLE ext_connections (
+  ext_id TEXT NOT NULL, provider TEXT NOT NULL, account TEXT, scopes TEXT NOT NULL,
+  expires_at INTEGER, token_blob BLOB,
+  PRIMARY KEY (ext_id, provider)
+);
+`,
+  },
 ];
 
 export const CURRENT_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1]?.version ?? 0;
