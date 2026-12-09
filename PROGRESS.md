@@ -519,6 +519,27 @@ nothing polls.
   weight 600 on `system-ui` resolved to Segoe UI Black. Contrast check: 1296/1296 pairs; 344 visual baselines regenerated.
 - Not done: the sidebar has a blank gap under Directories; fallback colors are hashed and can collide.
 
+### Done: UI polish round and the dev loop (04)
+
+- Settings now apply live. `settings.set` never refreshed the cached `settings` query (`staleTime: Infinity`);
+  `saveSetting()` in `queries.ts` writes and updates the cache. JSON-schema enums can carry `enumLabels`.
+- Item editor fields are grouped into Basics / When / Details / Organise cards; Settings headings are plain.
+- Sidebar sections resize by dragging their bottom edge (`SidebarSection` `height`/`onHeightChange`, heights in
+  `ui.state.sectionHeights`); the directories tree fills a dragged section.
+- Dark theme is a calm grey (`gray` family) with wide steps; inputs are recessed wells (`field-bg` roles);
+  month numbers are larger, the whole day cell opens the day, outside-month days are muted (kept at 4.5:1).
+- **`pnpm dev:app` (auto rebuild and restart).** How it is configured: `apps/desktop/scripts/dev.mjs`, registered as
+  the `dev:app` script in `apps/desktop/package.json`. It (1) runs one full `pnpm run build` so Electron never starts
+  on stale output; (2) starts `tsup --watch` (main, preload, data service) and `vite build --watch` (renderer; the
+  vite config resolves workspace packages through the `@chrono/source` condition, so edits in `ui-kit` and `core`
+  rebuild too); (3) watches `apps/desktop/dist` recursively and, once it has been quiet for 900 ms, kills Electron
+  and starts it again with `--profile=dev` (extra arguments after `--` are forwarded, `--profile=x` overrides).
+  Close any other Chrono instance first: the single-instance lock is shared. Why a restart and not hot reload: the
+  renderer is served by the `chrono-app://` protocol from built files, so there is no dev server to hot-swap.
+  Run from `apps/desktop`: `pnpm dev:app`. Tested by touching a source file while it ran.
+- Gotchas: Windows `taskkill` of the script leaves its watchers running (stop them with Ctrl+C in the terminal);
+  commitlint rejects a header over 100 characters.
+
 ### Measured budgets (Windows 11, this laptop)
 
 | Budget                                           | Target      | Measured                                                                                                                         |
