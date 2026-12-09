@@ -31,6 +31,15 @@ export const ERROR_CODES = [
   'ITEM_INVALID_SHAPE',
   // recurrence
   'RECURRENCE_INVALID_RULE',
+  // tree
+  'TREE_NAME_INVALID',
+  'TREE_NAME_TAKEN',
+  'TREE_CYCLE',
+  'TREE_TOO_DEEP',
+  // query
+  'QUERY_INVALID',
+  // operations
+  'OP_INVALID',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];
