@@ -270,3 +270,21 @@ export {
   type TreeError,
   type TreeSnapshot,
 } from './tree/index.js';
+export {
+  compileAccess,
+  compiledAllows,
+  diffExposure,
+  effectiveReadLevel,
+  project,
+  resolve,
+  resolveInDirectory,
+  resolveMove,
+  type AclContext,
+  type AclItem,
+  type CompiledAccess,
+  type ExposureChange,
+  type PrincipalState,
+  type ProjectedItem,
+  type ResolutionTrace,
+  type TraceStep,
+} from './acl/index.js';
