@@ -14,6 +14,7 @@ import type { ChangeBatchDto } from '../shared/ipc/contract.js';
 import { startAlerts, type AlertsController } from './alerts.js';
 import { DataClient } from './dataClient.js';
 import { appIcon } from './icon.js';
+import { setupUpdater } from './updater.js';
 import { registerSchemePrivileges, serveRenderer } from './protocol.js';
 import { registerRouter } from './router.js';
 import {
@@ -193,7 +194,8 @@ function createTray(): void {
 }
 
 function applyLoginItem(): void {
-  if (!app.isPackaged) return; // never register the dev binary to start at login
+  // Never register a dev binary, or a throwaway e2e run, to start at login.
+  if (!app.isPackaged || process.env.CHRONO_E2E === '1') return;
   app.setLoginItemSettings({ openAtLogin: true, args: ['--hidden'] });
 }
 
@@ -287,6 +289,12 @@ if (!app.requestSingleInstanceLock()) {
     applyLoginItem();
     mainWindow = createWindow();
     if (fatalMessage !== undefined) send('chrono:event', { type: 'fatal', payload: fatalMessage });
+    void setupUpdater({
+      data,
+      notify: (message) => {
+        send('chrono:event', { type: 'update-ready', payload: message });
+      },
+    });
   });
 
   app.on('activate', showMainWindow);

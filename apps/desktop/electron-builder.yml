@@ -1,0 +1,45 @@
+# Packaging (prompt 04 §13). Signing identities come from the environment, never from this file:
+#   Windows: CSC_LINK, CSC_KEY_PASSWORD (or WIN_CSC_LINK / WIN_CSC_KEY_PASSWORD)
+#   macOS:   CSC_LINK, CSC_KEY_PASSWORD, APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD, APPLE_TEAM_ID
+# Unsigned builds work for the prototype; they just cannot auto-update (see src/main/updater.ts).
+appId: app.chrono.desktop
+productName: Chrono
+copyright: Copyright © Chrono contributors
+directories:
+  output: release
+  buildResources: build
+asar: true
+files:
+  - dist/main/**
+  - dist/preload/**
+  - dist/data/**
+  - dist/renderer/**
+  - package.json
+  - '!**/*.map'
+asarUnpack:
+  - '**/node_modules/libsql/**'
+  - '**/node_modules/@libsql/**'
+npmRebuild: false
+protocols:
+  - name: Chrono
+    schemes: [chrono]
+afterPack: scripts/fuses.cjs
+win:
+  target: [{ target: nsis, arch: [x64] }]
+nsis:
+  oneClick: true
+  perMachine: false # per-user install: no admin rights
+  allowElevation: false
+  deleteAppDataOnUninstall: false
+mac:
+  target: [dmg, zip]
+  category: public.app-category.productivity
+  hardenedRuntime: true
+  gatekeeperAssess: false
+  notarize: false # set to true in CI once the Apple credentials above exist
+linux:
+  target: [AppImage, deb]
+  category: Office
+publish:
+  provider: generic
+  url: https://updates.invalid/chrono # placeholder: the real feed is configured per release channel

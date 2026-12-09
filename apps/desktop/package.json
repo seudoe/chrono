@@ -27,6 +27,10 @@
     "build:main": "tsup",
     "build:renderer": "vite build",
     "start": "electron . --profile=dev",
+    "package": "pnpm run build && node scripts/package.mjs",
+    "package:dir": "pnpm run build && node scripts/package.mjs --dir",
+    "e2e": "node e2e/smoke.mjs",
+    "perf": "CHRONO_PERF=1 vitest run src/data/perf.test.ts",
     "spike:sdb": "electron scripts/spike-sdb.cjs"
   },
   "dependencies": {
@@ -41,7 +45,7 @@
     "react": "catalog:",
     "react-dom": "catalog:",
     "zod": "catalog:",
-    "chrono-node": "catalog:",
+    "electron-updater": "catalog:",
     "intl-messageformat": "catalog:",
     "zustand": "catalog:"
   },
@@ -57,7 +61,8 @@
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "catalog:",
-    "@electron/fuses": "catalog:"
+    "@electron/fuses": "catalog:",
+    "electron-builder": "catalog:"
   },
   "main": "dist/main/index.cjs"
 }

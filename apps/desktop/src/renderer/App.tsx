@@ -11,7 +11,7 @@ import {
 } from '@chrono/ui-kit';
 import { t } from './i18n.js';
 import { api } from './api.js';
-import { toasts, undo } from './actions.js';
+import { notify, toasts, undo } from './actions.js';
 import { CalendarView } from './CalendarView.js';
 import {
   setShortcutOverrides,
@@ -178,6 +178,8 @@ export function App(): ReactNode {
         if (e.type === 'quick-add') useUi.getState().set({ quickAddOpen: true });
         if (e.type === 'new-item') useUi.getState().set({ creating: { draft: {} } });
         if (e.type === 'notification') useUi.getState().set({ centreOpen: true });
+        if (e.type === 'update-ready' && typeof e.payload === 'string')
+          notify({ title: e.payload });
         if (e.type === 'open-item' && typeof e.payload === 'string') {
           useUi.getState().set({ activity: 'calendar' });
           useUi.getState().select(e.payload);

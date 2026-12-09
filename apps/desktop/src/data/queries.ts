@@ -243,26 +243,46 @@ export function search(
   const dirs = listDirectories(db);
   const spec = specFor(text, opts.zone, opts.now, dirs, opts.weekStart ?? 1);
   const terms = ftsTerms(text);
+  // Only parse as many rows as could be returned: a structured filter may reject some, plain
+  // text cannot. Snippets are computed afterwards for the final hits only (they are costly).
+  const fetchLimit = spec === null ? opts.limit : opts.limit * 4;
   let rows: { json: unknown; snippet?: unknown }[];
   if (terms.length > 0) {
+    const match = terms.join(' ');
     rows = db.all(
-      `SELECT i.json AS json, snippet(items_fts, -1, '[', ']', '…', 12) AS snippet
+      `SELECT i.json AS json, i.seq AS seq
        FROM items_fts f JOIN items i ON i.seq = f.rowid
        WHERE items_fts MATCH ? AND i.deleted_at IS NULL ORDER BY rank LIMIT ?`,
-      [terms.join(' '), opts.limit * 4],
+      [match, fetchLimit],
     );
   } else {
     rows = db.all(
-      'SELECT json FROM items WHERE deleted_at IS NULL ORDER BY updated_at DESC LIMIT ?',
-      [opts.limit * 4],
+      'SELECT json, seq FROM items WHERE deleted_at IS NULL ORDER BY updated_at DESC LIMIT ?',
+      [fetchLimit],
     );
   }
   const hits: SearchHit[] = [];
+  const hitSeq: number[] = [];
   for (const r of rows) {
     const item = parseItem(r.json);
     if (spec !== null && !evaluate(item, spec, {})) continue;
-    hits.push(typeof r.snippet === 'string' ? { item, snippet: r.snippet } : { item });
+    hits.push({ item });
+    hitSeq.push((r as { seq?: number }).seq ?? -1);
     if (hits.length >= opts.limit) break;
+  }
+  if (terms.length > 0 && hits.length > 0) {
+    const snippets = db.all(
+      `SELECT rowid AS seq, snippet(items_fts, -1, '[', ']', '…', 12) AS snippet
+       FROM items_fts WHERE items_fts MATCH ? AND rowid IN (${hitSeq.map(() => '?').join(',')})`,
+      [terms.join(' '), ...hitSeq],
+    );
+    const bySeq = new Map(snippets.map((r) => [Number(r.seq), r.snippet]));
+    for (let i = 0; i < hits.length; i++) {
+      const snip = bySeq.get(hitSeq[i] ?? -1);
+      const hit = hits[i];
+      if (typeof snip === 'string' && hit !== undefined)
+        hits[i] = { item: hit.item, snippet: snip };
+    }
   }
   return hits;
 }

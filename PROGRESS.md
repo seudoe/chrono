@@ -467,12 +467,92 @@ and the budget was not loosened.
 
 ---
 
+## Component 04: Desktop app (`apps/desktop`)
+
+### Idea
+
+An Electron app that makes everything below it usable: a sandboxed React renderer (ui-kit,
+TanStack Query, Zustand), a thin main process (window, tray, scheduler, dialogs, updater), and a
+data `utilityProcess` that owns the libSQL database and the core reducers. The renderer never
+touches Node or the database. Every call is a zod-typed contract method that main verifies
+(sender and params) and forwards; committed changes come back as `chrono:change` events, so
+nothing polls.
+
+### Done
+
+- **1 Skeleton** (`e344e24`): hardened window (sandbox, context isolation, CSP, navigation and
+  permission lockdown), `chrono-app://app` scheme, generated preload bindings, tray, single
+  instance, renderer released after 2 minutes hidden.
+- **2 Data service** (`f2e25f8`): schema and migrations, operation pipeline with oplog and
+  outbox, undo and redo, FTS5 search, windows with recurrence expansion, counters, trash, backups.
+- **3 Pipeline and undo**: same commit; undo conflicts surface as `UNDO_CONFLICT`.
+- **4 Shell and explorer** (`f14801c`): activity bar, tree with visibility checkboxes (persisted as
+  _unchecked_ so new directories start visible), counters, virtual folders, saved views, mini
+  calendar.
+- **5 Calendar views**: day, week, N-day, month, year, schedule; drag-move and resize for
+  non-recurring items.
+- **6 Editor, quick add, commands** (`e52863c`): item editor in the details panel with
+  autosaved drafts, single-occurrence override and cancel, alerts editor, quick add
+  (chrono-node), command palette, shortcut table, error boundary.
+- **7 Search, virtual folders, trash, saved views** (`9f101ba`).
+- **8 Alerts** (`ec03cc1`): scheduler in main (48 h horizon, 24 h look-back, one timer plus a
+  1-minute drift check, `powerMonitor` and change triggers), dedupe through `fired_alerts`,
+  quiet hours and pause, OS notifications, in-app notification centre with snooze.
+- **9 Import and export** (`8ceb425`): Chrono JSON (round-trips, fresh ids, snapshot first) and
+  iCalendar export, with open and save dialogs in main.
+- **10 Settings** (`d55601d`): schema-driven settings form, shortcut overrides with clash
+  warnings, first-run dialog, native title-bar colours follow the theme.
+- **11 Packaging, updater, perf, e2e**: `electron-builder.yml`, a staging script (electron-builder
+  cannot read pnpm `catalog:` specs), fuses in an `afterPack` hook, `electron-updater` gated to
+  packaged builds, `e2e/smoke.mjs`, `src/data/perf.test.ts`.
+
+### Measured budgets (Windows 11, this laptop)
+
+| Budget                                           | Target      | Measured                                                                                                                         |
+| ------------------------------------------------ | ----------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Cold start to interactive                        | < 2.0 s     | 0.65 s dev build; 0.87 to 1.8 s packaged (first launch after packaging is the slow one)                                          |
+| View switch                                      | < 100 ms    | 19 to 52 ms (six switches, three runs)                                                                                           |
+| Month with 5 000 occurrences                     | < 150 ms    | 5 270 occurrences: p95 30 to 81 ms                                                                                               |
+| Search over 50 000 items                         | < 50 ms p95 | selective term p95 21 to 27 ms. **A term in every item: about 430 ms** (not met)                                                 |
+| Tray-idle memory                                 | <= 150 MB   | **336 MB, not met.** main 107, GPU 114, network service 48, data service 67. `in-process-gpu` saves about 50 MB and was not kept |
+| 10 000-node tree scroll, 20 000-event ICS import | see budget  | not measured (tree is the ui-kit story; ICS import is not built)                                                                 |
+
+S-DB spike: libSQL, see `docs/adr/0009-local-db-engine.md` (50 000 FTS rows inserted in 3.9 s,
+prefix query 0.7 ms).
+
+### Errors hit and how they were fixed (04)
+
+- Every IPC call returned `IPC_FORBIDDEN`: a custom scheme's `origin` is `"null"`. `isAppUrl` now
+  compares protocol and host.
+- Tree rendered empty: `contain: strict` needs a bounded-height parent.
+- New directories were invisible: persisted `checked` replaced by `unchecked`.
+- Blank window after typing in quick add: the app `t()` threw on a ui-kit key. Kit keys go through
+  `useI18n().t`; an error boundary now shows a Reload button instead of a blank page.
+- `QuickAdd.tsx` and `quickAdd.ts` collided on the case-insensitive filesystem: parser renamed.
+- A second launch exited at once because a dev instance held the single-instance lock.
+- Search 50 000 items: parsing 4 x limit rows and computing snippets for every match dominated;
+  now only `limit` rows are parsed and snippets are computed for the final hits.
+
+### Still to do in 04
+
+- Attachments, ICS import, core merge and de-duplication (needs core interop).
+- "This and following" recurrence scope; drag-move of recurring occurrences.
+- Windows notification buttons (`toastXml`); Snooze lives in the notification centre.
+- Search for a term present in most items; tray-idle memory (Electron's baseline is about 300 MB
+  here: needs either a lighter data process or accepting a higher budget).
+- Real icon, signing identities, publish feed URL; the Playwright e2e matrix on macOS and Linux.
+- Localise the toast strings in `actions.ts`.
+
+---
+
 ## How to verify everything
 
 ```sh
 pnpm install
 pnpm run ci              # typecheck + lint + test + build, boundaries, browser bundle, @security
 pnpm check:published     # published packages install and type-check standalone
+pnpm --filter @chrono/desktop e2e   # launches the built app and checks flows and budgets
+CHRONO_PERF=1 pnpm --filter @chrono/desktop exec vitest run src/data/perf.test.ts   # data budgets
 pnpm bench               # core budgets on the built package, then ui-kit perf stories on production React
 python tools/golden/generate.py   # regenerate the golden recurrence suite (needs requirements.txt)
 pnpm --filter @chrono/ui-kit storybook   # component workshop at http://localhost:6006

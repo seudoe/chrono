@@ -16,3 +16,7 @@ storybook-static/
 # Vitest screenshot failure output (actual/diff images)
 .vitest-attachments/
 .vitest/
+
+# Desktop packaging
+apps/desktop/.stage/
+apps/desktop/release/
