@@ -53,8 +53,9 @@ const CHROMA_SHAPE: Record<Step, number> = {
 
 /** Palette families: OKLCH hue (degrees) and peak chroma. */
 export const FAMILIES = {
-  neutral: { hue: 255, chroma: 0.022 },
+  neutral: { hue: 268, chroma: 0.032 },
   blue: { hue: 262, chroma: 0.2 },
+  violet: { hue: 295, chroma: 0.2 },
   red: { hue: 25, chroma: 0.2 },
   amber: { hue: 70, chroma: 0.17 },
   green: { hue: 150, chroma: 0.16 },

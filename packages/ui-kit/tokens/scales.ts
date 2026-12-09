@@ -58,7 +58,7 @@ export const DENSITY: Readonly<Record<Density, Readonly<Record<string, string>>>
 /** Typography roles. `ui` follows density; the others are relative to it or fixed. */
 export const TYPOGRAPHY: Readonly<Record<string, string>> = {
   'font-family':
-    'system-ui, "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif',
+    '"Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif',
   'font-family-mono':
     'ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
   'font-ui':
@@ -105,11 +105,13 @@ export const LAYERS: Readonly<Record<string, string>> = {
 /** Elevation shadows per theme (dark leans on surface steps, not shadow). */
 export const ELEVATION: Readonly<Record<'light' | 'dark', Readonly<Record<string, string>>>> = {
   light: {
-    'shadow-raised': '0 1px 2px rgb(16 24 40 / 0.08)',
-    'shadow-overlay': '0 8px 24px rgb(16 24 40 / 0.16), 0 2px 6px rgb(16 24 40 / 0.08)',
+    'shadow-raised': '0 1px 2px rgb(16 24 40 / 0.1), 0 2px 8px rgb(16 24 40 / 0.06)',
+    'shadow-overlay': '0 12px 32px rgb(16 24 40 / 0.18), 0 2px 8px rgb(16 24 40 / 0.1)',
+    'shadow-inset-highlight': 'inset 0 1px 0 rgb(255 255 255 / 0.5)',
   },
   dark: {
-    'shadow-raised': '0 1px 2px rgb(0 0 0 / 0.5)',
-    'shadow-overlay': '0 8px 24px rgb(0 0 0 / 0.55), 0 2px 6px rgb(0 0 0 / 0.4)',
+    'shadow-raised': '0 1px 2px rgb(0 0 0 / 0.45), 0 3px 10px rgb(0 0 0 / 0.3)',
+    'shadow-overlay': '0 14px 36px rgb(0 0 0 / 0.6), 0 2px 8px rgb(0 0 0 / 0.4)',
+    'shadow-inset-highlight': 'inset 0 1px 0 rgb(255 255 255 / 0.07)',
   },
 };

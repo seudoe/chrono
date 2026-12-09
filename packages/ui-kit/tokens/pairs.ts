@@ -131,6 +131,8 @@ export function contrastPairs(variant: ThemeVariant): ContrastPair[] {
   }
   add('on-accent on accent', 'text', c('on-accent'), stack('accent'));
   add('on-accent on accent-hover', 'text', c('on-accent'), stack('accent-hover'));
+  add('on-accent on accent-2', 'text', c('on-accent'), stack('accent-2'));
+  add('status-bar-text on accent-2-deep', 'text', c('status-bar-text'), stack('accent-2-deep'));
   add('on-danger on danger', 'text', c('on-danger'), stack('danger'));
   add('on-today-marker on today-marker', 'text', c('on-today-marker'), stack('today-marker'));
   add('title-bar-text on title-bar-bg', 'text', c('title-bar-text'), stack('title-bar-bg'));
@@ -147,6 +149,7 @@ export function contrastPairs(variant: ThemeVariant): ContrastPair[] {
     add(`control-border vs ${s}`, 'ui', c('control-border'), stack(s));
     add(`focus vs ${s}`, 'ui', c('focus'), stack(s));
     add(`accent (checked control) vs ${s}`, 'ui', c('accent'), stack(s));
+    add(`accent-2 (graphic) vs ${s}`, 'ui', c('accent-2'), stack(s));
     add(`danger (error outline) vs ${s}`, 'ui', c('danger'), stack(s));
   }
   add('focus vs selection-bg', 'ui', c('focus'), stack('selection-bg'));

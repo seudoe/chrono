@@ -26,17 +26,18 @@
 
 .primary {
   color: var(--on-accent);
-  background: var(--accent);
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  box-shadow: var(--shadow-raised), var(--shadow-inset-highlight);
 }
 
 .primary[data-hovered] {
-  background: var(--accent-hover);
+  background: linear-gradient(135deg, var(--accent-hover), var(--accent-2));
 }
 
 .secondary {
   color: var(--text);
-  background: var(--surface-raised);
-  border-color: var(--control-border);
+  background: var(--control-bg);
+  box-shadow: var(--shadow-raised);
 }
 
 .secondary[data-hovered] {
@@ -100,7 +101,7 @@
 .iconOnly[data-selected] {
   background: var(--selection-bg);
   color: var(--selection-text);
-  border-color: var(--control-border);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 45%, transparent);
 }
 
 @media (forced-colors: active) {

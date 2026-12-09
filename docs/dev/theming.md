@@ -40,23 +40,23 @@ accent fill. Honour `forced-colors: active` and `prefers-reduced-motion` in your
 
 | Variable | Use | Light / compact | Dark / comfortable |
 |---|---|---|---|
-| `--chrono-canvas` | Page background behind panels. | `#f5f7f8` | `#0e1114` |
-| `--chrono-surface` | Background of the view. | `#ffffff` | `#13161b` |
-| `--chrono-surface-raised` | Cards, popovers and menus above the surface. | `#ffffff` | `#1e2227` |
-| `--chrono-surface-sunken` | Inset areas such as wells and code blocks. | `#eceff2` | `#0e1114` |
-| `--chrono-text` | Primary text. | `#1e2227` | `#f5f7f8` |
-| `--chrono-text-muted` | Secondary text. Still meets 4.5:1. | `#565e6a` | `#c1c8d1` |
-| `--chrono-text-disabled` | Disabled text only (exempt from contrast). | `#86909d` | `#86909d` |
-| `--chrono-divider` | Decorative separators. Not for control boundaries. | `#e3e6eb` | `#2e333b` |
-| `--chrono-control-border` | Boundaries of inputs and buttons (3:1). | `#6c7582` | `#86909d` |
-| `--chrono-control-bg` | Background of inputs and secondary buttons. | `#ffffff` | `#181c21` |
-| `--chrono-control-bg-hover` | Hovered control background. | `#eceff2` | `#2e333b` |
+| `--chrono-canvas` | Page background behind panels. | `#eceef3` | `#0e1016` |
+| `--chrono-surface` | Background of the view. | `#ffffff` | `#181c23` |
+| `--chrono-surface-raised` | Cards, popovers and menus above the surface. | `#ffffff` | `#1e212a` |
+| `--chrono-surface-sunken` | Inset areas such as wells and code blocks. | `#e3e6ed` | `#0e1016` |
+| `--chrono-text` | Primary text. | `#1e212a` | `#f6f7f9` |
+| `--chrono-text-muted` | Secondary text. Still meets 4.5:1. | `#565d6f` | `#c1c7d5` |
+| `--chrono-text-disabled` | Disabled text only (exempt from contrast). | `#878fa3` | `#878fa3` |
+| `--chrono-divider` | Decorative separators. Not for control boundaries. | `#2e333f17` | `#f6f7f917` |
+| `--chrono-control-border` | Boundaries of inputs and buttons (3:1). | `#6c7488` | `#878fa3` |
+| `--chrono-control-bg` | Background of inputs and secondary buttons. | `#eceef3` | `#1e212a` |
+| `--chrono-control-bg-hover` | Hovered control background. | `#e3e6ed` | `#2e333f` |
 | `--chrono-accent` | Primary actions, links, checked controls. | `#1853c6` | `#aac8ff` |
 | `--chrono-accent-hover` | Hovered primary action. | `#093da1` | `#cddfff` |
-| `--chrono-on-accent` | Text and icons on the accent colour. | `#ffffff` | `#0e1114` |
+| `--chrono-on-accent` | Text and icons on the accent colour. | `#ffffff` | `#0e1016` |
 | `--chrono-focus` | Focus ring colour. | `#1853c6` | `#aac8ff` |
 | `--chrono-selection-bg` | Selected row or item background. | `#e6efff` | `#032a78` |
-| `--chrono-selection-text` | Text on the selection background. | `#1e2227` | `#f5f7f8` |
+| `--chrono-selection-text` | Text on the selection background. | `#1e212a` | `#f6f7f9` |
 | `--chrono-danger` | Errors and destructive actions (text and outlines). | `#b00a1d` | `#ffb0a8` |
 | `--chrono-danger-bg` | Background of error messages. | `#fff4f3` | `#470005` |
 | `--chrono-warning` | Warnings (text and icons). | `#653e00` | `#f6bb75` |
@@ -65,7 +65,7 @@ accent fill. Honour `forced-colors: active` and `prefers-reduced-motion` in your
 | `--chrono-success-bg` | Background of success messages. | `#eefbf0` | `#002a0e` |
 | `--chrono-info` | Information (text and icons). | `#1853c6` | `#aac8ff` |
 | `--chrono-info-bg` | Background of information messages. | `#f2f7ff` | `#011b55` |
-| `--chrono-font-family` | UI font stack. | `system-ui, "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif` | same |
+| `--chrono-font-family` | UI font stack. | `"Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif` | same |
 | `--chrono-font-family-mono` | Monospace font stack. | `ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace` | same |
 | `--chrono-font-size` | Base UI font size (follows density). | compact `0.8125rem` | comfortable `0.875rem` |
 | `--chrono-line-height` | Base UI line height (follows density). | compact `1.125rem` | comfortable `1.25rem` |

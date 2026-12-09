@@ -14,8 +14,9 @@
   inline-size: min(100%, 38rem);
   max-block-size: min(32rem, calc(100dvh - 6rem));
   display: flex;
-  border: var(--border-width) solid var(--control-border);
+  border: var(--border-width) solid var(--divider-subtle);
   border-radius: var(--radius-overlay);
+  box-shadow: var(--shadow-overlay);
   background: var(--surface-overlay);
   color: var(--text);
   box-shadow: var(--shadow-overlay);

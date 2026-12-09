@@ -202,7 +202,7 @@
   inline-size: 100%;
   min-block-size: 24px;
   padding: 0 var(--space-2);
-  border: var(--border-width) solid var(--control-border);
+  border: var(--border-width) solid var(--divider-subtle);
   border-radius: var(--event-block-radius);
   background: var(--surface-raised);
   color: var(--text);

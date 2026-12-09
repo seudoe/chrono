@@ -6,8 +6,8 @@
       "kind": "color",
       "description": "Page background behind panels.",
       "values": {
-        "light": "#f5f7f8",
-        "dark": "#0e1114"
+        "light": "#eceef3",
+        "dark": "#0e1016"
       }
     },
     {
@@ -16,7 +16,7 @@
       "description": "Background of the view.",
       "values": {
         "light": "#ffffff",
-        "dark": "#13161b"
+        "dark": "#181c23"
       }
     },
     {
@@ -25,7 +25,7 @@
       "description": "Cards, popovers and menus above the surface.",
       "values": {
         "light": "#ffffff",
-        "dark": "#1e2227"
+        "dark": "#1e212a"
       }
     },
     {
@@ -33,8 +33,8 @@
       "kind": "color",
       "description": "Inset areas such as wells and code blocks.",
       "values": {
-        "light": "#eceff2",
-        "dark": "#0e1114"
+        "light": "#e3e6ed",
+        "dark": "#0e1016"
       }
     },
     {
@@ -42,8 +42,8 @@
       "kind": "color",
       "description": "Primary text.",
       "values": {
-        "light": "#1e2227",
-        "dark": "#f5f7f8"
+        "light": "#1e212a",
+        "dark": "#f6f7f9"
       }
     },
     {
@@ -51,8 +51,8 @@
       "kind": "color",
       "description": "Secondary text. Still meets 4.5:1.",
       "values": {
-        "light": "#565e6a",
-        "dark": "#c1c8d1"
+        "light": "#565d6f",
+        "dark": "#c1c7d5"
       }
     },
     {
@@ -60,8 +60,8 @@
       "kind": "color",
       "description": "Disabled text only (exempt from contrast).",
       "values": {
-        "light": "#86909d",
-        "dark": "#86909d"
+        "light": "#878fa3",
+        "dark": "#878fa3"
       }
     },
     {
@@ -69,8 +69,8 @@
       "kind": "color",
       "description": "Decorative separators. Not for control boundaries.",
       "values": {
-        "light": "#e3e6eb",
-        "dark": "#2e333b"
+        "light": "#2e333f17",
+        "dark": "#f6f7f917"
       }
     },
     {
@@ -78,8 +78,8 @@
       "kind": "color",
       "description": "Boundaries of inputs and buttons (3:1).",
       "values": {
-        "light": "#6c7582",
-        "dark": "#86909d"
+        "light": "#6c7488",
+        "dark": "#878fa3"
       }
     },
     {
@@ -87,8 +87,8 @@
       "kind": "color",
       "description": "Background of inputs and secondary buttons.",
       "values": {
-        "light": "#ffffff",
-        "dark": "#181c21"
+        "light": "#eceef3",
+        "dark": "#1e212a"
       }
     },
     {
@@ -96,8 +96,8 @@
       "kind": "color",
       "description": "Hovered control background.",
       "values": {
-        "light": "#eceff2",
-        "dark": "#2e333b"
+        "light": "#e3e6ed",
+        "dark": "#2e333f"
       }
     },
     {
@@ -124,7 +124,7 @@
       "description": "Text and icons on the accent colour.",
       "values": {
         "light": "#ffffff",
-        "dark": "#0e1114"
+        "dark": "#0e1016"
       }
     },
     {
@@ -150,8 +150,8 @@
       "kind": "color",
       "description": "Text on the selection background.",
       "values": {
-        "light": "#1e2227",
-        "dark": "#f5f7f8"
+        "light": "#1e212a",
+        "dark": "#f6f7f9"
       }
     },
     {
@@ -230,7 +230,7 @@
       "name": "--chrono-font-family",
       "kind": "fixed",
       "description": "UI font stack.",
-      "value": "system-ui, \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, \"Helvetica Neue\", Arial, sans-serif"
+      "value": "\"Segoe UI Variable Text\", \"Segoe UI\", system-ui, -apple-system, BlinkMacSystemFont, Roboto, \"Helvetica Neue\", Arial, sans-serif"
     },
     {
       "name": "--chrono-font-family-mono",

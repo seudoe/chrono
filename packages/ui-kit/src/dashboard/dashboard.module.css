@@ -13,9 +13,9 @@
   align-items: center;
   gap: var(--space-1);
   min-block-size: var(--control-height);
-  padding-inline: var(--space-2);
-  border: 1px solid var(--control-border);
-  border-radius: var(--radius-control);
+  padding-inline: var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
   background: var(--info-bg);
   color: var(--text);
   font: var(--font-label);
@@ -23,7 +23,33 @@
 }
 
 .counter[data-hovered] {
-  background: var(--surface-hover);
+  background-image: linear-gradient(var(--surface-hover), var(--surface-hover));
+}
+
+/* One hue per counter so the strip reads at a glance (the icon and label still carry the meaning). */
+.counter[data-kind='now'] {
+  background-color: var(--info-bg);
+}
+.counter[data-kind='now'] svg {
+  color: var(--info);
+}
+.counter[data-kind='active'] {
+  background-color: color-mix(in oklab, var(--accent-2) 16%, var(--surface));
+}
+.counter[data-kind='active'] svg {
+  color: var(--accent-2);
+}
+.counter[data-kind='upcoming'] {
+  background-color: var(--warning-bg);
+}
+.counter[data-kind='upcoming'] svg {
+  color: var(--warning);
+}
+.counter[data-kind='today'] {
+  background-color: var(--success-bg);
+}
+.counter[data-kind='today'] svg {
+  color: var(--success);
 }
 
 .counter[data-focus-visible] {
@@ -58,9 +84,10 @@
   display: grid;
   gap: var(--space-3);
   padding: var(--space-4);
-  border: 1px solid var(--control-border);
+  border: 1px solid var(--divider-subtle);
   border-radius: var(--radius-panel);
-  background: var(--surface);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-raised);
   min-inline-size: 0;
 }
 
@@ -83,7 +110,7 @@
 .pill {
   flex-shrink: 0;
   padding: 0 var(--space-2);
-  border: 1px solid var(--control-border);
+  border: 1px solid var(--divider-subtle);
   border-radius: var(--radius-pill);
   font: var(--font-caption);
   color: var(--text-muted);
@@ -198,4 +225,11 @@
 .stepMeta {
   font: var(--font-caption);
   color: var(--text-muted);
+}
+
+.counter[data-kind='overdue'] {
+  background-color: var(--danger-bg);
+}
+.counter[data-kind='overdue'] svg {
+  color: var(--danger);
 }

@@ -97,7 +97,7 @@ button.number:focus-visible {
 
 /* Today: filled circle plus aria-current (shape and colour). */
 .day[aria-current='date'] .number {
-  background: var(--today-marker);
+  background: linear-gradient(135deg, var(--today-marker), var(--accent-2));
   color: var(--on-today-marker);
 }
 
