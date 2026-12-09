@@ -201,3 +201,10 @@ describe('data service', () => {
     expect(svc.profile.schemaVersion).toBe(1);
   });
 });
+
+describe('contract coverage', () => {
+  it('every data-domain contract method has a handler and vice versa', async () => {
+    const { buildHandlers, handlerGaps } = await import('./handlers.js');
+    expect(handlerGaps(buildHandlers(svc))).toEqual([]);
+  });
+});

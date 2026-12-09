@@ -62,6 +62,20 @@ export interface ItemDetail {
   readonly directoryPath: string | null;
 }
 
+/** What the explorer needs per item, read from indexed columns (no JSON parse). */
+export interface ItemRow {
+  readonly id: string;
+  readonly title: string;
+  readonly directoryId: string | null;
+  readonly semanticType: string;
+  readonly status: string;
+  readonly priority: number;
+  readonly startMs: number | null;
+  readonly startDate: string | null;
+  readonly zone: string | null;
+  readonly recurring: boolean;
+}
+
 export interface SavedView {
   readonly id: string;
   readonly name: string;
@@ -193,6 +207,7 @@ export const contract = {
       result: entity<Counters>(),
       errors: [],
     }),
+    rows: method({ params: z.object({}), result: entity<ItemRow[]>(), errors: [] }),
     recent: method({
       params: z.object({ limit: z.number().int().min(1).max(200) }),
       result: entity<Item[]>(),
@@ -255,6 +270,24 @@ export const contract = {
     purge: method({
       params: z.object({ olderThanDays: z.number().int().min(0).optional() }),
       result: z.object({ purged: z.number() }),
+      errors: [],
+    }),
+  },
+  shell: {
+    openExternal: method({
+      params: z.object({ url: z.string().max(2048) }),
+      result: z.object({}),
+      errors: ['VALIDATION_FAILED'],
+    }),
+  },
+  window: {
+    setTheme: method({
+      params: z.object({
+        background: z.string().max(32),
+        foreground: z.string().max(32),
+        dark: z.boolean(),
+      }),
+      result: z.object({}),
       errors: [],
     }),
   },

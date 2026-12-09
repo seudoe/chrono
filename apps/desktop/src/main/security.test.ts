@@ -1,0 +1,53 @@
+import { describe, expect, it } from 'vitest';
+import {
+  CSP,
+  WEB_PREFERENCES,
+  isAppUrl,
+  isSafeExternalUrl,
+  permissionAllowed,
+} from './security.js';
+
+describe('@security hardening rules', () => {
+  it('web preferences are sandboxed and isolated', () => {
+    expect(WEB_PREFERENCES).toMatchObject({
+      sandbox: true,
+      contextIsolation: true,
+      nodeIntegration: false,
+      webviewTag: false,
+      webSecurity: true,
+    });
+  });
+  it('CSP forbids remote scripts, objects, base and forms', () => {
+    expect(CSP).toContain("script-src 'self'");
+    expect(CSP).toContain("object-src 'none'");
+    expect(CSP).toContain("base-uri 'none'");
+    expect(CSP).toContain("form-action 'none'");
+    expect(CSP).not.toMatch(/unsafe-eval|script-src[^;]*unsafe-inline/);
+  });
+  it.each([
+    ['chrono-app://app/index.html', true],
+    ['chrono-app://evil/index.html', false],
+    ['file:///etc/passwd', false],
+    ['https://example.com', false],
+    ['not a url', false],
+  ])('app origin: %s', (url, expected) => {
+    expect(isAppUrl(url)).toBe(expected);
+  });
+  it.each([
+    ['https://example.com/x', true],
+    ['http://example.com', true],
+    ['file:///C:/Windows/system32/calc.exe', false],
+    ['javascript:alert(1)', false],
+    ['data:text/html,<script>', false],
+    ['chrono://open/1', false],
+    ['ms-msdt:/id', false],
+    ['', false],
+  ])('external URL: %s', (url, expected) => {
+    expect(isSafeExternalUrl(url)).toBe(expected);
+  });
+  it('only notifications for the app origin are permitted', () => {
+    expect(permissionAllowed('notifications', 'chrono-app://app/index.html')).toBe(true);
+    expect(permissionAllowed('media', 'chrono-app://app/index.html')).toBe(false);
+    expect(permissionAllowed('notifications', 'https://evil.example')).toBe(false);
+  });
+});

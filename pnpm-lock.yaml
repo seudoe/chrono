@@ -447,6 +447,9 @@ importers:
       drizzle-orm:
         specifier: 'catalog:'
         version: 0.45.4
+      intl-messageformat:
+        specifier: 'catalog:'
+        version: 12.2.1
       libsql:
         specifier: 'catalog:'
         version: 0.5.29

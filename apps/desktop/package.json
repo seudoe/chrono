@@ -18,12 +18,16 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsup",
+    "build": "tsup && vite build",
     "dev": "tsup --watch",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "eslint . --max-warnings=0",
     "test": "vitest run --coverage",
-    "clean": "node ../../tools/scripts/rm.mjs dist coverage .turbo"
+    "clean": "node ../../tools/scripts/rm.mjs dist coverage .turbo",
+    "build:main": "tsup",
+    "build:renderer": "vite build",
+    "start": "electron . --profile=dev",
+    "spike:sdb": "electron scripts/spike-sdb.cjs"
   },
   "dependencies": {
     "@chrono/config": "workspace:*",
@@ -37,6 +41,7 @@
     "react": "catalog:",
     "react-dom": "catalog:",
     "zod": "catalog:",
+    "intl-messageformat": "catalog:",
     "zustand": "catalog:"
   },
   "devDependencies": {
@@ -52,5 +57,6 @@
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "catalog:",
     "@electron/fuses": "catalog:"
-  }
+  },
+  "main": "dist/main/index.cjs"
 }

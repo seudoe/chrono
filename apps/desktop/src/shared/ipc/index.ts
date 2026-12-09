@@ -4,6 +4,7 @@ export {
   type ChangeBatchDto,
   type ChronoApi,
   type ItemDetail,
+  type ItemRow,
   type OpsStatus,
   type ProfileInfo,
   type SavedView,

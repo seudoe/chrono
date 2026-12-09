@@ -1,0 +1,272 @@
+/** Main process (prompt 04 §2): kept light. Lifecycle, window, tray, protocol, IPC router. */
+import { join } from 'node:path';
+import {
+  app,
+  BrowserWindow,
+  Menu,
+  Notification,
+  Tray,
+  session,
+  shell,
+  type WebContents,
+  nativeTheme,
+} from 'electron';
+import type { ChangeBatchDto } from '../shared/ipc/contract.js';
+import { DataClient } from './dataClient.js';
+import { appIcon } from './icon.js';
+import { registerSchemePrivileges, serveRenderer } from './protocol.js';
+import { registerRouter } from './router.js';
+import {
+  APP_URL,
+  WEB_PREFERENCES,
+  isAppUrl,
+  isSafeExternalUrl,
+  permissionAllowed,
+} from './security.js';
+
+const APP_ID = 'app.chrono.desktop';
+const args = process.argv.slice(1);
+const flag = (name: string): string | undefined =>
+  args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
+const hasFlag = (name: string): boolean => args.includes(`--${name}`);
+
+const safeMode = hasFlag('safe-mode');
+const startHidden = hasFlag('hidden');
+const profileName = flag('profile') ?? 'default';
+
+registerSchemePrivileges();
+app.enableSandbox();
+if (process.platform === 'win32') app.setAppUserModelId(APP_ID);
+
+let mainWindow: BrowserWindow | undefined;
+let tray: Tray | undefined;
+let data: DataClient | undefined;
+let quitting = false;
+let destroyTimer: NodeJS.Timeout | undefined;
+let fatalMessage: string | undefined;
+
+const getWindow = (): BrowserWindow | undefined => mainWindow;
+const send = (channel: string, payload: unknown): void => {
+  if (mainWindow !== undefined && !mainWindow.isDestroyed())
+    mainWindow.webContents.send(channel, payload);
+};
+
+function lockDownContents(contents: WebContents): void {
+  contents.setWindowOpenHandler(({ url }) => {
+    if (isSafeExternalUrl(url)) void shell.openExternal(url);
+    return { action: 'deny' };
+  });
+  contents.on('will-navigate', (event, url) => {
+    if (!isAppUrl(url)) {
+      event.preventDefault();
+      if (isSafeExternalUrl(url)) void shell.openExternal(url);
+    }
+  });
+  contents.on('will-attach-webview', (event) => {
+    event.preventDefault();
+  });
+}
+
+function hardenSession(): void {
+  const ses = session.defaultSession;
+  ses.setPermissionRequestHandler((wc, permission, callback) => {
+    callback(permissionAllowed(permission, wc.getURL()));
+  });
+  ses.setPermissionCheckHandler((_wc, permission, origin) => permissionAllowed(permission, origin));
+  ses.setDisplayMediaRequestHandler((_request, callback) => {
+    callback({});
+  });
+  ses.on('will-download', (event) => {
+    event.preventDefault();
+  });
+}
+
+function createWindow(): BrowserWindow {
+  const dark = nativeTheme.shouldUseDarkColors;
+  const win = new BrowserWindow({
+    width: 1360,
+    height: 860,
+    minWidth: 720,
+    minHeight: 480,
+    show: false,
+    backgroundColor: dark ? '#14161a' : '#ffffff',
+    title: 'Chrono',
+    icon: appIcon(256),
+    titleBarStyle: 'hidden',
+    ...(process.platform === 'darwin'
+      ? { titleBarStyle: 'hiddenInset' as const }
+      : {
+          titleBarOverlay: {
+            color: dark ? '#1b1d21' : '#f3f4f6',
+            symbolColor: dark ? '#e6e8eb' : '#1f2328',
+            height: 40,
+          },
+        }),
+    webPreferences: { ...WEB_PREFERENCES, preload: join(__dirname, '..', 'preload', 'index.cjs') },
+  });
+  lockDownContents(win.webContents);
+  win.once('ready-to-show', () => {
+    if (!startHidden || !tray) win.show();
+  });
+  win.on('close', (event) => {
+    if (quitting) return;
+    event.preventDefault();
+    win.hide();
+    scheduleRendererDestroy();
+  });
+  win.on('show', () => {
+    if (destroyTimer !== undefined) clearTimeout(destroyTimer);
+  });
+  win.webContents.on('render-process-gone', (_e, details) => {
+    if (details.reason !== 'clean-exit' && !quitting) {
+      win.destroy();
+      mainWindow = createWindow();
+    }
+  });
+  void win.loadURL(APP_URL);
+  return win;
+}
+
+/** Hidden ≥ 2 min: drop the renderer to save memory (prompt 04 §8.1); main + data service stay. */
+function scheduleRendererDestroy(): void {
+  if (destroyTimer !== undefined) clearTimeout(destroyTimer);
+  destroyTimer = setTimeout(() => {
+    if (mainWindow !== undefined && !mainWindow.isVisible()) {
+      mainWindow.destroy();
+      mainWindow = undefined;
+    }
+  }, 120_000);
+}
+
+function showMainWindow(): void {
+  if (mainWindow === undefined || mainWindow.isDestroyed()) mainWindow = createWindow();
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show();
+  mainWindow.focus();
+}
+
+function createTray(): void {
+  tray = new Tray(appIcon(32));
+  tray.setToolTip('Chrono');
+  const menu = Menu.buildFromTemplate([
+    { label: 'Open Chrono', click: showMainWindow },
+    {
+      label: 'New item',
+      click: () => {
+        showMainWindow();
+        send('chrono:event', { type: 'new-item' });
+      },
+    },
+    {
+      label: 'Quick add',
+      click: () => {
+        showMainWindow();
+        send('chrono:event', { type: 'quick-add' });
+      },
+    },
+    { type: 'separator' },
+    {
+      label: 'Quit',
+      click: () => {
+        quitting = true;
+        app.quit();
+      },
+    },
+  ]);
+  tray.setContextMenu(menu);
+  tray.on('click', showMainWindow);
+}
+
+function applyLoginItem(): void {
+  if (!app.isPackaged) return; // never register the dev binary to start at login
+  app.setLoginItemSettings({ openAtLogin: true, args: ['--hidden'] });
+}
+
+function installMacMenu(): void {
+  if (process.platform !== 'darwin') {
+    Menu.setApplicationMenu(null);
+    return;
+  }
+  Menu.setApplicationMenu(
+    Menu.buildFromTemplate([
+      { role: 'appMenu' },
+      { role: 'editMenu' },
+      { role: 'viewMenu' },
+      { role: 'windowMenu' },
+      {
+        label: 'Help',
+        submenu: [
+          { label: 'Chrono help', click: () => void shell.openExternal('https://example.com') },
+        ],
+      },
+    ]),
+  );
+}
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', (_e, argv) => {
+    showMainWindow();
+    const link = argv.find((a) => a.startsWith('chrono://'));
+    if (link !== undefined) send('chrono:event', { type: 'navigate', payload: link });
+  });
+
+  app.on('web-contents-created', (_e, contents) => {
+    lockDownContents(contents);
+  });
+
+  void app.whenReady().then(async () => {
+    hardenSession();
+    serveRenderer(join(__dirname, '..', 'renderer'));
+    installMacMenu();
+
+    const dir = join(app.getPath('userData'), 'profiles', profileName);
+    data = new DataClient({
+      entry: join(__dirname, '..', 'data', 'entry.cjs'),
+      init: {
+        dir,
+        appVersion: app.getVersion(),
+        platform: process.platform,
+        systemZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        safeMode,
+      },
+      onChange: (batch: ChangeBatchDto) => {
+        send('chrono:change', batch);
+      },
+      onFatal: (message) => {
+        fatalMessage = message;
+        send('chrono:event', { type: 'fatal', payload: message });
+      },
+    });
+    registerRouter({
+      data,
+      getWindow,
+      setTheme: (t) => {
+        if (process.platform !== 'darwin') {
+          mainWindow?.setTitleBarOverlay({
+            color: t.background,
+            symbolColor: t.foreground,
+            height: 40,
+          });
+        }
+        mainWindow?.setBackgroundColor(t.background);
+      },
+    });
+    await data.start();
+
+    createTray();
+    applyLoginItem();
+    mainWindow = createWindow();
+    if (fatalMessage !== undefined) send('chrono:event', { type: 'fatal', payload: fatalMessage });
+    void Notification.isSupported();
+  });
+
+  app.on('activate', showMainWindow);
+  app.on('before-quit', () => {
+    quitting = true;
+    data?.stop();
+  });
+  // The app lives in the tray: closing every window must not quit it.
+  app.on('window-all-closed', () => undefined);
+}

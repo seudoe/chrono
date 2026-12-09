@@ -1,4 +1,6 @@
 {
-  "extends": "../../packages/config/tsconfig/node.json",
-  "include": ["src", "test", "*.ts"]
+  "//": "Node side: main, preload, data service, shared contract, config files. The renderer has its own tsconfig.",
+  "extends": "../../packages/config/tsconfig/electron-main.json",
+  "include": ["src/main", "src/preload", "src/data", "src/shared", "src/*.ts", "scripts", "*.ts"],
+  "exclude": ["src/renderer"]
 }

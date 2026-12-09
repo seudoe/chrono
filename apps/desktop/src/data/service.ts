@@ -456,6 +456,27 @@ export class DataService {
     return ok(counters(items, sel, this.nowFn(), p.zone as IanaZone));
   }
 
+  itemsRows() {
+    const rows = this.db.all(
+      `SELECT id, title, directory_id, semantic_type, status, priority, start_ms, start_date, start_zone, recurring
+       FROM items WHERE deleted_at IS NULL ORDER BY COALESCE(start_ms, 0), title`,
+    );
+    return ok(
+      rows.map((r) => ({
+        id: String(r.id),
+        title: String(r.title),
+        directoryId: typeof r.directory_id === 'string' ? r.directory_id : null,
+        semanticType: String(r.semantic_type),
+        status: String(r.status),
+        priority: Number(r.priority),
+        startMs: r.start_ms === null ? null : Number(r.start_ms),
+        startDate: typeof r.start_date === 'string' ? r.start_date : null,
+        zone: typeof r.start_zone === 'string' ? r.start_zone : null,
+        recurring: r.recurring === 1,
+      })),
+    );
+  }
+
   itemsRecent(p: { limit: number }) {
     return ok(
       this.db

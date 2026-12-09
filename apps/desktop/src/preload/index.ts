@@ -1,0 +1,41 @@
+/**
+ * Sandboxed preload. Exposes `window.chrono`: one function per contract method (generated from
+ * the contract, never hand-written channel strings) plus the change-event subscription. No raw
+ * `ipcRenderer`, no generic invoke.
+ */
+import { contextBridge, ipcRenderer } from 'electron';
+import { contract, type ChangeBatchDto } from '../shared/ipc/contract.js';
+import { methodsOf } from '../shared/ipc/define.js';
+
+const CHANGE_CHANNEL = 'chrono:change';
+const EVENT_CHANNEL = 'chrono:event';
+
+const api: Record<string, Record<string, (params?: unknown) => Promise<unknown>>> = {};
+for (const { domain, name, channel } of methodsOf(contract)) {
+  const d = (api[domain] ??= {});
+  d[name] = (params?: unknown) => ipcRenderer.invoke(channel, params ?? {});
+}
+
+export interface AppEvent {
+  readonly type: 'open-item' | 'quick-add' | 'new-item' | 'navigate' | 'fatal' | 'notification';
+  readonly payload?: unknown;
+}
+
+contextBridge.exposeInMainWorld('chrono', {
+  ...api,
+  platform: process.platform,
+  onChange(cb: (batch: ChangeBatchDto) => void): () => void {
+    const listener = (_e: unknown, batch: ChangeBatchDto): void => {
+      cb(batch);
+    };
+    ipcRenderer.on(CHANGE_CHANNEL, listener);
+    return () => ipcRenderer.removeListener(CHANGE_CHANNEL, listener);
+  },
+  onEvent(cb: (e: AppEvent) => void): () => void {
+    const listener = (_e: unknown, event: AppEvent): void => {
+      cb(event);
+    };
+    ipcRenderer.on(EVENT_CHANNEL, listener);
+    return () => ipcRenderer.removeListener(EVENT_CHANNEL, listener);
+  },
+});
