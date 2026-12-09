@@ -114,6 +114,15 @@ export function Explorer({ viewer }: { readonly viewer: Viewer }): ReactNode {
   const views = useSavedViews().data;
   const folders = useVirtualFolders().data;
   const ui = useUi();
+  const sizing = (
+    id: string,
+  ): { height: number | undefined; onHeightChange: (h: number | undefined) => void } => ({
+    height: ui.sectionHeights[id],
+    onHeightChange: (h) => {
+      const rest = Object.fromEntries(Object.entries(ui.sectionHeights).filter(([k]) => k !== id));
+      ui.set({ sectionHeights: h === undefined ? rest : { ...rest, [id]: h } });
+    },
+  });
   const checked = ui.checked;
   const checkedIds = useMemo(() => (checked === null ? null : [...checked]), [checked]);
   const allChecked =
@@ -214,7 +223,7 @@ export function Explorer({ viewer }: { readonly viewer: Viewer }): ReactNode {
         </>
       }
     >
-      <SidebarSection title={t('explorer.overview')}>
+      <SidebarSection title={t('explorer.overview')} {...sizing('overview')}>
         <CounterStrip
           counters={{
             now: counters?.happeningNow ?? 0,
@@ -228,7 +237,7 @@ export function Explorer({ viewer }: { readonly viewer: Viewer }): ReactNode {
           }}
         />
       </SidebarSection>
-      <SidebarSection title={t('explorer.directories')}>
+      <SidebarSection title={t('explorer.directories')} {...sizing('directories')}>
         <div style={{ blockSize: Math.min(420, Math.max(96, 26 * (roots.length + 4))) }}>
           <Tree
             label={t('explorer.directoriesLabel')}
@@ -266,7 +275,11 @@ export function Explorer({ viewer }: { readonly viewer: Viewer }): ReactNode {
           />
         </div>
       </SidebarSection>
-      <SidebarSection title={t('explorer.virtualFolders')} defaultExpanded={false}>
+      <SidebarSection
+        title={t('explorer.virtualFolders')}
+        defaultExpanded={false}
+        {...sizing('folders')}
+      >
         <ul style={{ margin: 0, padding: '0 12px', listStyle: 'none', fontSize: 13 }}>
           <li>
             <button
@@ -294,7 +307,7 @@ export function Explorer({ viewer }: { readonly viewer: Viewer }): ReactNode {
           ))}
         </ul>
       </SidebarSection>
-      <SidebarSection title={t('explorer.savedViews')} defaultExpanded={false}>
+      <SidebarSection title={t('explorer.savedViews')} defaultExpanded={false} {...sizing('views')}>
         <ul style={{ margin: 0, padding: '0 12px', listStyle: 'none', fontSize: 13 }}>
           {(views ?? []).length === 0 && <li style={{ opacity: 0.7 }}>{t('explorer.noViews')}</li>}
           {(views ?? []).map((v) => (
@@ -319,7 +332,7 @@ export function Explorer({ viewer }: { readonly viewer: Viewer }): ReactNode {
           ))}
         </ul>
       </SidebarSection>
-      <SidebarSection title={t('explorer.title')}>
+      <SidebarSection title={t('explorer.title')} {...sizing('calendar')}>
         <MiniCalendar
           label={t('explorer.miniCalendar')}
           value={ui.date ?? viewer.today}

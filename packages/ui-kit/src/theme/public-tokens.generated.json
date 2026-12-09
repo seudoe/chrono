@@ -16,7 +16,7 @@
       "description": "Background of the view.",
       "values": {
         "light": "#ffffff",
-        "dark": "#25262a"
+        "dark": "#303338"
       }
     },
     {
@@ -25,7 +25,7 @@
       "description": "Cards, popovers and menus above the surface.",
       "values": {
         "light": "#ffffff",
-        "dark": "#303338"
+        "dark": "#3a3d43"
       }
     },
     {
@@ -79,7 +79,7 @@
       "description": "Boundaries of inputs and buttons (3:1).",
       "values": {
         "light": "#6c7488",
-        "dark": "#878fa3"
+        "dark": "#a3abbd"
       }
     },
     {
@@ -88,7 +88,7 @@
       "description": "Background of inputs and secondary buttons.",
       "values": {
         "light": "#eceef3",
-        "dark": "#303338"
+        "dark": "#3a3d43"
       }
     },
     {
@@ -97,7 +97,7 @@
       "description": "Hovered control background.",
       "values": {
         "light": "#e3e6ed",
-        "dark": "#3a3d43"
+        "dark": "#44484e"
       }
     },
     {

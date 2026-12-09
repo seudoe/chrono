@@ -139,10 +139,10 @@ export const THEMES: Readonly<Record<ThemeName, Readonly<Record<ColorRole, Color
   },
   dark: {
     canvas: 'gray.990',
-    surface: 'gray.935',
+    surface: 'gray.900',
     'surface-sunken': 'gray.975',
-    'surface-raised': 'gray.900',
-    'surface-overlay': 'gray.850',
+    'surface-raised': 'gray.850',
+    'surface-overlay': 'gray.800',
     'surface-hover': a('neutral.50', 0.07),
     scrim: a('black', 0.6),
 
@@ -151,10 +151,10 @@ export const THEMES: Readonly<Record<ThemeName, Readonly<Record<ColorRole, Color
     'text-disabled': 'neutral.500',
 
     'divider-subtle': a('neutral.50', 0.09),
-    'control-border': 'neutral.500',
-    'control-bg': 'gray.900',
-    'control-bg-hover': 'gray.850',
-    'control-bg-pressed': 'gray.800',
+    'control-border': 'neutral.400',
+    'control-bg': 'gray.850',
+    'control-bg-hover': 'gray.800',
+    'control-bg-pressed': 'gray.900',
 
     accent: 'blue.300',
     'accent-hover': 'blue.200',
@@ -163,7 +163,7 @@ export const THEMES: Readonly<Record<ThemeName, Readonly<Record<ColorRole, Color
     'accent-2-deep': 'violet.800',
     focus: 'blue.300',
     'selection-bg': 'blue.900',
-    'selection-bg-inactive': 'gray.850',
+    'selection-bg-inactive': 'gray.800',
     'selection-text': 'neutral.50',
 
     danger: 'red.300',
@@ -191,7 +191,7 @@ export const THEMES: Readonly<Record<ThemeName, Readonly<Record<ColorRole, Color
     'activity-bar-fg': 'neutral.400',
     'activity-bar-fg-active': 'neutral.50',
     'activity-bar-indicator': 'blue.300',
-    'sidebar-bg': 'gray.960',
+    'sidebar-bg': 'gray.950',
     'status-bar-bg': 'blue.800',
     'status-bar-text': 'white',
     'status-bar-hover': 'blue.700',

@@ -319,7 +319,13 @@
 }
 
 .section {
-  border-block-start: var(--border-width) solid var(--divider-subtle);
+  position: relative;
+  background: var(--sidebar-bg);
+}
+
+/* Each section is its own tone: a raised header, and panels that alternate. */
+.section:nth-of-type(even) {
+  background: color-mix(in oklab, var(--sidebar-bg) 70%, var(--surface-raised));
 }
 
 .sectionHeader {
@@ -327,6 +333,50 @@
   align-items: center;
   min-block-size: var(--row-height);
   padding-inline-end: var(--space-2);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-inset-highlight);
+}
+
+.sectionPanel {
+  display: flow-root;
+}
+
+.sectionPanel[data-sized] {
+  overflow: auto;
+}
+
+/* Drag the bottom edge to resize; double-click restores the automatic height. */
+.sectionGrip {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: -3px;
+  block-size: 7px;
+  cursor: row-resize;
+  touch-action: none;
+  outline: none;
+  z-index: 1;
+}
+
+.section:not([data-expanded]) .sectionGrip {
+  display: none;
+}
+
+.sectionGrip::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 3px;
+  block-size: 1px;
+  background: var(--divider-subtle);
+  transition: background-color var(--motion-fast) var(--ease-standard);
+}
+
+.sectionGrip:hover::after,
+.sectionGrip:focus-visible::after {
+  block-size: 3px;
+  inset-block-start: 2px;
+  background: var(--focus);
+  transition-delay: 120ms;
 }
 
 .sectionToggle {

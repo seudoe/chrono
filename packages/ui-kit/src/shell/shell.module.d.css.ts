@@ -21,6 +21,7 @@ declare const styles: {
   readonly secondaryArea: string;
   readonly section: string;
   readonly sectionActions: string;
+  readonly sectionGrip: string;
   readonly sectionHeader: string;
   readonly sectionPanel: string;
   readonly sectionToggle: string;

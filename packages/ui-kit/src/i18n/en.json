@@ -60,6 +60,7 @@
   "activity.shownViews": "Shown views",
   "statusBar.more": "More status items",
   "section.actions": "{title} actions",
+  "section.resize": "Resize {title}",
   "type.event": "Event",
   "type.deadline": "Deadline",
   "type.task": "Task",

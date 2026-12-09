@@ -74,6 +74,7 @@ function usePersistedUi(): void {
             view: saved.view,
             nDays: saved.nDays,
             expanded: new Set(saved.expanded),
+            sectionHeights: saved.sectionHeights ?? {},
           }),
       checked,
       hydrated: true,
@@ -93,6 +94,7 @@ function usePersistedUi(): void {
           'nDays',
           'checked',
           'expanded',
+          'sectionHeights',
         ];
         if (watched.every((k) => state[k] === prev[k])) return;
         window.clearTimeout(timer.current);

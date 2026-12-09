@@ -24,6 +24,8 @@ export interface UiState {
   // explorer
   checked: ReadonlySet<string> | null; // null until hydrated; then the set of visible directory ids
   expanded: ReadonlySet<string>;
+  /** Heights the viewer dragged sidebar sections to (px), by section id. */
+  sectionHeights: Readonly<Record<string, number>>;
   explorerSelection: ReadonlySet<string>;
   // selection and editing
   selection: Selection;
@@ -56,6 +58,7 @@ export const useUi = create<UiState & UiActions>((set) => ({
   nDays: 4,
   checked: null,
   expanded: new Set(),
+  sectionHeights: {},
   explorerSelection: new Set(),
   selection: { itemId: null },
   editing: false,
@@ -91,6 +94,7 @@ export interface PersistedUi {
   /** Directories the viewer switched off; new directories start visible. */
   unchecked: string[];
   expanded: string[];
+  sectionHeights?: Record<string, number>;
 }
 
 export function persistable(s: UiState, allDirectoryIds: readonly string[]): PersistedUi {
@@ -102,5 +106,6 @@ export function persistable(s: UiState, allDirectoryIds: readonly string[]): Per
     nDays: s.nDays,
     unchecked: s.checked === null ? [] : allDirectoryIds.filter((id) => !s.checked?.has(id)),
     expanded: [...s.expanded],
+    sectionHeights: { ...s.sectionHeights },
   };
 }
