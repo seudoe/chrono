@@ -7,7 +7,7 @@
       "description": "Page background behind panels.",
       "values": {
         "light": "#eceef3",
-        "dark": "#0e1016"
+        "dark": "#0f1013"
       }
     },
     {
@@ -16,7 +16,7 @@
       "description": "Background of the view.",
       "values": {
         "light": "#ffffff",
-        "dark": "#181c23"
+        "dark": "#25262a"
       }
     },
     {
@@ -25,7 +25,7 @@
       "description": "Cards, popovers and menus above the surface.",
       "values": {
         "light": "#ffffff",
-        "dark": "#1e212a"
+        "dark": "#303338"
       }
     },
     {
@@ -34,7 +34,7 @@
       "description": "Inset areas such as wells and code blocks.",
       "values": {
         "light": "#e3e6ed",
-        "dark": "#0e1016"
+        "dark": "#151619"
       }
     },
     {
@@ -88,7 +88,7 @@
       "description": "Background of inputs and secondary buttons.",
       "values": {
         "light": "#eceef3",
-        "dark": "#1e212a"
+        "dark": "#303338"
       }
     },
     {
@@ -97,7 +97,7 @@
       "description": "Hovered control background.",
       "values": {
         "light": "#e3e6ed",
-        "dark": "#2e333f"
+        "dark": "#3a3d43"
       }
     },
     {

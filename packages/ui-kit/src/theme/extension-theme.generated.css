@@ -52,17 +52,17 @@
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --chrono-canvas: #0e1016;
-  --chrono-surface: #181c23;
-  --chrono-surface-raised: #1e212a;
-  --chrono-surface-sunken: #0e1016;
+  --chrono-canvas: #0f1013;
+  --chrono-surface: #25262a;
+  --chrono-surface-raised: #303338;
+  --chrono-surface-sunken: #151619;
   --chrono-text: #f6f7f9;
   --chrono-text-muted: #c1c7d5;
   --chrono-text-disabled: #878fa3;
   --chrono-divider: #f6f7f917;
   --chrono-control-border: #878fa3;
-  --chrono-control-bg: #1e212a;
-  --chrono-control-bg-hover: #2e333f;
+  --chrono-control-bg: #303338;
+  --chrono-control-bg-hover: #3a3d43;
   --chrono-accent: #aac8ff;
   --chrono-accent-hover: #cddfff;
   --chrono-on-accent: #0e1016;
@@ -82,17 +82,17 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
     color-scheme: dark;
-    --chrono-canvas: #0e1016;
-    --chrono-surface: #181c23;
-    --chrono-surface-raised: #1e212a;
-    --chrono-surface-sunken: #0e1016;
+    --chrono-canvas: #0f1013;
+    --chrono-surface: #25262a;
+    --chrono-surface-raised: #303338;
+    --chrono-surface-sunken: #151619;
     --chrono-text: #f6f7f9;
     --chrono-text-muted: #c1c7d5;
     --chrono-text-disabled: #878fa3;
     --chrono-divider: #f6f7f917;
     --chrono-control-border: #878fa3;
-    --chrono-control-bg: #1e212a;
-    --chrono-control-bg-hover: #2e333f;
+    --chrono-control-bg: #303338;
+    --chrono-control-bg-hover: #3a3d43;
     --chrono-accent: #aac8ff;
     --chrono-accent-hover: #cddfff;
     --chrono-on-accent: #0e1016;

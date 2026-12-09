@@ -40,17 +40,17 @@ accent fill. Honour `forced-colors: active` and `prefers-reduced-motion` in your
 
 | Variable | Use | Light / compact | Dark / comfortable |
 |---|---|---|---|
-| `--chrono-canvas` | Page background behind panels. | `#eceef3` | `#0e1016` |
-| `--chrono-surface` | Background of the view. | `#ffffff` | `#181c23` |
-| `--chrono-surface-raised` | Cards, popovers and menus above the surface. | `#ffffff` | `#1e212a` |
-| `--chrono-surface-sunken` | Inset areas such as wells and code blocks. | `#e3e6ed` | `#0e1016` |
+| `--chrono-canvas` | Page background behind panels. | `#eceef3` | `#0f1013` |
+| `--chrono-surface` | Background of the view. | `#ffffff` | `#25262a` |
+| `--chrono-surface-raised` | Cards, popovers and menus above the surface. | `#ffffff` | `#303338` |
+| `--chrono-surface-sunken` | Inset areas such as wells and code blocks. | `#e3e6ed` | `#151619` |
 | `--chrono-text` | Primary text. | `#1e212a` | `#f6f7f9` |
 | `--chrono-text-muted` | Secondary text. Still meets 4.5:1. | `#565d6f` | `#c1c7d5` |
 | `--chrono-text-disabled` | Disabled text only (exempt from contrast). | `#878fa3` | `#878fa3` |
 | `--chrono-divider` | Decorative separators. Not for control boundaries. | `#2e333f17` | `#f6f7f917` |
 | `--chrono-control-border` | Boundaries of inputs and buttons (3:1). | `#6c7488` | `#878fa3` |
-| `--chrono-control-bg` | Background of inputs and secondary buttons. | `#eceef3` | `#1e212a` |
-| `--chrono-control-bg-hover` | Hovered control background. | `#e3e6ed` | `#2e333f` |
+| `--chrono-control-bg` | Background of inputs and secondary buttons. | `#eceef3` | `#303338` |
+| `--chrono-control-bg-hover` | Hovered control background. | `#e3e6ed` | `#3a3d43` |
 | `--chrono-accent` | Primary actions, links, checked controls. | `#1853c6` | `#aac8ff` |
 | `--chrono-accent-hover` | Hovered primary action. | `#093da1` | `#cddfff` |
 | `--chrono-on-accent` | Text and icons on the accent colour. | `#ffffff` | `#0e1016` |

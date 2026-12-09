@@ -9,7 +9,7 @@ import { oklch, toHex } from './color.ts';
 
 /** Ramp steps, light to dark. 960–990 exist for dark-theme surfaces. */
 export const STEPS = [
-  50, 100, 150, 200, 300, 400, 500, 600, 700, 800, 900, 950, 960, 975, 990,
+  50, 100, 150, 200, 300, 400, 500, 600, 700, 800, 850, 900, 935, 950, 960, 975, 990,
 ] as const;
 export type Step = (typeof STEPS)[number];
 
@@ -25,7 +25,9 @@ const LIGHTNESS: Record<Step, number> = {
   600: 0.56,
   700: 0.48,
   800: 0.4,
+  850: 0.36,
   900: 0.32,
+  935: 0.27,
   950: 0.25,
   960: 0.225,
   975: 0.2,
@@ -44,7 +46,9 @@ const CHROMA_SHAPE: Record<Step, number> = {
   600: 1,
   700: 0.95,
   800: 0.85,
+  850: 0.78,
   900: 0.7,
+  935: 0.52,
   950: 0.55,
   960: 0.5,
   975: 0.45,
@@ -54,6 +58,8 @@ const CHROMA_SHAPE: Record<Step, number> = {
 /** Palette families: OKLCH hue (degrees) and peak chroma. */
 export const FAMILIES = {
   neutral: { hue: 268, chroma: 0.032 },
+  /** Dark-theme surfaces: a calm grey with only a trace of blue. */
+  gray: { hue: 265, chroma: 0.014 },
   blue: { hue: 262, chroma: 0.2 },
   violet: { hue: 295, chroma: 0.2 },
   red: { hue: 25, chroma: 0.2 },
