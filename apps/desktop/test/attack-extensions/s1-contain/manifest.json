@@ -1,0 +1,11 @@
+{
+  "manifestVersion": 1,
+  "id": "attack.contain",
+  "displayName": "Containment attacks",
+  "version": "1.0.0",
+  "description": "Tries to escape the worker.",
+  "engines": { "chrono": "^1.0.0", "api": "^1.0.0" },
+  "main": "dist/extension.js",
+  "platforms": ["desktop"],
+  "capabilities": { "required": [], "optional": [] }
+}

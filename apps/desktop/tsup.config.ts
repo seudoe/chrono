@@ -6,6 +6,8 @@ export default defineConfig({
     'main/index': 'src/main/index.ts',
     'preload/index': 'src/preload/index.ts',
     'data/entry': 'src/data/entry.ts',
+    'extensions/hostPreload': 'src/extensions/hostPreload.ts',
+    'extensions/attackRunner': 'src/extensions/attackRunner.ts',
   },
   format: ['cjs'],
   outExtension: () => ({ js: '.cjs' }),
@@ -14,6 +16,8 @@ export default defineConfig({
   dts: false,
   sourcemap: true,
   clean: false,
+  // The trusted bootstrap files are plain assets served by chrono-ext://<id>/__host/.
+  onSuccess: 'node scripts/copy-host.mjs',
   external: ['electron', 'libsql'],
   noExternal: [/^@chrono\//, 'zod', 'drizzle-orm'],
   esbuildOptions(options) {
