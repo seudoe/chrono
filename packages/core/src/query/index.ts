@@ -1,0 +1,25 @@
+export {
+  DATE_WORDS,
+  HAS_FLAGS,
+  IS_FLAGS,
+  QUERY_FIELDS,
+  parse,
+  print,
+  type Ast,
+  type Cmp,
+  type QueryField,
+  type QueryParseError,
+} from './ast.js';
+export {
+  evaluate,
+  resolveDateExpr,
+  suggest,
+  toFilterSpec,
+  type FilterSpec,
+  type HasFlag,
+  type IsFlag,
+  type QueryContext,
+  type Suggestion,
+  type Suggestions,
+  type TimeKind,
+} from './spec.js';
