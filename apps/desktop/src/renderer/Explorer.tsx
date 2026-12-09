@@ -238,7 +238,15 @@ export function Explorer({ viewer }: { readonly viewer: Viewer }): ReactNode {
         />
       </SidebarSection>
       <SidebarSection title={t('explorer.directories')} {...sizing('directories')}>
-        <div style={{ blockSize: Math.min(420, Math.max(96, 26 * (roots.length + 4))) }}>
+        {/* Dragged taller: the tree fills the section. Otherwise it sizes to its rows. */}
+        <div
+          style={{
+            blockSize:
+              ui.sectionHeights.directories !== undefined
+                ? '100%'
+                : Math.min(420, Math.max(96, 26 * (roots.length + 4))),
+          }}
+        >
           <Tree
             label={t('explorer.directoriesLabel')}
             roots={roots}
