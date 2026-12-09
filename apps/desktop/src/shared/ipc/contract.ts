@@ -336,6 +336,21 @@ export const contract = {
       errors: STD,
     }),
   },
+  exchange: {
+    export: method({
+      params: z.object({
+        format: z.enum(['json', 'ics']),
+        directoryIds: z.array(id).max(5000).nullable(),
+      }),
+      result: z.object({ filename: z.string(), content: z.string(), count: z.number() }),
+      errors: STD,
+    }),
+    import: method({
+      params: z.object({ content: z.string().max(50_000_000) }),
+      result: z.object({ directories: z.number(), items: z.number(), skipped: z.number() }),
+      errors: STD,
+    }),
+  },
   trash: {
     list: method({
       params: z.object({}),
@@ -349,6 +364,19 @@ export const contract = {
     }),
   },
   shell: {
+    saveTextFile: method({
+      params: z.object({
+        defaultName: z.string().max(200),
+        content: z.string().max(50_000_000),
+      }),
+      result: z.object({ saved: z.boolean() }),
+      errors: [],
+    }),
+    openTextFile: method({
+      params: z.object({ extensions: z.array(z.string().max(10)).max(5) }),
+      result: z.object({ content: z.string().nullable() }),
+      errors: ['VALIDATION_FAILED'],
+    }),
     openExternal: method({
       params: z.object({ url: z.string().max(2048) }),
       result: z.object({}),

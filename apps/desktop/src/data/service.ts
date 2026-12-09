@@ -60,6 +60,7 @@ import { CURRENT_SCHEMA_VERSION, migrate, pendingMigrations, schemaVersion } fro
 import { applyOperations, type ChangeBatch, type PipelineDeps } from './pipeline.js';
 import {
   exceptionsFor,
+  selectionClosure,
   getItem,
   listDirectories,
   queryWindow,
@@ -67,6 +68,7 @@ import {
   specFor,
   trashed,
 } from './queries.js';
+import { buildDoc, parseDoc, toIcs } from './exchange.js';
 import { parseItem } from './store.js';
 
 export interface ServiceOptions {
@@ -821,6 +823,96 @@ export class DataService {
     };
     const r = this.itemsSetAlerts({ id: p.itemId, alerts: [...existing, snooze] });
     return r.ok ? ok({ at }) : r;
+  }
+
+  // ---- import / export ----------------------------------------------------------------------------
+
+  private exportScope(directoryIds: readonly string[] | null): {
+    dirs: Directory[];
+    items: Item[];
+  } {
+    const all = listDirectories(this.db);
+    const closure = directoryIds === null ? null : selectionClosure(all, directoryIds);
+    const dirs = closure === null ? all : all.filter((d) => closure.has(d.id));
+    const items = this.db
+      .all('SELECT json FROM items WHERE deleted_at IS NULL ORDER BY seq')
+      .map((r) => parseItem(r.json))
+      .filter((i) => closure === null || (i.directoryId !== null && closure.has(i.directoryId)));
+    return { dirs, items };
+  }
+
+  /** Serialises the chosen directories (or everything) as a Chrono JSON document or an .ics file. */
+  exchangeExport(p: { format: 'json' | 'ics'; directoryIds: string[] | null }) {
+    const { dirs, items } = this.exportScope(p.directoryIds);
+    const now = this.nowFn();
+    const stamp = now.slice(0, 10);
+    if (p.format === 'ics')
+      return ok({
+        filename: `chrono-${stamp}.ics`,
+        content: toIcs(items, now),
+        count: items.length,
+      });
+    return ok({
+      filename: `chrono-${stamp}.json`,
+      content: JSON.stringify(buildDoc(dirs, items, now), null, 2),
+      count: items.length,
+    });
+  }
+
+  /**
+   * Imports a Chrono JSON document. Everything gets fresh ids (so importing twice duplicates,
+   * visibly, rather than overwriting); a snapshot is taken first (prompt 04 §8.3).
+   */
+  exchangeImport(p: {
+    content: string;
+  }): IpcResult<{ directories: number; items: number; skipped: number }> {
+    const doc = parseDoc(p.content);
+    if ('error' in doc) return this.fail(domainError('VALIDATION_FAILED', doc.error));
+    this.backupsCreate();
+    const extras = (d: Directory): { color?: string; icon?: string } => ({
+      ...(d.color === undefined ? {} : { color: d.color }),
+      ...(d.icon === undefined ? {} : { icon: d.icon }),
+    });
+    const dirMap = new Map<string, string>();
+    let directories = 0;
+    let items = 0;
+    let skipped = 0;
+    const pending = [...doc.directories];
+    // Parents first; a directory whose parent never appears is attached to the root.
+    for (let guard = pending.length + 1; pending.length > 0 && guard > 0; guard--) {
+      for (const d of [...pending]) {
+        const parent = d.parentId === null ? null : (dirMap.get(d.parentId) ?? undefined);
+        if (parent === undefined && pending.some((o) => o.id === d.parentId)) continue;
+        let r = this.directoriesCreate({ parentId: parent ?? null, name: d.name, ...extras(d) });
+        // A sibling with the same name already exists: keep both, visibly.
+        for (let n = 1; !r.ok && n <= 20; n++)
+          r = this.directoriesCreate({
+            parentId: parent ?? null,
+            name: `${d.name} (imported${n > 1 ? ` ${String(n)}` : ''})`,
+            ...extras(d),
+          });
+        pending.splice(pending.indexOf(d), 1);
+        if (r.ok) {
+          dirMap.set(d.id, r.value.id);
+          directories++;
+        } else skipped++;
+      }
+    }
+    for (const it of doc.items) {
+      const {
+        id: _id,
+        revision: _r,
+        createdAt: _c,
+        updatedAt: _u,
+        ...rest
+      } = it as unknown as Record<string, unknown>;
+      const dir =
+        typeof rest.directoryId === 'string' ? (dirMap.get(rest.directoryId) ?? null) : null;
+      const r = this.itemsCreate({ draft: { ...rest, directoryId: dir } });
+      if (r.ok) items++;
+      else skipped++;
+    }
+    return ok({ directories, items, skipped });
   }
 
   // ---- trash, backups -----------------------------------------------------------------------------

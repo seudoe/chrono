@@ -1,4 +1,6 @@
-import { ipcMain, shell, type IpcMainInvokeEvent, type BrowserWindow } from 'electron';
+import { readFile, stat, writeFile } from 'node:fs/promises';
+import { basename } from 'node:path';
+import { dialog, ipcMain, shell, type IpcMainInvokeEvent, type BrowserWindow } from 'electron';
 import { contract } from '../shared/ipc/contract.js';
 import { findMethod, methodsOf, type IpcResult } from '../shared/ipc/define.js';
 import { MAIN_DOMAINS } from '../data/handlers.js';
@@ -59,6 +61,39 @@ export function registerRouter(deps: RouterDeps): void {
         }
         await shell.openExternal(url);
         return { ok: true, value: {} };
+      }
+      if (channel === 'shell.saveTextFile') {
+        const p = parsed.data as { defaultName: string; content: string };
+        const win = deps.getWindow();
+        const opts = { defaultPath: basename(p.defaultName) };
+        const res =
+          win === undefined
+            ? await dialog.showSaveDialog(opts)
+            : await dialog.showSaveDialog(win, opts);
+        if (res.canceled || res.filePath === '') return { ok: true, value: { saved: false } };
+        await writeFile(res.filePath, p.content, 'utf8');
+        return { ok: true, value: { saved: true } };
+      }
+      if (channel === 'shell.openTextFile') {
+        const p = parsed.data as { extensions: string[] };
+        const win = deps.getWindow();
+        const opts = {
+          properties: ['openFile' as const],
+          filters: [{ name: 'Chrono', extensions: p.extensions }],
+        };
+        const res =
+          win === undefined
+            ? await dialog.showOpenDialog(opts)
+            : await dialog.showOpenDialog(win, opts);
+        const file = res.filePaths[0];
+        if (res.canceled || file === undefined) return { ok: true, value: { content: null } };
+        if ((await stat(file)).size > 50_000_000) {
+          return {
+            ok: false,
+            error: { code: 'VALIDATION_FAILED', message: 'The file is larger than 50 MB.' },
+          };
+        }
+        return { ok: true, value: { content: await readFile(file, 'utf8') } };
       }
       if (channel === 'window.setTheme') {
         deps.setTheme(parsed.data as { background: string; foreground: string; dark: boolean });

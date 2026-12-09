@@ -202,6 +202,29 @@ describe('data service', () => {
     expect(must(svc.itemsGet({ id: it.id })).alerts).toHaveLength(2);
   });
 
+  it('exports and re-imports a profile with fresh ids', () => {
+    const d = must(svc.directoriesCreate({ parentId: null, name: 'Work' }));
+    const sub = must(svc.directoriesCreate({ parentId: d.id, name: 'Sub' }));
+    must(
+      svc.itemsCreate({
+        draft: {
+          ...draft('Sprint', '2026-12-09T10:00:00Z', '2026-12-09T11:00:00Z'),
+          directoryId: sub.id,
+        },
+      }),
+    );
+    const out = must(svc.exchangeExport({ format: 'json', directoryIds: null }));
+    expect(out.count).toBe(1);
+    const res = must(svc.exchangeImport({ content: out.content }));
+    expect(res).toMatchObject({ directories: 2, items: 1, skipped: 0 });
+    const dirs = must(svc.directoriesList({})) as { name: string; parentId: string | null }[];
+    expect(dirs.filter((x) => x.name === 'Sub')).toHaveLength(2);
+    expect(svc.exchangeImport({ content: '{}' }).ok).toBe(false);
+    expect(must(svc.exchangeExport({ format: 'ics', directoryIds: [sub.id] })).content).toContain(
+      'SUMMARY:Sprint',
+    );
+  });
+
   it('rejects invalid input with a domain error and changes nothing', () => {
     const bad = svc.itemsCreate({
       draft: draft('', '2026-12-09T10:00:00Z', '2026-12-09T10:30:00Z'),

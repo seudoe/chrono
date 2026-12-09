@@ -1,6 +1,6 @@
 /** Every user action is a command (prompt 04 §9): menus, shortcuts and the palette share this list. */
 import { stepDate, type PaletteCommand } from '@chrono/ui-kit';
-import { redo, undo } from './actions.js';
+import { exportData, importData, redo, undo } from './actions.js';
 import { startEditingSelected } from './editing.js';
 import { t } from './i18n.js';
 import { useUi } from './store.js';
@@ -27,6 +27,24 @@ const setView =
   };
 
 export const COMMANDS: readonly Command[] = [
+  {
+    id: 'data.exportJson',
+    label: t('cmd.exportJson'),
+    category: t('cmd.catData'),
+    run: (): void => void exportData('json'),
+  },
+  {
+    id: 'data.exportIcs',
+    label: t('cmd.exportIcs'),
+    category: t('cmd.catData'),
+    run: (): void => void exportData('ics'),
+  },
+  {
+    id: 'data.import',
+    label: t('cmd.importFile'),
+    category: t('cmd.catData'),
+    run: (): void => void importData(),
+  },
   {
     id: 'item.new',
     label: t('cmd.newItem'),

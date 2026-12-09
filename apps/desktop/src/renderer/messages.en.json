@@ -128,5 +128,14 @@
   "centre.missed": "Missed",
   "centre.snooze": "Snooze 15 min",
   "centre.open": "Open",
-  "status.notifications": "Notifications"
+  "status.notifications": "Notifications",
+  "cmd.catData": "Data",
+  "cmd.exportJson": "Export everything as a Chrono file",
+  "cmd.exportIcs": "Export everything as an iCalendar (.ics) file",
+  "cmd.importFile": "Import from a Chrono file",
+  "data.exported": "{count, plural, one {Exported # item} other {Exported # items}}",
+  "data.exportFailed": "Could not export",
+  "data.imported": "Imported {items, plural, one {# item} other {# items}} and {directories, plural, one {# directory} other {# directories}}",
+  "data.importedSkipped": "{skipped, plural, one {# entry was} other {# entries were}} skipped",
+  "data.importFailed": "Could not import that file"
 }

@@ -78,6 +78,12 @@ export function buildHandlers(
     ),
     'alerts.history': h((p: Parameters<DataService['alertsHistory']>[0]) => svc.alertsHistory(p)),
     'alerts.snooze': h((p: Parameters<DataService['alertsSnooze']>[0]) => svc.alertsSnooze(p)),
+    'exchange.export': h((p: Parameters<DataService['exchangeExport']>[0]) =>
+      svc.exchangeExport(p),
+    ),
+    'exchange.import': h((p: Parameters<DataService['exchangeImport']>[0]) =>
+      svc.exchangeImport(p),
+    ),
     'trash.list': h(() => svc.trashList()),
     'trash.purge': h((p: Parameters<DataService['trashPurge']>[0]) => svc.trashPurge(p)),
     'backups.list': h(() => svc.backupsList()),

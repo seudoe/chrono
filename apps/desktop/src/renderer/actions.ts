@@ -4,6 +4,7 @@
  */
 import { createToastQueue, TOAST_TIMEOUT_MS, type ToastContentData } from '@chrono/ui-kit';
 import { api, ApiError, unwrap } from './api.js';
+import { t } from './i18n.js';
 import { queryClient } from './queries.js';
 
 export const toasts = createToastQueue(3);
@@ -134,3 +135,32 @@ export async function patchDirectory(
 }
 
 export const refreshAll = (): Promise<void> => queryClient.invalidateQueries();
+
+/** Writes everything (or the given directories) to a file the user picks. */
+export async function exportData(
+  format: 'json' | 'ics',
+  directoryIds: string[] | null = null,
+): Promise<void> {
+  await attempt(async () => {
+    const out = await unwrap(api.exchange.export({ format, directoryIds }));
+    const saved = await unwrap(
+      api.shell.saveTextFile({ defaultName: out.filename, content: out.content }),
+    );
+    if (saved.saved) notify({ title: t('data.exported', { count: out.count }), tone: 'success' });
+  }, t('data.exportFailed'));
+}
+
+/** Asks for a Chrono export file and imports it (a snapshot is taken first). */
+export async function importData(): Promise<void> {
+  await attempt(async () => {
+    const file = await unwrap(api.shell.openTextFile({ extensions: ['json'] }));
+    if (file.content === null) return;
+    const r = await unwrap(api.exchange.import({ content: file.content }));
+    await refreshAll();
+    notify({
+      title: t('data.imported', { items: r.items, directories: r.directories }),
+      ...(r.skipped > 0 ? { description: t('data.importedSkipped', { skipped: r.skipped }) } : {}),
+      tone: r.skipped > 0 ? 'warning' : 'success',
+    });
+  }, t('data.importFailed'));
+}
