@@ -90,6 +90,23 @@ export interface VirtualFolder {
   readonly query: string;
 }
 
+export interface AlertFireDto {
+  readonly fireAt: string;
+  readonly itemId: string;
+  readonly title: string;
+  readonly dedupeKey: string;
+  readonly persistent: boolean;
+  readonly source: string;
+  readonly missed: boolean;
+}
+export interface AlertHistoryDto {
+  readonly dedupeKey: string;
+  readonly itemId: string | null;
+  readonly title: string;
+  readonly fireAt: string;
+  readonly missed: boolean;
+}
+
 export interface SearchHitDto {
   readonly item: Item;
   readonly snippet?: string;
@@ -280,6 +297,44 @@ export const contract = {
     list: method({ params: z.object({}), result: entity<VirtualFolder[]>(), errors: [] }),
     save: method({ params: entity<VirtualFolder>(), result: z.object({}), errors: [] }),
     remove: method({ params: z.object({ id }), result: z.object({}), errors: [] }),
+  },
+  alerts: {
+    upcoming: method({
+      params: z.object({
+        horizonHours: z.number().min(1).max(168),
+        lookbackMinutes: z.number().min(0).max(10080),
+        zone: z.string().min(1).max(64),
+      }),
+      result: entity<AlertFireDto[]>(),
+      errors: STD,
+    }),
+    markFired: method({
+      params: z.object({
+        entries: z
+          .array(
+            z.object({
+              dedupeKey: z.string().max(64),
+              itemId: id,
+              title: z.string().max(500),
+              fireAt: z.string().max(40),
+              missed: z.boolean(),
+            }),
+          )
+          .max(500),
+      }),
+      result: z.object({ fresh: z.array(z.string()) }),
+      errors: STD,
+    }),
+    history: method({
+      params: z.object({ days: z.number().int().min(1).max(30) }),
+      result: entity<AlertHistoryDto[]>(),
+      errors: STD,
+    }),
+    snooze: method({
+      params: z.object({ itemId: id, minutes: z.number().int().min(1).max(10080) }),
+      result: z.object({ at: z.string() }),
+      errors: STD,
+    }),
   },
   trash: {
     list: method({

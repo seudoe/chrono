@@ -8,6 +8,12 @@ import { mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   OpBuilder,
+  computeFireTimes,
+  createFixedClock,
+  defaultAlertPolicy,
+  instantFromEpochMs,
+  instantToEpochMs,
+  makeWindow,
   appendSortKey,
   counters,
   createUuidV7Generator,
@@ -41,7 +47,13 @@ import {
   type UserId,
 } from '@chrono/core';
 import type { IpcError, IpcResult } from '../shared/ipc/define.js';
-import type { ItemDetail, ProfileInfo, SavedView, VirtualFolder } from '../shared/ipc/contract.js';
+import type {
+  AlertFireDto,
+  ItemDetail,
+  ProfileInfo,
+  SavedView,
+  VirtualFolder,
+} from '../shared/ipc/contract.js';
 import { openDb, type Db } from './db.js';
 import { redo, undo, canRedo, canUndo, type HistoryDeps } from './history.js';
 import { CURRENT_SCHEMA_VERSION, migrate, pendingMigrations, schemaVersion } from './migrations.js';
@@ -670,6 +682,145 @@ export class DataService {
   foldersRemove(p: { id: string }) {
     this.db.run('DELETE FROM virtual_folders WHERE id = ?', [p.id]);
     return ok({});
+  }
+
+  // ---- alerts -------------------------------------------------------------------------------------
+
+  /**
+   * Alerts that fire from `now - lookbackMinutes` to `now + horizonHours`, minus the ones already
+   * recorded in `fired_alerts`. `missed` marks those whose time has already passed.
+   */
+  alertsUpcoming(p: {
+    horizonHours: number;
+    lookbackMinutes: number;
+    zone: string;
+  }): IpcResult<AlertFireDto[]> {
+    const nowMs = instantToEpochMs(this.nowFn());
+    const fromMs = nowMs - p.lookbackMinutes * 60_000;
+    const toMs = nowMs + p.horizonHours * 3_600_000;
+    const w = makeWindow(instantFromEpochMs(fromMs), instantFromEpochMs(toMs));
+    if (!w.ok) return this.fail(w.error);
+    const pad = 3 * 86_400_000;
+    const day = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
+    const items = this.db
+      .all(
+        `SELECT json FROM items WHERE deleted_at IS NULL AND status NOT IN ('completed','cancelled')
+           AND (recurring = 1 OR start_ms BETWEEN ? AND ? OR start_date BETWEEN ? AND ?)`,
+        [fromMs - pad, toMs + pad, day(fromMs - pad), day(toMs + pad)],
+      )
+      .map((r) => parseItem(r.json));
+    const ids = items.map((i) => i.id as string);
+    const alerts: Alert[] = [];
+    for (let i = 0; i < ids.length; i += 500) {
+      const chunk = ids.slice(i, i + 500);
+      for (const r of this.db.all(
+        `SELECT json FROM alerts WHERE item_id IN (${chunk.map(() => '?').join(',')})`,
+        chunk,
+      ))
+        alerts.push(JSON.parse(String(r.json)) as Alert);
+    }
+    const exc = exceptionsFor(
+      this.db,
+      items.filter((i) => i.recurrence !== undefined).map((i) => i.id as string),
+    );
+    const fires = computeFireTimes({
+      items,
+      exceptions: [...exc.values()].flat(),
+      alerts,
+      policy: defaultAlertPolicy,
+      window: w.value,
+      clock: createFixedClock(instantFromEpochMs(fromMs), p.zone as IanaZone),
+    });
+    if (!fires.ok) return this.fail(domainError('VALIDATION_FAILED', 'Could not compute alerts.'));
+    const byId = new Map(items.map((i) => [i.id as string, i]));
+    const out: {
+      fireAt: string;
+      itemId: string;
+      title: string;
+      dedupeKey: string;
+      persistent: boolean;
+      source: string;
+      missed: boolean;
+    }[] = [];
+    for (const f of fires.value) {
+      if (!f.channels.includes('desktop')) continue;
+      if (this.db.get('SELECT 1 AS x FROM fired_alerts WHERE dedupe_key = ?', [f.dedupeKey]))
+        continue;
+      out.push({
+        fireAt: f.fireAt,
+        itemId: f.itemId,
+        title: byId.get(f.itemId)?.title ?? '',
+        dedupeKey: f.dedupeKey,
+        persistent: f.persistent,
+        source: f.source,
+        missed: instantToEpochMs(f.fireAt) < nowMs,
+      });
+    }
+    out.sort((a, b) => Date.parse(a.fireAt) - Date.parse(b.fireAt));
+    return ok(out);
+  }
+
+  /** Records delivered alerts; returns the keys that were new (the caller shows only those). */
+  alertsMarkFired(p: {
+    entries: {
+      dedupeKey: string;
+      itemId: string;
+      title: string;
+      fireAt: string;
+      missed: boolean;
+    }[];
+  }) {
+    const fresh: string[] = [];
+    const at = this.nowFn();
+    for (const e of p.entries) {
+      if (this.db.get('SELECT 1 AS x FROM fired_alerts WHERE dedupe_key = ?', [e.dedupeKey]))
+        continue;
+      this.db.run(
+        'INSERT INTO fired_alerts(dedupe_key, fired_at, device_id, item_id, title, fire_at, missed) VALUES (?,?,?,?,?,?,?)',
+        [e.dedupeKey, at, this.deviceId, e.itemId, e.title, e.fireAt, e.missed ? 1 : 0],
+      );
+      fresh.push(e.dedupeKey);
+    }
+    return ok({ fresh });
+  }
+
+  /** Delivered and missed alerts of the last `days` days, newest first. */
+  alertsHistory(p: { days: number }) {
+    const since = instantFromEpochMs(instantToEpochMs(this.nowFn()) - p.days * 86_400_000);
+    return ok(
+      this.db
+        .all(
+          `SELECT dedupe_key, item_id, title, fire_at, missed FROM fired_alerts
+           WHERE fired_at >= ? ORDER BY fired_at DESC LIMIT 200`,
+          [since],
+        )
+        .map((r) => ({
+          dedupeKey: String(r.dedupe_key),
+          itemId: typeof r.item_id === 'string' ? r.item_id : null,
+          title: typeof r.title === 'string' ? r.title : '',
+          fireAt: typeof r.fire_at === 'string' ? r.fire_at : '',
+          missed: Number(r.missed) === 1,
+        })),
+    );
+  }
+
+  /** Adds a one-off absolute alert `minutes` from now (the notification's Snooze action). */
+  alertsSnooze(p: { itemId: string; minutes: number }) {
+    const existing = this.db
+      .all('SELECT json FROM alerts WHERE item_id = ?', [p.itemId])
+      .map((r) => JSON.parse(String(r.json)) as Alert);
+    const at = instantFromEpochMs(instantToEpochMs(this.nowFn()) + p.minutes * 60_000);
+    const snooze: Alert = {
+      id: newAlertId(this.ids),
+      itemId: p.itemId as Alert['itemId'],
+      trigger: { type: 'absolute', at },
+      source: 'user',
+      channels: ['desktop'],
+      persistent: false,
+      enabled: true,
+    };
+    const r = this.itemsSetAlerts({ id: p.itemId, alerts: [...existing, snooze] });
+    return r.ok ? ok({ at }) : r;
   }
 
   // ---- trash, backups -----------------------------------------------------------------------------

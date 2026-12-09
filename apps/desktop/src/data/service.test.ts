@@ -166,6 +166,42 @@ describe('data service', () => {
     expect(must(svc.itemsGet({ id: series.id })).alerts).toHaveLength(0);
   });
 
+  it('computes upcoming alerts, records them once, and snoozes', () => {
+    const it = must(
+      svc.itemsCreate({ draft: draft('Call', '2026-12-09T10:00:00Z', '2026-12-09T10:30:00Z') }),
+    );
+    must(
+      svc.itemsSetAlerts({
+        id: it.id,
+        alerts: [
+          {
+            id: 'new-a',
+            itemId: it.id,
+            trigger: { type: 'relative', anchor: 'start', offset: '-PT10M' },
+            source: 'user',
+            channels: ['desktop'],
+            persistent: false,
+            enabled: true,
+          } as never,
+        ],
+      }),
+    );
+    const q = { horizonHours: 48, lookbackMinutes: 30, zone: 'UTC' };
+    const fires = must(svc.alertsUpcoming(q));
+    const mine = fires.filter((f) => f.itemId === it.id && f.source === 'user');
+    expect(mine).toHaveLength(1);
+    expect(mine[0]?.fireAt).toBe('2026-12-09T09:50:00Z');
+    const entry = { ...mine[0]!, missed: false };
+    expect(must(svc.alertsMarkFired({ entries: [entry] })).fresh).toHaveLength(1);
+    expect(must(svc.alertsMarkFired({ entries: [entry] })).fresh).toHaveLength(0);
+    expect(must(svc.alertsUpcoming(q)).filter((f) => f.dedupeKey === entry.dedupeKey)).toHaveLength(
+      0,
+    );
+    expect(must(svc.alertsHistory({ days: 7 }))).toHaveLength(1);
+    must(svc.alertsSnooze({ itemId: it.id, minutes: 15 }));
+    expect(must(svc.itemsGet({ id: it.id })).alerts).toHaveLength(2);
+  });
+
   it('rejects invalid input with a domain error and changes nothing', () => {
     const bad = svc.itemsCreate({
       draft: draft('', '2026-12-09T10:00:00Z', '2026-12-09T10:30:00Z'),

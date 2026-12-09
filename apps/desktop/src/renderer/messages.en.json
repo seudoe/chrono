@@ -121,5 +121,12 @@
   "views.saved": "Saved view “{name}”",
   "views.failed": "Could not save the view",
   "views.remove": "Remove",
-  "folders.remove": "Remove"
+  "folders.remove": "Remove",
+  "centre.title": "Notifications",
+  "centre.empty": "No alerts yet",
+  "centre.emptyHelp": "Alerts from the last 7 days appear here, including ones you missed.",
+  "centre.missed": "Missed",
+  "centre.snooze": "Snooze 15 min",
+  "centre.open": "Open",
+  "status.notifications": "Notifications"
 }

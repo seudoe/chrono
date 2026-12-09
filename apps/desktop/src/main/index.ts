@@ -4,7 +4,6 @@ import {
   app,
   BrowserWindow,
   Menu,
-  Notification,
   Tray,
   session,
   shell,
@@ -12,6 +11,7 @@ import {
   nativeTheme,
 } from 'electron';
 import type { ChangeBatchDto } from '../shared/ipc/contract.js';
+import { startAlerts, type AlertsController } from './alerts.js';
 import { DataClient } from './dataClient.js';
 import { appIcon } from './icon.js';
 import { registerSchemePrivileges, serveRenderer } from './protocol.js';
@@ -41,6 +41,7 @@ if (process.platform === 'win32') app.setAppUserModelId(APP_ID);
 let mainWindow: BrowserWindow | undefined;
 let tray: Tray | undefined;
 let data: DataClient | undefined;
+let alerts: AlertsController | undefined;
 let quitting = false;
 let destroyTimer: NodeJS.Timeout | undefined;
 let fatalMessage: string | undefined;
@@ -166,6 +167,20 @@ function createTray(): void {
     },
     { type: 'separator' },
     {
+      label: 'Pause notifications for 1 hour',
+      click: () => alerts?.pauseFor(3_600_000),
+    },
+    {
+      label: 'Pause until tomorrow',
+      click: () => {
+        const t = new Date();
+        t.setHours(24, 0, 0, 0);
+        alerts?.pauseFor(t.getTime() - Date.now());
+      },
+    },
+    { label: 'Resume notifications', click: () => alerts?.pauseFor(0) },
+    { type: 'separator' },
+    {
       label: 'Quit',
       click: () => {
         quitting = true;
@@ -233,6 +248,7 @@ if (!app.requestSingleInstanceLock()) {
       },
       onChange: (batch: ChangeBatchDto) => {
         send('chrono:change', batch);
+        alerts?.onChange(batch);
       },
       onFatal: (message) => {
         fatalMessage = message;
@@ -255,16 +271,28 @@ if (!app.requestSingleInstanceLock()) {
     });
     await data.start();
 
+    alerts = startAlerts({
+      data,
+      zone: () => Intl.DateTimeFormat().resolvedOptions().timeZone,
+      openItem: (id) => {
+        showMainWindow();
+        send('chrono:event', { type: 'open-item', payload: id });
+      },
+      openCentre: () => {
+        showMainWindow();
+        send('chrono:event', { type: 'notification' });
+      },
+    });
     createTray();
     applyLoginItem();
     mainWindow = createWindow();
     if (fatalMessage !== undefined) send('chrono:event', { type: 'fatal', payload: fatalMessage });
-    void Notification.isSupported();
   });
 
   app.on('activate', showMainWindow);
   app.on('before-quit', () => {
     quitting = true;
+    alerts?.stop();
     data?.stop();
   });
   // The app lives in the tray: closing every window must not quit it.

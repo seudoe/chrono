@@ -15,6 +15,7 @@ import { toasts, undo } from './actions.js';
 import { CalendarView } from './CalendarView.js';
 import { commandFor, COMMANDS, paletteCommands } from './commands.js';
 import { Details } from './Details.js';
+import { NotificationCentre } from './NotificationCentre.js';
 import { QuickAdd } from './QuickAdd.js';
 import { SearchView } from './SearchView.js';
 import { TrashView } from './TrashView.js';
@@ -161,6 +162,11 @@ export function App(): ReactNode {
       api.onEvent((e) => {
         if (e.type === 'quick-add') useUi.getState().set({ quickAddOpen: true });
         if (e.type === 'new-item') useUi.getState().set({ creating: { draft: {} } });
+        if (e.type === 'notification') useUi.getState().set({ centreOpen: true });
+        if (e.type === 'open-item' && typeof e.payload === 'string') {
+          useUi.getState().set({ activity: 'calendar' });
+          useUi.getState().select(e.payload);
+        }
       }),
     [],
   );
@@ -176,6 +182,16 @@ export function App(): ReactNode {
         tooltip: t('status.savedTip'),
       },
       { id: 'zone', text: viewer.zone, icon: 'clock', align: 'end', priority: 5 },
+      {
+        id: 'bell',
+        text: t('status.notifications'),
+        icon: 'bell',
+        align: 'end',
+        priority: 4,
+        onPress: () => {
+          useUi.getState().set({ centreOpen: true });
+        },
+      },
       {
         id: 'undo',
         text: t('status.undo'),
@@ -252,6 +268,7 @@ export function App(): ReactNode {
         {main}
       </AppShell>
       <QuickAdd viewer={viewer} />
+      <NotificationCentre />
       <CommandPalette
         isOpen={ui.paletteOpen}
         onOpenChange={(o) => {

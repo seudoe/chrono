@@ -70,6 +70,14 @@ export function buildHandlers(
     'folders.list': h(() => svc.foldersList()),
     'folders.save': h((p: Parameters<DataService['foldersSave']>[0]) => svc.foldersSave(p)),
     'folders.remove': h((p: Parameters<DataService['foldersRemove']>[0]) => svc.foldersRemove(p)),
+    'alerts.upcoming': h((p: Parameters<DataService['alertsUpcoming']>[0]) =>
+      svc.alertsUpcoming(p),
+    ),
+    'alerts.markFired': h((p: Parameters<DataService['alertsMarkFired']>[0]) =>
+      svc.alertsMarkFired(p),
+    ),
+    'alerts.history': h((p: Parameters<DataService['alertsHistory']>[0]) => svc.alertsHistory(p)),
+    'alerts.snooze': h((p: Parameters<DataService['alertsSnooze']>[0]) => svc.alertsSnooze(p)),
     'trash.list': h(() => svc.trashList()),
     'trash.purge': h((p: Parameters<DataService['trashPurge']>[0]) => svc.trashPurge(p)),
     'backups.list': h(() => svc.backupsList()),
