@@ -101,8 +101,8 @@ export function buildTree(
 }
 
 const COUNTER_FILTERS: Record<CounterKind, string> = {
-  now: 'is:happening',
-  active: 'is:active',
+  now: 'is:ongoing',
+  active: 'is:pending',
   upcoming: 'is:upcoming',
   overdue: 'is:overdue',
   today: 'on:today',
@@ -224,7 +224,7 @@ export function Explorer({ viewer }: { readonly viewer: Viewer }): ReactNode {
             today: counters?.today ?? 0,
           }}
           onSelect={(kind) => {
-            ui.set({ activity: 'search', searchText: COUNTER_FILTERS[kind] });
+            ui.set({ activity: 'search', searchView: 'search', searchText: COUNTER_FILTERS[kind] });
           }}
         />
       </SidebarSection>
@@ -273,7 +273,7 @@ export function Explorer({ viewer }: { readonly viewer: Viewer }): ReactNode {
               type="button"
               style={{ all: 'unset', cursor: 'pointer', padding: '4px 0' }}
               onClick={() => {
-                ui.set({ activity: 'search', searchText: 'is:trashed' });
+                ui.set({ activity: 'search', searchView: 'trash' });
               }}
             >
               {t('explorer.trash')}
@@ -285,7 +285,7 @@ export function Explorer({ viewer }: { readonly viewer: Viewer }): ReactNode {
                 type="button"
                 style={{ all: 'unset', cursor: 'pointer', padding: '4px 0' }}
                 onClick={() => {
-                  ui.set({ activity: 'search', searchText: f.query });
+                  ui.set({ activity: 'search', searchView: 'search', searchText: f.query });
                 }}
               >
                 {f.name}

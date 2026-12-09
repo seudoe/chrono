@@ -35,6 +35,7 @@ export interface UiState {
   quickAddOpen: boolean;
   // search view
   searchText: string;
+  searchView: 'search' | 'trash';
   hydrated: boolean;
 }
 
@@ -62,6 +63,7 @@ export const useUi = create<UiState & UiActions>((set) => ({
   paletteMode: 'commands',
   quickAddOpen: false,
   searchText: '',
+  searchView: 'search',
   hydrated: false,
   set: (patch) => {
     set(patch);

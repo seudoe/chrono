@@ -16,6 +16,8 @@ import { CalendarView } from './CalendarView.js';
 import { commandFor, COMMANDS, paletteCommands } from './commands.js';
 import { Details } from './Details.js';
 import { QuickAdd } from './QuickAdd.js';
+import { SearchView } from './SearchView.js';
+import { TrashView } from './TrashView.js';
 import { Explorer } from './Explorer.js';
 import { persistable, useUi, type ActivityId, type PersistedUi, type UiState } from './store.js';
 import {
@@ -198,6 +200,12 @@ export function App(): ReactNode {
   const main: ReactNode =
     ui.activity === 'calendar' ? (
       <CalendarView viewer={viewer} />
+    ) : ui.activity === 'search' ? (
+      ui.searchView === 'trash' ? (
+        <TrashView />
+      ) : (
+        <SearchView viewer={viewer} />
+      )
     ) : (
       <div style={{ padding: 24 }}>
         <h1 style={{ fontSize: 18 }}>{t(`nav.${ui.activity}`)}</h1>

@@ -11,7 +11,10 @@ import {
   visibleRange,
   type CalendarEntry,
 } from '@chrono/ui-kit';
+import { Button } from '@chrono/ui-kit';
 import { api, unwrap } from './api.js';
+import { t } from './i18n.js';
+import { NameDialog } from './NameDialog.js';
 import { attempt, notify } from './actions.js';
 import { parseEntryId, toEntries } from './entries.js';
 import { useDirectories, useWindow } from './queries.js';
@@ -40,9 +43,10 @@ function movedTemporal(item: Item, startMs: number, endMs: number): Record<strin
 
 export function CalendarView({ viewer }: { readonly viewer: Viewer }): ReactNode {
   const ui = useUi();
-  const { t } = useI18n();
+  const { t: kt } = useI18n();
   const dirs = useDirectories().data;
   const [moveHint, setMoveHint] = useState<string | null>(null);
+  const [savingView, setSavingView] = useState(false);
   const date = ui.date ?? viewer.today;
   const range = visibleRange(ui.view, date, viewer.weekStart, ui.nDays);
   // Month and year views fetch around the visible range; schedule fetches a month at a time.
@@ -120,7 +124,14 @@ export function CalendarView({ viewer }: { readonly viewer: Viewer }): ReactNode
     );
   };
 
-  const label = rangeTitle(ui.view, date, viewer.weekStart, { locale: viewer.locale }, t, ui.nDays);
+  const label = rangeTitle(
+    ui.view,
+    date,
+    viewer.weekStart,
+    { locale: viewer.locale },
+    kt,
+    ui.nDays,
+  );
   const counts = useMemo(() => {
     const m = new Map<string, number>();
     for (const e of entries) {
@@ -260,6 +271,40 @@ export function CalendarView({ viewer }: { readonly viewer: Viewer }): ReactNode
         }}
         onCreate={() => {
           create({});
+        }}
+        savedViews={
+          <Button
+            variant="secondary"
+            onPress={() => {
+              setSavingView(true);
+            }}
+          >
+            {t('views.save')}
+          </Button>
+        }
+      />
+      <NameDialog
+        title={t('views.save')}
+        label={t('views.name')}
+        isOpen={savingView}
+        onClose={() => {
+          setSavingView(false);
+        }}
+        onSubmit={(name) => {
+          setSavingView(false);
+          void attempt(async () => {
+            await unwrap(
+              api.views.save({
+                id: crypto.randomUUID(),
+                name,
+                view: ui.view,
+                nDays: ui.nDays,
+                directoryIds: visibleDirs,
+                query: '',
+              }),
+            );
+            notify({ title: t('views.saved', { name }), tone: 'success' });
+          }, t('views.failed'));
         }}
       />
       <div style={{ flex: 1, minBlockSize: 0 }}>{body}</div>
