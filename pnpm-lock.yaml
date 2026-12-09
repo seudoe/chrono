@@ -441,6 +441,9 @@ importers:
       '@chrono/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@chrono/protocol':
+        specifier: workspace:*
+        version: link:../../packages/protocol
       '@chrono/ui-kit':
         specifier: workspace:*
         version: link:../../packages/ui-kit

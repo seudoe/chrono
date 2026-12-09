@@ -39,6 +39,7 @@
     "@chrono/core": "workspace:*",
     "@chrono/ui-kit": "workspace:*",
     "@chrono/db": "workspace:*",
+    "@chrono/protocol": "workspace:*",
     "@tanstack/react-query": "catalog:",
     "chrono-node": "catalog:",
     "drizzle-orm": "catalog:",
