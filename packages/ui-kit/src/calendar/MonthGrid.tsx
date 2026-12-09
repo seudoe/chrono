@@ -42,7 +42,7 @@ export interface MonthGridProps {
 }
 
 const ROW_PX = 22;
-const HEAD_PX = 28;
+const HEAD_PX = 34;
 const WEEKDAY_SHORT: Intl.DateTimeFormatOptions = { weekday: 'short' };
 const WEEKDAY_LONG: Intl.DateTimeFormatOptions = { weekday: 'long' };
 const FULL_DATE: Intl.DateTimeFormatOptions = { weekday: 'long', day: 'numeric', month: 'long' };
@@ -289,8 +289,15 @@ const DayCell = memo(function DayCell({
     </>
   );
   return (
+    // The whole cell opens the day, like its number. Keyboard users have the grid's own keys and the
+    // number button; clicks that land on an entry, a bar or "+N more" keep their own action.
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events -- keys are handled by the grid
     <div
       role="gridcell"
+      onClick={(e) => {
+        if (onOpenDay && !(e.target as Element).closest('button, a, [role="button"]'))
+          onOpenDay(date);
+      }}
       className={styles.day}
       data-date={date}
       data-outside={isOutside || undefined}

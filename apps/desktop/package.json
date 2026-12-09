@@ -27,6 +27,7 @@
     "build:main": "tsup",
     "build:renderer": "vite build",
     "start": "electron . --profile=dev",
+    "dev:app": "node scripts/dev.mjs",
     "package": "pnpm run build && node scripts/package.mjs",
     "package:dir": "pnpm run build && node scripts/package.mjs --dir",
     "e2e": "node e2e/smoke.mjs",

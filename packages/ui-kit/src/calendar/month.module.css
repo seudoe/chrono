@@ -58,7 +58,13 @@
 }
 
 .day[data-outside] .number {
-  color: var(--text-muted);
+  /* Faded but still 4.5:1: lighter weight and a colour pulled towards the surface. */
+  color: color-mix(in oklab, var(--text-muted) 92%, var(--surface));
+  font-weight: var(--font-weight-regular);
+}
+
+.day[data-date] {
+  cursor: pointer;
 }
 
 .day:focus-visible {
@@ -70,16 +76,15 @@
 .number {
   display: inline-grid;
   place-items: center;
-  min-inline-size: 24px;
-  block-size: 24px;
-  margin: 2px;
-  padding: 0 var(--space-1);
+  min-inline-size: 28px;
+  block-size: 28px;
+  margin: 3px;
+  padding: 0 var(--space-2);
   border: 0;
   border-radius: var(--radius-pill);
   background: transparent;
   color: var(--text);
-  font: var(--font-caption);
-  font-weight: var(--font-weight-strong);
+  font: var(--font-ui-strong);
   font-variant-numeric: tabular-nums;
 }
 
@@ -103,7 +108,7 @@ button.number:focus-visible {
 
 .bar {
   position: absolute;
-  inset-block-start: calc(28px + var(--row) * 22px);
+  inset-block-start: calc(34px + var(--row) * 22px);
   inset-inline-start: 2px;
   z-index: 1;
   inline-size: calc(var(--span) * 100% - 4px);
