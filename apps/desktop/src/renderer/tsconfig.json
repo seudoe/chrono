@@ -1,0 +1,5 @@
+{
+  "//": "Browser code. Shares only the IPC contract with the Node side.",
+  "extends": "../../../../packages/config/tsconfig/react.json",
+  "include": ["./**/*.ts", "./**/*.tsx", "../shared/**/*.ts"]
+}

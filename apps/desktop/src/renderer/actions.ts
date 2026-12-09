@@ -1,0 +1,136 @@
+/**
+ * User actions as plain async functions over the generated API. Commands, menus, drag handlers
+ * and shortcuts all call these (prompt 04 §9: every action is a command).
+ */
+import { createToastQueue, TOAST_TIMEOUT_MS, type ToastContentData } from '@chrono/ui-kit';
+import { api, ApiError, unwrap } from './api.js';
+import { queryClient } from './queries.js';
+
+export const toasts = createToastQueue(3);
+
+export const notify = (content: ToastContentData, timeout: number = TOAST_TIMEOUT_MS): void => {
+  toasts.add(content, { timeout });
+};
+
+export const reportError = (e: unknown, title = 'That did not work'): void => {
+  const message = e instanceof ApiError ? e.message : 'Something went wrong. Nothing was changed.';
+  notify({ title, description: message, tone: 'danger' });
+};
+
+/** Runs an action; failures become a toast and resolve `undefined`. */
+export async function attempt<T>(fn: () => Promise<T>, title?: string): Promise<T | undefined> {
+  try {
+    return await fn();
+  } catch (e) {
+    reportError(e, title);
+    return undefined;
+  }
+}
+
+export async function undo(): Promise<void> {
+  const r = await api.ops.undo({});
+  if (r.ok)
+    notify({
+      title: 'Undone',
+      tone: 'success',
+      action: { label: 'Redo', onAction: () => void redo() },
+    });
+  else if (r.error.code === 'NOT_FOUND') notify({ title: 'Nothing to undo' });
+  else if (r.error.code === 'UNDO_CONFLICT') {
+    notify({
+      title: 'Some changes were edited since',
+      description: 'Undoing would overwrite them.',
+      tone: 'warning',
+      action: {
+        label: 'Undo anyway',
+        onAction: () => {
+          void api.ops.undo({ force: true });
+        },
+      },
+    });
+  } else reportError(new ApiError(r.error), 'Could not undo');
+}
+
+export async function redo(): Promise<void> {
+  const r = await api.ops.redo({});
+  if (r.ok) notify({ title: 'Redone', tone: 'success' });
+  else if (r.error.code === 'NOT_FOUND') notify({ title: 'Nothing to redo' });
+  else reportError(new ApiError(r.error), 'Could not redo');
+}
+
+const withUndo = (title: string): ToastContentData => ({
+  title,
+  action: { label: 'Undo', onAction: () => void undo() },
+});
+
+export async function deleteItems(ids: readonly string[]): Promise<void> {
+  const r = await attempt(() => unwrap(api.items.delete({ ids: [...ids] })), 'Could not delete');
+  if (r !== undefined)
+    notify(
+      withUndo(r.deleted === 1 ? 'Moved to trash' : `${String(r.deleted)} items moved to trash`),
+    );
+}
+
+export async function restoreItems(ids: readonly string[]): Promise<void> {
+  await attempt(() => unwrap(api.items.restore({ ids: [...ids] })), 'Could not restore');
+}
+
+export async function moveItems(ids: readonly string[], directoryId: string | null): Promise<void> {
+  const r = await attempt(
+    () => unwrap(api.items.move({ ids: [...ids], directoryId })),
+    'Could not move',
+  );
+  if (r !== undefined && r.moved > 0)
+    notify(withUndo(r.moved === 1 ? 'Moved' : `${String(r.moved)} items moved`));
+}
+
+export async function createDirectory(
+  parentId: string | null,
+  name: string,
+): Promise<string | undefined> {
+  const d = await attempt(
+    () => unwrap(api.directories.create({ parentId, name })),
+    'Could not create the directory',
+  );
+  return d?.id;
+}
+
+export async function renameDirectory(id: string, name: string): Promise<void> {
+  await attempt(() => unwrap(api.directories.rename({ id, name })), 'Could not rename');
+}
+
+export async function moveDirectory(id: string, parentId: string | null): Promise<void> {
+  const d = await attempt(
+    () => unwrap(api.directories.move({ id, parentId })),
+    'Could not move the directory',
+  );
+  if (d !== undefined) notify(withUndo('Directory moved'));
+}
+
+export async function deleteDirectory(id: string): Promise<void> {
+  const r = await attempt(
+    () => unwrap(api.directories.delete({ id })),
+    'Could not delete the directory',
+  );
+  if (r !== undefined) {
+    notify(
+      withUndo(`Moved to trash (${String(r.directories)} directories, ${String(r.items)} items)`),
+    );
+  }
+}
+
+export async function restoreDirectory(id: string): Promise<void> {
+  await attempt(() => unwrap(api.directories.restore({ id })), 'Could not restore the directory');
+}
+
+export async function patchDirectory(
+  id: string,
+  patch: { hidden?: boolean; color?: string | null; icon?: string | null },
+): Promise<void> {
+  await attempt(
+    () => unwrap(api.directories.patch({ id, ...patch })),
+    'Could not update the directory',
+  );
+}
+
+export const refreshAll = (): Promise<void> => queryClient.invalidateQueries();
