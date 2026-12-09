@@ -2,7 +2,7 @@
  * Host-agnostic item editor (prompt 04 §6.3): it renders and validates one editable value and
  * reports saves; where it is mounted (the secondary sidebar today, a tab later) is the host's call.
  */
-import { useMemo, type ReactNode } from 'react';
+import { useId, useMemo, type ReactNode } from 'react';
 import {
   dateInZone,
   type Alert,
@@ -93,6 +93,40 @@ export function editorProblems(v: EditorValue): string[] {
   return out;
 }
 
+/** A titled card that groups related fields (the secondary side bar is long; groups make it scannable). */
+function Group({ title, children }: { title: string; children: ReactNode }): ReactNode {
+  const id = useId();
+  return (
+    <section
+      aria-labelledby={id}
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 12,
+        padding: 10,
+        border: '1px solid var(--divider-subtle)',
+        borderRadius: 'var(--radius-panel)',
+        background: 'var(--surface-raised)',
+        boxShadow: 'var(--shadow-raised)',
+      }}
+    >
+      <h3
+        id={id}
+        style={{
+          margin: 0,
+          font: 'var(--font-section)',
+          letterSpacing: '0.06em',
+          textTransform: 'uppercase',
+          color: 'var(--text-muted)',
+        }}
+      >
+        {title}
+      </h3>
+      {children}
+    </section>
+  );
+}
+
 export function ItemEditor(props: ItemEditorProps): ReactNode {
   const { value: v, onChange, viewer, itemId } = props;
   const set = <K extends keyof EditorValue>(key: K, next: EditorValue[K]): void => {
@@ -109,105 +143,119 @@ export function ItemEditor(props: ItemEditorProps): ReactNode {
         : undefined;
   return (
     <form
-      style={{ display: 'flex', flexDirection: 'column', gap: 14, padding: 12 }}
+      style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: 8 }}
       onSubmit={(e) => {
         e.preventDefault();
         if (problems.length === 0) props.onSave();
       }}
     >
-      <TextField
-        label={t('editor.title')}
-        value={v.title}
-        onChange={(x) => {
-          set('title', x);
-        }}
-        isRequired
-      />
-      <SemanticTypePicker
-        value={v.semanticType}
-        onChange={(x) => {
-          set('semanticType', x);
-        }}
-      />
-      <div style={{ display: 'flex', gap: 8 }}>
-        <StatusPicker
-          type={v.semanticType}
-          value={v.status}
+      <Group title={t('editor.group.basics')}>
+        <TextField
+          label={t('editor.title')}
+          value={v.title}
           onChange={(x) => {
-            set('status', x);
+            set('title', x);
+          }}
+          isRequired
+        />
+        <SemanticTypePicker
+          value={v.semanticType}
+          onChange={(x) => {
+            set('semanticType', x);
           }}
         />
-        <PriorityPicker
-          value={v.priority}
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(12rem, 1fr))',
+            gap: 8,
+          }}
+        >
+          <StatusPicker
+            type={v.semanticType}
+            value={v.status}
+            onChange={(x) => {
+              set('status', x);
+            }}
+          />
+          <PriorityPicker
+            value={v.priority}
+            onChange={(x) => {
+              set('priority', x);
+            }}
+          />
+        </div>
+      </Group>
+      <Group title={t('editor.group.when')}>
+        <TemporalEditor
+          value={v.temporal}
           onChange={(x) => {
-            set('priority', x);
+            set('temporal', x);
+          }}
+          userZone={viewer.zone}
+          hour12={hour12}
+        />
+        {props.occurrence !== true && (
+          <RecurrenceEditor
+            value={v.recurrence}
+            onChange={(x) => {
+              set('recurrence', x);
+            }}
+            anchor={anchor}
+            exceptions={props.exceptions}
+          />
+        )}
+        <AvailabilityPicker
+          value={v.availability}
+          onChange={(x) => {
+            set('availability', x);
           }}
         />
-      </div>
-      <AvailabilityPicker
-        value={v.availability}
-        onChange={(x) => {
-          set('availability', x);
-        }}
-      />
-      <TemporalEditor
-        value={v.temporal}
-        onChange={(x) => {
-          set('temporal', x);
-        }}
-        userZone={viewer.zone}
-        hour12={hour12}
-      />
-      {props.occurrence !== true && (
-        <RecurrenceEditor
-          value={v.recurrence}
+      </Group>
+      <Group title={t('editor.group.details')}>
+        <TextField
+          label={t('editor.location')}
+          value={v.location}
           onChange={(x) => {
-            set('recurrence', x);
+            set('location', x);
           }}
-          anchor={anchor}
-          exceptions={props.exceptions}
         />
-      )}
-      <TextField
-        label={t('editor.location')}
-        value={v.location}
-        onChange={(x) => {
-          set('location', x);
-        }}
-      />
-      <TextField
-        label={t('editor.url')}
-        value={v.url}
-        onChange={(x) => {
-          set('url', x);
-        }}
-        errorMessage={v.url !== '' && !URL_OK.test(v.url) ? t('editor.errUrl') : undefined}
-      />
-      <TextArea
-        label={t('editor.description')}
-        value={v.description}
-        onChange={(x) => {
-          set('description', x);
-        }}
-      />
-      <TagInput
-        label={t('editor.tags')}
-        value={v.tags}
-        onChange={(x) => {
-          set('tags', [...x]);
-        }}
-      />
-      <DirectoryPicker
-        label={t('editor.directory')}
-        directories={props.directories}
-        value={v.directoryId}
-        onChange={(x) => {
-          set('directoryId', x);
-        }}
-        onCreate={(name, parentId) => {
-          void createDirectory(parentId, name);
-        }}
-      />
+        <TextField
+          label={t('editor.url')}
+          value={v.url}
+          onChange={(x) => {
+            set('url', x);
+          }}
+          errorMessage={v.url !== '' && !URL_OK.test(v.url) ? t('editor.errUrl') : undefined}
+        />
+        <TextArea
+          label={t('editor.description')}
+          value={v.description}
+          onChange={(x) => {
+            set('description', x);
+          }}
+        />
+      </Group>
+      <Group title={t('editor.group.organise')}>
+        <TagInput
+          label={t('editor.tags')}
+          value={v.tags}
+          onChange={(x) => {
+            set('tags', [...x]);
+          }}
+        />
+        <DirectoryPicker
+          label={t('editor.directory')}
+          directories={props.directories}
+          value={v.directoryId}
+          onChange={(x) => {
+            set('directoryId', x);
+          }}
+          onCreate={(name, parentId) => {
+            void createDirectory(parentId, name);
+          }}
+        />
+      </Group>
       {props.occurrence !== true && (
         <AlertsEditor
           alerts={v.alerts}
