@@ -261,9 +261,11 @@
   background: repeating-linear-gradient(to bottom, var(--entry-border) 0 4px, transparent 4px 7px);
 }
 
+/* One line: title, then the directory in muted text. A stacked pair would not fit the row height. */
 .rowMain {
   display: flex;
-  flex-direction: column;
+  align-items: baseline;
+  gap: var(--space-3);
   min-inline-size: 0;
 }
 

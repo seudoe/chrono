@@ -16,7 +16,7 @@
   padding-inline: var(--space-2);
   border: 1px solid var(--control-border);
   border-radius: var(--radius-control);
-  background: var(--surface);
+  background: var(--info-bg);
   color: var(--text);
   font: var(--font-label);
   cursor: pointer;
@@ -33,6 +33,7 @@
 
 .counter[data-alert] {
   border-color: var(--danger);
+  background: var(--danger-bg);
   color: var(--danger);
 }
 

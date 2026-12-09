@@ -145,8 +145,9 @@
 }
 
 .segment[data-selected] {
-  border-color: var(--control-border);
-  background: var(--surface-raised);
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
   box-shadow: var(--shadow-raised);
   font-weight: var(--font-weight-strong);
 }

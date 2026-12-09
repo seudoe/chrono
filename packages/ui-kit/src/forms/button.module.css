@@ -35,7 +35,7 @@
 
 .secondary {
   color: var(--text);
-  background: var(--control-bg);
+  background: var(--surface-raised);
   border-color: var(--control-border);
 }
 

@@ -1,30 +1,59 @@
+/*
+ * Two fixed rows so the header never reflows when the view changes: row 1 is the date navigation
+ * (title truncates) and the actions; row 2 is the view switcher and the N-day stepper.
+ */
 .toolbar {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'navigation actions'
+    'views views';
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3) var(--space-4);
+  gap: var(--space-2) var(--space-4);
   padding: var(--space-2) var(--space-4);
   border-block-end: var(--border-width) solid var(--divider-subtle);
-  background: var(--surface);
+  background: var(--surface-raised);
 }
 
-.navigation,
-.controls {
+.navigation {
+  grid-area: navigation;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
   min-inline-size: 0;
 }
 
+.actions {
+  grid-area: actions;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.views {
+  grid-area: views;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-inline-size: 0;
+  min-block-size: var(--control-height);
+}
+
 .title {
+  flex: 1 1 auto;
+  min-inline-size: 0;
   margin: 0;
   margin-inline-start: var(--space-2);
+  overflow: hidden;
   font: var(--font-heading);
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+/* Label beside the input (not above it) so the row is the same height in every view. */
 .days {
-  inline-size: 6rem;
+  display: grid;
+  grid-template-columns: auto 9rem;
+  align-items: center;
+  gap: var(--space-2);
 }

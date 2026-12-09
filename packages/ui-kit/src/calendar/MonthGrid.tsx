@@ -172,7 +172,10 @@ export function MonthGrid({
   const full = dateFormat(ctx, FULL_DATE, 'UTC');
   const dayMonth = dateFormat(ctx, DAY_MONTH, 'UTC');
   const weekNumbers = settings.showWeekNumbers;
-  const style = { '--weeks': weeks.length, '--lead': weekNumbers ? 1 : 0 } as CSSProperties;
+  const style = {
+    '--weeks': weeks.length,
+    ...(weekNumbers ? { '--lead-track': '2.25rem' } : {}),
+  } as CSSProperties;
 
   return (
     // The grid owns its keyboard model; days take focus with a roving tabindex.

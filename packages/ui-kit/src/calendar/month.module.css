@@ -1,7 +1,9 @@
 /* Month grid (prompt 03 §5.2). Rows use subgrid so every row is a real ARIA row. */
 .grid {
   display: grid;
-  grid-template-columns: repeat(var(--lead), 2.25rem) repeat(7, minmax(0, 1fr));
+  /* `--lead-track` is the week-number column, or unset (empty fallback) when week numbers are off.
+     `repeat(0, …)` is invalid CSS and would drop the whole declaration. */
+  grid-template-columns: var(--lead-track,) repeat(7, minmax(0, 1fr));
   grid-template-rows: auto minmax(0, 1fr);
   block-size: 100%;
   min-block-size: calc(var(--weeks) * 5.5rem + 2rem);

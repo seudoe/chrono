@@ -104,9 +104,22 @@ export function CalendarToolbar({
           {title}
         </h2>
       </div>
-      <div className={styles.controls}>
+      <div className={styles.actions}>
         {savedViews}
         {search}
+        {onCreate && (
+          <Button variant="primary" icon="plus" onPress={onCreate}>
+            {t('calendar.create')}
+          </Button>
+        )}
+      </div>
+      <div className={styles.views}>
+        <SegmentedControl
+          label={t('calendar.view')}
+          segments={views.map((v) => ({ id: v, label: t(VIEW_LABEL[v]) }))}
+          value={view}
+          onChange={onViewChange}
+        />
         {view === 'nday' && onNDaysChange && (
           <NumberField
             label={t('calendar.days')}
@@ -118,17 +131,6 @@ export function CalendarToolbar({
               if (Number.isFinite(n)) onNDaysChange(clampNDays(n));
             }}
           />
-        )}
-        <SegmentedControl
-          label={t('calendar.view')}
-          segments={views.map((v) => ({ id: v, label: t(VIEW_LABEL[v]) }))}
-          value={view}
-          onChange={onViewChange}
-        />
-        {onCreate && (
-          <Button variant="primary" icon="plus" onPress={onCreate}>
-            {t('calendar.create')}
-          </Button>
         )}
       </div>
     </div>
