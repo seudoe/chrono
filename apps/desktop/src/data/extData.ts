@@ -10,6 +10,7 @@ import {
   effectiveReadLevel,
   evaluate,
   newDirectoryId,
+  newGrantId,
   newItemId,
   newOpGroupId,
   newOpId,
@@ -20,6 +21,8 @@ import {
   type Capability,
   type DeviceId,
   type Directory,
+  type Grant,
+  type Level,
   type DirectoryId,
   type Instant,
   type Item,
@@ -182,6 +185,9 @@ export class ExtData {
         this.deps.now(),
         id,
       ]);
+      // Turning an extension back on is the user's decision: start its crash count afresh.
+      if (status === 'active')
+        this.db.run("UPDATE installations SET crashes = '[]' WHERE id = ?", [id]);
       this.bumpAcl();
     });
   }
@@ -233,6 +239,91 @@ export class ExtData {
       this.bumpAcl();
     });
     return removed;
+  }
+
+  /**
+   * Creates (or reuses) the extension's own directory and grants it exactly what it was approved
+   * for there. Runs as the owner, in the owner's transaction. Returns the directory id.
+   */
+  provisionMount(id: string, displayName: string, approved: readonly Capability[]): string {
+    const owner: Principal = { type: 'user', id: this.userId };
+    const existing = this.installation(id)?.mountDirectoryId ?? null;
+    const dirs = listDirectories(this.db);
+    let dirId = existing !== null && dirs.some((d) => d.id === existing) ? existing : null;
+    const b = new OpBuilder({
+      actor: owner,
+      deviceId: this.deviceId,
+      groupId: newOpGroupId(this.deps.ids),
+      now: this.deps.now(),
+      newOpId: () => newOpId(this.deps.ids),
+    });
+    const ops: Operation[] = [];
+    if (dirId === null) {
+      const tree = treeOf(listDirectories(this.db, true));
+      const taken = new Set(dirs.filter((d) => d.parentId === null).map((d) => d.name));
+      let name = displayName.trim().slice(0, 80);
+      for (let n = 2; taken.has(name); n++)
+        name = `${displayName.trim().slice(0, 74)} ${String(n)}`;
+      const now = this.deps.now();
+      const dir = {
+        id: newDirectoryId(this.deps.ids),
+        parentId: null,
+        name,
+        kind: 'normal' as const,
+        sortKey: appendSortKey(tree, null),
+        hidden: false,
+        ownerScope: { type: 'user' as const, id: this.userId },
+        revision: 0,
+        createdAt: now,
+        updatedAt: now,
+      } satisfies Directory;
+      dirId = dir.id;
+      ops.push(b.createDirectory(dir));
+    }
+    const levels: [Capability, Level][] = [
+      ['items.discover', 'discover'],
+      ['items.availability', 'availability'],
+      ['items.read.basic', 'read_basic'],
+      ['items.read.full', 'read_full'],
+      ['items.create', 'create'],
+      ['items.update', 'update'],
+      ['items.delete', 'delete'],
+      ['items.move', 'move'],
+      ['directories.manage', 'manage_directories'],
+      ['alerts.manage', 'manage_alerts'],
+    ];
+    const have = this.db
+      .all('SELECT json FROM grants')
+      .map((r) => JSON.parse(String(r.json)) as Grant);
+    for (const [cap, level] of levels) {
+      if (!approved.includes(cap)) continue;
+      const dup = have.some(
+        (g) =>
+          g.principal.type === 'installation' &&
+          g.principal.id === id &&
+          g.resource.type === 'directory' &&
+          g.resource.id === dirId &&
+          g.level === level &&
+          g.effect === 'allow',
+      );
+      if (dup) continue;
+      const g: Grant = {
+        id: newGrantId(this.deps.ids),
+        principal: { type: 'installation', id: id as never },
+        resource: { type: 'directory', id: dirId as DirectoryId },
+        level,
+        effect: 'allow',
+        grantedBy: owner,
+        grantedAt: this.deps.now(),
+        reason: 'Granted when the extension was installed.',
+      };
+      ops.push(b.setGrant(null, g));
+    }
+    if (ops.length > 0) {
+      const r = applyOperations(this.deps, owner, ops, { origin: 'ui' });
+      if (!r.ok) throw new Error(r.error.message);
+    }
+    return dirId ?? '';
   }
 
   private bumpAcl(): void {

@@ -1,0 +1,131 @@
+/**
+ * Administrative operations on installations, called only by the main process (`xhost.admin`).
+ * Arguments are validated here again: the main process is trusted, but a typo must not corrupt
+ * the installation table.
+ */
+import { err, ok, domainError, type Capability, type Result } from '@chrono/core';
+import { z } from 'zod';
+import type { IpcError } from '../shared/ipc/define.js';
+import type { ExtError } from '../extensions/errors.js';
+import type { InstallStatus } from './authorize.js';
+import type { DataService } from './service.js';
+
+export const toIpc = (r: Result<unknown, ExtError>): Result<unknown, IpcError> =>
+  r.ok
+    ? r
+    : err({
+        code: r.error.code as IpcError['code'],
+        message: r.error.message,
+        details: r.error.details,
+      });
+
+const id = z.string().min(3).max(64);
+const caps = z.array(z.string().max(40)).max(40);
+const Install = z
+  .object({
+    id,
+    version: z.string().max(40),
+    dev: z.boolean(),
+    source: z.string().max(40),
+    sha256: z.string().length(64),
+    approved: caps,
+    manageOwnItems: z.boolean(),
+    approvedOrigins: z.array(z.string().max(200)).max(20),
+    manifest: z.unknown(),
+    mountName: z.string().max(80).nullable(),
+  })
+  .strict();
+
+const schemas = {
+  get: z.object({ id }).strict(),
+  install: Install,
+  setStatus: z
+    .object({ id, status: z.enum(['active', 'disabled', 'quarantined', 'revoked']) })
+    .strict(),
+  setApproval: z
+    .object({
+      id,
+      approved: caps,
+      origins: z.array(z.string().max(200)).max(20),
+      manageOwnItems: z.boolean(),
+    })
+    .strict(),
+  uninstall: z.object({ id, deleteItems: z.boolean() }).strict(),
+  recordCrash: z.object({ id, at: z.number(), windowMs: z.number() }).strict(),
+  audit: z.object({ id }).strict(),
+  auditAdd: z
+    .object({
+      id,
+      method: z.string().max(64),
+      outcome: z.enum(['ok', 'denied', 'error']),
+      code: z.string().max(40).optional(),
+    })
+    .strict(),
+  secretPut: z
+    .object({ id, key: z.string().min(1).max(256), blob: z.string().max(400_000) })
+    .strict(),
+  secretGet: z.object({ id, key: z.string().min(1).max(256) }).strict(),
+  secretDelete: z.object({ id, key: z.string().min(1).max(256) }).strict(),
+} as const;
+
+const bad = (m: string): Result<never, ExtError> =>
+  err(domainError('VALIDATION_FAILED', m) as unknown as ExtError);
+
+export function adminOp(svc: DataService, op: string, raw: unknown): Result<unknown, ExtError> {
+  if (!Object.hasOwn(schemas, op) && op !== 'list') return bad('Unknown operation.');
+  const e = svc.ext;
+  if (op === 'list') return ok(e.installations());
+  const parsed = schemas[op as keyof typeof schemas].safeParse(raw);
+  if (!parsed.success) return bad(parsed.error.issues[0]?.message ?? 'Invalid arguments.');
+  const a = parsed.data as Record<string, unknown>;
+  switch (op) {
+    case 'get':
+      return ok(e.installation(String(a.id)) ?? null);
+    case 'install': {
+      const i = a as z.infer<typeof Install>;
+      const mount =
+        i.mountName === null
+          ? null
+          : e.provisionMount(i.id, i.mountName, i.approved as Capability[]);
+      e.installationUpsert({ ...i, approved: i.approved as Capability[], mountDirectoryId: mount });
+      return ok({ mountDirectoryId: mount });
+    }
+    case 'setStatus':
+      e.setStatus(String(a.id), a.status as InstallStatus);
+      return ok(null);
+    case 'setApproval':
+      e.setApproval(
+        String(a.id),
+        a.approved as Capability[],
+        a.origins as string[],
+        a.manageOwnItems === true,
+      );
+      return ok(null);
+    case 'uninstall':
+      return ok({ removedItems: e.uninstall(String(a.id), a.deleteItems === true) });
+    case 'recordCrash':
+      return ok(e.recordCrash(String(a.id), Number(a.at), Number(a.windowMs)));
+    case 'audit':
+      return ok({ entries: e.auditList(String(a.id)) });
+    case 'auditAdd':
+      e.audit(
+        String(a.id),
+        String(a.method),
+        a.outcome as 'ok' | 'denied' | 'error',
+        a.code as string | undefined,
+      );
+      return ok(null);
+    case 'secretPut':
+      e.secretPut(String(a.id), String(a.key), Buffer.from(String(a.blob), 'base64'));
+      return ok(null);
+    case 'secretGet': {
+      const b = e.secretGet(String(a.id), String(a.key));
+      return ok(b === undefined ? null : Buffer.from(b).toString('base64'));
+    }
+    case 'secretDelete':
+      e.secretDelete(String(a.id), String(a.key));
+      return ok(null);
+    default:
+      return bad('Unknown operation.');
+  }
+}

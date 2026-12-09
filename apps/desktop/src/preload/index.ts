@@ -12,6 +12,7 @@ const EVENT_CHANNEL = 'chrono:event';
 
 const api: Record<string, Record<string, (params?: unknown) => Promise<unknown>>> = {};
 for (const { domain, name, channel } of methodsOf(contract)) {
+  if (domain === 'xhost') continue; // internal: main ↔ data service only
   const d = (api[domain] ??= {});
   d[name] = (params?: unknown) => ipcRenderer.invoke(channel, params ?? {});
 }

@@ -2,11 +2,15 @@ import type { Result } from '@chrono/core';
 import { methodsOf, type IpcError, type IpcResult } from '../shared/ipc/define.js';
 import { contract } from '../shared/ipc/contract.js';
 import type { DataService } from './service.js';
+import { adminOp, toIpc } from './extAdmin.js';
 
 export type Handler = (params: never) => IpcResult<unknown>;
 
 /** Domains the main process answers itself; everything else goes to the data service. */
-export const MAIN_DOMAINS: ReadonlySet<string> = new Set(['shell', 'window']);
+export const MAIN_DOMAINS: ReadonlySet<string> = new Set(['shell', 'window', 'extensions']);
+
+/** Domains that exist in the contract but are never reachable from the renderer. */
+export const INTERNAL_DOMAINS: ReadonlySet<string> = new Set(['xhost']);
 
 /** Channel → data-service implementation. Every non-main contract method must appear here (tested). */
 export function buildHandlers(
@@ -15,6 +19,10 @@ export function buildHandlers(
   const h = (fn: (p: never) => IpcResult<unknown>): ((params: never) => IpcResult<unknown>) => fn;
   return {
     'profile.get': h(() => svc.profileGet()),
+    'xhost.call': h((p: { extensionId: string; method: string; params: unknown }) =>
+      toIpc(svc.ext.call(p.extensionId, p.method, p.params)),
+    ),
+    'xhost.admin': h((p: { op: string; args: unknown }) => toIpc(adminOp(svc, p.op, p.args))),
     'directories.list': h((p: Parameters<DataService['directoriesList']>[0]) =>
       svc.directoriesList(p),
     ),

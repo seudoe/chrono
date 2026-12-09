@@ -3,7 +3,7 @@ import { basename } from 'node:path';
 import { dialog, ipcMain, shell, type IpcMainInvokeEvent, type BrowserWindow } from 'electron';
 import { contract } from '../shared/ipc/contract.js';
 import { findMethod, methodsOf, type IpcResult } from '../shared/ipc/define.js';
-import { MAIN_DOMAINS } from '../data/handlers.js';
+import { INTERNAL_DOMAINS, MAIN_DOMAINS } from '../data/handlers.js';
 import type { DataClient } from './dataClient.js';
 import { isAppUrl, isSafeExternalUrl } from './security.js';
 
@@ -33,6 +33,7 @@ export function senderAllowed(event: IpcMainInvokeEvent, win: BrowserWindow | un
 /** Registers one handler per contract method: verify sender → validate → route. */
 export function registerRouter(deps: RouterDeps): void {
   for (const { domain, channel } of methodsOf(contract)) {
+    if (INTERNAL_DOMAINS.has(domain)) continue;
     ipcMain.handle(channel, async (event, raw: unknown): Promise<IpcResult<unknown>> => {
       if (!senderAllowed(event, deps.getWindow())) return forbidden();
       const def = findMethod(contract, channel);

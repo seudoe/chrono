@@ -124,7 +124,127 @@ export interface ChangeBatchDto {
   }[];
 }
 
+/** What the Extensions page shows for one installed extension. */
+export interface ExtensionInfoDto {
+  readonly id: string;
+  readonly name: string;
+  readonly version: string;
+  readonly description: string;
+  readonly status: 'active' | 'disabled' | 'quarantined' | 'revoked';
+  readonly dev: boolean;
+  readonly runtime: 'running' | 'starting' | 'stopped' | 'crashed' | 'quarantined';
+  readonly approved: readonly string[];
+  readonly required: readonly string[];
+  readonly optional: readonly string[];
+  readonly origins: readonly string[];
+  readonly approvedOrigins: readonly string[];
+  readonly manageOwnItems: boolean;
+  readonly mountDirectoryId: string | null;
+  readonly previousVersion: string | null;
+  readonly contributes: {
+    readonly commands: readonly { id: string; title: string }[];
+    readonly statusItems: number;
+    readonly views: number;
+  };
+  readonly stats: {
+    readonly memoryMb: number | null;
+    readonly inFlight: number;
+    readonly crashes: number;
+  };
+}
+
+export interface PendingInstallDto {
+  readonly token: string;
+  readonly id: string;
+  readonly name: string;
+  readonly version: string;
+  readonly description: string;
+  readonly source: 'zip' | 'folder';
+  readonly dev: boolean;
+  readonly required: readonly string[];
+  readonly optional: readonly string[];
+  readonly origins: readonly string[];
+  readonly disclosures: readonly {
+    origin: string;
+    purpose: string;
+    dataCategories: readonly string[];
+  }[];
+  readonly installedVersion: string | null;
+  /** For an update: what it asks beyond the earlier approval. */
+  readonly escalation: {
+    readonly capabilities: readonly string[];
+    readonly origins: readonly string[];
+  } | null;
+  readonly warnings: readonly string[];
+}
+
 export const contract = {
+  /** Internal: main → data service only. Never exposed to the renderer (see INTERNAL_DOMAINS). */
+  xhost: {
+    call: method({
+      params: z.object({ extensionId: id, method: z.string().max(64), params: z.unknown() }),
+      result: z.unknown(),
+      errors: [],
+    }),
+    admin: method({
+      params: z.object({ op: z.string().max(40), args: z.unknown() }),
+      result: z.unknown(),
+      errors: [],
+    }),
+  },
+  extensions: {
+    list: method({ params: z.object({}), result: entity<ExtensionInfoDto[]>(), errors: [] }),
+    pickPackage: method({
+      params: z.object({ kind: z.enum(['zip', 'folder']) }),
+      result: z.object({ pending: entity<PendingInstallDto>().nullable() }),
+      errors: ['VALIDATION_FAILED'],
+    }),
+    install: method({
+      params: z.object({
+        token: z.string().min(8).max(80),
+        capabilities: z.array(z.string().max(40)).max(40),
+        origins: z.array(z.string().max(200)).max(20),
+        manageOwnItems: z.boolean(),
+      }),
+      result: entity<ExtensionInfoDto>(),
+      errors: ['VALIDATION_FAILED', 'NOT_FOUND'],
+    }),
+    cancelPending: method({
+      params: z.object({ token: z.string().min(8).max(80) }),
+      result: z.object({}),
+      errors: [],
+    }),
+    setEnabled: method({
+      params: z.object({ id, enabled: z.boolean() }),
+      result: z.object({}),
+      errors: ['NOT_FOUND'],
+    }),
+    setApproval: method({
+      params: z.object({
+        id,
+        capabilities: z.array(z.string().max(40)).max(40),
+        origins: z.array(z.string().max(200)).max(20),
+        manageOwnItems: z.boolean(),
+      }),
+      result: z.object({}),
+      errors: ['NOT_FOUND', 'VALIDATION_FAILED'],
+    }),
+    uninstall: method({
+      params: z.object({ id, deleteItems: z.boolean() }),
+      result: z.object({ removedItems: z.number() }),
+      errors: ['NOT_FOUND'],
+    }),
+    rollback: method({
+      params: z.object({ id }),
+      result: z.object({ version: z.string() }),
+      errors: ['NOT_FOUND', 'VALIDATION_FAILED'],
+    }),
+    audit: method({
+      params: z.object({ id }),
+      result: entity<{ entries: unknown[] }>(),
+      errors: [],
+    }),
+  },
   profile: {
     get: method({ params: z.object({}), result: entity<ProfileInfo>(), errors: [] }),
   },
@@ -405,4 +525,4 @@ export const contract = {
 } as const;
 
 export type AppContract = typeof contract;
-export type ChronoApi = ClientApi<AppContract>;
+export type ChronoApi = ClientApi<Omit<AppContract, 'xhost'>>;
