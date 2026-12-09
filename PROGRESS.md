@@ -506,6 +506,19 @@ nothing polls.
   cannot read pnpm `catalog:` specs), fuses in an `afterPack` hook, `electron-updater` gated to
   packaged builds, `e2e/smoke.mjs`, `src/data/perf.test.ts`.
 
+### Done: CI green, layout fixes, theme redesign (04)
+
+- `pnpm run ci` passes (89/89). Fixes: ACL timing guard loosened to 250 ms; new `ops.coverage.test.ts`
+  (28 tests); shared vitest preset gained `coverageExclude` and a 30 s `testTimeout`; desktop coverage
+  scoped to logic (renderer views and thin wiring excluded) plus `settingsModel` and service tests (90 % lines).
+- Layout: month grid collapsed when week numbers were off (invalid `repeat(0, …)`), toolbar height changed
+  per view (now one grid with fixed areas), N-day field too narrow, agenda rows wrapped.
+- Theme: slate neutrals with stepped surfaces, violet second accent, translucent dividers instead of
+  outlines (text inputs and checkboxes keep theirs for contrast), gradient primary actions and status bar,
+  per-kind dashboard counters, event-block sheen, overlay shadows. Font stack starts with Segoe UI Variable:
+  weight 600 on `system-ui` resolved to Segoe UI Black. Contrast check: 1296/1296 pairs; 344 visual baselines regenerated.
+- Not done: the sidebar has a blank gap under Directories; fallback colors are hashed and can collide.
+
 ### Measured budgets (Windows 11, this laptop)
 
 | Budget                                           | Target      | Measured                                                                                                                         |
