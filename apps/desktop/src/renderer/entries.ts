@@ -1,7 +1,7 @@
 import { pathOf, treeOf, type Directory, type IanaZone } from '@chrono/core';
 import { toCalendarEntry, type CalendarEntry } from '@chrono/ui-kit';
 import type { WindowEntryDto } from '../shared/ipc/index.js';
-import { nearestColorId } from './time.js';
+import { fallbackColor, nearestColorId } from './time.js';
 
 /** Window results → the kit's `CalendarEntry` values (occurrence ids are `series@recurrenceId`). */
 export function toEntries(
@@ -18,7 +18,8 @@ export function toEntries(
         e.item.directoryId === null
           ? undefined
           : pathOf(tree, e.item.directoryId).replaceAll('/', ' / '),
-      color: nearestColorId(e.item.color ?? dir?.color),
+      color:
+        nearestColorId(e.item.color ?? dir?.color) ?? fallbackColor(e.item.directoryId ?? 'inbox'),
     });
     return e.series === undefined ? entry : { ...entry, isRecurring: true };
   });

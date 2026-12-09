@@ -43,4 +43,13 @@ export function nearestColorId(hex: string | undefined): ItemColorId | undefined
   return best;
 }
 
+const FALLBACK_COLORS = ITEM_COLOR_IDS.filter((c) => c !== 'graphite' && c !== 'brown');
+
+/** A stable palette colour for something with no colour of its own (a directory id, say). */
+export function fallbackColor(key: string): ItemColorId {
+  let h = 0;
+  for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
+  return FALLBACK_COLORS[h % FALLBACK_COLORS.length] ?? 'blue';
+}
+
 export const hexOfColor = (id: ItemColorId): string => ITEM_COLOR_HEX.light[id].dot;

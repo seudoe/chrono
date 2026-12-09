@@ -23,7 +23,7 @@ import {
   renameDirectory,
 } from './actions.js';
 import { t } from './i18n.js';
-import { nearestColorId } from './time.js';
+import { fallbackColor, nearestColorId } from './time.js';
 import {
   useCounters,
   useDirectories,
@@ -91,7 +91,7 @@ export function buildTree(
         kind: 'directory' as const,
         id: d.id,
         name: d.name,
-        color: nearestColorId(d.color),
+        color: nearestColorId(d.color) ?? fallbackColor(d.id),
         count: (itemsBy.get(d.id) ?? []).length,
         children: depth > 32 ? [] : build(d.id, depth + 1),
       }));
