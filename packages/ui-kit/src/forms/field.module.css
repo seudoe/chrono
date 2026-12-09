@@ -11,7 +11,8 @@
 }
 
 .label {
-  font: var(--font-label);
+  font: var(--font-caption);
+  font-weight: var(--font-weight-strong);
   color: var(--text);
 }
 
@@ -42,24 +43,38 @@
   min-block-size: var(--control-height);
   border: var(--border-width) solid var(--control-border);
   border-radius: var(--radius-control);
-  background: var(--control-bg);
+  background: var(--field-bg);
+  box-shadow: var(--shadow-field);
   color: var(--text);
+  transition:
+    border-color var(--motion-fast) var(--ease-standard),
+    box-shadow var(--motion-fast) var(--ease-standard);
 }
 
-.box[data-hovered]:not([data-disabled]) {
-  background: var(--control-bg-hover);
+/* Hover lifts the edge and the well a little; it never changes the shape. */
+.box[data-hovered]:not([data-disabled]),
+.box:hover:not([data-disabled]) {
+  border-color: color-mix(in oklab, var(--control-border) 70%, var(--text));
+  background: var(--field-bg-hover);
 }
 
+/* Focus: the border becomes the focus colour (3:1 or better) with a soft halo outside it. */
 .box[data-focus-within],
 .box:focus-within {
-  outline: var(--focus-width) solid var(--focus);
-  outline-offset: var(--focus-offset);
+  border-color: var(--focus);
+  outline: 1px solid var(--focus);
+  outline-offset: -2px;
+  box-shadow:
+    var(--shadow-field),
+    0 0 0 3px color-mix(in oklab, var(--focus) 28%, transparent);
 }
 
 .box[data-invalid],
 .box:has([aria-invalid='true']) {
   border-color: var(--danger);
-  box-shadow: inset 0 0 0 1px var(--danger);
+  box-shadow:
+    var(--shadow-field),
+    inset 0 0 0 1px var(--danger);
 }
 
 .box[data-disabled],

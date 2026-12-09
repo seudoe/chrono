@@ -17,6 +17,8 @@
   --chrono-control-border: #6c7488;
   --chrono-control-bg: #eceef3;
   --chrono-control-bg-hover: #e3e6ed;
+  --chrono-field-bg: #ffffff;
+  --chrono-field-bg-hover: #f6f7f9;
   --chrono-accent: #1853c6;
   --chrono-accent-hover: #093da1;
   --chrono-on-accent: #ffffff;
@@ -63,6 +65,8 @@
   --chrono-control-border: #a3abbd;
   --chrono-control-bg: #3a3d43;
   --chrono-control-bg-hover: #44484e;
+  --chrono-field-bg: #151619;
+  --chrono-field-bg-hover: #1a1c1f;
   --chrono-accent: #aac8ff;
   --chrono-accent-hover: #cddfff;
   --chrono-on-accent: #0e1016;
@@ -93,6 +97,8 @@
     --chrono-control-border: #a3abbd;
     --chrono-control-bg: #3a3d43;
     --chrono-control-bg-hover: #44484e;
+    --chrono-field-bg: #151619;
+    --chrono-field-bg-hover: #1a1c1f;
     --chrono-accent: #aac8ff;
     --chrono-accent-hover: #cddfff;
     --chrono-on-accent: #0e1016;

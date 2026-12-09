@@ -109,10 +109,12 @@ export const ELEVATION: Readonly<Record<'light' | 'dark', Readonly<Record<string
     'shadow-raised': '0 1px 2px rgb(16 24 40 / 0.1), 0 2px 8px rgb(16 24 40 / 0.06)',
     'shadow-overlay': '0 12px 32px rgb(16 24 40 / 0.18), 0 2px 8px rgb(16 24 40 / 0.1)',
     'shadow-inset-highlight': 'inset 0 1px 0 rgb(255 255 255 / 0.5)',
+    'shadow-field': 'inset 0 1px 2px rgb(16 24 40 / 0.1)',
   },
   dark: {
     'shadow-raised': '0 1px 2px rgb(0 0 0 / 0.45), 0 3px 10px rgb(0 0 0 / 0.3)',
     'shadow-overlay': '0 14px 36px rgb(0 0 0 / 0.6), 0 2px 8px rgb(0 0 0 / 0.4)',
     'shadow-inset-highlight': 'inset 0 1px 0 rgb(255 255 255 / 0.07)',
+    'shadow-field': 'inset 0 1px 3px rgb(0 0 0 / 0.5)',
   },
 };

@@ -51,6 +51,8 @@ accent fill. Honour `forced-colors: active` and `prefers-reduced-motion` in your
 | `--chrono-control-border` | Boundaries of inputs and buttons (3:1). | `#6c7488` | `#a3abbd` |
 | `--chrono-control-bg` | Background of inputs and secondary buttons. | `#eceef3` | `#3a3d43` |
 | `--chrono-control-bg-hover` | Hovered control background. | `#e3e6ed` | `#44484e` |
+| `--chrono-field-bg` | Recessed background of text inputs, selects and date fields. | `#ffffff` | `#151619` |
+| `--chrono-field-bg-hover` | Hovered text input background. | `#f6f7f9` | `#1a1c1f` |
 | `--chrono-accent` | Primary actions, links, checked controls. | `#1853c6` | `#aac8ff` |
 | `--chrono-accent-hover` | Hovered primary action. | `#093da1` | `#cddfff` |
 | `--chrono-on-accent` | Text and icons on the accent colour. | `#ffffff` | `#0e1016` |

@@ -31,6 +31,9 @@ export const COLOR_ROLES = [
   'control-bg',
   'control-bg-hover',
   'control-bg-pressed',
+  // text inputs: recessed wells, so a field reads as a hollow, not a button
+  'field-bg',
+  'field-bg-hover',
   // accent, focus, selection
   'accent',
   'accent-hover',
@@ -96,6 +99,8 @@ export const THEMES: Readonly<Record<ThemeName, Readonly<Record<ColorRole, Color
     'control-bg': 'neutral.100',
     'control-bg-hover': 'neutral.150',
     'control-bg-pressed': 'neutral.200',
+    'field-bg': 'white',
+    'field-bg-hover': 'neutral.50',
 
     accent: 'blue.700',
     'accent-hover': 'blue.800',
@@ -155,6 +160,8 @@ export const THEMES: Readonly<Record<ThemeName, Readonly<Record<ColorRole, Color
     'control-bg': 'gray.850',
     'control-bg-hover': 'gray.800',
     'control-bg-pressed': 'gray.900',
+    'field-bg': 'gray.975',
+    'field-bg-hover': 'gray.960',
 
     accent: 'blue.300',
     'accent-hover': 'blue.200',
@@ -217,6 +224,8 @@ export const FORCED_COLORS: Readonly<Partial<Record<ColorRole, string>>> = {
   'control-bg': 'ButtonFace',
   'control-bg-hover': 'ButtonFace',
   'control-bg-pressed': 'ButtonFace',
+  'field-bg': 'Field',
+  'field-bg-hover': 'Field',
   accent: 'Highlight',
   'accent-hover': 'Highlight',
   'on-accent': 'HighlightText',

@@ -70,6 +70,8 @@ const TEXT_SURFACES: readonly (ColorRole | readonly ColorRole[])[] = [
   'control-bg',
   'control-bg-hover',
   'control-bg-pressed',
+  'field-bg',
+  'field-bg-hover',
   'selection-bg-inactive',
   ['surface', 'surface-hover'],
   ['sidebar-bg', 'surface-hover'],
@@ -88,6 +90,7 @@ const BOUNDARY_SURFACES: readonly ColorRole[] = [
   'surface-overlay',
   'sidebar-bg',
   'control-bg',
+  'field-bg',
 ];
 
 /** All pairs of one theme variant. */

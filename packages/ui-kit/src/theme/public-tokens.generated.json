@@ -101,6 +101,24 @@
       }
     },
     {
+      "name": "--chrono-field-bg",
+      "kind": "color",
+      "description": "Recessed background of text inputs, selects and date fields.",
+      "values": {
+        "light": "#ffffff",
+        "dark": "#151619"
+      }
+    },
+    {
+      "name": "--chrono-field-bg-hover",
+      "kind": "color",
+      "description": "Hovered text input background.",
+      "values": {
+        "light": "#f6f7f9",
+        "dark": "#1a1c1f"
+      }
+    },
+    {
       "name": "--chrono-accent",
       "kind": "color",
       "description": "Primary actions, links, checked controls.",

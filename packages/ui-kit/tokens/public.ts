@@ -39,6 +39,8 @@ export const PUBLIC_TOKENS: readonly PublicToken[] = [
   color('control-border', 'control-border', 'Boundaries of inputs and buttons (3:1).'),
   color('control-bg', 'control-bg', 'Background of inputs and secondary buttons.'),
   color('control-bg-hover', 'control-bg-hover', 'Hovered control background.'),
+  color('field-bg', 'field-bg', 'Recessed background of text inputs, selects and date fields.'),
+  color('field-bg-hover', 'field-bg-hover', 'Hovered text input background.'),
   color('accent', 'accent', 'Primary actions, links, checked controls.'),
   color('accent-hover', 'accent-hover', 'Hovered primary action.'),
   color('on-accent', 'on-accent', 'Text and icons on the accent colour.'),
