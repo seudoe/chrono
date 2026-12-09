@@ -27,7 +27,17 @@
   },
   "dependencies": {
     "@chrono/config": "workspace:*",
-    "@chrono/core": "workspace:*"
+    "@chrono/core": "workspace:*",
+    "@chrono/ui-kit": "workspace:*",
+    "@chrono/db": "workspace:*",
+    "@tanstack/react-query": "catalog:",
+    "chrono-node": "catalog:",
+    "drizzle-orm": "catalog:",
+    "libsql": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "zod": "catalog:",
+    "zustand": "catalog:"
   },
   "devDependencies": {
     "@types/node": "catalog:",
@@ -36,6 +46,11 @@
     "tsup": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
-    "vitest": "catalog:"
+    "vitest": "catalog:",
+    "electron": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "@electron/fuses": "catalog:"
   }
 }

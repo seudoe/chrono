@@ -11,6 +11,7 @@ strictPeerDependencies: true
 
 # Dependencies allowed to run install (build) scripts. Every new entry needs review.
 allowBuilds:
+  electron: true
   esbuild: true
   lefthook: true
 
@@ -26,6 +27,8 @@ catalog:
   '@storybook/addon-a11y': 11.0.3
   '@storybook/addon-vitest': 11.0.3
   '@storybook/react-vite': 11.0.3
+  '@electron/fuses': 2.1.3
+  '@tanstack/react-query': 5.108.7
   '@tanstack/react-virtual': 3.14.32
   '@testing-library/dom': 10.4.2
   '@testing-library/react': 16.3.3
@@ -39,7 +42,10 @@ catalog:
   '@vitest/coverage-v8': 5.1.2
   axe-core: 4.14.1
   dependency-cruiser: 18.9.0
+  chrono-node: 2.10.3
   drizzle-orm: 0.45.4
+  electron: 45.6.2
+  electron-builder: 26.18.0
   esbuild: 0.28.2
   eslint: 10.16.0
   eslint-config-prettier: 10.1.9
@@ -50,6 +56,7 @@ catalog:
   fast-check: 4.11.0
   globals: 17.15.0
   intl-messageformat: 12.2.1
+  libsql: 0.5.29
   jsdom: 31.0.1
   lefthook: 2.3.2
   lucide-react: 1.88.0
@@ -67,6 +74,7 @@ catalog:
   vite: 8.4.1
   vitest: 5.1.2
   zod: 4.6.7
+  zustand: 5.1.0
 minimumReleaseAgeExclude:
   - '@typescript-eslint/eslint-plugin@8.75.0'
   - '@typescript-eslint/parser@8.75.0'
@@ -97,6 +105,7 @@ minimumReleaseAgeExclude:
   - '@storybook/react-vite@11.0.3'
   - '@storybook/react@11.0.3'
   - storybook@11.0.3
+  - electron@45.6.2
 
 # eslint-plugin-react and eslint-plugin-jsx-a11y have not published ESLint 10 peer ranges yet.
 # Both are exercised on ESLint 10 by packages/config/test/eslint-config.test.ts; remove these
