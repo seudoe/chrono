@@ -119,6 +119,7 @@
 .splitter:hover::after,
 .splitter:focus-visible::after {
   background: var(--focus);
+  transition-delay: 120ms;
 }
 
 .splitter:focus-visible {
@@ -306,9 +307,8 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font: var(--font-caption);
-  font-weight: var(--font-weight-strong);
-  letter-spacing: 0.04em;
+  font: var(--font-section);
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
@@ -340,11 +340,10 @@
   border: 0;
   background: transparent;
   color: var(--text);
-  font: var(--font-caption);
-  font-weight: var(--font-weight-strong);
+  font: var(--font-section);
   text-align: start;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
   cursor: default;
   outline: none;
 }

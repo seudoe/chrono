@@ -21,6 +21,7 @@
   background: var(--canvas);
   font: var(--font-ui);
   -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
 }
 
 :where(button, input, select, textarea) {
@@ -54,9 +55,27 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Themed native scrollbars (ScrollArea keeps them native). */
-:where(html) {
-  scrollbar-color: var(--control-border) transparent;
+/* Thin overlay-style scrollbars: translucent thumb, stronger on hover. */
+:where(*) {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--text-muted) 40%, transparent) transparent;
+}
+
+:where(*:hover) {
+  scrollbar-color: color-mix(in oklab, var(--text-muted) 70%, transparent) transparent;
+}
+
+/* Chrome is not selectable and its icons cannot be dragged out; content and fields stay selectable. */
+:where(button, [role='tab'], [role='toolbar'], [role='menuitem'], [role='treeitem'], label) {
+  user-select: none;
+}
+
+:where(img, svg) {
+  -webkit-user-drag: none;
+}
+
+:where(input, textarea, [contenteditable]) {
+  user-select: text;
 }
 
 /* Visually hidden but announced. */

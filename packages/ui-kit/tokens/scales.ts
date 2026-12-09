@@ -67,11 +67,12 @@ export const TYPOGRAPHY: Readonly<Record<string, string>> = {
     'var(--font-weight-strong) var(--font-size-ui) / var(--line-height-ui) var(--font-family)',
   'font-label': `var(--font-weight-medium) var(--font-size-ui) / var(--line-height-ui) var(--font-family)`,
   'font-caption': `var(--font-weight-regular) ${rem(12)} / ${rem(16)} var(--font-family)`,
-  'font-title': `var(--font-weight-strong) ${rem(16)} / ${rem(22)} var(--font-family)`,
-  'font-heading': `var(--font-weight-strong) ${rem(20)} / ${rem(28)} var(--font-family)`,
+  'font-title': `var(--font-weight-strong) ${rem(14)} / ${rem(20)} var(--font-family)`,
+  'font-section': `var(--font-weight-strong) ${rem(11)} / ${rem(16)} var(--font-family)`,
+  'font-heading': `var(--font-weight-strong) ${rem(18)} / ${rem(24)} var(--font-family)`,
   'font-mono': `var(--font-weight-regular) var(--font-size-ui) / var(--line-height-ui) var(--font-family-mono)`,
   'font-weight-regular': '400',
-  'font-weight-medium': '500',
+  'font-weight-medium': '400',
   'font-weight-strong': '600',
 };
 
@@ -88,7 +89,7 @@ export const SHAPE: Readonly<Record<string, string>> = {
 
 export const MOTION: Readonly<Record<string, string>> = {
   'motion-fast': '100ms',
-  'motion-medium': '180ms',
+  'motion-medium': '140ms',
   'ease-standard': 'cubic-bezier(0.2, 0, 0, 1)',
 };
 
