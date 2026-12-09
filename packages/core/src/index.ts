@@ -288,3 +288,27 @@ export {
   type ResolutionTrace,
   type TraceStep,
 } from './acl/index.js';
+export {
+  counters,
+  isPending,
+  selectionClosure,
+  temporalState,
+  trackerProgress,
+  urgency,
+  type CounterItem,
+  type CounterSelection,
+  type CounterSettings,
+  type Counters,
+  type StateItem,
+  type TemporalState,
+  type TrackerProgress,
+  type Urgency,
+} from './state/index.js';
+export {
+  busyIntervals,
+  findFreeSlots,
+  type BusyInterval,
+  type BusyOptions,
+  type FreeSlotOptions,
+  type WorkingHours,
+} from './availability/index.js';
