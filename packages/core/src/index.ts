@@ -236,3 +236,14 @@ export {
   type Expansion,
   type Occurrence,
 } from './recurrence/index.js';
+export {
+  computeFireTimes,
+  dedupeKey,
+  defaultAlertPolicy,
+  type AlertPolicy,
+  type AllDayPolicyEntry,
+  type FireTime,
+  type FireTimeInput,
+  type PriorityPolicy,
+  type TimedPolicyEntry,
+} from './alerts/index.js';
