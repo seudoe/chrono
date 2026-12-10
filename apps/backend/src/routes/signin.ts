@@ -127,7 +127,9 @@ const field = (v: unknown): string => (typeof v === 'string' ? v : '');
 export function signInRoutes(deps: Deps): Hono<Env> {
   const { devices, accounts, config, now, limit } = deps;
   const app = new Hono<Env>();
-  app.use('*', maxBody(64 * 1024));
+  // Only these paths: this router shares /v1 with sync and files, which take far more.
+  app.use('/desktop/*', maxBody(64 * 1024));
+  app.use('/auth/*', maxBody(64 * 1024));
   app.use(
     '/desktop/*',
     secureHeaders({

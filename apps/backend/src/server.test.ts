@@ -159,6 +159,22 @@ describe('sync', () => {
     expect((await pull(a)).changes.map((c) => c.key)).toEqual([ok.id]);
   });
 
+  it('accepts uploads as large as each route allows', async () => {
+    const a = await s.signIn('big@example.com');
+    const ops = Array.from({ length: 150 }, () => builder().createItem(item()));
+    expect(JSON.stringify(ops).length).toBeGreaterThan(100_000);
+    const pushed = await push(a, ops);
+    expect(pushed.status).toBe(200);
+    const bytes = 'x'.repeat(200_000);
+    const sha = createHash('sha256').update(bytes).digest('hex');
+    const file = await s.request(`/v1/files/${sha}`, {
+      method: 'PUT',
+      headers: { authorization: `Bearer ${a.accessToken}`, 'content-type': 'text/plain' },
+      body: bytes,
+    });
+    expect(file.status).toBeLessThan(300);
+  });
+
   it('rejects an oversized push and an unknown cursor', async () => {
     const a = await s.signIn('limits@example.com');
     const huge = await a.call('POST', '/v1/sync/push', { ops: ['x'.repeat(1_100_000)] });
