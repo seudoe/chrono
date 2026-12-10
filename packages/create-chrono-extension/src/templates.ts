@@ -465,26 +465,31 @@ ${ts ? '' : '    languageOptions: { parserOptions: { ecmaFeatures: { jsx: true }
   };
 }
 
-function editorFiles(): Record<string, string> {
+function editorFiles(p: Project): Record<string, string> {
   const schema = z.toJSONSchema(ManifestSchema, { io: 'input', unrepresentable: 'any' });
+  const origin = `chrono-ext://${p.publisher}.${p.name}`;
+  const attach = (name: string, urlFilter: string, extra: object = {}): object => ({
+    name,
+    type: 'chrome',
+    request: 'attach',
+    port: 9333,
+    urlFilter,
+    // The app may still be opening when the first build is done.
+    timeout: 30000,
+    sourceMaps: true,
+    webRoot: '${workspaceFolder}',
+    sourceMapPathOverrides: { [`${origin}/*`]: '${workspaceFolder}/*' },
+    skipFiles: ['<node_internals>/**'],
+    ...extra,
+  });
   return {
     '.vscode/manifest.schema.json': json(schema),
     '.vscode/launch.json': json({
       version: '0.2.0',
       configurations: [
-        {
-          name: 'Debug extension',
-          type: 'chrome',
-          request: 'attach',
-          port: 9333,
-          preLaunchTask: 'chrono: dev',
-          // Your code runs in its own hidden page; attach to that one.
-          urlFilter: 'chrono-ext://*',
-          sourceMaps: true,
-          webRoot: '${workspaceFolder}',
-          sourceMapPathOverrides: { '../*': '${workspaceFolder}/*' },
-          skipFiles: ['<node_internals>/**'],
-        },
+        // Your code runs in a worker of a hidden page; the debugger follows it from the page.
+        attach('Debug extension', `${origin}/__host/*`, { preLaunchTask: 'chrono: dev' }),
+        ...(p.template === 'view' ? [attach('Debug view', `${origin}/dist/ui/*`)] : []),
       ],
     }),
     '.vscode/tasks.json': json({
@@ -509,7 +514,7 @@ function editorFiles(): Record<string, string> {
             background: {
               activeOnStart: true,
               beginsPattern: '\\[chrono\\] build started',
-              endsPattern: '\\[chrono\\] app started',
+              endsPattern: '\\[chrono\\] build finished',
             },
           },
         },
@@ -591,7 +596,7 @@ export function projectFiles(p: Project, year: number): Record<string, string | 
     ...fixtureFiles(p.template),
     ...(p.template === 'view' ? viewFiles(p) : {}),
     ...toolingFiles(p),
-    ...editorFiles(),
+    ...editorFiles(p),
     'assets/icon.png': icon(),
     '.github/workflows/ci.yml': `name: CI
 on: [push, pull_request]
