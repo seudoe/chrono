@@ -14,6 +14,7 @@ import { api } from './api.js';
 import { notify, toasts, undo } from './actions.js';
 import { CalendarView } from './CalendarView.js';
 import {
+  pressed,
   setShortcutOverrides,
   shortcutOverrides,
   commandFor,
@@ -29,6 +30,12 @@ import { SearchView } from './SearchView.js';
 import { TrashView } from './TrashView.js';
 import { Explorer } from './Explorer.js';
 import { ExtensionsView } from './ExtensionsView.js';
+import {
+  ExtensionPrompts,
+  runExtensionCommand,
+  useExtensionEvents,
+  useExtensionUi,
+} from './extensionUi.js';
 import { persistable, useUi, type ActivityId, type PersistedUi, type UiState } from './store.js';
 import {
   keys,
@@ -139,6 +146,8 @@ function useAutoCheckNewDirectories(): void {
 
 export function App(): ReactNode {
   useChangeEvents();
+  useExtensionEvents();
+  const extensions = useExtensionUi();
   usePersistedUi();
   useAutoCheckNewDirectories();
   const ui = useUi();
@@ -167,13 +176,20 @@ export function App(): ReactNode {
       if (cmd !== undefined) {
         e.preventDefault();
         cmd.run({ zone: viewer.zone });
+        return;
+      }
+      // Suggested keys from extensions never override the app's own, and need a modifier.
+      const bound = extensions.keybindings.find((k) => pressed(e, k.key, mac));
+      if (bound !== undefined) {
+        e.preventDefault();
+        runExtensionCommand(bound.extensionId, bound.command);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => {
       window.removeEventListener('keydown', onKey);
     };
-  }, [viewer.zone]);
+  }, [viewer.zone, extensions.keybindings]);
 
   useEffect(
     () =>
@@ -255,8 +271,25 @@ export function App(): ReactNode {
         align: 'start',
         priority: 20,
       });
+    for (const s of extensions.statusItems) {
+      const command = s.command;
+      items.push({
+        id: `${s.extensionId}/${s.id}`,
+        text: s.text,
+        tooltip: s.tooltip,
+        align: 'end',
+        priority: 1,
+        ...(command === null
+          ? {}
+          : {
+              onPress: () => {
+                runExtensionCommand(s.extensionId, command);
+              },
+            }),
+      });
+    }
     return items;
-  }, [viewer.zone, profile?.safeMode]);
+  }, [viewer.zone, profile?.safeMode, extensions.statusItems]);
 
   const mac = api.platform === 'darwin';
   const main: ReactNode =
@@ -319,16 +352,27 @@ export function App(): ReactNode {
       <QuickAdd viewer={viewer} />
       <NotificationCentre />
       <FirstRun />
+      <ExtensionPrompts />
       <CommandPalette
         isOpen={ui.paletteOpen}
         onOpenChange={(o) => {
           useUi.getState().set({ paletteOpen: o });
         }}
         initialValue=">"
-        commands={paletteCommands()}
+        commands={[
+          ...paletteCommands(),
+          ...extensions.commands.map((c) => ({
+            id: `ext:${c.extensionId}:${c.id}`,
+            label: c.title,
+            category: t('nav.extensions'),
+          })),
+        ]}
         onRunCommand={(id) => {
           useUi.getState().set({ paletteOpen: false });
-          COMMANDS.find((c) => c.id === id)?.run({ zone: viewer.zone });
+          const [kind, extensionId, command] = id.split(':');
+          if (kind === 'ext' && extensionId !== undefined && command !== undefined) {
+            runExtensionCommand(extensionId, command);
+          } else COMMANDS.find((c) => c.id === id)?.run({ zone: viewer.zone });
         }}
         searchItems={async (q, signal) => {
           if (q.trim() === '') return [];

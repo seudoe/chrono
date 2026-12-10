@@ -13,6 +13,7 @@ import {
 } from '@chrono/ui-kit';
 import { Button } from '@chrono/ui-kit';
 import { api, unwrap } from './api.js';
+import { ExtensionMenu } from './extensionUi.js';
 import { t } from './i18n.js';
 import { NameDialog } from './NameDialog.js';
 import { attempt, notify } from './actions.js';
@@ -283,6 +284,7 @@ export function CalendarView({ viewer }: { readonly viewer: Viewer }): ReactNode
           </Button>
         }
       />
+      <ExtensionMenu location="calendar/toolbar" />
       <NameDialog
         title={t('views.save')}
         label={t('views.name')}

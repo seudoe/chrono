@@ -30,6 +30,7 @@ function setup(approved: string[] = []) {
     ids: () => [manifest.id],
     manifestOf: () => manifest,
     isRunnable: () => true,
+    mountOf: () => null,
     emit: (e) => events.push(e),
     runCommand: (_id, c) => Promise.resolve(ran.push(c) > 0),
     grant: (_id, c) => Promise.resolve(granted.push(c) > 0),

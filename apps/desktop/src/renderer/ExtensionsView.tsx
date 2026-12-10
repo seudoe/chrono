@@ -8,6 +8,7 @@ import { api, unwrap } from './api.js';
 import { attempt, notify } from './actions.js';
 import { t } from './i18n.js';
 import { queryClient } from './queries.js';
+import { ExtensionSettings } from './extensionUi.js';
 
 const KEY = ['extensions'] as const;
 const refresh = (): void => void queryClient.invalidateQueries({ queryKey: KEY });
@@ -324,6 +325,7 @@ function Installed({ ext }: { readonly ext: ExtensionInfoDto }): ReactNode {
               {t('ext.save')}
             </Button>
           </div>
+          <ExtensionSettings id={ext.id} />
           <strong>{t('ext.activity')}</strong>
           <Activity id={ext.id} />
         </>

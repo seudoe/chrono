@@ -225,5 +225,10 @@
   "ext.failed": "That did not work",
   "ext.installed": "{name} installed",
   "ext.run": "Run: {title}",
-  "ext.notRun": "The command could not run"
+  "ext.notRun": "The command could not run",
+  "ext.askPermission": "{name} asks for a permission",
+  "ext.asks": "{name} asks",
+  "ext.allow": "Allow",
+  "ext.ok": "OK",
+  "ext.settings": "Settings"
 }

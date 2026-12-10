@@ -33,6 +33,7 @@ import {
 } from './queries.js';
 import { useUi } from './store.js';
 import type { Viewer } from './viewer.js';
+import { runExtensionCommand, useExtensionUi } from './extensionUi.js';
 
 const compactDate = (row: ItemRow, zone: string, locale: string): string | undefined => {
   if (row.startMs !== null) {
@@ -136,6 +137,8 @@ export function Explorer({ viewer }: { readonly viewer: Viewer }): ReactNode {
 
   const range = visibleRange(ui.view, ui.date ?? viewer.today, viewer.weekStart, ui.nDays);
 
+  const extensionMenus = useExtensionUi().menus;
+
   const menuFor = (ids: readonly string[]): MenuEntry[] => {
     const onlyDir = ids.length === 1 && dirById.has(ids[0] ?? '');
     if (onlyDir) {
@@ -147,6 +150,13 @@ export function Explorer({ viewer }: { readonly viewer: Viewer }): ReactNode {
         { id: 'hide', label: t('explorer.hide'), icon: 'eye-off' },
         { kind: 'separator', id: 's2' },
         { id: 'delete-dir', label: t('explorer.trashAction'), icon: 'trash' },
+        ...extensionMenus
+          .filter(
+            (m) =>
+              m.location === 'directory/context' ||
+              (m.location === 'extension/mount/context' && m.directoryId === ids[0]),
+          )
+          .map((m) => ({ id: `ext:${m.extensionId}:${m.command}`, label: m.title })),
       ];
     }
     return [
@@ -165,6 +175,11 @@ export function Explorer({ viewer }: { readonly viewer: Viewer }): ReactNode {
   const onMenuAction = (action: string, ids: readonly string[]): void => {
     const id = ids[0];
     if (id === undefined) return;
+    const [kind, extensionId, command] = action.split(':');
+    if (kind === 'ext' && extensionId !== undefined && command !== undefined) {
+      runExtensionCommand(extensionId, command, [id]);
+      return;
+    }
     switch (action) {
       case 'new-dir':
         void createDirectory(id, 'New directory');

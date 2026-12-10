@@ -17,6 +17,7 @@ export interface ContributionDeps {
   readonly ids: () => readonly string[];
   readonly manifestOf: (id: string) => Manifest | undefined;
   readonly isRunnable: (id: string) => boolean;
+  readonly mountOf: (id: string) => string | null;
   /** Tells the renderer to read the snapshot again, or to show or deliver something now. */
   readonly emit: (event: ExtensionUiEvent) => void;
   readonly runCommand: (id: string, command: string, args: unknown[]) => Promise<boolean>;
@@ -113,7 +114,13 @@ export class ContributionRegistry {
         for (const e of entries) {
           const cmd = c.commands.find((x) => x.id === e.command);
           if (cmd !== undefined) {
-            ui.menus.push({ extensionId: id, location, command: cmd.id, title: clean(cmd.title) });
+            ui.menus.push({
+              extensionId: id,
+              location,
+              command: cmd.id,
+              title: clean(cmd.title),
+              directoryId: location === 'extension/mount/context' ? this.deps.mountOf(id) : null,
+            });
           }
         }
       }

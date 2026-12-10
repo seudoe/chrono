@@ -45,6 +45,7 @@ export async function handleExtensionsIpc(
     enabled: boolean;
     deleteItems: boolean;
     command: string;
+    args?: string[];
     promptId: string;
     value: unknown;
     key: string;
@@ -85,7 +86,7 @@ export async function handleExtensionsIpc(
     case 'extensions.setSetting':
       return reply(await runtime.setSetting(p.id, p.key, p.value));
     case 'extensions.runCommand':
-      return { ok: true, value: { ran: await runtime.runCommand(p.id, p.command) } };
+      return { ok: true, value: { ran: await runtime.runCommand(p.id, p.command, p.args) } };
     default:
       return {
         ok: false,

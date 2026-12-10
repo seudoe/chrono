@@ -18,6 +18,7 @@ import {
   SidebarView,
   type EditScope,
 } from '@chrono/ui-kit';
+import { ExtensionFields, ExtensionMenu } from './extensionUi.js';
 import { api, ApiError, unwrap } from './api.js';
 import { attempt, deleteItems, notify } from './actions.js';
 import { editorProblems, ItemEditor, type EditorValue } from './ItemEditor.js';
@@ -435,6 +436,8 @@ export function Details({ viewer }: { readonly viewer: Viewer }): ReactNode {
             {t('details.alerts', { count: detail.alerts.length })}
           </p>
         )}
+        <ExtensionFields metadata={it.metadata} />
+        <ExtensionMenu location="item/context" arg={detail.item.id} />
         {detail.item.deletedAt !== undefined && (
           <InlineMessage tone="warning">{t('details.inTrash')}</InlineMessage>
         )}

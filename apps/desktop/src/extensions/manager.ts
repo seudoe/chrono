@@ -129,6 +129,10 @@ export class ExtensionManager {
     return done.ok;
   }
 
+  mountOf(id: string): string | null {
+    return this.rows.get(id)?.mountDirectoryId ?? null;
+  }
+
   caller(id: string): { approvedOrigins: readonly string[]; dev: boolean } | undefined {
     const r = this.rows.get(id);
     return r === undefined ? undefined : { approvedOrigins: r.approvedOrigins, dev: r.dev };

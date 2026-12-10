@@ -144,6 +144,7 @@ export class ExtensionRuntime {
       manifestOf: (id) => this.manager.manifestOf(id),
       isRunnable: (id) => !deps.safeMode && this.manager.isRunnable(id),
       emit: deps.emit,
+      mountOf: (id) => this.manager.mountOf(id),
       runCommand: (id, command, args) => this.runCommand(id, command, args),
       grant: (id, capability) => this.manager.grantOptional(id, capability),
     });

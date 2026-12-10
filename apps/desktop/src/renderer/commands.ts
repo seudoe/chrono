@@ -253,3 +253,7 @@ export function commandFor(e: KeyboardEvent, mac: boolean): Command | undefined 
     return matches(e, shortcut, mac);
   });
 }
+
+/** For extension keybindings: only chords with the platform modifier are accepted. */
+export const pressed = (e: KeyboardEvent, shortcut: string, mac: boolean): boolean =>
+  shortcut.startsWith('Mod+') && matches(e, shortcut, mac);

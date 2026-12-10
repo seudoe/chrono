@@ -168,7 +168,14 @@ export interface ExtensionPromptDto {
 
 export interface ExtensionUiDto {
   readonly commands: { extensionId: string; id: string; title: string }[];
-  readonly menus: { extensionId: string; location: string; command: string; title: string }[];
+  readonly menus: {
+    extensionId: string;
+    location: string;
+    command: string;
+    title: string;
+    /** Set for `extension/mount/context`: the folder the menu belongs to. */
+    directoryId: string | null;
+  }[];
   readonly statusItems: {
     extensionId: string;
     id: string;
@@ -318,7 +325,11 @@ export const contract = {
       errors: ['NOT_FOUND', 'VALIDATION_FAILED'],
     }),
     runCommand: method({
-      params: z.object({ id, command: z.string().max(100) }),
+      params: z.object({
+        id,
+        command: z.string().max(100),
+        args: z.array(z.string().max(64)).max(2).optional(),
+      }),
       result: z.object({ ran: z.boolean() }),
       errors: [],
     }),
