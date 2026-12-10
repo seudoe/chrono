@@ -13,7 +13,17 @@ other extensions' data, secrets, the machine, and the network.
 | G8 resource limits    | per-class rate limits, 64 requests in flight, message size cap, heartbeat, memory limit, quarantine after 3 crashes in 10 minutes                                                                                      | `router.test.ts`, `supervisor.test.ts`, `runtime.test.ts` |
 | G9 package safety     | own ZIP reader that rejects traversal, links, bombs and name tricks; nothing is written before consent                                                                                                                 | `archive.test.ts`, `installer.test.ts`, `manager.test.ts` |
 
+## Views and sign-in
+
+- A view is an opaque-origin frame with no Node, no app bridge, no storage and no network, and can
+  only call read methods (`e2e/smoke.mjs`).
+- Sign-in tokens live under a key prefix `secrets.*` refuses, are attached only to approved origins
+  and are dropped on a redirect to another origin (`auth.test.ts`, `network.test.ts`).
+
 ## Residual risks
+
+- A provider in a manifest can point anywhere; the consent screen shows its host, and the user
+  decides.
 
 - Only Windows was tested. Containment on macOS and Linux is unverified.
 - Packages are not signed. A ZIP or folder is trusted as far as the user trusts its source.

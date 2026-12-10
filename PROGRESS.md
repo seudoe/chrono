@@ -633,13 +633,36 @@ probe". The folder picker itself has not been clicked through by an automated te
 - A small `items.query` parsed every item; it now reads in chunks.
 - Auditing every read and heartbeat flooded the log.
 
+### Done: the second half of 05
+
+- Alerts, recurrence, free-time search, settings, runtime jobs and scheduled notifications.
+- Status items, host-drawn prompts, command palette entries, shortcuts and menus.
+- Sandboxed views, and development mode (`--extensionDevelopmentPath=<folder>`, reloads on change).
+- Sign-in: OAuth with PKCE (loopback redirect) or device code. Tokens are encrypted and attached by
+  the app; extension code never sees them.
+- Lifecycle: sleep and wake, rollback when an update crashes on start, notice on quarantine,
+  uninstall through the operation log, network origins in the activity log, "Turn all off".
+
+### Errors hit and how they were fixed (05, second half)
+
+- Alert and occurrence writes answered "not found": the owning item was not loaded for the check.
+- Permissions granted after install gave no access to the extension's own folder.
+- Asking for a permission would have stopped the worker that asked; only narrowing restarts it now.
+- A view could reach the network over WebRTC through a nested frame. The app window now has a dead
+  proxy and no direct UDP (checked with local listeners).
+- Time asleep would have counted as missed heartbeats and could have quarantined healthy extensions.
+- Uninstall changed items behind the operation log's back.
+- End-to-end view switching stalled when Windows treated the window as covered; the smoke test
+  turns that off.
+
 ### Still to do in 05
 
-- 32 of the 72 methods answer "not available": `auth.*`, `views.*`, `window.*`, `statusBar.*`,
-  `commands.register/execute`, `settings.*`, `scheduler.register/cancel/list` (manifest jobs do
-  run), `alerts.*`, `notifications.schedule/cancel/list`, `permissions.request`,
-  `recurrence.*`, `availability.findFreeSlots`, `ai.*`.
-- Extension views, status bar items, menus and command-palette entries; spike S2.
-- The SDK (prompt 06): extensions must speak the raw protocol for now.
-- macOS and Linux containment runs; package signing; developer reload and logs UI.
-- `permissions.changed` events: a permission change restarts the host instead.
+- `ai.complete` and `ai.extract`: there is no AI gateway yet.
+- macOS and Linux have never been run. Package signing. The SDK (prompt 06).
+- Uninstall offers keep or delete, not archive.
+- Jobs have no wall-clock budget: the protocol has no "job finished" message.
+- Sign-in has been tested with a fake provider only. Disconnect and uninstall delete the tokens but
+  do not revoke them at the provider.
+- No separate permissions dashboard, no debugger target for development mode, no "keep view alive
+  when hidden", shortcut conflicts are not shown.
+- Notice-spam limits are the shared rate limiter; there is no dedicated attack test for them.

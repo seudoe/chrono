@@ -12,10 +12,13 @@ activation after a build took 784 ms.
 Decision: keep one process per extension (isolation is what makes G1, G2 and G7 simple), cap
 running hosts at 4, shut idle hosts down after 5 minutes, warn at 256 MB and kill at 512 MB.
 Four busy hosts cost roughly 330 MB, so the tray-idle budget only holds because hosts do not stay
-running. The memory kill is covered by a unit test with a fake reading, not by a real memory bomb.
+running. `test/runtime.test.ts` ends a real memory hog and an endless loop.
 
 ## S2: view isolation
 
-Not run. Extension views are not implemented, so `views.*` methods answer "not available" and no
-extension HTML is ever loaded. The `chrono-ext://` UI content security policy exists in
-`serve.ts` but is unproven. Run S2 before shipping views.
+Run on Windows. Each sandboxed extension frame got its own process, and the app stayed responsive
+while two views spun. Decision: views are `iframe sandbox="allow-scripts"` inside the app window.
+
+The content security policy does not cover WebRTC, and removing the constructor in the view is
+bypassed by a nested `srcdoc` frame. The app window therefore uses a dead proxy and no direct UDP.
+The app itself needs no network in that window; if that changes, this must be revisited.
