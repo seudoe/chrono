@@ -153,6 +153,68 @@ export interface ExtensionInfoDto {
   };
 }
 
+export interface ExtensionPromptDto {
+  readonly promptId: string;
+  readonly extensionId: string;
+  readonly extensionName: string;
+  readonly kind: 'pick' | 'input' | 'permission';
+  /** The question; for a permission request, the capability. */
+  readonly title: string;
+  readonly items: readonly { id: string; label: string; description: string }[];
+  /** Initial input; for a permission request, the reason given. */
+  readonly value: string;
+  readonly password: boolean;
+}
+
+export interface ExtensionUiDto {
+  readonly commands: { extensionId: string; id: string; title: string }[];
+  readonly menus: { extensionId: string; location: string; command: string; title: string }[];
+  readonly statusItems: {
+    extensionId: string;
+    id: string;
+    text: string;
+    tooltip: string;
+    command: string | null;
+  }[];
+  readonly views: {
+    extensionId: string;
+    extensionName: string;
+    id: string;
+    title: string;
+    location: 'sidebar' | 'main';
+    entry: string;
+    badge: number | null;
+  }[];
+  readonly keybindings: { extensionId: string; command: string; key: string }[];
+  readonly itemFields: {
+    extensionId: string;
+    label: string;
+    pointer: string;
+    type: 'text' | 'url' | 'number' | 'date' | 'badge';
+  }[];
+  readonly prompts: ExtensionPromptDto[];
+}
+
+export type ExtensionUiEvent =
+  | { readonly type: 'changed' }
+  | {
+      readonly type: 'message';
+      readonly level: 'info' | 'warning' | 'error';
+      readonly text: string;
+    }
+  | { readonly type: 'reveal'; readonly extensionId: string; readonly viewId: string }
+  | {
+      readonly type: 'post';
+      readonly extensionId: string;
+      readonly viewId: string;
+      readonly message: unknown;
+    };
+
+export interface ExtensionSettingsDto {
+  readonly properties: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
+  readonly values: Readonly<Record<string, unknown>>;
+}
+
 export interface PendingInstallDto {
   readonly token: string;
   readonly id: string;
@@ -237,6 +299,22 @@ export const contract = {
     rollback: method({
       params: z.object({ id }),
       result: z.object({ version: z.string() }),
+      errors: ['NOT_FOUND', 'VALIDATION_FAILED'],
+    }),
+    ui: method({ params: z.object({}), result: entity<ExtensionUiDto>(), errors: [] }),
+    answer: method({
+      params: z.object({ promptId: z.string().max(20), value: z.string().max(500).nullable() }),
+      result: z.object({ accepted: z.boolean() }),
+      errors: [],
+    }),
+    settings: method({
+      params: z.object({ id }),
+      result: entity<ExtensionSettingsDto>(),
+      errors: ['NOT_FOUND'],
+    }),
+    setSetting: method({
+      params: z.object({ id, key: z.string().min(1).max(100), value: z.unknown() }),
+      result: z.object({}),
       errors: ['NOT_FOUND', 'VALIDATION_FAILED'],
     }),
     runCommand: method({

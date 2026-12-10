@@ -45,6 +45,9 @@ export async function handleExtensionsIpc(
     enabled: boolean;
     deleteItems: boolean;
     command: string;
+    promptId: string;
+    value: unknown;
+    key: string;
   };
   switch (channel) {
     case 'extensions.list':
@@ -71,6 +74,16 @@ export async function handleExtensionsIpc(
       return reply(await m.rollback(p.id));
     case 'extensions.audit':
       return { ok: true, value: { entries: await m.audit(p.id) } };
+    case 'extensions.ui':
+      return { ok: true, value: runtime.contributions.snapshot() };
+    case 'extensions.answer': {
+      const value = p.value as string | null;
+      return { ok: true, value: { accepted: runtime.contributions.answer(p.promptId, value) } };
+    }
+    case 'extensions.settings':
+      return reply(await runtime.settings(p.id));
+    case 'extensions.setSetting':
+      return reply(await runtime.setSetting(p.id, p.key, p.value));
     case 'extensions.runCommand':
       return { ok: true, value: { ran: await runtime.runCommand(p.id, p.command) } };
     default:

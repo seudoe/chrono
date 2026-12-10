@@ -277,6 +277,9 @@ if (!app.requestSingleInstanceLock()) {
         showMainWindow();
         send('chrono:event', { type: 'open-item', payload: id });
       },
+      emit: (event) => {
+        send('chrono:event', { type: 'ext-ui', payload: event });
+      },
     });
     extensions = runtime;
     registerRouter({

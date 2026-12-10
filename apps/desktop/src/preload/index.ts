@@ -19,7 +19,14 @@ for (const { domain, name, channel } of methodsOf(contract)) {
 
 export interface AppEvent {
   readonly type:
-    'open-item' | 'quick-add' | 'new-item' | 'navigate' | 'fatal' | 'notification' | 'update-ready';
+    | 'open-item'
+    | 'quick-add'
+    | 'new-item'
+    | 'navigate'
+    | 'fatal'
+    | 'notification'
+    | 'update-ready'
+    | 'ext-ui';
   readonly payload?: unknown;
 }
 

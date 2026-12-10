@@ -54,6 +54,7 @@ async function run(): Promise<void> {
     safeMode: false,
     getWindow: () => undefined,
     openItem: () => undefined,
+    emit: () => undefined,
   });
   await runtime.start();
   const ask = (method: string, params: unknown) =>

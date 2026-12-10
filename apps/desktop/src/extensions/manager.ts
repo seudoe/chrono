@@ -117,6 +117,18 @@ export class ExtensionManager {
     };
   }
 
+  /** Adds one capability the user agreed to; network brings the manifest's declared origins. */
+  async grantOptional(id: string, capability: Capability): Promise<boolean> {
+    const r = this.rows.get(id);
+    if (r === undefined) return false;
+    const done = await this.setApproval(id, {
+      capabilities: [...new Set([...r.approved, capability])],
+      origins: capability === 'network' ? r.manifest.network.origins : r.approvedOrigins,
+      manageOwnItems: r.manageOwnItems,
+    });
+    return done.ok;
+  }
+
   caller(id: string): { approvedOrigins: readonly string[]; dev: boolean } | undefined {
     const r = this.rows.get(id);
     return r === undefined ? undefined : { approvedOrigins: r.approvedOrigins, dev: r.dev };
@@ -275,8 +287,15 @@ export class ExtensionManager {
       approvedOrigins: approval.origins,
       manageOwnItems: approval.manageOwnItems,
     });
-    this.deps.supervisor.stop(id, 'permissions changed');
-    this.deps.forgetRouter(id);
+    // Taking something away restarts the host; adding does not, so a request in progress survives.
+    const narrowed =
+      r.approved.some((c) => !approval.capabilities.includes(c)) ||
+      r.approvedOrigins.some((o) => !approval.origins.includes(o)) ||
+      (r.manageOwnItems && !approval.manageOwnItems);
+    if (narrowed) {
+      this.deps.supervisor.stop(id, 'permissions changed');
+      this.deps.forgetRouter(id);
+    }
     const saved = await this.deps.admin('setApproval', {
       id,
       approved: [...approval.capabilities],

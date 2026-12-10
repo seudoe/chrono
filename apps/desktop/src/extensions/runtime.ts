@@ -18,17 +18,23 @@ import {
 } from 'electron';
 import { err, ok, type Result } from '@chrono/core';
 import { methodDef } from '@chrono/protocol';
-import type { ChangeBatchDto, PendingInstallDto } from '../shared/ipc/contract.js';
+import type {
+  ChangeBatchDto,
+  ExtensionSettingsDto,
+  ExtensionUiEvent,
+  PendingInstallDto,
+} from '../shared/ipc/contract.js';
 import type { IpcResult } from '../shared/ipc/define.js';
 import { isDataMethod } from '../data/extData.js';
 import { DEFAULT_LIMITS, EXT_COMPAT_VERSION } from './config.js';
+import { ContributionRegistry } from './contributions.js';
 import { extError } from './errors.js';
 import { createHostWindow } from './hostWindow.js';
 import { mainHandlers } from './mainHandlers.js';
 import { ExtensionManager, type Admin } from './manager.js';
 import { NetworkBroker } from './network.js';
 import { RpcRouter } from './router.js';
-import { ExtScheduler, type JobState, type JobStore } from './scheduler.js';
+import { ExtScheduler, type JobSpec, type JobState, type JobStore } from './scheduler.js';
 import { HostSupervisor } from './supervisor.js';
 import { nodeTransport } from './transport.js';
 
@@ -40,6 +46,7 @@ export interface RuntimeDeps {
   readonly safeMode: boolean;
   readonly getWindow: () => BrowserWindow | undefined;
   readonly openItem: (id: string) => void;
+  readonly emit: (event: ExtensionUiEvent) => void;
 }
 
 const MAX_PACKAGE_BYTES = 60 * 1024 * 1024;
@@ -47,6 +54,8 @@ const TICK_MS = 5000;
 
 export class ExtensionRuntime {
   readonly manager: ExtensionManager;
+  readonly contributions: ContributionRegistry;
+  private ticking = false;
   private readonly supervisor: HostSupervisor;
   private readonly router: RpcRouter;
   private readonly scheduler: ExtScheduler;
@@ -121,11 +130,34 @@ export class ExtensionRuntime {
       supervisor: this.supervisor,
       forgetRouter: (id) => {
         this.router.forget(id);
+        this.contributions.forget(id);
       },
       clock,
-      onChanged: () => undefined,
+      onChanged: () => {
+        deps.emit({ type: 'changed' });
+      },
       inFlight: (id) => this.router.inFlightCount(id),
     });
+
+    this.contributions = new ContributionRegistry({
+      ids: () => this.manager.ids(),
+      manifestOf: (id) => this.manager.manifestOf(id),
+      isRunnable: (id) => !deps.safeMode && this.manager.isRunnable(id),
+      emit: deps.emit,
+      runCommand: (id, command, args) => this.runCommand(id, command, args),
+      grant: (id, capability) => this.manager.grantOptional(id, capability),
+    });
+    const notify = (id: string, title: string, body: string, itemId?: string): void => {
+      const name = this.manager.manifestOf(id)?.displayName ?? id;
+      // The extension's name is always shown: it cannot pose as Chrono or another app.
+      const n = new Notification({ title: `${name}: ${title}`, body });
+      if (itemId !== undefined)
+        n.on('click', () => {
+          deps.openItem(itemId);
+        });
+      n.show();
+    };
+    this.notify = notify;
 
     const network = new NetworkBroker({
       resolve: async (host) => (await dnsLookup(host, { all: true })).map((a) => a.address),
@@ -159,16 +191,7 @@ export class ExtensionRuntime {
             encrypt: (s) => safeStorage.encryptStringAsync(s),
             decrypt: async (b) => (await safeStorage.decryptStringAsync(b)).result,
           },
-          notify: (id, title, body, itemId) => {
-            const name = this.manager.manifestOf(id)?.displayName ?? id;
-            // The extension's name is always shown: it cannot pose as Chrono or another app.
-            const n = new Notification({ title: `${name}: ${title}`, body });
-            if (itemId !== undefined)
-              n.on('click', () => {
-                deps.openItem(itemId);
-              });
-            n.show();
-          },
+          notify,
           log,
           environment: () => ({
             appVersion: app.getVersion(),
@@ -178,6 +201,7 @@ export class ExtensionRuntime {
             theme: nativeTheme.shouldUseDarkColors ? 'dark' : 'light',
           }),
         }),
+        ...this.contributions.handlers(),
         ...this.supervisor.handlers(),
       },
       audit: (e) => {
@@ -217,6 +241,7 @@ export class ExtensionRuntime {
   }
 
   private readonly admin: Admin;
+  private readonly notify: (id: string, title: string, body: string) => void;
 
   async start(): Promise<void> {
     await this.manager.refresh();
@@ -233,7 +258,7 @@ export class ExtensionRuntime {
       }
     }
     this.timer = setInterval(() => {
-      this.tick();
+      void this.tick();
     }, TICK_MS);
   }
 
@@ -259,31 +284,84 @@ export class ExtensionRuntime {
     }
   }
 
-  private tick(): void {
+  private async tick(): Promise<void> {
     this.supervisor.tick();
-    for (const id of this.manager.ids()) {
-      const manifest = this.manager.manifestOf(id);
-      if (manifest === undefined || !this.manager.isRunnable(id)) continue;
-      if (this.manager.state(id)?.approved.has('scheduler.background') !== true) continue;
-      const jobs = manifest.contributes.jobs;
-      this.scheduler.sync(id, jobs);
-      for (const due of this.scheduler.due(id, jobs)) void this.runJob(id, due.job.id);
+    if (this.ticking) return;
+    this.ticking = true;
+    try {
+      const due = await this.admin('notificationsTake', { now: Date.now() });
+      if (due.ok) {
+        for (const n of due.value as { id: string; title: string; body: string }[]) {
+          this.notify(n.id, n.title, n.body);
+        }
+      }
+      for (const id of this.manager.ids()) {
+        if (!this.manager.isRunnable(id)) continue;
+        if (this.manager.state(id)?.approved.has('scheduler.background') !== true) continue;
+        const jobs = await this.jobsOf(id);
+        this.scheduler.sync(id, jobs);
+        for (const d of this.scheduler.due(id, jobs)) void this.runJob(id, d.job);
+      }
+    } finally {
+      this.ticking = false;
     }
   }
 
-  private async runJob(id: string, jobId: string): Promise<void> {
-    const job = this.manager.manifestOf(id)?.contributes.jobs.find((j) => j.id === jobId);
-    if (job === undefined) return;
-    if ((await this.activate(id, 'onJob')) && this.supervisor.send(id, 'job.run', { id: jobId })) {
+  /** Jobs from the manifest plus those the extension registered at run time. */
+  private async jobsOf(id: string): Promise<JobSpec[]> {
+    const declared: JobSpec[] = [...(this.manager.manifestOf(id)?.contributes.jobs ?? [])];
+    const dynamic = await this.admin('dynamicJobs', { id });
+    if (dynamic.ok) {
+      for (const j of dynamic.value as JobSpec[]) {
+        if (!declared.some((d) => d.id === j.id)) declared.push(j);
+      }
+    }
+    return declared;
+  }
+
+  private async runJob(id: string, job: JobSpec): Promise<void> {
+    if ((await this.activate(id, 'onJob')) && this.supervisor.send(id, 'job.run', { id: job.id })) {
       this.scheduler.succeeded(id, job);
     } else this.scheduler.failed(id, job);
   }
 
-  async runCommand(id: string, command: string): Promise<boolean> {
+  async settings(
+    id: string,
+  ): Promise<Result<ExtensionSettingsDto, { code: string; message: string }>> {
+    const manifest = this.manager.manifestOf(id);
+    if (manifest === undefined) {
+      return err({ code: 'NOT_FOUND', message: 'That extension is not installed.' });
+    }
+    const values = await this.admin('settings', { id });
+    if (!values.ok) return err({ code: 'NOT_FOUND', message: values.error.message });
+    return ok({
+      properties: manifest.contributes.settings?.properties ?? {},
+      values: values.value as Record<string, unknown>,
+    });
+  }
+
+  /** A value the user chose; the data service validates it against the manifest. */
+  async setSetting(
+    id: string,
+    key: string,
+    value: unknown,
+  ): Promise<Result<null, { code: string; message: string }>> {
+    const r = await this.admin('settingUpdate', { id, key, value });
+    if (!r.ok) return err({ code: 'VALIDATION_FAILED', message: r.error.message });
+    const wakes = this.manager.manifestOf(id)?.activationEvents.includes('onSettingChanged');
+    if (this.supervisor.isActive(id) || wakes === true) {
+      if (await this.activate(id, 'onSettingChanged')) {
+        this.supervisor.send(id, 'settings.changed', { key, value });
+      }
+    }
+    return ok(null);
+  }
+
+  async runCommand(id: string, command: string, args: unknown[] = []): Promise<boolean> {
     const known = this.manager.manifestOf(id)?.contributes.commands.some((c) => c.id === command);
     if (known !== true) return false;
     const up = await this.activate(id, 'onCommand', command);
-    return up && this.supervisor.send(id, 'command.run', { id: command, args: [] });
+    return up && this.supervisor.send(id, 'command.run', { id: command, args });
   }
 
   /** A hint only: the extension reads what it may see through `items.changesSince`. */
