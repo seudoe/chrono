@@ -18,3 +18,24 @@ export {
   type ToolCall,
   type ToolDef,
 } from './types.js';
+export {
+  TOOL_DEFS,
+  WRITE_TOOLS,
+  parseToolCall,
+  parseWrite,
+  type ReadTool,
+  type ToolName,
+  type ToolRequest,
+  type WriteRequest,
+  type WriteTool,
+} from './tools.js';
+export { bulkWarning, needsConfirmation, type Strictness } from './policy.js';
+export { ASSISTANT_PROMPT, ASSISTANT_PROMPT_VERSION } from './prompt.js';
+export {
+  TURN_LIMITS,
+  runTurn,
+  trimHistory,
+  type TurnDeps,
+  type TurnLimits,
+  type TurnResult,
+} from './loop.js';
