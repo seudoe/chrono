@@ -205,6 +205,20 @@ export function checkApproval(m: Manifest, a: Approval): Result<null> {
 export const versionDir = (root: string, id: string, version: string): string =>
   join(root, id, version);
 
+/** Windows scanners briefly hold new files, which makes an immediate rename fail. */
+async function renameWithRetry(from: string, to: string): Promise<void> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await rename(from, to);
+      return;
+    } catch (e) {
+      const code = (e as { code?: string }).code;
+      if (attempt >= 8 || (code !== 'EPERM' && code !== 'EACCES' && code !== 'EBUSY')) throw e;
+      await new Promise((r) => setTimeout(r, attempt * 50));
+    }
+  }
+}
+
 /** Writes to a temporary sibling, then renames into place; a crash leaves nothing half-installed. */
 export async function writePackage(root: string, pkg: Package): Promise<string> {
   const target = versionDir(root, pkg.manifest.id, pkg.manifest.version);
@@ -218,7 +232,7 @@ export async function writePackage(root: string, pkg: Package): Promise<string> 
     }
     await mkdir(dirname(target), { recursive: true });
     await rm(target, { recursive: true, force: true });
-    await rename(tmp, target);
+    await renameWithRetry(tmp, target);
   } catch (e) {
     await rm(tmp, { recursive: true, force: true });
     throw e;
