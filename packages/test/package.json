@@ -41,7 +41,10 @@
     "clean": "node ../../tools/scripts/rm.mjs dist coverage .turbo"
   },
   "dependencies": {
-    "@chrono/protocol": "workspace:*"
+    "@chrono/protocol": "workspace:*",
+    "@chrono/sdk": "workspace:*",
+    "libsql": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@chrono/config": "workspace:*",
@@ -51,6 +54,8 @@
     "tsup": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
-    "vitest": "catalog:"
+    "vitest": "catalog:",
+    "@chrono/host": "workspace:*",
+    "@types/node": "catalog:"
   }
 }

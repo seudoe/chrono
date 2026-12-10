@@ -31,7 +31,12 @@
       "types": "./dist/manifest.d.ts",
       "import": "./dist/manifest.js"
     },
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./testing": {
+      "@chrono/source": "./src/testing.ts",
+      "types": "./dist/testing.d.ts",
+      "import": "./dist/testing.js"
+    }
   },
   "types": "./dist/index.d.ts",
   "publishConfig": {
@@ -53,7 +58,11 @@
         "types": "./dist/manifest.d.ts",
         "import": "./dist/manifest.js"
       },
-      "./package.json": "./package.json"
+      "./package.json": "./package.json",
+      "./testing": {
+        "types": "./dist/testing.d.ts",
+        "import": "./dist/testing.js"
+      }
     }
   },
   "files": [

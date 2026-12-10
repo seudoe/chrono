@@ -1199,6 +1199,15 @@ importers:
       '@chrono/protocol':
         specifier: workspace:*
         version: link:../protocol
+      '@chrono/sdk':
+        specifier: workspace:*
+        version: link:../sdk
+      libsql:
+        specifier: 'catalog:'
+        version: 0.5.29
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
     devDependencies:
       '@chrono/config':
         specifier: workspace:*
@@ -1206,6 +1215,12 @@ importers:
       '@chrono/core':
         specifier: workspace:*
         version: link:../core
+      '@chrono/host':
+        specifier: workspace:*
+        version: link:../host
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.11
       '@vitest/coverage-v8':
         specifier: 'catalog:'
         version: 5.1.2(@vitest/browser@5.1.2)(vitest@5.1.2)
