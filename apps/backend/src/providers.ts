@@ -232,12 +232,28 @@ export function configuredProviders(config: Config): AiProvider[] {
   return list.length > 0 ? list : [fakeProvider];
 }
 
+/** The longest a request is held while a provider says how soon it will be free again. */
+const MAX_HOLD_MS = 20_000;
+const MAX_HOLDS = 2;
+
+const pause = (ms: number, signal: AbortSignal): Promise<void> =>
+  new Promise((resolve) => {
+    const done = (): void => {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', done);
+      resolve();
+    };
+    const timer = setTimeout(done, ms);
+    signal.addEventListener('abort', done);
+  });
+
 export class Gateway {
   private readonly restingUntil = new Map<string, number>();
 
   constructor(
     readonly providers: readonly AiProvider[],
     private readonly now: () => number,
+    private readonly sleep: (ms: number, signal: AbortSignal) => Promise<void> = pause,
   ) {}
 
   /**
@@ -250,25 +266,33 @@ export class Gateway {
       throw new ProviderError('failed', 'Reading images is not available with this AI setup.');
     }
     let last: ProviderError | undefined;
-    for (const provider of able) {
-      if ((this.restingUntil.get(provider.id) ?? 0) > this.now()) continue;
-      let started = false;
-      try {
-        for await (const event of provider.chat(request, signal)) {
-          started = true;
-          yield event;
-        }
-        return;
-      } catch (error) {
-        if (started || signal.aborted) throw error;
-        last =
-          error instanceof ProviderError
-            ? error
-            : new ProviderError('failed', 'The AI provider could not be reached.');
-        if (last.kind === 'rate_limit' || last.kind === 'overloaded') {
-          this.restingUntil.set(provider.id, this.now() + (last.retryAfterMs ?? 30_000));
+    for (let attempt = 0; attempt <= MAX_HOLDS; attempt++) {
+      // Free tiers limit by the minute and say how long to wait; a short wait beats an error.
+      const wait = Math.min(...able.map((p) => (this.restingUntil.get(p.id) ?? 0) - this.now()));
+      if (wait > MAX_HOLD_MS) break;
+      if (wait > 0) await this.sleep(wait, signal);
+      signal.throwIfAborted();
+      for (const provider of able) {
+        if ((this.restingUntil.get(provider.id) ?? 0) > this.now()) continue;
+        let started = false;
+        try {
+          for await (const event of provider.chat(request, signal)) {
+            started = true;
+            yield event;
+          }
+          return;
+        } catch (error) {
+          if (started || signal.aborted) throw error;
+          last =
+            error instanceof ProviderError
+              ? error
+              : new ProviderError('failed', 'The AI provider could not be reached.');
+          if (last.kind === 'rate_limit' || last.kind === 'overloaded') {
+            this.restingUntil.set(provider.id, this.now() + (last.retryAfterMs ?? 30_000));
+          }
         }
       }
+      if (last !== undefined && last.kind !== 'rate_limit' && last.kind !== 'overloaded') break;
     }
     throw last ?? new ProviderError('rate_limit', 'Every AI provider is rate limited. Try later.');
   }

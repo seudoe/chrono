@@ -122,6 +122,28 @@ describe('gateway', () => {
     });
   });
 
+  it('waits a few seconds when the provider asks for no more than that', async () => {
+    let now = 0;
+    let calls = 0;
+    const waits: number[] = [];
+    const soon = () => new Response('', { status: 429, headers: { 'retry-after': '5' } });
+    const sleep = (ms: number): Promise<void> => {
+      waits.push(ms);
+      now += ms;
+      return Promise.resolve();
+    };
+    const recovering = provider(() => (++calls === 1 ? soon() : answer()));
+    await collect(new Gateway([recovering], () => now, sleep).chat(request, signal));
+    expect(waits).toEqual([5000]);
+
+    // Not for ever: two waits, then the error is passed on.
+    waits.length = 0;
+    await expect(
+      collect(new Gateway([provider(soon)], () => now, sleep).chat(request, signal)),
+    ).rejects.toMatchObject({ kind: 'rate_limit' });
+    expect(waits).toEqual([5000, 5000]);
+  });
+
   it('sends images only to a provider that reads them', async () => {
     const image = { ...request, image: 'data:image/png;base64,AA' };
     const none = new Gateway([provider(answer)], () => 0);

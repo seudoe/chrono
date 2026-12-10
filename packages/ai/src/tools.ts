@@ -148,7 +148,7 @@ const DESCRIPTIONS: Record<ReadTool | WriteTool | 'propose_plan', string> = {
   link_to_tracker: 'Link items to a tracker. The user confirms it first.',
   create_directory: 'Create a folder. The user confirms it first.',
   propose_plan:
-    'Several changes as one card the user applies or discards. Use it whenever there is more than one change.',
+    'Several changes as one card the user applies or discards. Use it for two or more changes, never for one.',
 };
 
 const SCHEMAS = { ...READ_SCHEMAS, ...WRITE_SCHEMAS, propose_plan: planArgs };
