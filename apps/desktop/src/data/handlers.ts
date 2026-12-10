@@ -4,6 +4,7 @@ import { contract } from '../shared/ipc/contract.js';
 import type { DataService } from './service.js';
 import { adminOp, toIpc } from './extAdmin.js';
 import { syncOp } from './syncData.js';
+import { assistantOp } from './assistantOps.js';
 
 export type Handler = (params: never) => IpcResult<unknown>;
 
@@ -11,6 +12,7 @@ export type Handler = (params: never) => IpcResult<unknown>;
 export const MAIN_DOMAINS: ReadonlySet<string> = new Set([
   'account',
   'shell',
+  'assistant',
   'window',
   'extensions',
 ]);
@@ -32,6 +34,7 @@ export function buildHandlers(
       ok: true,
       value: syncOp(svc.sync, p.op, p.args),
     })),
+    'xhost.ai': h((p: { op: string; args: unknown }) => assistantOp(svc, p.op, p.args)),
     'xhost.admin': h((p: { op: string; args: unknown }) => toIpc(adminOp(svc, p.op, p.args))),
     'directories.list': h((p: Parameters<DataService['directoriesList']>[0]) =>
       svc.directoriesList(p),

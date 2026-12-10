@@ -636,6 +636,18 @@ export class DataService {
       ? ok({ summary: r.value.summary })
       : err({ ...toIpcError(r.error), details: r.error.conflicts ?? r.error.details });
   }
+  /** Undoes one particular group (an applied assistant card), if it has not been undone. */
+  opsUndoGroup(groupId: string): IpcResult<{ summary: string }> {
+    const done = this.db.get('SELECT 1 AS x FROM oplog WHERE group_id = ? AND state = ?', [
+      groupId,
+      'done',
+    ]);
+    if (done === undefined) return this.fail(domainError('NOT_FOUND', 'That was already undone.'));
+    const r = undo(this.historyDeps, { groupId });
+    return r.ok
+      ? ok({ summary: r.value.summary })
+      : err({ ...toIpcError(r.error), details: r.error.conflicts ?? r.error.details });
+  }
   opsRedo(p: { force?: boolean | undefined }): IpcResult<{ summary: string }> {
     const r = redo(this.historyDeps, { force: p.force === true });
     return r.ok

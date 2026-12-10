@@ -26,6 +26,7 @@ export interface AppEvent {
     | 'fatal'
     | 'notification'
     | 'update-ready'
+    | 'assistant'
     | 'account'
     | 'ext-ui';
   readonly payload?: unknown;

@@ -1,4 +1,6 @@
 /** Main process (prompt 04 §2): kept light. Lifecycle, window, tray, protocol, IPC router. */
+import { AssistantController } from './assistant.js';
+import { handleAssistantIpc } from './assistantIpc.js';
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import {
@@ -10,6 +12,7 @@ import {
   shell,
   type WebContents,
   nativeTheme,
+  Notification,
   safeStorage,
 } from 'electron';
 import { hostname } from 'node:os';
@@ -333,7 +336,35 @@ if (!app.requestSingleInstanceLock()) {
       },
     });
     account = controller;
+    const aiData = (op: string, args: Record<string, unknown>) =>
+      client.call('xhost.ai', { op, args });
+    const zone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const helper = new AssistantController({
+      data: aiData,
+      api: () => controller.api(),
+      file: join(dir, 'assistant.json'),
+      zone,
+      emit: (event) => {
+        send('chrono:event', { type: 'assistant', payload: event });
+      },
+      notify: (title, body) => {
+        if (!Notification.isSupported()) return;
+        const note = new Notification({ title, body });
+        note.on('click', () => {
+          showMainWindow();
+        });
+        note.show();
+      },
+    });
+    // A development window has its own data; it should not send morning notifications about it.
+    if (developmentPaths.length === 0) {
+      setInterval(() => {
+        // The next tick tries again; there is nothing for the user to do about a failure.
+        helper.tick().catch(() => undefined);
+      }, 10 * 60_000).unref();
+    }
     registerRouter({
+      assistant: (channel, params) => handleAssistantIpc(helper, aiData, zone, channel, params),
       account: (channel, params) =>
         handleAccountIpc(controller, channel, params, getWindow, () =>
           runtime.manager

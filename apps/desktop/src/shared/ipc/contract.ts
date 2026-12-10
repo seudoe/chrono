@@ -8,7 +8,15 @@ import type {
   RecurrenceException,
 } from '@chrono/core';
 import type { ExtensionPromptDto, ExtensionUiDto, ExtensionUiEvent } from '@chrono/host/uiTypes';
+import { INSIGHT_KINDS } from '@chrono/core';
 import { z } from 'zod';
+import type {
+  AccessRow,
+  AiCapabilities,
+  AssistantState,
+  Insight,
+  ThreadView,
+} from './assistant.js';
 import type { AccountDevices, AccountState, OtherExtension, SyncProblems } from './account.js';
 import { entity, method, type ClientApi } from './define.js';
 
@@ -223,6 +231,11 @@ export interface PendingInstallDto {
 export const contract = {
   /** Internal: main → data service only. Never exposed to the renderer (see INTERNAL_DOMAINS). */
   xhost: {
+    ai: method({
+      params: z.object({ op: z.string(), args: z.unknown() }),
+      result: z.unknown(),
+      errors: [],
+    }),
     call: method({
       params: z.object({ extensionId: id, method: z.string().max(64), params: z.unknown() }),
       result: z.unknown(),
@@ -577,6 +590,77 @@ export const contract = {
     purge: method({
       params: z.object({ olderThanDays: z.number().int().min(0).optional() }),
       result: z.object({ purged: z.number() }),
+      errors: [],
+    }),
+  },
+  assistant: {
+    state: method({ params: z.object({}), result: entity<AssistantState>(), errors: [] }),
+    thread: method({
+      params: z.object({ id }),
+      result: entity<ThreadView>(),
+      errors: ['NOT_FOUND'],
+    }),
+    send: method({
+      params: z.object({
+        threadId: id.nullable(),
+        text: z.string().trim().min(1).max(4000),
+        context: z.object({ itemId: id, label: z.string().max(200) }).optional(),
+      }),
+      result: z.object({ threadId: z.string() }),
+      errors: ['VALIDATION_FAILED', 'NOT_FOUND'],
+    }),
+    stop: method({ params: z.object({}), result: z.object({}), errors: [] }),
+    decide: method({
+      params: z.object({
+        threadId: id,
+        proposalId: id,
+        action: z.enum(['apply', 'discard', 'undo']),
+        confirmed: bool.optional(),
+      }),
+      result: z.object({}),
+      errors: ['NOT_FOUND', 'VALIDATION_FAILED'],
+    }),
+    manage: method({
+      params: z.object({
+        action: z.enum(['delete', 'rename', 'clear']),
+        id: id.optional(),
+        title: z.string().max(200).optional(),
+      }),
+      result: z.object({}),
+      errors: ['NOT_FOUND'],
+    }),
+    settings: method({
+      params: z.object({
+        patch: z
+          .object({
+            strictness: z.enum(['standard', 'always']),
+            briefing: z.object({
+              enabled: bool,
+              time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+            }),
+            insightsOff: z.array(z.enum(INSIGHT_KINDS)),
+            notifyInsights: bool,
+            acceptNotice: bool,
+          })
+          .partial(),
+      }),
+      result: z.object({}),
+      errors: [],
+    }),
+    access: method({
+      params: z.object({
+        directoryId: id.optional(),
+        level: z.enum(['inherit', 'full', 'read', 'busy', 'none']).optional(),
+        capabilities: z.object({ create: bool, update: bool, delete: bool, move: bool }).optional(),
+      }),
+      result: entity<{ folders: AccessRow[]; capabilities: AiCapabilities }>(),
+      errors: [],
+    }),
+    insights: method({
+      params: z.object({
+        dismiss: z.object({ id: z.string().max(400), stamp: z.string().max(20_000) }).optional(),
+      }),
+      result: entity<Insight[]>(),
       errors: [],
     }),
   },

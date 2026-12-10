@@ -17,6 +17,7 @@ export interface RouterDeps {
   readonly getWindow: () => BrowserWindow | undefined;
   readonly extensions: (channel: string, params: unknown) => Promise<IpcResult<unknown>>;
   readonly account: (channel: string, params: unknown) => Promise<IpcResult<unknown>>;
+  readonly assistant: (channel: string, params: unknown) => Promise<IpcResult<unknown>>;
   readonly setTheme: (t: { background: string; foreground: string; dark: boolean }) => void;
 }
 
@@ -53,6 +54,7 @@ export function registerRouter(deps: RouterDeps): void {
       if (!MAIN_DOMAINS.has(domain)) return deps.data.call(channel, parsed.data);
       if (domain === 'extensions') return deps.extensions(channel, parsed.data);
       if (domain === 'account') return deps.account(channel, parsed.data);
+      if (domain === 'assistant') return deps.assistant(channel, parsed.data);
       if (channel === 'shell.openExternal') {
         const url = (parsed.data as { url: string }).url;
         if (!isSafeExternalUrl(url)) {
