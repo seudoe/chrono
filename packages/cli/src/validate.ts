@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, relative, resolve } from 'node:path';
+import { API_VERSION, satisfies } from '@chrono/protocol';
 import * as esbuild from 'esbuild';
 import { bundleOptions, filesIn, shortName } from './build.js';
 import { checkBundle, checkUsage, findSecrets, type Diagnostic } from './checks.js';
@@ -144,6 +145,14 @@ export async function validate(
       message: `${i.path}: ${i.message}`,
       file: 'manifest.json',
       ...(i.hint === undefined ? {} : { hint: i.hint }),
+    });
+  }
+  if (manifest !== undefined && !satisfies(API_VERSION, manifest.engines.api)) {
+    diagnostics.push({
+      severity: 'error',
+      code: 'manifest',
+      message: `/engines/api: ${manifest.engines.api} does not include extension API ${API_VERSION}, so the app will refuse to install this.`,
+      file: 'manifest.json',
     });
   }
   diagnostics.push(...secretScan(project));

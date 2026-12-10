@@ -81,6 +81,15 @@ describe(PACKAGE_NAME, () => {
     ).toContain(code);
   });
 
+  it('refuses an extension API the app does not provide', async () => {
+    const engines = { chrono: '*', api: '^9.0.0' };
+    const result = await validate(
+      loadProject(testProject({ 'manifest.json': JSON.stringify(manifest({ engines })) })),
+    );
+    const errors = result.diagnostics.filter((d) => d.severity === 'error');
+    expect(errors.map((d) => d.message).join()).toContain('/engines/api');
+  });
+
   it('compares the code with the manifest', async () => {
     const body = `export function activate(ctx) {
   ctx.api.commands.register('acme.demo.other', () => ctx.api.items.create({}));
