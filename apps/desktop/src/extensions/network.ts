@@ -146,9 +146,9 @@ export interface NetworkBrokerDeps {
   readonly transport: Transport;
   readonly audit: (entry: AuditEntry) => void;
   /** The OAuth access token for a connection (the extension never sees it). */
-  readonly tokenFor?: (connectionId: string) => string | undefined;
+  readonly tokenFor?: (extensionId: string, connectionId: string) => Promise<string | undefined>;
   /** Refresh after a 401; resolves to the new token. */
-  readonly refresh?: (connectionId: string) => Promise<string | undefined>;
+  readonly refresh?: (extensionId: string, connectionId: string) => Promise<string | undefined>;
   readonly appVersion: string;
   readonly timeoutMs: number;
   readonly maxResponseBytes: number;
@@ -232,7 +232,10 @@ export class NetworkBroker {
     }, timeout);
     const signals = ctx.signal === undefined ? [timer.signal] : [timer.signal, ctx.signal];
     const signal = AbortSignal.any(signals);
-    let token = params.auth === undefined ? undefined : this.deps.tokenFor?.(params.auth);
+    let token =
+      params.auth === undefined
+        ? undefined
+        : await this.deps.tokenFor?.(ctx.extensionId, params.auth);
     if (params.auth !== undefined && token === undefined) {
       clearTimeout(kill);
       return err(extError('AUTH_REQUIRED', 'That connection is not signed in.'));
@@ -304,7 +307,7 @@ export class NetworkBroker {
           this.deps.refresh !== undefined
         ) {
           retried = true;
-          token = await this.deps.refresh(params.auth);
+          token = await this.deps.refresh(ctx.extensionId, params.auth);
           if (token === undefined) return err(extError('AUTH_REQUIRED', 'Sign in again.'));
           hop -= 1;
           continue;

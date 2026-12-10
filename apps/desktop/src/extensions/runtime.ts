@@ -15,6 +15,7 @@ import {
   Notification,
   powerMonitor,
   safeStorage,
+  shell,
   type BrowserWindow,
 } from 'electron';
 import { err, ok, type Capability, type Result } from '@chrono/core';
@@ -27,11 +28,12 @@ import type {
 } from '../shared/ipc/contract.js';
 import type { IpcResult } from '../shared/ipc/define.js';
 import { isDataMethod } from '../data/extData.js';
+import { AuthBroker } from './auth.js';
 import { DEFAULT_LIMITS, EXT_COMPAT_VERSION } from './config.js';
 import { ContributionRegistry } from './contributions.js';
 import { extError } from './errors.js';
 import { createHostWindow } from './hostWindow.js';
-import { mainHandlers } from './mainHandlers.js';
+import { AUTH_KEY_PREFIX, mainHandlers } from './mainHandlers.js';
 import { ExtensionManager, type Admin } from './manager.js';
 import { NetworkBroker } from './network.js';
 import { RpcRouter } from './router.js';
@@ -169,7 +171,7 @@ export class ExtensionRuntime {
     };
     this.notify = notify;
 
-    const network = new NetworkBroker({
+    const network: NetworkBroker = new NetworkBroker({
       resolve: async (host) => (await dnsLookup(host, { all: true })).map((a) => a.address),
       transport: nodeTransport,
       audit: () => undefined, // the router already audits each `network.fetch`
@@ -178,6 +180,72 @@ export class ExtensionRuntime {
       maxResponseBytes: limits.network.maxResponseBytes,
       maxRedirects: limits.network.maxRedirects,
       maxConcurrent: limits.network.maxConcurrent,
+      tokenFor: (id, connection) => auth.tokenFor(id, connection),
+      refresh: (id, connection) => auth.refresh(id, connection),
+    });
+    const cipher = {
+      available: () => safeStorage.isAsyncEncryptionAvailable(),
+      encrypt: (s: string) => safeStorage.encryptStringAsync(s),
+      decrypt: async (b: Buffer) => (await safeStorage.decryptStringAsync(b)).result,
+    };
+    const auth: AuthBroker = new AuthBroker({
+      provider: (id, providerId) =>
+        this.manager.manifestOf(id)?.contributes.authProviders.find((p) => p.id === providerId),
+      providers: (id) => this.manager.manifestOf(id)?.contributes.authProviders ?? [],
+      post: async (id, url, form) => {
+        const caller = this.manager.caller(id);
+        if (caller === undefined) return undefined;
+        // The same guard as any request, limited to the endpoint's own origin.
+        const r = await network.fetch(
+          { extensionId: id, dev: caller.dev, approvedOrigins: [new URL(url).origin] },
+          {
+            url,
+            method: 'POST',
+            headers: {
+              accept: 'application/json',
+              'content-type': 'application/x-www-form-urlencoded',
+            },
+            body: new URLSearchParams(form).toString(),
+          },
+        );
+        if (!r.ok) return undefined;
+        try {
+          return JSON.parse(r.value.body) as Record<string, unknown>;
+        } catch {
+          return undefined;
+        }
+      },
+      openExternal: (url) => void shell.openExternal(url),
+      consent: (id, text, signal) => this.contributions.consent(id, text, signal),
+      showCode: (id, text, signal) => this.contributions.showCode(id, text, signal),
+      load: async (id, providerId) => {
+        const r = await admin('secretGet', { id, key: AUTH_KEY_PREFIX + providerId });
+        if (!r.ok || typeof r.value !== 'string') return undefined;
+        return cipher.decrypt(Buffer.from(r.value, 'base64')).catch(() => undefined);
+      },
+      save: async (id, providerId, value) => {
+        if (!(await cipher.available())) return false;
+        const r = await admin('secretPut', {
+          id,
+          key: AUTH_KEY_PREFIX + providerId,
+          blob: (await cipher.encrypt(value)).toString('base64'),
+        });
+        return r.ok;
+      },
+      remove: async (id, providerId) => {
+        await admin('secretDelete', { id, key: AUTH_KEY_PREFIX + providerId });
+      },
+      now: () => new Date().toISOString(),
+      sleep: (ms, signal) =>
+        new Promise((resolve) => {
+          const done = (): void => {
+            clearTimeout(t);
+            signal.removeEventListener('abort', done);
+            resolve();
+          };
+          const t = setTimeout(done, ms);
+          signal.addEventListener('abort', done);
+        }),
     });
 
     const violations = new Map<string, number>();
@@ -196,11 +264,8 @@ export class ExtensionRuntime {
           network,
           caller: (id) => this.manager.caller(id),
           admin,
-          cipher: {
-            available: () => safeStorage.isAsyncEncryptionAvailable(),
-            encrypt: (s) => safeStorage.encryptStringAsync(s),
-            decrypt: async (b) => (await safeStorage.decryptStringAsync(b)).result,
-          },
+          cipher,
+          auth,
           notify,
           log,
           environment: () => ({

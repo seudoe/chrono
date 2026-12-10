@@ -210,6 +210,21 @@ export class ContributionRegistry {
     });
   }
 
+  /** Host-drawn sign-in consent; `undefined` when another question is already open. */
+  async consent(id: string, text: string, signal: AbortSignal): Promise<boolean | undefined> {
+    const answer = this.ask(id, this.note('consent', text), signal);
+    return answer === undefined ? undefined : (await answer) === 'allow';
+  }
+
+  /** Shows a device code until `signal` aborts or the user closes it. */
+  async showCode(id: string, text: string, signal: AbortSignal): Promise<void> {
+    await this.ask(id, this.note('device', text), signal);
+  }
+
+  private note(kind: 'consent' | 'device', value: string) {
+    return { kind, title: '', items: [], value: clean(value), password: false };
+  }
+
   handlers(): Record<string, Handler> {
     const busy = () => err(extError('RATE_LIMITED', 'A question is already open.'));
     const view = (id: string, viewId: string) =>

@@ -64,3 +64,22 @@ describe('mainHandlers', () => {
     });
   });
 });
+
+describe('@security sign-in tokens', () => {
+  it('cannot be read, written or deleted through secrets.*', async () => {
+    const seen: string[] = [];
+    const handlers = mainHandlers({
+      admin: (op: string) => {
+        seen.push(op);
+        return Promise.resolve({ ok: true as const, value: null });
+      },
+      cipher: { available: () => Promise.resolve(true) },
+    } as unknown as MainHandlerDeps);
+    const ctx = { conn: { extensionId: 'a.b' } } as never;
+    for (const method of ['secrets.get', 'secrets.set', 'secrets.delete']) {
+      const r = await handlers[method]?.({ key: '__auth__:github', value: 'x' }, ctx);
+      expect(r?.ok).toBe(false);
+    }
+    expect(seen).toEqual([]);
+  });
+});

@@ -239,7 +239,7 @@ describe('@security G2 network broker', () => {
     let n = 0;
     const refresh = vi.fn(() => Promise.resolve('new-token'));
     const { broker, calls, ctx } = setup({
-      extra: { tokenFor: () => 'old-token', refresh },
+      extra: { tokenFor: () => Promise.resolve('old-token'), refresh },
       respond: (req) =>
         req.headers.Authorization === 'Bearer old-token'
           ? { status: 401, headers: {}, body: enc('') }
@@ -254,7 +254,7 @@ describe('@security G2 network broker', () => {
     ]);
 
     const cross = setup({
-      extra: { tokenFor: () => 'tok' },
+      extra: { tokenFor: () => Promise.resolve('tok') },
       respond: (req) =>
         req.url.hostname === 'api.acme.com'
           ? { status: 302, headers: { location: 'https://img.cdn.acme.com/x' }, body: enc('') }
@@ -265,7 +265,7 @@ describe('@security G2 network broker', () => {
   });
 
   it('refuses an unknown connection id', async () => {
-    const { broker, ctx, calls } = setup({ extra: { tokenFor: () => undefined } });
+    const { broker, ctx, calls } = setup({ extra: { tokenFor: () => Promise.resolve(undefined) } });
     const r = await broker.fetch(ctx, { url: 'https://api.acme.com/', auth: 'nope' });
     expect(!r.ok && r.error.code).toBe('AUTH_REQUIRED');
     expect(calls).toEqual([]);

@@ -157,7 +157,7 @@ export interface ExtensionPromptDto {
   readonly promptId: string;
   readonly extensionId: string;
   readonly extensionName: string;
-  readonly kind: 'pick' | 'input' | 'permission';
+  readonly kind: 'pick' | 'input' | 'permission' | 'consent' | 'device';
   /** The question; for a permission request, the capability. */
   readonly title: string;
   readonly items: readonly { id: string; label: string; description: string }[];

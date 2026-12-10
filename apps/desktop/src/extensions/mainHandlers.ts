@@ -5,6 +5,7 @@
  */
 import { err, ok, type Capability } from '@chrono/core';
 import { extError } from './errors.js';
+import type { AuthBroker } from './auth.js';
 import type { NetworkBroker, FetchParams } from './network.js';
 import type { Handler } from './router.js';
 
@@ -25,6 +26,25 @@ export interface MainHandlerDeps {
   readonly notify: (extensionId: string, title: string, body: string, itemId?: string) => void;
   readonly log: (extensionId: string, level: string, message: string) => void;
   readonly environment: () => Readonly<Record<string, unknown>>;
+  readonly auth?: Pick<AuthBroker, 'connect' | 'session' | 'sessions' | 'disconnect'>;
+}
+
+/** Secret keys under this prefix hold OAuth tokens; `secrets.*` cannot name them. */
+export const AUTH_KEY_PREFIX = '__auth__:';
+const reserved = () => err(extError('VALIDATION_FAILED', 'That key name is reserved.'));
+
+function authHandlers(auth: NonNullable<MainHandlerDeps['auth']>): Record<string, Handler> {
+  const provider = (p: unknown) => (p as { provider: string }).provider;
+  return {
+    'auth.connect': (p, { conn, signal }) =>
+      auth.connect(conn.extensionId, provider(p), (p as { scopes?: string[] }).scopes, signal),
+    'auth.getSession': async (p, { conn }) => ok(await auth.session(conn.extensionId, provider(p))),
+    'auth.listSessions': async (_p, { conn }) => ok(await auth.sessions(conn.extensionId)),
+    'auth.disconnect': async (p, { conn }) => {
+      await auth.disconnect(conn.extensionId, provider(p));
+      return ok(null);
+    },
+  };
 }
 
 const internal = (m: string) => err(extError('INTERNAL', m));
@@ -39,9 +59,14 @@ export function mainHandlers(deps: MainHandlerDeps): Record<string, Handler> {
       return ok(null);
     };
   return {
+    ...(deps.auth === undefined ? {} : authHandlers(deps.auth)),
     'network.fetch': (p, ctx) => {
       const caller = deps.caller(ctx.conn.extensionId);
       if (caller === undefined) return err(extError('EXTENSION_DISABLED', 'Not installed.'));
+      const auth = (p as FetchParams).auth;
+      if (auth !== undefined && !ctx.state.approved.has('auth.oauth')) {
+        return err(extError('CAPABILITY_MISSING', 'This extension may not use sign-ins.'));
+      }
       return deps.network.fetch(
         { extensionId: ctx.conn.extensionId, ...caller, signal: ctx.signal },
         p as FetchParams,
@@ -50,6 +75,7 @@ export function mainHandlers(deps: MainHandlerDeps): Record<string, Handler> {
     'secrets.set': async (p, ctx) => {
       if (!(await deps.cipher.available())) return noCipher();
       const { key, value } = p as { key: string; value: string };
+      if (key.startsWith(AUTH_KEY_PREFIX)) return reserved();
       const r = await deps.admin('secretPut', {
         id: ctx.conn.extensionId,
         key,
@@ -60,6 +86,7 @@ export function mainHandlers(deps: MainHandlerDeps): Record<string, Handler> {
     'secrets.get': async (p, ctx) => {
       if (!(await deps.cipher.available())) return noCipher();
       const { key } = p as { key: string };
+      if (key.startsWith(AUTH_KEY_PREFIX)) return reserved();
       const r = await deps.admin('secretGet', { id: ctx.conn.extensionId, key });
       if (!r.ok) return internal(r.error.message);
       if (typeof r.value !== 'string') return ok(null);
@@ -71,6 +98,7 @@ export function mainHandlers(deps: MainHandlerDeps): Record<string, Handler> {
     },
     'secrets.delete': async (p, ctx) => {
       const { key } = p as { key: string };
+      if (key.startsWith(AUTH_KEY_PREFIX)) return reserved();
       const r = await deps.admin('secretDelete', { id: ctx.conn.extensionId, key });
       return r.ok ? ok(null) : internal(r.error.message);
     },

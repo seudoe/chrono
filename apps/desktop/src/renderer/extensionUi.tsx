@@ -163,13 +163,13 @@ function Prompt({ prompt }: { readonly prompt: ExtensionPromptDto }): ReactNode 
           >
             {t('ext.cancel')}
           </Button>
-          {prompt.kind !== 'pick' && (
+          {prompt.kind !== 'pick' && prompt.kind !== 'device' && (
             <Button
               onPress={() => {
-                reply(prompt.kind === 'permission' ? 'allow' : text);
+                reply(prompt.kind === 'input' ? text : 'allow');
               }}
             >
-              {prompt.kind === 'permission' ? t('ext.allow') : t('ext.ok')}
+              {prompt.kind === 'input' ? t('ext.ok') : t('ext.allow')}
             </Button>
           )}
         </>
@@ -185,6 +185,7 @@ function Prompt({ prompt }: { readonly prompt: ExtensionPromptDto }): ReactNode 
             {prompt.value !== '' && <blockquote>{prompt.value}</blockquote>}
           </>
         )}
+        {(prompt.kind === 'consent' || prompt.kind === 'device') && <span>{prompt.value}</span>}
         {prompt.kind === 'input' && (
           <input
             aria-label={prompt.title}
