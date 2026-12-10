@@ -57,9 +57,14 @@ export function runExtensionCommand(id: string, command: string, args: string[] 
 /** Buttons for one menu location; `arg` is the id of what the menu is about. */
 export function ExtensionMenu(props: {
   readonly location: string;
+  readonly extensionId?: string;
   readonly arg?: string;
 }): ReactNode {
-  const entries = useExtensionUi().menus.filter((m) => m.location === props.location);
+  const entries = useExtensionUi().menus.filter(
+    (m) =>
+      m.location === props.location &&
+      (props.extensionId === undefined || m.extensionId === props.extensionId),
+  );
   if (entries.length === 0) return null;
   return (
     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', paddingBlock: 4 }}>

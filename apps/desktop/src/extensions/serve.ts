@@ -122,7 +122,8 @@ export function resolveRequest(
 
   if (`/${rel}`.startsWith(HOST_PREFIX)) {
     const name = rel.slice(HOST_PREFIX.length - 1);
-    if (name !== 'host.html' && name !== 'host.js') return { kind: 'error', status: 404 };
+    if (name !== 'host.html' && name !== 'host.js' && name !== 'view.js')
+      return { kind: 'error', status: 404 };
     return {
       kind: 'file',
       path: join(hostDir, name),
@@ -146,7 +147,7 @@ export function resolveRequest(
 }
 
 /** Builds the `Response` for a resolution, re-checking the real path (symlinks, junctions). */
-export async function respond(r: Resolution): Promise<Response> {
+export async function respond(r: Resolution, view?: string): Promise<Response> {
   if (r.kind === 'error') return new Response('Not available', { status: r.status });
   try {
     if (r.confine !== undefined) {
@@ -156,10 +157,25 @@ export async function respond(r: Resolution): Promise<Response> {
         return new Response('Forbidden', { status: 403 });
       }
     }
-    const body = await readFile(r.path);
-    return new Response(body, {
-      headers: { ...COMMON_HEADERS, 'Content-Type': r.mime, 'Content-Security-Policy': r.csp },
-    });
+    let body: Buffer = await readFile(r.path);
+    const headers: Record<string, string> = {
+      ...COMMON_HEADERS,
+      'Content-Type': r.mime,
+      'Content-Security-Policy': r.csp,
+    };
+    if (view !== undefined) {
+      // The view frame has an opaque origin, so its own files count as cross-origin.
+      headers['Cross-Origin-Resource-Policy'] = 'cross-origin';
+      headers['Access-Control-Allow-Origin'] = '*';
+      headers['X-DNS-Prefetch-Control'] = 'off';
+      if (r.confine !== undefined && r.mime.startsWith('text/html')) {
+        // Ours goes first, so nothing in the page runs before the bootstrap.
+        const script = `${EXT_SCHEME}://${view}${HOST_PREFIX}view.js`;
+        const head = `<!doctype html><script src="${script}"></script>`;
+        body = Buffer.concat([Buffer.from(head), body]);
+      }
+    }
+    return new Response(new Uint8Array(body), { headers });
   } catch {
     return new Response('Not found', { status: 404 });
   }

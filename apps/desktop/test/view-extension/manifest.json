@@ -1,0 +1,27 @@
+{
+  "manifestVersion": 1,
+  "id": "attack.view",
+  "displayName": "View probe",
+  "version": "1.0.0",
+  "description": "Shows a view that tries to get out of its frame.",
+  "engines": { "chrono": "^1.0.0", "api": "^1.0.0" },
+  "main": "dist/extension.js",
+  "ui": ["ui/index.html", "ui/view.js", "ui/other.html"],
+  "platforms": ["desktop"],
+  "capabilities": { "required": ["views.main", "commands", "items.read.basic"], "optional": [] },
+  "activationEvents": ["onView:attack.view.panel", "onStartupFinished"],
+  "contributes": {
+    "commands": [{ "id": "attack.view.hello", "title": "Say hello" }],
+    "statusBar": [
+      { "id": "attack.view.status", "text": "Probe ready", "command": "attack.view.hello" }
+    ],
+    "views": [
+      {
+        "id": "attack.view.panel",
+        "title": "Probe view",
+        "location": "main",
+        "entry": "ui/index.html"
+      }
+    ]
+  }
+}

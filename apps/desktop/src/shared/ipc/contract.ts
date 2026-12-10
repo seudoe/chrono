@@ -186,6 +186,8 @@ export interface ExtensionUiDto {
   readonly views: {
     extensionId: string;
     extensionName: string;
+    version: string;
+    dev: boolean;
     id: string;
     title: string;
     location: 'sidebar' | 'main';
@@ -323,6 +325,21 @@ export const contract = {
       params: z.object({ id, key: z.string().min(1).max(100), value: z.unknown() }),
       result: z.object({}),
       errors: ['NOT_FOUND', 'VALIDATION_FAILED'],
+    }),
+    openView: method({
+      params: z.object({ id, viewId: z.string().max(100) }),
+      result: z.object({ opened: z.boolean() }),
+      errors: [],
+    }),
+    closeView: method({
+      params: z.object({ id, viewId: z.string().max(100) }),
+      result: z.object({}),
+      errors: [],
+    }),
+    viewRequest: method({
+      params: z.object({ id, viewId: z.string().max(100), message: z.unknown() }),
+      result: z.object({ reply: z.unknown() }),
+      errors: ['VALIDATION_FAILED'],
     }),
     runCommand: method({
       params: z.object({

@@ -3,6 +3,7 @@
  * modules next to this file; this only connects them to windows, dialogs, notifications and the
  * data service.
  */
+import { watch, type FSWatcher } from 'node:fs';
 import { lookup as dnsLookup } from 'node:dns/promises';
 import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -16,7 +17,7 @@ import {
   safeStorage,
   type BrowserWindow,
 } from 'electron';
-import { err, ok, type Result } from '@chrono/core';
+import { err, ok, type Capability, type Result } from '@chrono/core';
 import { methodDef } from '@chrono/protocol';
 import type {
   ChangeBatchDto,
@@ -34,6 +35,7 @@ import { mainHandlers } from './mainHandlers.js';
 import { ExtensionManager, type Admin } from './manager.js';
 import { NetworkBroker } from './network.js';
 import { RpcRouter } from './router.js';
+import { resolveRequest, respond } from './serve.js';
 import { ExtScheduler, type JobSpec, type JobState, type JobStore } from './scheduler.js';
 import { HostSupervisor } from './supervisor.js';
 import { nodeTransport } from './transport.js';
@@ -56,12 +58,15 @@ export class ExtensionRuntime {
   readonly manager: ExtensionManager;
   readonly contributions: ContributionRegistry;
   private ticking = false;
+  /** `extensionId/viewId` of every view the renderer has mounted. */
+  private readonly openViews = new Set<string>();
   private readonly supervisor: HostSupervisor;
   private readonly router: RpcRouter;
   private readonly scheduler: ExtScheduler;
   private readonly jobs = new Map<string, JobState>();
   private readonly crashes = new Map<string, number[]>();
   private timer: NodeJS.Timeout | undefined;
+  private readonly watchers: FSWatcher[] = [];
 
   constructor(private readonly deps: RuntimeDeps) {
     const limits = DEFAULT_LIMITS;
@@ -121,6 +126,7 @@ export class ExtensionRuntime {
         return m === undefined ? undefined : m.memory.workingSetSize * 1024;
       },
       log,
+      holdsOpen: (id) => [...this.openViews].some((k) => k.startsWith(`${id}/`)),
     });
 
     this.manager = new ExtensionManager({
@@ -144,7 +150,10 @@ export class ExtensionRuntime {
       manifestOf: (id) => this.manager.manifestOf(id),
       isRunnable: (id) => !deps.safeMode && this.manager.isRunnable(id),
       emit: deps.emit,
+      isDev: (id) => this.manager.caller(id)?.dev === true,
       mountOf: (id) => this.manager.mountOf(id),
+      toWorker: (id, viewId, message) =>
+        this.supervisor.send(id, 'view.message', { viewId, message }),
       runCommand: (id, command, args) => this.runCommand(id, command, args),
       grant: (id, capability) => this.manager.grantOptional(id, capability),
     });
@@ -365,6 +374,92 @@ export class ExtensionRuntime {
     return up && this.supervisor.send(id, 'command.run', { id: command, args });
   }
 
+  /**
+   * Development mode: installs each unpacked folder with the permissions its manifest asks for,
+   * and installs it again whenever its files change.
+   */
+  async loadDevelopment(paths: readonly string[]): Promise<void> {
+    for (const path of paths) {
+      await this.installDevelopment(path);
+      let pending: NodeJS.Timeout | undefined;
+      try {
+        this.watchers.push(
+          watch(path, { recursive: true }, () => {
+            clearTimeout(pending);
+            pending = setTimeout(() => void this.installDevelopment(path), 500);
+          }),
+        );
+      } catch {
+        process.stderr.write(`[ext dev] ${path} cannot be watched\n`);
+      }
+    }
+  }
+
+  private async installDevelopment(path: string): Promise<void> {
+    if (this.deps.safeMode) return;
+    const staged = await this.manager.stage({ kind: 'folder', path });
+    if (!staged.ok) {
+      process.stderr.write(`[ext dev] ${path}: ${staged.error.message}\n`);
+      return;
+    }
+    const p = staged.value;
+    const installed = await this.manager.install(p.token, {
+      capabilities: [...p.required, ...p.optional] as Capability[],
+      origins: [...p.origins],
+      manageOwnItems: true,
+    });
+    if (!installed.ok) {
+      process.stderr.write(`[ext dev] ${p.id}: ${installed.error.message}\n`);
+      return;
+    }
+    const events = this.manager.manifestOf(p.id)?.activationEvents ?? [];
+    if (events.includes('onStartupFinished')) void this.activate(p.id, 'onStartupFinished');
+    else this.installed(p.id, p.installedVersion !== null);
+  }
+
+  /** Serves package files to view iframes in the app's session. */
+  serveView(url: string): Promise<Response> {
+    const lookup = (id: string) =>
+      !this.deps.safeMode && this.manager.isRunnable(id) ? this.manager.resolver(id) : undefined;
+    const r = resolveRequest(url, lookup, join(this.deps.outDir, 'extensions', 'host'));
+    return respond(r, r.kind === 'file' ? new URL(url).hostname : undefined);
+  }
+
+  private hasView(id: string, viewId: string): boolean {
+    return (
+      !this.deps.safeMode &&
+      this.manager.isRunnable(id) &&
+      this.manager.manifestOf(id)?.contributes.views.some((v) => v.id === viewId) === true
+    );
+  }
+
+  openView(id: string, viewId: string): boolean {
+    if (!this.hasView(id, viewId)) return false;
+    this.openViews.add(`${id}/${viewId}`);
+    void this.activate(id, 'onView');
+    return true;
+  }
+
+  closeView(id: string, viewId: string): void {
+    this.openViews.delete(`${id}/${viewId}`);
+  }
+
+  /** A request from a view: same checks as the worker's, plus the view-only method subset. */
+  async viewRequest(
+    id: string,
+    viewId: string,
+    message: unknown,
+  ): Promise<Result<{ reply: unknown }, { code: string; message: string }>> {
+    if (!this.openViews.has(`${id}/${viewId}`) || !this.hasView(id, viewId)) {
+      return err({ code: 'VALIDATION_FAILED', message: 'That view is not open.' });
+    }
+    if (JSON.stringify(message ?? null).length > DEFAULT_LIMITS.maxMessageBytes) {
+      return err({ code: 'VALIDATION_FAILED', message: 'The message is too large.' });
+    }
+    const conn = { extensionId: id, kind: 'view' as const, viewId, connId: `v:${viewId}` };
+    return ok({ reply: (await this.router.handle(conn, message)) ?? null });
+  }
+
   /** A hint only: the extension reads what it may see through `items.changesSince`. */
   onChange(batch: ChangeBatchDto): void {
     if (!batch.entities.some((e) => e.type === 'item')) return;
@@ -402,6 +497,7 @@ export class ExtensionRuntime {
   }
 
   stop(): void {
+    for (const w of this.watchers) w.close();
     if (this.timer !== undefined) clearInterval(this.timer);
     this.supervisor.shutdown();
   }

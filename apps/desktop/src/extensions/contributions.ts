@@ -17,7 +17,9 @@ export interface ContributionDeps {
   readonly ids: () => readonly string[];
   readonly manifestOf: (id: string) => Manifest | undefined;
   readonly isRunnable: (id: string) => boolean;
+  readonly isDev: (id: string) => boolean;
   readonly mountOf: (id: string) => string | null;
+  readonly toWorker: (id: string, viewId: string, message: unknown) => boolean;
   /** Tells the renderer to read the snapshot again, or to show or deliver something now. */
   readonly emit: (event: ExtensionUiEvent) => void;
   readonly runCommand: (id: string, command: string, args: unknown[]) => Promise<boolean>;
@@ -141,6 +143,8 @@ export class ContributionRegistry {
         ui.views.push({
           extensionId: id,
           extensionName: name,
+          version: m.version,
+          dev: this.deps.isDev(id),
           id: view.id,
           title: clean(live?.titles.get(view.id) ?? view.title),
           location: view.location,
@@ -273,6 +277,11 @@ export class ContributionRegistry {
       },
       'views.postMessage': (params, { conn }) => {
         const p = params as { viewId: string; message: unknown };
+        // From a view it goes to the extension's own worker; the sender is the connection (G3).
+        if (conn.kind === 'view') {
+          const sent = this.deps.toWorker(conn.extensionId, conn.viewId ?? '', p.message);
+          return sent ? ok(null) : err(extError('INTERNAL', 'The extension is not running.'));
+        }
         if (!view(conn.extensionId, p.viewId)) return missing('view');
         this.deps.emit({ type: 'post', extensionId: conn.extensionId, ...p });
         return ok(null);

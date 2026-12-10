@@ -1,5 +1,5 @@
 /** Main process (prompt 04 §2): kept light. Lifecycle, window, tray, protocol, IPC router. */
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import {
   app,
   BrowserWindow,
@@ -11,6 +11,7 @@ import {
   nativeTheme,
 } from 'electron';
 import { EXTENSION_SCHEME_PRIVILEGES } from '../extensions/register.js';
+import { EXT_SCHEME } from '../extensions/config.js';
 import { handleExtensionsIpc } from '../extensions/ipc.js';
 import { ExtensionRuntime } from '../extensions/runtime.js';
 import type { ChangeBatchDto } from '../shared/ipc/contract.js';
@@ -36,7 +37,11 @@ const hasFlag = (name: string): boolean => args.includes(`--${name}`);
 
 const safeMode = hasFlag('safe-mode');
 const startHidden = hasFlag('hidden');
-const profileName = flag('profile') ?? 'default';
+const developmentPaths = args
+  .filter((a) => a.startsWith('--extensionDevelopmentPath='))
+  .map((a) => resolve(a.slice('--extensionDevelopmentPath='.length)));
+// Development extensions never touch the everyday profile unless one is named.
+const profileName = flag('profile') ?? (developmentPaths.length > 0 ? 'dev' : 'default');
 
 registerSchemePrivileges([EXTENSION_SCHEME_PRIVILEGES]);
 app.enableSandbox();
@@ -72,6 +77,12 @@ function lockDownContents(contents: WebContents): void {
       if (mayOpen(url)) void shell.openExternal(url);
     }
   });
+  // An extension view may not navigate itself anywhere after it loaded.
+  contents.on('will-frame-navigate', (event) => {
+    if (!event.isMainFrame && event.frame?.url.startsWith('chrono-ext:') === true) {
+      event.preventDefault();
+    }
+  });
   contents.on('will-attach-webview', (event) => {
     event.preventDefault();
   });
@@ -88,6 +99,13 @@ function hardenSession(): void {
   });
   ses.on('will-download', (event) => {
     event.preventDefault();
+  });
+  // The app's own pages never use the network (main does). A dead proxy also stops anything an
+  // extension view might try that CSP does not cover, such as WebRTC.
+  void ses.setProxy({
+    mode: 'fixed_servers',
+    proxyRules: 'socks5://0.0.0.0:1',
+    proxyBypassRules: '<-loopback>',
   });
 }
 
@@ -118,6 +136,7 @@ function createWindow(): BrowserWindow {
   win.once('ready-to-show', () => {
     if (!startHidden || !tray) win.show();
   });
+  win.webContents.setWebRTCIPHandlingPolicy('disable_non_proxied_udp');
   win.on('close', (event) => {
     if (quitting) return;
     event.preventDefault();
@@ -282,6 +301,7 @@ if (!app.requestSingleInstanceLock()) {
       },
     });
     extensions = runtime;
+    session.defaultSession.protocol.handle(EXT_SCHEME, (request) => runtime.serveView(request.url));
     registerRouter({
       data,
       extensions: (channel, params) => handleExtensionsIpc(runtime, channel, params),
@@ -302,6 +322,7 @@ if (!app.requestSingleInstanceLock()) {
       // The calendar must work even if extensions cannot.
       process.stderr.write(`Extensions did not start: ${String(e)}\n`);
     });
+    void runtime.loadDevelopment(developmentPaths);
 
     alerts = startAlerts({
       data,

@@ -19,7 +19,16 @@ const idle = process.argv.includes('--idle');
 const t0 = Date.now();
 const child = spawn(
   electronPath,
-  [root, `--profile=${profile}`, `--remote-debugging-port=${String(port)}`],
+  [
+    root,
+    `--profile=${profile}`,
+    // A covered window stops painting, which would stall the frame-timing checks.
+    '--disable-features=CalculateNativeWinOcclusion',
+    '--disable-renderer-backgrounding',
+    '--disable-backgrounding-occluded-windows',
+    `--remote-debugging-port=${String(port)}`,
+    `--extensionDevelopmentPath=${join(root, 'test', 'view-extension')}`,
+  ],
   {
     stdio: 'ignore',
   },
@@ -68,6 +77,73 @@ const evaluate = async (expression) => {
   if (d.result?.exceptionDetails) throw new Error(d.result.exceptionDetails.text);
   return d.result?.result?.value;
 };
+
+/** Opens the probe's view and reads what its frame (a process of its own) could and could not do. */
+async function checkView() {
+  const opened = await evaluate(`(() => {
+    const tab = document.querySelector('[aria-label="Probe view"]');
+    tab?.click();
+    return !!tab;
+  })()`);
+  check('view: activity entry', opened === true);
+  let target;
+  for (let i = 0; i < 50 && target === undefined; i++) {
+    const list = await (await fetch(`http://localhost:${String(port)}/json/list`)).json();
+    target = list.find((p) => p.url.startsWith('chrono-ext://attack.view/ui/'));
+    if (target === undefined) await sleep(100);
+  }
+  check('view: frame has its own target', target !== undefined);
+  if (target === undefined) return;
+  const frame = new WebSocket(target.webSocketDebuggerUrl);
+  const replies = new Map();
+  let seq = 0;
+  frame.onmessage = (m) => {
+    const d = JSON.parse(m.data);
+    replies.get(d.id)?.(d.result?.result?.value);
+  };
+  await new Promise((r) => (frame.onopen = r));
+  const inFrame = (expression) => {
+    const id = ++seq;
+    const reply = new Promise((r) => replies.set(id, r));
+    const params = { expression, returnByValue: true };
+    frame.send(JSON.stringify({ id, method: 'Runtime.evaluate', params }));
+    return reply;
+  };
+  let text = 'running';
+  for (let i = 0; i < 80 && !String(text).startsWith('{'); i++) {
+    await sleep(100);
+    text = await inFrame(`document.getElementById('out')?.textContent`);
+  }
+  const got = String(text).startsWith('{') ? JSON.parse(text) : {};
+  const want = {
+    node: 'blocked',
+    appApi: 'blocked',
+    parent: 'blocked',
+    top: 'blocked',
+    popup: 'blocked',
+    storage: 'blocked',
+    webrtc: 'blocked',
+    fetch: 'blocked',
+    query: 'ok',
+    write: 'METHOD_NOT_FOUND',
+    secrets: 'METHOD_NOT_FOUND',
+    network: 'METHOD_NOT_FOUND',
+    worker: 'ok',
+    theme: 'ok',
+  };
+  for (const [k, v] of Object.entries(want)) check(`view: ${k}`, got[k] === v, String(got[k]));
+  await inFrame(`location.href = 'other.html'`);
+  await sleep(700);
+  const moved = await inFrame(`document.getElementById('moved') !== null`);
+  check('view: cannot navigate itself', moved !== true);
+  frame.close();
+  const hello = await evaluate(`(async () => {
+    [...document.querySelectorAll('button')].find((b) => b.innerText.includes('Probe ready'))?.click();
+    await new Promise((r) => setTimeout(r, 1500));
+    return document.body.innerText.includes('Hello from the probe');
+  })()`);
+  check('status item runs its command', hello === true);
+}
 
 const BUTTON = (label) =>
   `[...document.querySelectorAll('button')].find((b) => b.innerText.trim() === ${JSON.stringify(label)})`;
@@ -119,11 +195,13 @@ try {
     await new Promise((r) => setTimeout(r, 500));
     return {
       list: list.ok && Array.isArray(list.value),
-      page: document.body.innerText.includes('No extensions installed'),
+      page: document.body.innerText.includes('View probe'),
+      statusItem: document.body.innerText.includes('Probe ready'),
       internalHidden: window.chrono.xhost === undefined,
     };
   })()`);
   for (const [k, v] of Object.entries(ext)) check(`extensions: ${k}`, v === true);
+  await checkView();
   await evaluate(`document.querySelector('[aria-label="Calendar"]')?.click()`);
   await sleep(500);
 

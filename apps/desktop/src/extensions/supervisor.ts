@@ -29,6 +29,8 @@ export interface SupervisorDeps {
   readonly recordCrash: (extensionId: string, at: number) => readonly number[];
   readonly quarantine: (extensionId: string, reason: string) => void;
   readonly memoryOf?: (pid: number) => number | undefined;
+  /** True while the user has one of the extension's views open: it must not idle out. */
+  readonly holdsOpen?: (id: string) => boolean;
   readonly log: (extensionId: string, level: 'info' | 'warn' | 'error', message: string) => void;
   readonly onState?: (extensionId: string, state: HostState) => void;
 }
@@ -297,7 +299,8 @@ export class HostSupervisor {
       if (
         h.state === 'running' &&
         now - h.lastActivity > limits.idleShutdownMs &&
-        (this.router?.inFlightCount(id) ?? 0) === 0
+        (this.router?.inFlightCount(id) ?? 0) === 0 &&
+        this.deps.holdsOpen?.(id) !== true
       ) {
         this.stop(id, 'idle');
         continue;

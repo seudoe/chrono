@@ -36,6 +36,7 @@ import {
   useExtensionEvents,
   useExtensionUi,
 } from './extensionUi.js';
+import { ExtensionViews, viewKey } from './ExtensionViews.js';
 import { persistable, useUi, type ActivityId, type PersistedUi, type UiState } from './store.js';
 import {
   keys,
@@ -292,8 +293,18 @@ export function App(): ReactNode {
   }, [viewer.zone, profile?.safeMode, extensions.statusItems]);
 
   const mac = api.platform === 'darwin';
-  const main: ReactNode =
-    ui.activity === 'calendar' ? (
+  const view = extensions.views.find((v) => viewKey(v) === ui.activity);
+  const activities: readonly ActivityItem[] = [
+    ...ACTIVITIES,
+    ...extensions.views.map((v) => ({
+      id: viewKey(v),
+      label: v.badge === null ? v.title : `${v.title} (${String(v.badge)})`,
+      icon: 'puzzle' as const,
+    })),
+  ];
+  const builtin: ReactNode =
+    // A sidebar view sits beside the calendar; so does a view that no longer exists.
+    ui.activity === 'calendar' || ui.activity.startsWith('view:') ? (
       <CalendarView viewer={viewer} />
     ) : ui.activity === 'search' ? (
       ui.searchView === 'trash' ? (
@@ -306,6 +317,12 @@ export function App(): ReactNode {
     ) : (
       <ExtensionsView />
     );
+  const main: ReactNode = (
+    <>
+      <div style={{ display: view?.location === 'main' ? 'none' : 'contents' }}>{builtin}</div>
+      <ExtensionViews active={ui.activity} location="main" />
+    </>
+  );
 
   return (
     <>
@@ -315,21 +332,27 @@ export function App(): ReactNode {
         }
         activityBar={
           <ActivityBar
-            items={ACTIVITIES}
-            order={order}
+            items={activities}
+            order={[...order, ...activities.map((a) => a.id).filter((id) => !order.includes(id))]}
             hidden={hidden}
             onOrderChange={setOrder}
             onHiddenChange={setHidden}
             activeId={ui.activity}
             onActivate={(id) => {
               const next = id as ActivityId;
-              useUi.getState().set({
-                activity: next === 'settings' || next === 'extensions' ? next : 'calendar',
-              });
+              const own = next === 'settings' || next === 'extensions' || next.startsWith('view:');
+              useUi.getState().set({ activity: own ? next : 'calendar' });
             }}
           />
         }
-        sidebar={dirs === undefined ? null : <Explorer viewer={viewer} />}
+        sidebar={
+          <>
+            {dirs === undefined || view?.location === 'sidebar' ? null : (
+              <Explorer viewer={viewer} />
+            )}
+            <ExtensionViews active={ui.activity} location="sidebar" />
+          </>
+        }
         secondarySidebar={
           ui.activity === 'settings' || ui.activity === 'extensions' ? null : (
             <Details viewer={viewer} />

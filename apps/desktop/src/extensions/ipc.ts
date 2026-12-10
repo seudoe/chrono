@@ -49,6 +49,8 @@ export async function handleExtensionsIpc(
     promptId: string;
     value: unknown;
     key: string;
+    viewId: string;
+    message: unknown;
   };
   switch (channel) {
     case 'extensions.list':
@@ -85,6 +87,13 @@ export async function handleExtensionsIpc(
       return reply(await runtime.settings(p.id));
     case 'extensions.setSetting':
       return reply(await runtime.setSetting(p.id, p.key, p.value));
+    case 'extensions.openView':
+      return { ok: true, value: { opened: runtime.openView(p.id, p.viewId) } };
+    case 'extensions.closeView':
+      runtime.closeView(p.id, p.viewId);
+      return { ok: true, value: {} };
+    case 'extensions.viewRequest':
+      return reply(await runtime.viewRequest(p.id, p.viewId, p.message));
     case 'extensions.runCommand':
       return { ok: true, value: { ran: await runtime.runCommand(p.id, p.command, p.args) } };
     default:
