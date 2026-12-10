@@ -43,6 +43,8 @@ interface Running {
   readonly ready: Promise<boolean>;
   readyResolve: (ok: boolean) => void;
   lastBeat: number;
+  /** Set while an idle host gets its chance to run `deactivate`. */
+  closing?: ReturnType<typeof setTimeout> | undefined;
   lastActivity: number;
   startedAt: number;
   state: HostState;
@@ -91,6 +93,8 @@ export class HostSupervisor {
 
   /** Starts the host (or waits for a slot) and resolves once the worker said `lifecycle.ready`. */
   async activate(id: string): Promise<{ ok: true } | { ok: false; reason: ActivationError }> {
+    // A host that was told to deactivate cannot take new work: start a fresh one.
+    if (this.hosts.get(id)?.closing !== undefined) this.stop(id, 'restarting');
     const existing = this.hosts.get(id);
     if (existing !== undefined) {
       return (await existing.ready) ? { ok: true } : { ok: false, reason: 'crashed' };
@@ -198,6 +202,7 @@ export class HostSupervisor {
     if (h === undefined) return;
     h.intentional = true;
     h.state = 'stopped';
+    clearTimeout(h.closing);
     h.readyResolve(false);
     this.hosts.delete(id);
     this.router?.forget(id);
@@ -288,6 +293,15 @@ export class HostSupervisor {
     this.timer.unref();
   }
 
+  /** Idle shutdown: tell the extension first, then stop it after the grace period. */
+  private retire(id: string, h: Running): void {
+    if (h.closing !== undefined) return;
+    h.host.post({ v: 1, event: 'deactivate', payload: { reason: 'idle' } });
+    h.closing = setTimeout(() => {
+      if (this.hosts.get(id) === h) this.stop(id, 'idle');
+    }, this.deps.limits.deactivateGraceMs);
+  }
+
   /** The computer is going to sleep: silence from a worker is expected until it wakes. */
   suspend(): void {
     this.asleep = true;
@@ -319,7 +333,7 @@ export class HostSupervisor {
         (this.router?.inFlightCount(id) ?? 0) === 0 &&
         this.deps.holdsOpen?.(id) !== true
       ) {
-        this.stop(id, 'idle');
+        this.retire(id, h);
         continue;
       }
       const bytes = this.deps.memoryOf?.(h.host.pid());

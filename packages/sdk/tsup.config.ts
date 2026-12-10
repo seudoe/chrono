@@ -5,7 +5,7 @@ import { defineConfig } from 'tsup';
 const BUNDLED = /^@chrono\/(core|interop|config)(\/.*)?$/;
 
 export default defineConfig({
-  entry: ['src/index.ts'],
+  entry: ['src/index.ts', 'src/runtime.ts', 'src/view.ts', 'src/manifest.ts'],
   format: ['esm'],
   target: 'es2023',
   platform: 'neutral',

@@ -12,6 +12,11 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./temporal": {
+      "@chrono/source": "./src/time/temporal.ts",
+      "types": "./dist/time/temporal.d.ts",
+      "import": "./dist/time/temporal.js"
+    },
     "./package.json": "./package.json"
   },
   "types": "./dist/index.d.ts",

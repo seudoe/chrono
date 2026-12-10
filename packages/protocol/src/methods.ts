@@ -352,6 +352,8 @@ export const METHODS = {
   // lifecycle / log / environment
   'lifecycle.ready': def(none, [], 'other'),
   'lifecycle.heartbeat': def(none, [], 'other'),
+  /** `activate` threw. After an update this brings the previous version back. */
+  'lifecycle.failed': def(z.object({ message: z.string().max(500) }).strict(), [], 'other'),
   'log.debug': def(z.object({ message: z.string().max(2000) }).strict(), [], 'other', {
     view: true,
   }),

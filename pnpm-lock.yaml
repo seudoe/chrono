@@ -1052,10 +1052,16 @@ importers:
       '@chrono/protocol':
         specifier: workspace:*
         version: link:../protocol
+      temporal-polyfill:
+        specifier: 'catalog:'
+        version: 1.0.9
     devDependencies:
       '@chrono/config':
         specifier: workspace:*
         version: link:../config
+      '@chrono/core':
+        specifier: workspace:*
+        version: link:../core
       '@vitest/coverage-v8':
         specifier: 'catalog:'
         version: 5.1.2(@vitest/browser@5.1.2)(vitest@5.1.2)

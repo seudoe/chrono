@@ -313,3 +313,21 @@ describe('sleep and wake', () => {
     expect(crashes['a.one']).toBeUndefined();
   });
 });
+
+describe('idle shutdown', () => {
+  it('asks the extension to deactivate, then stops it after the grace period', async () => {
+    const started = sup.activate('a.one');
+    ready('a.one');
+    await started;
+    const host = lastHost('a.one');
+    now += DEFAULT_LIMITS.idleShutdownMs + 1;
+    host.fromWorker({ v: 1, id: 'hb', method: 'lifecycle.heartbeat', params: {} });
+    await vi.advanceTimersByTimeAsync(0);
+    sup.tick();
+    expect(host.posted).toContainEqual({ v: 1, event: 'deactivate', payload: { reason: 'idle' } });
+    expect(host.destroyed).toBe(false);
+    await vi.advanceTimersByTimeAsync(DEFAULT_LIMITS.deactivateGraceMs);
+    expect(host.destroyed).toBe(true);
+    expect(crashes['a.one']).toBeUndefined();
+  });
+});

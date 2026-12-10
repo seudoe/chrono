@@ -1,4 +1,8 @@
 {
   "extends": "../config/tsconfig/lib.json",
-  "include": ["src", "test", "*.ts"]
+  "//": "The SDK runs in a web worker or an iframe: web platform types, no Node.",
+  "compilerOptions": {
+    "lib": ["ES2023", "WebWorker"]
+  },
+  "include": ["src", "test", "examples", "*.ts"]
 }

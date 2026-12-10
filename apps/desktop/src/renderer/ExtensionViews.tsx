@@ -34,6 +34,17 @@ function tokens(): Record<string, string> {
 
 const event = (name: string, payload: unknown) => ({ v: 1, event: name, payload });
 
+/** What each view saved with `setState`, kept while the app runs. */
+const saved = new Map<string, unknown>();
+const MAX_STATE = 64 * 1024;
+
+const environment = () => ({
+  locale: navigator.language,
+  zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+  platform: navigator.platform,
+  reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+});
+
 function Frame({ view }: { readonly view: ViewInfo }): ReactNode {
   const frame = useRef<HTMLIFrameElement>(null);
   const port = useRef<MessagePort | null>(null);
@@ -77,11 +88,16 @@ function Frame({ view }: { readonly view: ViewInfo }): ReactNode {
     const channel = new MessageChannel();
     port.current = channel.port1;
     channel.port1.onmessage = (m: MessageEvent<unknown>) => {
-      const data = m.data as { type?: unknown; key?: unknown } | null;
+      const data = m.data as { type?: unknown; key?: unknown; state?: unknown } | null;
       if (data?.type === 'chrono-view-key') {
         const k = data as unknown as KeyboardEventInit;
         if (k.key === 'F6' || k.key === 'Escape') frame.current?.blur();
         window.dispatchEvent(new KeyboardEvent('keydown', k));
+        return;
+      }
+      if (data?.type === 'chrono-view-state') {
+        const { state } = data as { state?: unknown };
+        if (JSON.stringify([state]).length <= MAX_STATE) saved.set(`${id}/${viewId}`, state);
         return;
       }
       void api.extensions.viewRequest({ id, viewId, message: m.data }).then((r) => {
@@ -90,6 +106,9 @@ function Frame({ view }: { readonly view: ViewInfo }): ReactNode {
     };
     // The frame has an opaque origin, so '*' is the only target it can be addressed by.
     target.postMessage({ type: 'chrono-view-port', tokens: tokens() }, '*', [channel.port2]);
+    const state = saved.get(`${id}/${viewId}`) ?? null;
+    const init = { viewId, state, tokens: tokens(), environment: environment() };
+    channel.port1.postMessage(event('view.init', init));
   };
 
   return (

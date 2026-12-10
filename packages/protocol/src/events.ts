@@ -12,6 +12,16 @@ export const EVENTS = {
   activate: z
     .object({
       reason: z.string(),
+      extension: z
+        .object({
+          id: z.string(),
+          version: z.string(),
+          mode: z.enum(['production', 'development']),
+          apiVersion: z.string(),
+        })
+        .strict()
+        .optional(),
+      mount: z.object({ directoryId: z.string() }).strict().nullable().optional(),
       previousVersion: z.string().optional(),
       command: z.string().optional(),
       jobId: z.string().optional(),

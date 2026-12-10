@@ -19,7 +19,7 @@ import {
   type BrowserWindow,
 } from 'electron';
 import { err, ok, type Capability, type Result } from '@chrono/core';
-import { methodDef } from '@chrono/protocol';
+import { API_VERSION, methodDef } from '@chrono/protocol';
 import type {
   ChangeBatchDto,
   ExtensionSettingsDto,
@@ -288,6 +288,12 @@ export class ExtensionRuntime {
         }),
         ...this.contributions.handlers(),
         ...this.supervisor.handlers(),
+        'lifecycle.failed': (p, { conn }) => {
+          const id = conn.extensionId;
+          log(id, 'error', `Failed to start: ${(p as { message: string }).message}`);
+          if ((this.upgrading.get(id) ?? 0) > Date.now()) void this.undoUpdate(id);
+          return ok(null);
+        },
       },
       audit: (e) => {
         record(e.extensionId, e.method, e.outcome, e.code);
@@ -331,10 +337,12 @@ export class ExtensionRuntime {
 
   async start(): Promise<void> {
     powerMonitor.on('suspend', () => {
+      this.broadcast('lifecycle.suspend');
       this.supervisor.suspend();
     });
     powerMonitor.on('resume', () => {
       this.supervisor.resume();
+      this.broadcast('lifecycle.resume');
     });
     await this.manager.refresh();
     const saved = await this.admin('jobsList', {});
@@ -360,8 +368,17 @@ export class ExtensionRuntime {
     const r = await this.supervisor.activate(id);
     if (!r.ok) return false;
     if (fresh) {
+      const info = this.manager.info(id);
+      const mount = info?.mountDirectoryId ?? null;
       this.supervisor.send(id, 'activate', {
         reason,
+        extension: {
+          id,
+          version: info?.version ?? '0.0.0',
+          mode: info?.dev === true ? 'development' : 'production',
+          apiVersion: API_VERSION,
+        },
+        mount: mount === null ? null : { directoryId: mount },
         ...(command === undefined ? {} : { command }),
       });
     }
@@ -563,6 +580,10 @@ export class ExtensionRuntime {
         continue;
       this.supervisor.send(id, 'items.changed', { cursor: batch.seq, items: [], removed: [] });
     }
+  }
+
+  private broadcast(event: 'lifecycle.suspend' | 'lifecycle.resume'): void {
+    for (const id of this.supervisor.activeIds()) this.supervisor.send(id, event, {});
   }
 
   /** Tells running extensions to ask again what they may do. */
