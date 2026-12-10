@@ -69,8 +69,11 @@ export async function handleExtensionsIpc(
       return { ok: true, value: {} };
     case 'extensions.setEnabled':
       return reply(await m.setEnabled(p.id, p.enabled));
-    case 'extensions.setApproval':
-      return reply(await m.setApproval(p.id, approvalOf(p)));
+    case 'extensions.setApproval': {
+      const r = await m.setApproval(p.id, approvalOf(p));
+      runtime.permissionsChanged();
+      return reply(r);
+    }
     case 'extensions.uninstall':
       return reply(await m.uninstall(p.id, p.deleteItems));
     case 'extensions.rollback':

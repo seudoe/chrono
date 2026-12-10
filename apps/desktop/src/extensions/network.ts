@@ -144,7 +144,7 @@ export interface AuditEntry {
 export interface NetworkBrokerDeps {
   readonly resolve: Resolver;
   readonly transport: Transport;
-  readonly audit: (entry: AuditEntry) => void;
+  readonly audit: (entry: AuditEntry, extensionId: string) => void;
   /** The OAuth access token for a connection (the extension never sees it). */
   readonly tokenFor?: (extensionId: string, connectionId: string) => Promise<string | undefined>;
   /** Refresh after a 401; resolves to the new token. */
@@ -246,13 +246,16 @@ export class NetworkBroker {
       for (let hop = 0; hop <= this.deps.maxRedirects; hop++) {
         const checked = await this.check(ctx, url);
         if (!checked.ok) {
-          this.deps.audit({
-            origin: url.origin,
-            method,
-            status: null,
-            bytes: 0,
-            outcome: 'denied',
-          });
+          this.deps.audit(
+            {
+              origin: url.origin,
+              method,
+              status: null,
+              bytes: 0,
+              outcome: 'denied',
+            },
+            ctx.extensionId,
+          );
           return checked;
         }
         const headers: Record<string, string> = {
@@ -275,13 +278,16 @@ export class NetworkBroker {
         } catch (e) {
           const timedOut = timer.signal.aborted;
           const tooBig = e instanceof Error && e.message === 'too_large';
-          this.deps.audit({
-            origin: url.origin,
-            method,
-            status: null,
-            bytes: 0,
-            outcome: 'failed',
-          });
+          this.deps.audit(
+            {
+              origin: url.origin,
+              method,
+              status: null,
+              bytes: 0,
+              outcome: 'failed',
+            },
+            ctx.extensionId,
+          );
           if (signal.aborted && !timedOut)
             return err(extError('CANCELLED', 'The request was cancelled.'));
           return err(
@@ -292,13 +298,16 @@ export class NetworkBroker {
                 : failed('NETWORK_FAILED', 'The request failed.'),
           );
         }
-        this.deps.audit({
-          origin: url.origin,
-          method,
-          status: res.status,
-          bytes: res.body.length,
-          outcome: 'ok',
-        });
+        this.deps.audit(
+          {
+            origin: url.origin,
+            method,
+            status: res.status,
+            bytes: res.body.length,
+            outcome: 'ok',
+          },
+          ctx.extensionId,
+        );
 
         if (
           res.status === 401 &&

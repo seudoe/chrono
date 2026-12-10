@@ -230,6 +230,7 @@
   "ext.asks": "{name} asks",
   "ext.allow": "Allow",
   "ext.ok": "OK",
+  "ext.stopAll": "Turn all off",
   "ext.settings": "Settings",
   "ext.viewStopped": "This view tried to leave its page and was closed. Use Reload in its menu to open it again."
 }

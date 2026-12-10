@@ -180,7 +180,11 @@ export class ExtensionRuntime {
     const network: NetworkBroker = new NetworkBroker({
       resolve: async (host) => (await dnsLookup(host, { all: true })).map((a) => a.address),
       transport: nodeTransport,
-      audit: () => undefined, // the router already audits each `network.fetch`
+      // Where data goes, per origin (no paths or bodies), for the user to read.
+      audit: (e, id) => {
+        const outcome = e.outcome === 'failed' ? 'error' : e.outcome;
+        record(id, `${e.method} ${e.origin}`, outcome);
+      },
       appVersion: app.getVersion(),
       timeoutMs: limits.network.timeoutMs,
       maxResponseBytes: limits.network.maxResponseBytes,
@@ -551,12 +555,21 @@ export class ExtensionRuntime {
 
   /** A hint only: the extension reads what it may see through `items.changesSince`. */
   onChange(batch: ChangeBatchDto): void {
+    if (batch.entities.some((e) => e.type === 'grant')) this.permissionsChanged(batch.seq);
     if (!batch.entities.some((e) => e.type === 'item')) return;
     for (const id of this.supervisor.activeIds()) {
       const approved = this.manager.state(id)?.approved;
       if (approved === undefined || ![...approved].some((c) => c.startsWith('items.read')))
         continue;
       this.supervisor.send(id, 'items.changed', { cursor: batch.seq, items: [], removed: [] });
+    }
+  }
+
+  /** Tells running extensions to ask again what they may do. */
+  permissionsChanged(aclVersion = 0): void {
+    for (const id of this.supervisor.activeIds()) {
+      const capabilities = [...(this.manager.state(id)?.approved ?? [])];
+      this.supervisor.send(id, 'permissions.changed', { capabilities, aclVersion });
     }
   }
 

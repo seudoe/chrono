@@ -369,6 +369,15 @@ export function ExtensionsView(): ReactNode {
     }, t('ext.failed'));
   };
   const items = list.data ?? [];
+  // Emergency stop: every extension off at once; each can be turned on again by itself.
+  const stopAll = (): void => {
+    void attempt(async () => {
+      for (const e of items.filter((x) => x.status === 'active')) {
+        await unwrap(api.extensions.setEnabled({ id: e.id, enabled: false }));
+      }
+      await list.refetch();
+    }, t('ext.failed'));
+  };
   return (
     <div
       style={{
@@ -383,6 +392,11 @@ export function ExtensionsView(): ReactNode {
       <div style={{ ...row, justifyContent: 'space-between' }}>
         <h1 style={{ margin: 0, fontSize: 18 }}>{t('ext.title')}</h1>
         <span style={row}>
+          {items.some((e) => e.status === 'active') && (
+            <Button variant="secondary" onPress={stopAll}>
+              {t('ext.stopAll')}
+            </Button>
+          )}
           <Button
             onPress={() => {
               pick('zip');
