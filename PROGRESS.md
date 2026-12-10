@@ -36,7 +36,9 @@ Every other package builds on it.
 | 04    | Desktop app (`apps/desktop`)                    | Built; see its section for leftovers             |
 | 05    | Extension host                                  | Built; see its section for leftovers             |
 | 06    | Extension SDK (`packages/sdk`)                  | Built; the shared contract suite comes with 07   |
-| 07–10 | Dev tooling, backend, AI, capture               | Not started                                      |
+| 07    | Developer tooling (CLI, mock host)              | Skipped for now                                  |
+| 08    | Backend, accounts, sync, AI gateway             | Built to run locally; see its section            |
+| 09–10 | AI assistant, capture                           | Not started                                      |
 
 Checks currently green: `pnpm run ci` (typecheck, lint, test and build of every package via
 turbo, plus boundary rules, browser bundle and the `@security` tests), `pnpm check:published`
@@ -708,5 +710,79 @@ that no public method is missing. An SDK-built extension runs in the real host
   bodies, an RPC inspector, a previous-version compatibility test and a release dry run, and the
   larger set of manifest fixtures.
 - Partial: `items.onDidChange` is only a hint, session-change events fire only for your own calls,
-  `ai` calls fail (no AI service yet). Only the host side of views is checked in the real app;
+  `ai` calls need a signed-in account (component 08). Only the host side of views is checked in the real app;
   `acquireViewApi` itself is covered by unit tests.
+
+## Component 08 — Backend, accounts and sync
+
+### Idea
+
+An account is optional. With one, the desktop keeps a queue of its own changes, sends them to the
+server, and takes back what other devices changed. It runs on this PC for now (user decision):
+no deployment, cloud database, cloud storage or real email yet.
+
+### How to run it
+
+1. `pnpm dev:server` in its own terminal (port 8787, data in `apps/backend/data/`).
+2. Optional AI: copy `apps/backend/.env.example` to `apps/backend/.env`, set `GROQ_API_KEY`
+   and/or `GEMINI_API_KEY` (one key each). Without keys, AI answers are placeholders.
+3. In the app: Settings → Account and sync → Sign in. The browser opens; type any email address.
+   **The sign-in code is printed in the server's window.**
+4. To try a second device on the same PC, run the app with another data folder, from
+   `apps/desktop`: `pnpm exec electron . --user-data-dir=<empty folder>`.
+
+### Built
+
+- `apps/backend`: Hono server; Better Auth (email code, Google and GitHub when configured);
+  desktop sign-in with PKCE and rotating refresh tokens; devices with remote sign-out and erase;
+  sync push, pull and change events; extension installations and job leases; file storage on disk;
+  AI gateway (chat, extract, complete) with daily quotas and provider fallback; account export and
+  deletion.
+- `packages/sync`: wire format, merge rules and the device sync engine, shared by server and app.
+- `packages/api-client`: typed calls to the server.
+- Desktop: sync store (database migration 3), sign-in in the system browser, tokens encrypted with
+  the OS keystore, sync on change, every minute and on server events, Account section in Settings
+  (first-sync choice, conflicts, refused changes, devices, export, delete), extension AI calls,
+  shared background jobs, and a list of extensions installed on other devices.
+
+### Checked
+
+- Multi-device simulator: 2,000 random runs with three devices, lost replies and edits during sync
+  all converged.
+- Two desktops against the real server (`apps/desktop/src/main/account.test.ts`; needs
+  `pnpm build` first, otherwise skipped). The real app was also driven through sign-in once.
+- Local latency on this laptop: push of one change 2 ms (median), push of 500 changes 170 ms,
+  pull of 500 changes 10 ms. These say nothing about a deployed server.
+- Not checked against a real Groq or Gemini key: provider code is tested with fake responses.
+
+### Provider facts (checked 2026-12-10)
+
+| Provider and model         | Price per 1M tokens (in / out)                     | Notes                                               |
+| -------------------------- | -------------------------------------------------- | --------------------------------------------------- |
+| Groq `openai/gpt-oss-120b` | $0.33 / $0.71                                      | JSON schema, not with streaming or tools; no images |
+| Gemini `gemini-3.8-flash`  | $0.75 / $3.75 until 2026-12-31, then $1.50 / $7.50 | Reads images; free tier trains on content           |
+
+Estimate for 1,000 active users, **assuming** 5 AI requests per user per day of 2,000 input and
+500 output tokens (150,000 requests a month): about $150 a month on Groq, about $1,000 on Gemini
+paid from January. That is 5,000 requests a day, above the default `AI_DAILY_ALL_USERS=2000`.
+
+### Errors hit and how they were fixed (08)
+
+| Problem                                                                                                                                    | Fix                                                      |
+| ------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------- |
+| Better Auth cannot use the `libsql` driver                                                                                                 | Accounts live in their own `node:sqlite` file.           |
+| Built server failed: `Cannot find package 'sqlite'`                                                                                        | tsup was stripping `node:`; `removeNodeProtocol: false`. |
+| A change the server ignored never came back to its sender (found by the simulator)                                                         | Push resends every entity an operation named.            |
+| Syncing a deleted outside item again brought it back; folder restore missed items                                                          | Fixed in the merge rules.                                |
+| The sign-in router's 64 KB limit applied to **all** of `/v1`: uploads, files and AI images over 64 KB were refused (found while measuring) | Limit set on sign-in paths only; test added.             |
+| One change over the size limit would have blocked the queue forever                                                                        | It is set aside and listed under "Could not sync".       |
+| The desktop acted on "erase this device" only when refreshing its token                                                                    | Handled on any request.                                  |
+
+### Still to do in 08
+
+- Deployment, hosted database, object storage, real email, Docker, backups, load tests.
+- Attachments are not uploaded by the desktop (the server accepts files).
+- Conflicts can be read and dismissed, but there is no "restore the other value" button.
+- Access granted to extensions is not synced: it is approved on each device.
+- Emptying the trash is local; it is not sent to other devices.
+- No admin routes, no Claude adapter, no spend-based kill switch, no mobile or web client.
