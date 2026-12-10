@@ -97,3 +97,57 @@ describe('api client', () => {
     expect(calls[0]?.init.headers).not.toHaveProperty('authorization');
   });
 });
+
+describe('the AI stream', () => {
+  const sse = (...chunks: string[]): Response =>
+    new Response(
+      new ReadableStream({
+        start(controller) {
+          for (const c of chunks) controller.enqueue(new TextEncoder().encode(c));
+          controller.close();
+        },
+      }),
+      { headers: { 'content-type': 'text/event-stream' } },
+    );
+  const body = { turnId: 't', purpose: 'assistant' as const, messages: [] };
+  const read = async (response: () => Response): Promise<string[]> => {
+    const { api } = client(response, 'token');
+    const seen: string[] = [];
+    for await (const e of api.aiChat(body, new AbortController().signal)) seen.push(e.type);
+    return seen;
+  };
+
+  it('puts events back together across chunk boundaries', async () => {
+    const types = await read(() =>
+      sse(
+        'event: text\r\ndata: {"type":"text",',
+        '"text":"hi"}\r\n\r\nevent: x\ndata: not json\n\n',
+        'event: done\ndata: {"type":"done","reason":"stop"}\n\n',
+      ),
+    );
+    expect(types).toEqual(['text', 'done']);
+  });
+
+  it('turns an error event and a cut-off answer into errors', async () => {
+    await expect(
+      read(() => sse('event: error\ndata: {"code":"AI_UNAVAILABLE","message":"Down."}\n\n')),
+    ).rejects.toMatchObject({ code: 'AI_UNAVAILABLE', message: 'Down.' });
+    await expect(read(() => sse('event: error\ndata: {}\n\n'))).rejects.toMatchObject({
+      code: 'AI_UNAVAILABLE',
+    });
+    await expect(
+      read(() => sse('event: text\ndata: {"type":"text","text":"a"}\n\n')),
+    ).rejects.toMatchObject({ code: 'OFFLINE' });
+    await expect(read(() => new Response(null))).rejects.toMatchObject({ code: 'BAD_ANSWER' });
+  });
+
+  it('reads what the server offers', async () => {
+    const info = {
+      providers: [],
+      paused: false,
+      quotas: { assistant: { limit: 1, remaining: 1 } },
+    };
+    const { api } = client(() => Response.json(info), 'token');
+    await expect(api.aiInfo()).resolves.toMatchObject({ paused: false });
+  });
+});

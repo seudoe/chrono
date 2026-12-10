@@ -7,6 +7,9 @@ export const PACKAGE_NAME = '@chrono/api-client';
 
 export {
   ApiError,
+  type AiChatBody,
+  type AiEvent,
+  type AiInfo,
   createApiClient,
   type AccountInfo,
   type AiAnswer,

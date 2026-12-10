@@ -40,6 +40,56 @@ export type Device = z.infer<typeof Device>;
 const AiAnswer = z.object({ text: z.string(), data: z.unknown().optional() });
 export type AiAnswer = z.infer<typeof AiAnswer>;
 
+const AiInfo = z.object({
+  providers: z.array(z.object({ id: z.string(), model: z.string() })),
+  paused: z.boolean(),
+  quotas: z.object({ assistant: z.object({ limit: z.number(), remaining: z.number() }) }),
+});
+export type AiInfo = z.infer<typeof AiInfo>;
+
+const AiEvent = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('text'), text: z.string() }),
+  z.object({
+    type: z.literal('tool_call'),
+    call: z.object({ id: z.string(), name: z.string(), arguments: z.string() }),
+  }),
+  z.object({ type: z.literal('usage'), inputTokens: z.number(), outputTokens: z.number() }),
+  z.object({
+    type: z.literal('done'),
+    reason: z.enum(['stop', 'tool_calls', 'length', 'filtered']),
+  }),
+]);
+export type AiEvent = z.infer<typeof AiEvent>;
+
+export interface AiChatBody {
+  readonly turnId: string;
+  readonly purpose: 'assistant' | 'briefing' | 'internal';
+  readonly messages: readonly unknown[];
+  readonly tools?: readonly unknown[];
+}
+
+/** The `event:` / `data:` blocks of a server-sent event stream. */
+async function* serverEvents(
+  body: ReadableStream<Uint8Array>,
+): AsyncGenerator<{ event: string; data: string }> {
+  const decoder = new TextDecoder();
+  let buffer = '';
+  for await (const chunk of body as unknown as AsyncIterable<Uint8Array>) {
+    buffer += decoder.decode(chunk, { stream: true }).replaceAll('\r', '');
+    let end: number;
+    while ((end = buffer.indexOf('\n\n')) >= 0) {
+      const lines = buffer.slice(0, end).split('\n');
+      buffer = buffer.slice(end + 2);
+      const field = (name: string): string =>
+        lines
+          .filter((l) => l.startsWith(`${name}:`))
+          .map((l) => l.slice(name.length + 1).trimStart())
+          .join('\n');
+      yield { event: field('event'), data: field('data') };
+    }
+  }
+}
+
 const ErrorBody = z.object({ error: z.object({ code: z.string(), message: z.string() }) });
 const anything = z.looseObject({});
 
@@ -206,6 +256,34 @@ export function createApiClient(options: ClientOptions) {
         jobId,
         intervalSec,
       }),
+    aiInfo: () => json(AiInfo, 'GET', '/v1/ai/info'),
+    /** One model call, streamed. Throws `ApiError` before or during the answer. */
+    aiChat: async function* (body: AiChatBody, signal: AbortSignal): AsyncGenerator<AiEvent> {
+      const response = await request('POST', '/v1/ai/chat', body, true, signal);
+      if (response.body === null) throw new ApiError(0, 'BAD_ANSWER', 'The server sent nothing.');
+      let finished = false;
+      for await (const { event, data } of serverEvents(response.body)) {
+        let value: unknown;
+        try {
+          value = JSON.parse(data);
+        } catch {
+          continue;
+        }
+        if (event === 'error') {
+          const e = z.object({ code: z.string(), message: z.string() }).safeParse(value);
+          throw new ApiError(
+            503,
+            e.success ? e.data.code : 'AI_UNAVAILABLE',
+            e.success ? e.data.message : 'The AI could not answer.',
+          );
+        }
+        const parsed = AiEvent.safeParse(value);
+        if (!parsed.success) continue;
+        finished ||= parsed.data.type === 'done';
+        yield parsed.data;
+      }
+      if (!finished) throw new ApiError(0, 'OFFLINE', 'The connection ended mid-answer.');
+    },
     aiComplete: (body: { extensionId: string; prompt: string; schema?: unknown }) =>
       json(AiAnswer, 'POST', '/v1/ai/complete', body),
   };
