@@ -47,6 +47,7 @@ import {
   type UserId,
 } from '@chrono/core';
 import { DEFAULT_LIMITS } from '../extensions/config.js';
+import { SyncData } from './syncData.js';
 import { ExtData } from './extData.js';
 import type { IpcError, IpcResult } from '../shared/ipc/define.js';
 import type {
@@ -95,6 +96,8 @@ export class DataService {
   readonly profile: ProfileInfo;
   /** Extension-facing data API (prompt 05). */
   readonly ext: ExtData;
+  /** Account sync (prompt 08). */
+  readonly sync: SyncData;
   private readonly ids: IdGenerator;
   private readonly nowFn: () => Instant;
   private readonly actor: Principal;
@@ -132,6 +135,14 @@ export class DataService {
     const profileId = meta('profile_id', () => randomUUID());
     this.actor = { type: 'user', id: this.userId };
     this.ext = new ExtData(this.deps, this.userId, this.deviceId, DEFAULT_LIMITS);
+    this.sync = new SyncData({
+      ...this.deps,
+      actor: this.actor,
+      deviceId: this.deviceId,
+      backup: () => {
+        this.snapshot('pre-import');
+      },
+    });
     this.profile = {
       profileId,
       userId: this.userId,

@@ -197,6 +197,21 @@ CREATE TABLE ext_connections (
 );
 `,
   },
+  {
+    version: 3,
+    name: 'sync',
+    sql: `
+ALTER TABLE outbox ADD COLUMN op_json TEXT;
+CREATE TABLE sync_conflicts (
+  id TEXT PRIMARY KEY, type TEXT NOT NULL, key TEXT NOT NULL, field TEXT NOT NULL,
+  kept TEXT NOT NULL, lost TEXT NOT NULL, created_at TEXT NOT NULL
+);
+CREATE TABLE sync_problems (
+  op_id TEXT PRIMARY KEY, kind TEXT NOT NULL, entity_type TEXT NOT NULL, entity_id TEXT NOT NULL,
+  code TEXT NOT NULL, message TEXT NOT NULL, at TEXT NOT NULL
+);
+`,
+  },
 ];
 
 export const CURRENT_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1]?.version ?? 0;

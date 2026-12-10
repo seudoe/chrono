@@ -1,0 +1,99 @@
+import { describe, expect, it, vi } from 'vitest';
+import { ApiError, createApiClient } from './client.js';
+
+const reply = (body: unknown, status = 200): Response =>
+  new Response(JSON.stringify(body), { status });
+
+function client(answer: (url: string, init: RequestInit) => Response, token?: string) {
+  const calls: { url: string; init: RequestInit }[] = [];
+  const api = createApiClient({
+    baseUrl: 'http://127.0.0.1:8787/',
+    token: () => Promise.resolve(token),
+    fetch: (url, init = {}) => {
+      calls.push({ url: url as string, init });
+      return Promise.resolve(answer(url as string, init));
+    },
+  });
+  return { api, calls };
+}
+
+describe('api client', () => {
+  it('sends the token and builds the path', async () => {
+    const { api, calls } = client(() => reply({ removed: true }), 'abc');
+    await api.removeDevice('a/b', true);
+    expect(calls[0]?.url).toBe('http://127.0.0.1:8787/v1/devices/a%2Fb?wipe=true');
+    expect(calls[0]?.init.headers).toMatchObject({ authorization: 'Bearer abc' });
+  });
+
+  it('turns server errors, silence and nonsense into ApiError', async () => {
+    const refused = client(() => reply({ error: { code: 'NOPE', message: 'No.' } }, 403), 't');
+    await expect(refused.api.account()).rejects.toMatchObject({ status: 403, code: 'NOPE' });
+    const broken = client(() => new Response('<html>', { status: 502 }), 't');
+    await expect(broken.api.account()).rejects.toMatchObject({ code: 'INTERNAL' });
+    const odd = client(() => reply({ hello: 1 }), 't');
+    await expect(odd.api.account()).rejects.toMatchObject({ code: 'BAD_ANSWER' });
+    const offline = client(() => {
+      throw new Error('down');
+    }, 't');
+    await expect(offline.api.account()).rejects.toMatchObject({ status: 0, code: 'OFFLINE' });
+    await expect(client(() => reply({})).api.devices()).rejects.toBeInstanceOf(ApiError);
+  });
+
+  it('reports only change events from the stream', async () => {
+    const { api } = client(
+      () => new Response('event: ready\n\nevent: changed\ndata: 1\n\nevent: ping\n\n'),
+      't',
+    );
+    const onChange = vi.fn();
+    await api.events(onChange, new AbortController().signal);
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('calls every route with a well-formed request', async () => {
+    const body = {
+      accessToken: 'a',
+      expiresIn: 900,
+      refreshToken: 'r',
+      userId: 'u',
+      deviceId: 'd',
+      email: 'e@example.com',
+      current: 'd',
+      devices: [],
+      results: [],
+      changes: [],
+      conflicts: [],
+      nextCursor: 0,
+      hasMore: false,
+      installations: [],
+      granted: true,
+      text: 'hi',
+    };
+    const { api, calls } = client(() => reply(body), 't');
+    expect(
+      api.authorizeUrl({
+        challenge: 'c',
+        state: 's',
+        redirectUri: 'r',
+        deviceName: 'n',
+        platform: 'p',
+      }),
+    ).toContain('code_challenge=c');
+    await api.exchange({ code: 'c', codeVerifier: 'v', redirectUri: 'r' });
+    await api.refresh('r');
+    await api.signOut();
+    await api.exportAccount();
+    await api.deleteAccount('e@example.com');
+    await api.devices();
+    await api.renameDevice('d', 'n');
+    expect(await api.push([])).toEqual([]);
+    await api.pull(4);
+    await api.saveInstallation('a.b', { version: '1', name: 'n', enabled: true, capabilities: [] });
+    await api.removeInstallation('a.b');
+    await api.installations();
+    expect(await api.lease('a.b', 'job', 60)).toEqual({ granted: true });
+    expect(await api.aiComplete({ extensionId: 'a.b', prompt: 'p' })).toEqual({ text: 'hi' });
+    expect(calls).toHaveLength(14);
+    // Signing in must not require a token.
+    expect(calls[0]?.init.headers).not.toHaveProperty('authorization');
+  });
+});

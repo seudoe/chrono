@@ -1,8 +1,17 @@
 /**
- * @chrono/api-client: Typed backend client generated from the OpenAPI spec.
- *
- * Placeholder. Implemented in prompt 08.
+ * @chrono/api-client: the typed calls to the Chrono server. The only way an app reaches it.
  */
 
 /** Package identifier, used by smoke tests and diagnostics. */
 export const PACKAGE_NAME = '@chrono/api-client';
+
+export {
+  ApiError,
+  createApiClient,
+  type AccountInfo,
+  type AiAnswer,
+  type ApiClient,
+  type ClientOptions,
+  type Device,
+  type Tokens,
+} from './client.js';

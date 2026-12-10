@@ -8,6 +8,7 @@ import type {
   RecurrenceException,
 } from '@chrono/core';
 import { z } from 'zod';
+import type { AccountDevices, AccountState, SyncProblems } from './account.js';
 import { entity, method, type ClientApi } from './define.js';
 
 const id = z.string().min(1).max(64);
@@ -254,6 +255,11 @@ export const contract = {
   xhost: {
     call: method({
       params: z.object({ extensionId: id, method: z.string().max(64), params: z.unknown() }),
+      result: z.unknown(),
+      errors: [],
+    }),
+    sync: method({
+      params: z.object({ op: z.string().max(40), args: z.unknown() }),
       result: z.unknown(),
       errors: [],
     }),
@@ -596,6 +602,40 @@ export const contract = {
     purge: method({
       params: z.object({ olderThanDays: z.number().int().min(0).optional() }),
       result: z.object({ purged: z.number() }),
+      errors: [],
+    }),
+  },
+  account: {
+    state: method({ params: z.object({}), result: entity<AccountState>(), errors: [] }),
+    signIn: method({
+      params: z.object({ server: z.string().min(1).max(200) }),
+      result: z.object({}),
+      errors: ['VALIDATION_FAILED'],
+    }),
+    cancelSignIn: method({ params: z.object({}), result: z.object({}), errors: [] }),
+    choose: method({
+      params: z.object({ mode: z.enum(['merge', 'replace', 'later']) }),
+      result: z.object({}),
+      errors: [],
+    }),
+    signOut: method({ params: z.object({}), result: z.object({}), errors: [] }),
+    syncNow: method({ params: z.object({}), result: z.object({}), errors: [] }),
+    issues: method({ params: z.object({}), result: entity<SyncProblems>(), errors: [] }),
+    dismiss: method({ params: z.object({ id }), result: z.object({}), errors: [] }),
+    devices: method({ params: z.object({}), result: entity<AccountDevices>(), errors: [] }),
+    removeDevice: method({
+      params: z.object({ id, wipe: z.boolean() }),
+      result: z.object({}),
+      errors: [],
+    }),
+    exportData: method({
+      params: z.object({}),
+      result: z.object({ saved: z.boolean() }),
+      errors: [],
+    }),
+    deleteAccount: method({
+      params: z.object({ confirmEmail: z.string().max(200) }),
+      result: z.object({}),
       errors: [],
     }),
   },

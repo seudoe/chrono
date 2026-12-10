@@ -465,6 +465,9 @@ importers:
 
   apps/desktop:
     dependencies:
+      '@chrono/api-client':
+        specifier: workspace:*
+        version: link:../../packages/api-client
       '@chrono/config':
         specifier: workspace:*
         version: link:../../packages/config
@@ -477,6 +480,9 @@ importers:
       '@chrono/protocol':
         specifier: workspace:*
         version: link:../../packages/protocol
+      '@chrono/sync':
+        specifier: workspace:*
+        version: link:../../packages/sync
       '@chrono/ui-kit':
         specifier: workspace:*
         version: link:../../packages/ui-kit

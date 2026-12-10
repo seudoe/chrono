@@ -9,7 +9,11 @@ import {
   shell,
   type WebContents,
   nativeTheme,
+  safeStorage,
 } from 'electron';
+import { hostname } from 'node:os';
+import { AccountController } from './account.js';
+import { handleAccountIpc } from './accountIpc.js';
 import { EXTENSION_SCHEME_PRIVILEGES } from '../extensions/register.js';
 import { EXT_SCHEME } from '../extensions/config.js';
 import { handleExtensionsIpc } from '../extensions/ipc.js';
@@ -52,6 +56,7 @@ let tray: Tray | undefined;
 let data: DataClient | undefined;
 let alerts: AlertsController | undefined;
 let extensions: ExtensionRuntime | undefined;
+let account: AccountController | undefined;
 let quitting = false;
 let destroyTimer: NodeJS.Timeout | undefined;
 let fatalMessage: string | undefined;
@@ -279,6 +284,7 @@ if (!app.requestSingleInstanceLock()) {
         send('chrono:change', batch);
         alerts?.onChange(batch);
         extensions?.onChange(batch);
+        account?.poke();
       },
       onFatal: (message) => {
         fatalMessage = message;
@@ -302,7 +308,25 @@ if (!app.requestSingleInstanceLock()) {
     });
     extensions = runtime;
     session.defaultSession.protocol.handle(EXT_SCHEME, (request) => runtime.serveView(request.url));
+    const controller = new AccountController({
+      call: (channel, params) => client.call(channel, params),
+      file: join(dir, 'account.json'),
+      cipher: {
+        available: () => safeStorage.isAsyncEncryptionAvailable(),
+        encrypt: (s) => safeStorage.encryptStringAsync(s),
+        decrypt: async (b) => (await safeStorage.decryptStringAsync(b)).result,
+      },
+      openExternal: (url) => shell.openExternal(url),
+      deviceName: hostname(),
+      platform: process.platform,
+      defaultServer: process.env.CHRONO_SERVER ?? 'http://127.0.0.1:8787',
+      onState: (state) => {
+        send('chrono:event', { type: 'account', payload: state });
+      },
+    });
+    account = controller;
     registerRouter({
+      account: (channel, params) => handleAccountIpc(controller, channel, params, getWindow),
       data,
       extensions: (channel, params) => handleExtensionsIpc(runtime, channel, params),
       getWindow,
@@ -318,6 +342,9 @@ if (!app.requestSingleInstanceLock()) {
       },
     });
     await data.start();
+    await controller.start().catch((e: unknown) => {
+      process.stderr.write(`Sync did not start: ${String(e)}\n`);
+    });
     await runtime.start().catch((e: unknown) => {
       // The calendar must work even if extensions cannot.
       process.stderr.write(`Extensions did not start: ${String(e)}\n`);
@@ -353,6 +380,7 @@ if (!app.requestSingleInstanceLock()) {
     quitting = true;
     alerts?.stop();
     extensions?.stop();
+    account?.stop();
     data?.stop();
   });
   // The app lives in the tray: closing every window must not quit it.

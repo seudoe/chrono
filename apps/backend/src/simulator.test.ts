@@ -319,7 +319,7 @@ describe('sync simulator', () => {
 
           const truth = normal(user.changesAfter(0, 100_000));
           for (const d of devices) {
-            expect(d.store.pending(1)).toEqual([]);
+            expect(await d.store.pending(1)).toEqual([]);
             expect(d.snapshot()).toEqual(truth);
           }
           checkSense(user);

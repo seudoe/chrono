@@ -49,7 +49,9 @@
     "zod": "catalog:",
     "electron-updater": "catalog:",
     "intl-messageformat": "catalog:",
-    "zustand": "catalog:"
+    "zustand": "catalog:",
+    "@chrono/sync": "workspace:*",
+    "@chrono/api-client": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "catalog:",
