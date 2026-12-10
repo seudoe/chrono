@@ -28,7 +28,8 @@
   },
   "dependencies": {
     "@chrono/core": "workspace:*",
-    "@chrono/protocol": "workspace:*"
+    "@chrono/protocol": "workspace:*",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@chrono/config": "workspace:*",

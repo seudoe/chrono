@@ -1,0 +1,88 @@
+/**
+ * The device side of sync: send what is waiting, then take what changed. The same engine runs in
+ * the desktop and in the simulator that tests it.
+ */
+import type { Operation } from '@chrono/core';
+import {
+  MAX_OPS_PER_PUSH,
+  MAX_PUSH_BYTES,
+  type Change,
+  type Conflict,
+  type PullPage,
+  type PushResult,
+} from './wire.js';
+
+export interface LocalStore {
+  /** Unsent operations, oldest first. */
+  pending(limit: number): Operation[];
+  /** Forget sent operations; keep the rejected ones where the user can see them. */
+  settle(ops: readonly Operation[], results: readonly PushResult[]): void;
+  cursor(): number;
+  /** Write a page, re-apply unsent operations on top and move the cursor, in one transaction. */
+  apply(page: PullPage): void;
+  /** The server no longer remembers our position: drop synced data and start from zero. */
+  reset(): void;
+}
+
+export interface Transport {
+  push(ops: readonly Operation[]): Promise<readonly PushResult[]>;
+  pull(cursor: number): Promise<PullPage | 'resync'>;
+}
+
+export interface SyncSummary {
+  pushed: number;
+  pulled: number;
+  rejected: number;
+  conflicts: number;
+}
+
+/** Cuts the next batch to the server's limits (always at least one operation). */
+export function nextBatch(ops: readonly Operation[]): Operation[] {
+  const batch: Operation[] = [];
+  let size = 0;
+  for (const op of ops) {
+    const length = new TextEncoder().encode(JSON.stringify(op)).length;
+    if (batch.length > 0 && size + length > MAX_PUSH_BYTES - 1024) break;
+    batch.push(op);
+    size += length;
+  }
+  return batch;
+}
+
+export async function syncOnce(store: LocalStore, server: Transport): Promise<SyncSummary> {
+  const summary: SyncSummary = { pushed: 0, pulled: 0, rejected: 0, conflicts: 0 };
+  for (;;) {
+    const batch = nextBatch(store.pending(MAX_OPS_PER_PUSH));
+    if (batch.length === 0) break;
+    const results = await server.push(batch);
+    if (results.length !== batch.length) throw new Error('The server did not answer every change.');
+    store.settle(batch, results);
+    summary.pushed += batch.length;
+    summary.rejected += results.filter((r) => r.status === 'rejected').length;
+  }
+  // Pages are applied together: a folder can arrive on a later page than the items inside it.
+  let cursor = store.cursor();
+  const changes: Change[] = [];
+  const conflicts: Conflict[] = [];
+  let resync = false;
+  for (;;) {
+    const page = await server.pull(cursor);
+    if (page === 'resync') {
+      if (resync) throw new Error('The server asked to start over twice.');
+      resync = true;
+      cursor = 0;
+      changes.length = 0;
+      conflicts.length = 0;
+      continue;
+    }
+    changes.push(...page.changes);
+    conflicts.push(...page.conflicts);
+    cursor = page.nextCursor;
+    if (!page.hasMore) break;
+  }
+  if (resync) store.reset();
+  store.apply({ changes, conflicts, nextCursor: cursor, hasMore: false });
+  summary.pulled = changes.length;
+  summary.conflicts = conflicts.length;
+  return summary;
+}

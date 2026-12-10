@@ -354,6 +354,8 @@ export {
   reduce,
   reduceAll,
   stableEquals,
+  type EntityType,
+  type FieldPatch,
   type OpContext,
   type OpError,
   type OpMeta,
