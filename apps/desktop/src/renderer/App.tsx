@@ -74,6 +74,7 @@ const DEV_BANNER = {
   color: '#ffffff',
   borderRadius: 4,
   padding: '2px 10px',
+  whiteSpace: 'nowrap',
 } as const;
 
 function usePersistedUi(): void {

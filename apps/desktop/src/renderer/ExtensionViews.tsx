@@ -139,7 +139,7 @@ function Frame({ view }: { readonly view: ViewInfo }): ReactNode {
           referrerPolicy="no-referrer"
           src={`chrono-ext://${id}/${view.entry}`}
           onLoad={connect}
-          style={{ inlineSize: '100%', blockSize: '100%', border: 0 }}
+          style={{ display: 'block', inlineSize: '100%', blockSize: '100%', border: 0 }}
         />
       )}
     </ExtensionViewFrame>

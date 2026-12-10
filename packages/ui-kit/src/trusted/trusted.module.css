@@ -169,6 +169,8 @@
 .frame {
   display: grid;
   grid-template-rows: auto 1fr;
+  box-sizing: border-box;
+  block-size: 100%;
   min-block-size: 0;
   border: var(--border-width) solid var(--control-border);
   border-radius: var(--radius-panel);

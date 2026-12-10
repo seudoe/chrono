@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Button, Dialog } from '@chrono/ui-kit';
 import { attempt, createDirectory } from './actions.js';
 import { t } from './i18n.js';
+import { devHostProfile } from './launch.js';
 import { saveSetting, useDirectories, useSettings } from './queries.js';
 
 /** Shown once, on an empty profile (prompt 04 §9, first run). */
@@ -9,7 +10,9 @@ export function FirstRun(): ReactNode {
   const settings = useSettings().data;
   const dirs = useDirectories().data;
   const [closed, setClosed] = useState(false);
+  // A development window is for the extension, not for getting to know the app.
   const fresh =
+    devHostProfile === null &&
     settings !== undefined &&
     dirs !== undefined &&
     settings['app.firstRunDone'] !== true &&
