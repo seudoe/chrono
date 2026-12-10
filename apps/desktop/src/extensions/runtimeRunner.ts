@@ -30,6 +30,38 @@ function contains(dir: string, needle: string): boolean {
   });
 }
 
+/** The SDK scenario: run the command, then ship an update that cannot start. */
+async function sdk(runtime: ExtensionRuntime, data: DataClient): Promise<object> {
+  const id = 'attack.sdk';
+  const install = async (path: string): Promise<void> => {
+    const staged = await runtime.manager.stage({ kind: 'folder', path });
+    if (!staged.ok) throw new Error(staged.error.message);
+    const installed = await runtime.manager.install(staged.value.token, {
+      capabilities: ['items.read.basic', 'storage', 'items.create', 'items.update'],
+      origins: [],
+      manageOwnItems: true,
+    });
+    if (!installed.ok) throw new Error(installed.error.message);
+    // What the app's install screen does next.
+    runtime.installed(id, installed.value.previousVersion !== null);
+  };
+  await install(fixture);
+  await runtime.runCommand(id, 'attack.sdk.go', ['hello']);
+  let result: unknown = null;
+  for (let i = 0; i < 200 && (result === null || result === undefined); i++) {
+    await sleep(100);
+    const r = await data.call('xhost.call', {
+      extensionId: id,
+      method: 'storage.local.get',
+      params: { key: 'result' },
+    });
+    result = r.ok ? r.value : null;
+  }
+  await install(process.env.RUNTIME_UPDATE ?? '');
+  for (let i = 0; i < 100 && runtime.manager.info(id)?.version !== '1.0.0'; i++) await sleep(100);
+  return { result, versionAfterBadUpdate: runtime.manager.info(id)?.version };
+}
+
 async function run(): Promise<void> {
   // The data service runs as a utility process, exactly as in the app.
   const data = new DataClient({
@@ -57,6 +89,14 @@ async function run(): Promise<void> {
     emit: () => undefined,
   });
   await runtime.start();
+  if (process.env.RUNTIME_SCENARIO === 'sdk') {
+    writeFileSync(out, JSON.stringify(await sdk(runtime, data)));
+    runtime.stop();
+    data.stop();
+    await sleep(500);
+    app.exit(0);
+    return;
+  }
   const ask = (method: string, params: unknown) =>
     data.call('xhost.call', { extensionId: ID, method, params });
 

@@ -1,0 +1,19 @@
+{
+  "manifestVersion": 1,
+  "id": "attack.sdk",
+  "displayName": "SDK probe",
+  "version": "1.0.0",
+  "description": "Built with @chrono/sdk and run in the real host.",
+  "engines": { "chrono": "^1.0.0", "api": "^1.0.0" },
+  "main": "dist/extension.js",
+  "platforms": ["desktop"],
+  "capabilities": {
+    "required": ["items.read.basic", "storage", "items.create", "items.update"],
+    "optional": ["items.delete"]
+  },
+  "activationEvents": ["onCommand:attack.sdk.go", "onUpgrade"],
+  "contributes": {
+    "mount": { "displayName": "SDK probe" },
+    "commands": [{ "id": "attack.sdk.go", "title": "Run probe" }]
+  }
+}
