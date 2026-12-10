@@ -33,3 +33,9 @@ export interface AccountDevices {
     lastSeenAt: number;
   }[];
 }
+
+export interface OtherExtension {
+  readonly id: string;
+  readonly name: string;
+  readonly version: string;
+}

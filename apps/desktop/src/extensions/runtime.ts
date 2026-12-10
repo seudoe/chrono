@@ -18,6 +18,7 @@ import {
   shell,
   type BrowserWindow,
 } from 'electron';
+import type { ApiClient } from '@chrono/api-client';
 import { err, ok, type Capability, type Result } from '@chrono/core';
 import { API_VERSION, methodDef } from '@chrono/protocol';
 import type {
@@ -38,7 +39,13 @@ import { ExtensionManager, type Admin } from './manager.js';
 import { NetworkBroker } from './network.js';
 import { RpcRouter } from './router.js';
 import { resolveRequest, respond } from './serve.js';
-import { ExtScheduler, type JobSpec, type JobState, type JobStore } from './scheduler.js';
+import {
+  ExtScheduler,
+  parseDuration,
+  type JobSpec,
+  type JobState,
+  type JobStore,
+} from './scheduler.js';
 import { HostSupervisor } from './supervisor.js';
 import { nodeTransport } from './transport.js';
 
@@ -51,6 +58,8 @@ export interface RuntimeDeps {
   readonly getWindow: () => BrowserWindow | undefined;
   readonly openItem: (id: string) => void;
   readonly emit: (event: ExtensionUiEvent) => void;
+  /** The signed-in server, for AI and for sharing background jobs between devices. */
+  readonly server?: () => ApiClient | undefined;
 }
 
 const MAX_PACKAGE_BYTES = 60 * 1024 * 1024;
@@ -276,6 +285,12 @@ export class ExtensionRuntime {
           admin,
           cipher,
           auth,
+          ai: async (extensionId, prompt, schema) =>
+            deps.server?.()?.aiComplete({
+              extensionId,
+              prompt,
+              ...(schema === undefined ? {} : { schema }),
+            }),
           notify,
           log,
           environment: () => ({
@@ -419,7 +434,7 @@ export class ExtensionRuntime {
         if (this.manager.state(id)?.approved.has('scheduler.background') !== true) continue;
         const jobs = await this.jobsOf(id);
         this.scheduler.sync(id, jobs);
-        for (const d of this.scheduler.due(id, jobs)) void this.runJob(id, d.job);
+        for (const d of this.scheduler.due(id, jobs)) void this.runShared(id, d.job);
       }
     } finally {
       this.ticking = false;
@@ -436,6 +451,17 @@ export class ExtensionRuntime {
       }
     }
     return declared;
+  }
+
+  /** Skips a job another of the user's devices has taken. Offline or signed out, it just runs. */
+  private async runShared(id: string, job: JobSpec): Promise<void> {
+    const server = this.deps.server?.();
+    if (server !== undefined) {
+      const seconds = Math.max(1, Math.round((parseDuration(job.every) ?? 0) / 1000));
+      const lease = await server.lease(id, job.id, seconds).catch(() => ({ granted: true }));
+      if (!lease.granted) return;
+    }
+    await this.runJob(id, job);
   }
 
   private async runJob(id: string, job: JobSpec): Promise<void> {

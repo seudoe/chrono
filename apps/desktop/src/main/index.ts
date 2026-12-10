@@ -297,6 +297,7 @@ if (!app.requestSingleInstanceLock()) {
       profileDir: dir,
       outDir: join(__dirname, '..'),
       safeMode,
+      server: () => account?.api(),
       getWindow,
       openItem: (id) => {
         showMainWindow();
@@ -326,9 +327,31 @@ if (!app.requestSingleInstanceLock()) {
     });
     account = controller;
     registerRouter({
-      account: (channel, params) => handleAccountIpc(controller, channel, params, getWindow),
+      account: (channel, params) =>
+        handleAccountIpc(controller, channel, params, getWindow, () =>
+          runtime.manager
+            .list()
+            .filter((e) => !e.dev)
+            .map((e) => ({
+              id: e.id,
+              name: e.name,
+              version: e.version,
+              enabled: e.status === 'active',
+              capabilities: e.approved,
+            })),
+        ),
       data,
-      extensions: (channel, params) => handleExtensionsIpc(runtime, channel, params),
+      extensions: async (channel, params) => {
+        const result = await handleExtensionsIpc(runtime, channel, params);
+        if (channel === 'extensions.uninstall' && result.ok) {
+          const { id } = params as { id: string };
+          void controller
+            .api()
+            ?.removeInstallation(id)
+            .catch(() => undefined);
+        }
+        return result;
+      },
       getWindow,
       setTheme: (t) => {
         if (process.platform !== 'darwin') {

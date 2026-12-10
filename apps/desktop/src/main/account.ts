@@ -8,7 +8,12 @@ import { readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { ApiError, createApiClient, type ApiClient, type Tokens } from '@chrono/api-client';
 import { syncOnce, type LocalStore, type PullPage, type PushResult } from '@chrono/sync';
-import type { AccountDevices, AccountState, SyncProblems } from '../shared/ipc/account.js';
+import type {
+  AccountDevices,
+  AccountState,
+  OtherExtension,
+  SyncProblems,
+} from '../shared/ipc/account.js';
 import type { IpcResult } from '../shared/ipc/define.js';
 
 export interface AccountDeps {
@@ -459,6 +464,29 @@ export class AccountController {
     await this.op('unlink');
     await this.refreshStatus();
     this.changed();
+  }
+
+  /**
+   * Tells the account what is installed here and returns what is installed elsewhere but not here.
+   * Nothing is installed automatically: access is approved on each device.
+   */
+  async otherExtensions(
+    local: readonly {
+      id: string;
+      name: string;
+      version: string;
+      enabled: boolean;
+      capabilities: readonly string[];
+    }[],
+  ): Promise<OtherExtension[]> {
+    const client = this.api();
+    if (client === undefined) return [];
+    for (const { id, ...rest } of local) await client.saveInstallation(id, rest);
+    const here = new Set(local.map((e) => e.id));
+    const { installations } = await client.installations();
+    return installations
+      .filter((i) => !here.has(i.id))
+      .map((i) => ({ id: i.id, name: i.data.name, version: i.data.version }));
   }
 
   /** For features that need the server (AI, job leases). Undefined when signed out. */

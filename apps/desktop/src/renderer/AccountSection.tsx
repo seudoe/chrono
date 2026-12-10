@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Button, Dialog, InlineMessage, TextField } from '@chrono/ui-kit';
-import type { AccountDevices, AccountState, SyncProblems } from '../shared/ipc/account.js';
+import type {
+  AccountDevices,
+  AccountState,
+  OtherExtension,
+  SyncProblems,
+} from '../shared/ipc/account.js';
 import { attempt } from './actions.js';
 import { api, unwrap } from './api.js';
 import { t } from './i18n.js';
@@ -236,6 +241,25 @@ function Devices(): ReactNode {
   );
 }
 
+/** Installed on another device but not on this one. Installing is still up to the person. */
+function OtherExtensions(): ReactNode {
+  const [list, setList] = useState<readonly OtherExtension[]>([]);
+  useEffect(() => {
+    void attempt(async () => {
+      setList(await unwrap(api.account.extensions({})));
+    });
+  }, []);
+  if (list.length === 0) return null;
+  return (
+    <>
+      <h3 style={{ fontSize: 13, margin: 0 }}>{t('account.elsewhere')}</h3>
+      {list.map((e) => (
+        <span key={e.id}>{t('account.elsewhereLine', { name: e.name, version: e.version })}</span>
+      ))}
+    </>
+  );
+}
+
 function Danger({ account }: { readonly account: AccountState }): ReactNode {
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState('');
@@ -312,6 +336,7 @@ function SignedIn({ account }: { readonly account: AccountState }): ReactNode {
       </div>
       <Issues account={account} />
       <Devices />
+      <OtherExtensions />
       <Danger account={account} />
     </>
   );

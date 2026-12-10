@@ -257,6 +257,8 @@
   "account.conflictLine": "{title} · {field}: kept {kept}, replaced {lost} ({at})",
   "account.problems": "Could not sync",
   "account.problemLine": "{kind} ({at}): {message}",
+  "account.elsewhere": "Installed on your other devices",
+  "account.elsewhereLine": "{name} {version}",
   "account.dismiss": "Dismiss",
   "account.devices": "Devices",
   "account.thisDevice": "this device",

@@ -278,6 +278,17 @@ describe.skipIf(!existsSync(SERVER))('desktop sync against the real server', () 
     expect(c.account.state().phase).toBe('signedOut');
     expect(c.titles()).toEqual(['Mine']);
 
+    const extension = {
+      id: 'acme.sync',
+      name: 'Acme',
+      version: '1.0.0',
+      enabled: true,
+      capabilities: [],
+    };
+    expect(await a.account.otherExtensions([extension])).toEqual([]);
+    expect(await b.account.otherExtensions([])).toEqual([
+      { id: 'acme.sync', name: 'Acme', version: '1.0.0' },
+    ]);
     expect(await a.account.exportAccount()).toContain('In the account');
     await a.account.deleteAccount('two@example.com');
     expect(a.account.state().phase).toBe('signedOut');

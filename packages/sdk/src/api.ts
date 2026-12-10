@@ -399,7 +399,7 @@ export function createApi(call: Call, events: Events, handlers: Handlers) {
     },
     log: { debug: log('debug'), info: log('info'), warn: log('warn'), error: log('error') },
     environment: { get: () => run<Record<string, unknown>>('environment.get') },
-    /** Not available yet: these calls fail until the app has an AI service. */
+    /** Answered by the user's Chrono account; fails when signed out or over the daily limit. */
     ai: {
       complete: (prompt: string, schema?: Record<string, unknown>) =>
         run<unknown>('ai.complete', { prompt, ...(schema === undefined ? {} : { schema }) }),

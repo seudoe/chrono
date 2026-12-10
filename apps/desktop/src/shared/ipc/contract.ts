@@ -8,7 +8,7 @@ import type {
   RecurrenceException,
 } from '@chrono/core';
 import { z } from 'zod';
-import type { AccountDevices, AccountState, SyncProblems } from './account.js';
+import type { AccountDevices, AccountState, OtherExtension, SyncProblems } from './account.js';
 import { entity, method, type ClientApi } from './define.js';
 
 const id = z.string().min(1).max(64);
@@ -623,6 +623,11 @@ export const contract = {
     issues: method({ params: z.object({}), result: entity<SyncProblems>(), errors: [] }),
     dismiss: method({ params: z.object({ id }), result: z.object({}), errors: [] }),
     devices: method({ params: z.object({}), result: entity<AccountDevices>(), errors: [] }),
+    extensions: method({
+      params: z.object({}),
+      result: entity<OtherExtension[]>(),
+      errors: [],
+    }),
     removeDevice: method({
       params: z.object({ id, wipe: z.boolean() }),
       result: z.object({}),

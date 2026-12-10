@@ -8,6 +8,7 @@ async function answer(
   channel: string,
   params: never,
   window: BrowserWindow | undefined,
+  installed: () => Parameters<AccountController['otherExtensions']>[0],
 ): Promise<unknown> {
   const p = params as {
     server: string;
@@ -41,6 +42,8 @@ async function answer(
       return {};
     case 'account.devices':
       return account.devices();
+    case 'account.extensions':
+      return account.otherExtensions(installed());
     case 'account.removeDevice':
       await account.removeDevice(p.id, p.wipe);
       return {};
@@ -68,9 +71,13 @@ export async function handleAccountIpc(
   channel: string,
   params: unknown,
   getWindow: () => BrowserWindow | undefined,
+  installed: () => Parameters<AccountController['otherExtensions']>[0],
 ): Promise<IpcResult<unknown>> {
   try {
-    return { ok: true, value: await answer(account, channel, params as never, getWindow()) };
+    return {
+      ok: true,
+      value: await answer(account, channel, params as never, getWindow(), installed),
+    };
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
     return { ok: false, error: { code: 'VALIDATION_FAILED', message } };
