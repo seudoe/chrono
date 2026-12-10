@@ -795,3 +795,11 @@ paid from January. That is 5,000 requests a day, above the default `AI_DAILY_ALL
 - Overlays and `ownerScope` carry each device's local user id. Nothing reads them yet; map them to
   the account before overlays or sharing are built.
 - No admin routes, no Claude adapter, no spend-based kill switch, no mobile or web client.
+
+## Component 07: developer tooling (in progress, paused 2026-12-10)
+
+- **Idea:** build, run, check, test and package extensions the way VS Code authors do.
+- **Built and committed:** `@chrono/host` (the app's extension rules, shared), `@chrono/test` mock host (12 tests), `@chrono/eslint-plugin` (8 rules, 37 tests).
+- **Written, NOT committed:** `packages/cli` (config, build/watch, validate, package, commands). Typechecks only: no tests, lint or real run yet.
+- **To check first:** the desktop app's version is `0.0.0`, so a dev build fails `engines.chrono: ^1.0.0` in the CLI's version check.
+- **Left:** CLI tests and smoke run; app flags `--seed`, `--clean-profile`, `--install` and an isolated dev userData; scaffolder; Development Host panel; test driver and UI helpers; shared contract suite; VS Code configs (spike S-DBG); docs; carried-over §9a items.
