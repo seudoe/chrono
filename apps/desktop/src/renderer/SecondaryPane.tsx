@@ -1,6 +1,6 @@
 /** The right-hand panel: the selected item, or the assistant. */
 import type { ReactNode } from 'react';
-import { SegmentedControl, SidebarView } from '@chrono/ui-kit';
+import { SegmentedControl } from '@chrono/ui-kit';
 import { AssistantPane } from './AssistantPane.js';
 import { Details } from './Details.js';
 import { t } from './i18n.js';
@@ -25,13 +25,7 @@ export function SecondaryPane({ viewer }: { readonly viewer: Viewer }): ReactNod
         />
       </div>
       <div style={{ flex: 1, minBlockSize: 0, display: 'flex', flexDirection: 'column' }}>
-        {tab === 'details' ? (
-          <Details viewer={viewer} />
-        ) : (
-          <SidebarView title={t('ai.tabAssistant')}>
-            <AssistantPane />
-          </SidebarView>
-        )}
+        {tab === 'details' ? <Details viewer={viewer} /> : <AssistantPane />}
       </div>
     </div>
   );

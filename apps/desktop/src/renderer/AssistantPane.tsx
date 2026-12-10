@@ -309,7 +309,7 @@ export function AssistantPane(): ReactNode {
   const selected = useUi((s) => s.selection.itemId);
   const item = useItem(selected).data?.item;
   const context = item !== undefined && item.id !== leftOut ? item : undefined;
-  const end = useRef<HTMLDivElement>(null);
+  const log = useRef<HTMLDivElement>(null);
 
   const read = useCallback((id: string) => {
     void attempt(async () => {
@@ -334,7 +334,9 @@ export function AssistantPane(): ReactNode {
   }, [threadId, read]);
 
   useEffect(() => {
-    end.current?.scrollIntoView({ block: 'end' });
+    // Only the conversation scrolls; scrollIntoView would drag the whole window along.
+    const box = log.current;
+    if (box && useAssistant.getState().threadId !== null) box.scrollTop = box.scrollHeight;
   }, [view, streaming]);
 
   // A deleted thread must not stay selected.
@@ -376,7 +378,16 @@ export function AssistantPane(): ReactNode {
   if (state === undefined) return <p style={quiet}>{t('ai.loading')}</p>;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, minBlockSize: 0, flex: 1 }}>
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 8,
+        padding: '0 8px 8px',
+        minBlockSize: 0,
+        flex: 1,
+      }}
+    >
       <div style={row}>
         <Select
           label={t('ai.thread')}
@@ -435,6 +446,7 @@ export function AssistantPane(): ReactNode {
       )}
 
       <div
+        ref={log}
         role="log"
         aria-label={t('ai.conversation')}
         aria-busy={busy}
@@ -469,7 +481,6 @@ export function AssistantPane(): ReactNode {
         )}
         {streaming !== '' && <p style={text}>{streaming}</p>}
         {busy && streaming === '' && <p style={quiet}>{t('ai.thinking')}</p>}
-        <div ref={end} />
       </div>
 
       {context !== undefined && (
