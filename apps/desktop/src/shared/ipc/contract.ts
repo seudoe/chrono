@@ -92,6 +92,39 @@ export interface VirtualFolder {
   readonly query: string;
 }
 
+export interface DevEntryDto {
+  seq: number;
+  at: number;
+  kind: 'call' | 'log' | 'network';
+  extensionId: string;
+  /** The method, the log level, or `GET https://origin`. */
+  method: string;
+  outcome: 'ok' | 'denied' | 'error';
+  code?: string;
+  /** The parameters or the message, shortened. */
+  detail: string;
+}
+export interface DevStateDto {
+  entries: DevEntryDto[];
+  warnings: string[];
+  network: { offline: boolean; delayMs: number; mocks: number };
+}
+export interface DevPanelDto extends DevStateDto {
+  extensions: { id: string; version: string; jobs: string[] }[];
+}
+const DevRequestSchema = z.object({
+  /** Only entries after this one. */
+  since: z.number().int().min(0),
+  clear: z.boolean().optional(),
+  offline: z.boolean().optional(),
+  delayMs: z.number().int().min(0).max(30_000).optional(),
+  useMocks: z.boolean().optional(),
+  reload: z.string().max(100).optional(),
+  inspect: z.string().max(100).optional(),
+  runJob: z.object({ id: z.string().max(100), jobId: z.string().max(100) }).optional(),
+});
+export type DevRequest = z.infer<typeof DevRequestSchema>;
+
 export interface AlertFireDto {
   readonly fireAt: string;
   readonly itemId: string;
@@ -206,6 +239,11 @@ export const contract = {
   },
   extensions: {
     list: method({ params: z.object({}), result: entity<ExtensionInfoDto[]>(), errors: [] }),
+    dev: method({
+      params: DevRequestSchema,
+      result: z.object({ panel: entity<DevPanelDto>().nullable() }),
+      errors: ['VALIDATION_FAILED'],
+    }),
     pickPackage: method({
       params: z.object({ kind: z.enum(['zip', 'folder', 'startup']) }),
       result: z.object({ pending: entity<PendingInstallDto>().nullable() }),

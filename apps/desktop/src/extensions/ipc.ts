@@ -1,5 +1,6 @@
 /** The renderer-facing `extensions.*` channels, answered by main. Params are already validated. */
 import type { Capability } from '@chrono/core';
+import type { DevRequest } from '../shared/ipc/contract.js';
 import type { IpcResult } from '../shared/ipc/define.js';
 import type { Approval } from './installer.js';
 import type { ExtensionRuntime } from './runtime.js';
@@ -55,6 +56,13 @@ export async function handleExtensionsIpc(
   switch (channel) {
     case 'extensions.list':
       return { ok: true, value: m.list() };
+    case 'extensions.dev':
+      try {
+        return { ok: true, value: { panel: await runtime.devControl(params as DevRequest) } };
+      } catch (error) {
+        // A broken mock file is the usual cause.
+        return reply({ ok: false, error: { code: 'VALIDATION_FAILED', message: String(error) } });
+      }
     case 'extensions.pickPackage': {
       const r = await runtime.pickPackage(p.kind);
       return reply(r.ok ? { ok: true, value: { pending: r.value } } : r);

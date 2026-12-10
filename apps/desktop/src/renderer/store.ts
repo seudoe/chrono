@@ -2,7 +2,8 @@ import { create } from 'zustand';
 import type { CalendarView } from '@chrono/ui-kit';
 import type { PlainDate } from '@chrono/core';
 
-export type ActivityId = 'calendar' | 'search' | 'extensions' | 'settings' | `view:${string}`;
+export type ActivityId =
+  'calendar' | 'search' | 'extensions' | 'devtools' | 'settings' | `view:${string}`;
 export type SecondaryTab = 'details' | 'assistant';
 
 export interface Selection {

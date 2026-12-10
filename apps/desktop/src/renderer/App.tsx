@@ -39,6 +39,7 @@ import {
 import { ExtensionViews, viewKey } from './ExtensionViews.js';
 import { persistable, useUi, type ActivityId, type PersistedUi, type UiState } from './store.js';
 import { devHostProfile, installRequested } from './launch.js';
+import DevPanel from './DevPanel.js';
 import {
   keys,
   queryClient,
@@ -60,6 +61,9 @@ const ACTIVITIES: readonly ActivityItem[] = [
   { id: 'calendar', label: t('nav.calendar'), icon: 'calendar-days' },
   { id: 'search', label: t('nav.search'), icon: 'search' },
   { id: 'extensions', label: t('nav.extensions'), icon: 'puzzle' },
+  ...(devHostProfile === null
+    ? []
+    : [{ id: 'devtools', label: t('nav.devtools'), icon: 'keyboard' } as const]),
   { id: 'settings', label: t('nav.settings'), icon: 'settings', group: 'bottom' },
 ];
 
@@ -323,6 +327,8 @@ export function App(): ReactNode {
       ) : (
         <SearchView viewer={viewer} />
       )
+    ) : ui.activity === 'devtools' ? (
+      <DevPanel />
     ) : ui.activity === 'settings' ? (
       <SettingsView />
     ) : (
@@ -363,7 +369,11 @@ export function App(): ReactNode {
             activeId={ui.activity}
             onActivate={(id) => {
               const next = id as ActivityId;
-              const own = next === 'settings' || next === 'extensions' || next.startsWith('view:');
+              const own =
+                next === 'settings' ||
+                next === 'extensions' ||
+                next === 'devtools' ||
+                next.startsWith('view:');
               useUi.getState().set({ activity: own ? next : 'calendar' });
             }}
           />
@@ -377,7 +387,9 @@ export function App(): ReactNode {
           </>
         }
         secondarySidebar={
-          ui.activity === 'settings' || ui.activity === 'extensions' ? null : (
+          ui.activity === 'settings' ||
+          ui.activity === 'extensions' ||
+          ui.activity === 'devtools' ? null : (
             <Details viewer={viewer} />
           )
         }

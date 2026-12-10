@@ -16,7 +16,7 @@ import {
   powerMonitor,
   safeStorage,
   shell,
-  type BrowserWindow,
+  BrowserWindow,
 } from 'electron';
 import type { ApiClient } from '@chrono/api-client';
 import { err, ok, type Capability, type Result } from '@chrono/core';
@@ -26,12 +26,14 @@ import type {
   ExtensionSettingsDto,
   ExtensionUiEvent,
   PendingInstallDto,
+  DevPanelDto,
+  DevRequest,
 } from '../shared/ipc/contract.js';
 import type { IpcResult } from '../shared/ipc/define.js';
 import { isDataMethod } from '@chrono/host/extData';
 import { buildStamp, triggersReload } from '../main/devHost.js';
 import { AuthBroker } from '@chrono/host/auth';
-import { DEFAULT_LIMITS, EXT_COMPAT_VERSION } from '@chrono/host/config';
+import { DEFAULT_LIMITS, EXT_COMPAT_VERSION, EXT_SCHEME } from '@chrono/host/config';
 import { ContributionRegistry } from '@chrono/host/contributions';
 import { extError } from '@chrono/host/errors';
 import { createHostWindow } from './hostWindow.js';
@@ -48,6 +50,8 @@ import {
   type JobStore,
 } from '@chrono/host/scheduler';
 import { HostSupervisor } from './supervisor.js';
+import { loadMocks } from '@chrono/host/mocks';
+import { DevTools } from './devTools.js';
 import { nodeTransport } from './transport.js';
 
 export interface RuntimeDeps {
@@ -104,7 +108,16 @@ export class ExtensionRuntime {
       if (outcome === 'ok' && (quiet || methodDef(method)?.rate === 'read')) return;
       void admin('auditAdd', { id, method, outcome, ...(code === undefined ? {} : { code }) });
     };
+    const dev = deps.developing === true ? new DevTools() : undefined;
+    this.dev = dev;
     const log = (id: string, level: string, message: string): void => {
+      dev?.add({
+        kind: 'log',
+        extensionId: id,
+        method: level,
+        outcome: level === 'error' ? 'error' : 'ok',
+        detail: message,
+      });
       process.stderr.write(`[ext ${id}] ${level}: ${message.slice(0, 500)}\n`);
     };
 
@@ -192,13 +205,16 @@ export class ExtensionRuntime {
     };
     this.notify = notify;
 
+    const resolve = async (host: string): Promise<string[]> =>
+      (await dnsLookup(host, { all: true })).map((a) => a.address);
     const network: NetworkBroker = new NetworkBroker({
-      resolve: async (host) => (await dnsLookup(host, { all: true })).map((a) => a.address),
-      transport: nodeTransport,
+      resolve: dev === undefined ? resolve : dev.resolver(resolve),
+      transport: dev === undefined ? nodeTransport : dev.transport(nodeTransport),
       // Where data goes, per origin (no paths or bodies), for the user to read.
       audit: (e, id) => {
         const outcome = e.outcome === 'failed' ? 'error' : e.outcome;
         record(id, `${e.method} ${e.origin}`, outcome);
+        dev?.add({ kind: 'network', extensionId: id, method: `${e.method} ${e.origin}`, outcome });
       },
       appVersion: app.getVersion(),
       timeoutMs: limits.network.timeoutMs,
@@ -319,6 +335,18 @@ export class ExtensionRuntime {
       audit: (e) => {
         record(e.extensionId, e.method, e.outcome, e.code);
       },
+      trace: (e) => {
+        if (e.method.startsWith('lifecycle.') || e.method.startsWith('log.')) return;
+        dev?.add({
+          kind: 'call',
+          extensionId: e.extensionId,
+          method: e.method,
+          outcome: e.outcome,
+          ...(e.code === undefined ? {} : { code: e.code }),
+          // Secrets never reach the log, even in development.
+          detail: e.method.startsWith('secrets.') ? '(hidden)' : e.params,
+        });
+      },
       onViolation: (conn, what) => {
         const n = (violations.get(conn.extensionId) ?? 0) + 1;
         violations.set(conn.extensionId, n);
@@ -353,6 +381,8 @@ export class ExtensionRuntime {
   }
 
   private readonly admin: Admin;
+  private readonly dev: DevTools | undefined;
+  private readonly devFolders = new Map<string, string>();
   private readonly upgrading = new Map<string, number>();
   private readonly notify: (id: string, title: string, body: string) => void;
 
@@ -563,9 +593,51 @@ export class ExtensionRuntime {
       process.stderr.write(`[ext dev] ${p.id}: ${installed.error.message}\n`);
       return;
     }
+    this.devFolders.set(p.id, path);
     const events = this.manager.manifestOf(p.id)?.activationEvents ?? [];
     if (events.includes('onStartupFinished')) void this.activate(p.id, 'onStartupFinished');
     else this.installed(p.id, p.installedVersion !== null);
+  }
+
+  /** The Dev panel and the test driver. `null` in a normal window. */
+  async devControl(request: DevRequest): Promise<DevPanelDto | null> {
+    const dev = this.dev;
+    if (dev === undefined) return null;
+    if (request.clear === true) dev.clear();
+    const mocks =
+      request.useMocks === undefined
+        ? undefined
+        : request.useMocks
+          ? [...this.devFolders.values()]
+              .map((folder) => join(folder, 'test', 'fixtures', 'network'))
+              .filter((folder) => existsSync(folder))
+              .flatMap((folder) => loadMocks(folder))
+          : null;
+    dev.setNetwork({ offline: request.offline, delayMs: request.delayMs, mocks });
+    if (request.reload !== undefined) {
+      const folder = this.devFolders.get(request.reload);
+      if (folder !== undefined) await this.installDevelopment(folder);
+    }
+    if (request.runJob !== undefined) {
+      const { id, jobId } = request.runJob;
+      const job = this.manager.manifestOf(id)?.contributes.jobs.find((j) => j.id === jobId);
+      if (job !== undefined) await this.runJob(id, job);
+    }
+    if (request.inspect !== undefined) {
+      const prefix = `${EXT_SCHEME}://${request.inspect}/`;
+      for (const w of BrowserWindow.getAllWindows()) {
+        if (w.webContents.getURL().startsWith(prefix))
+          w.webContents.openDevTools({ mode: 'detach' });
+      }
+    }
+    return {
+      ...dev.state(request.since),
+      extensions: [...this.devFolders.keys()].map((id) => ({
+        id,
+        version: this.manager.info(id)?.version ?? '0.0.0',
+        jobs: this.manager.manifestOf(id)?.contributes.jobs.map((j) => j.id) ?? [],
+      })),
+    };
   }
 
   /** Serves package files to view iframes in the app's session. */

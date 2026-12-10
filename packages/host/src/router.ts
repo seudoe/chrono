@@ -64,6 +64,14 @@ export interface RouterDeps {
     outcome: 'ok' | 'denied' | 'error';
     code?: RpcErrorCode;
   }) => void;
+  /** Development tools only: each call with its parameters, which the audit never sees. */
+  readonly trace?: (e: {
+    extensionId: string;
+    method: string;
+    params: unknown;
+    outcome: 'ok' | 'denied' | 'error';
+    code?: RpcErrorCode;
+  }) => void;
   /** Called for protocol violations (garbage, forged versions); the supervisor counts these. */
   readonly onViolation: (conn: Conn, what: 'invalid' | 'bad_version' | 'oversize') => void;
 }
@@ -130,6 +138,7 @@ export class RpcRouter {
       outcome: 'denied' | 'error' = DENIED_CODES.has(e.code) ? 'denied' : 'error',
     ): Reply => {
       this.deps.audit({ extensionId: conn.extensionId, method, outcome, code: e.code });
+      this.deps.trace?.({ extensionId: conn.extensionId, method, params, outcome, code: e.code });
       return errorResponse(
         id,
         e.code,
@@ -203,6 +212,7 @@ export class RpcRouter {
       if (ac.signal.aborted) return fail(extError('CANCELLED', 'The request was cancelled.'));
       if (!result.ok) return fail(result.error);
       this.deps.audit({ extensionId: conn.extensionId, method, outcome: 'ok' });
+      this.deps.trace?.({ extensionId: conn.extensionId, method, params, outcome: 'ok' });
       return okResponse(id, result.value ?? null);
     } catch {
       // Never leak internals (paths, stacks) to extension code.
