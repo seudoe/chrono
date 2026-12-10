@@ -1,8 +1,42 @@
 /**
- * @chrono/eslint-plugin: Lint rules for extension authors.
+ * @chrono/eslint-plugin: lint rules for extension authors.
  *
- * Placeholder. Implemented in prompt 07.
+ * ```js
+ * // eslint.config.js
+ * import chrono from '@chrono/eslint-plugin';
+ * export default [chrono.configs.recommended];
+ * ```
  */
+import type { ESLint, Linter } from 'eslint';
+import { rules } from './rules.js';
 
 /** Package identifier, used by smoke tests and diagnostics. */
 export const PACKAGE_NAME = '@chrono/eslint-plugin';
+
+const severity: Record<keyof typeof rules, 'error' | 'warn'> = {
+  'no-node-builtins': 'error',
+  'no-dynamic-code': 'error',
+  'no-raw-network': 'error',
+  'declared-commands': 'error',
+  'declared-origins': 'error',
+  'no-await-in-activate-loop': 'warn',
+  'dispose-subscriptions': 'warn',
+  'prefer-upsert-external-id': 'warn',
+};
+
+const recommended: Linter.Config = {
+  name: 'chrono/recommended',
+  rules: Object.fromEntries(
+    Object.entries(severity).map(([name, level]) => [`chrono/${name}`, level]),
+  ),
+};
+
+const plugin: ESLint.Plugin & { configs: { recommended: Linter.Config } } = {
+  meta: { name: PACKAGE_NAME, version: '0.0.0' },
+  rules,
+  configs: { recommended },
+};
+recommended.plugins = { chrono: plugin };
+
+export { rules };
+export default plugin;
