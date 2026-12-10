@@ -28,17 +28,18 @@ Every other package builds on it.
 
 ## Status at a glance
 
-| #     | Component                                       | Status                                           |
-| ----- | ----------------------------------------------- | ------------------------------------------------ |
-| 01    | Repo conventions & tooling                      | **Done**, with leftovers (see below)             |
-| 02    | Core domain library (`packages/core`) + interop | **In progress**: milestones 1–3 done; 4–11 to do |
-| 03    | UI kit (`packages/ui-kit`)                      | **In progress**: milestones 1–4 done; 5–9 to do  |
-| 04    | Desktop app (`apps/desktop`)                    | Built; see its section for leftovers             |
-| 05    | Extension host                                  | Built; see its section for leftovers             |
-| 06    | Extension SDK (`packages/sdk`)                  | Built; the shared contract suite is not written  |
-| 07    | Developer tooling (CLI, mock host)              | Built; gaps listed in its section                |
-| 08    | Backend, accounts, sync, AI gateway             | Built to run locally; see its section            |
-| 09–10 | AI assistant, capture                           | Not started                                      |
+| #   | Component                                       | Status                                           |
+| --- | ----------------------------------------------- | ------------------------------------------------ |
+| 01  | Repo conventions & tooling                      | **Done**, with leftovers (see below)             |
+| 02  | Core domain library (`packages/core`) + interop | **In progress**: milestones 1–3 done; 4–11 to do |
+| 03  | UI kit (`packages/ui-kit`)                      | **In progress**: milestones 1–4 done; 5–9 to do  |
+| 04  | Desktop app (`apps/desktop`)                    | Built; see its section for leftovers             |
+| 05  | Extension host                                  | Built; see its section for leftovers             |
+| 06  | Extension SDK (`packages/sdk`)                  | Built; the shared contract suite is not written  |
+| 07  | Developer tooling (CLI, mock host)              | Built; gaps listed in its section                |
+| 08  | Backend, accounts, sync, AI gateway             | Built to run locally; see its section            |
+| 09  | AI assistant and insights                       | Built, with gaps (see its section)               |
+| 10  | Capture                                         | Not started                                      |
 
 Checks currently green: `pnpm run ci` (typecheck, lint, test and build of every package via
 turbo, plus boundary rules, browser bundle and the `@security` tests), `pnpm check:published`
@@ -834,3 +835,54 @@ Build, run, check, debug, test and package extensions the way VS Code authors do
   UI test helpers, a CI matrix over operating systems and package managers.
 - The Chrono packages are unpublished, so new projects need `--link <repo>`.
 - One desktop test ("ends an endless loop and a memory hog") failed once and passed on rerun.
+
+## Component 09: AI assistant and insights (built 2026-12-11, with gaps)
+
+**Idea.** An assistant in the right-hand panel that reads and changes the calendar within its own
+folder permissions and asks before anything risky, plus local checks that point out problems without
+any AI.
+
+**Built.**
+
+- `core/insights`: seven detectors (conflict, overdue, deadline cluster, missing prep, overloaded
+  day, stale tracker, habit drop).
+- `packages/ai`: tool definitions and validation, confirmation rules, system prompt (v2), turn loop
+  (12 model calls / 60 s), history trimming.
+- Desktop data process: folder access levels (see and change, see only, only busy, hidden),
+  capability switches, reading tools with taint tracking, preview and apply through the normal
+  operation pipeline as actor `ai`, undo by group.
+- Desktop main process: conversations in `assistant.json` (this device only), streaming, proposals
+  with apply / discard / undo, morning briefing, at most one urgent-problem notification a day.
+- UI: Details / Assistant tabs, suggestions, quick prompts, change cards, item chips, AI settings,
+  commands (Ctrl+Shift+A).
+- Server: owns the system prompt; waits up to 20 s (twice) when a provider asks for a short wait.
+
+**Errors and fixes.**
+
+- Creating a folder and an item in it in one batch failed on a foreign key: folders are now saved
+  first (`host/store.ts`).
+- Alert, exception and link changes were refused as "item does not exist": the permission check now
+  loads the owning item.
+- A nonsense repeat rule was accepted: the planner validates items and repeat rules.
+- Real model: wrong weekday (a list of coming days is now in the context), an invented folder and raw
+  Markdown (prompt v2).
+
+**Live check (Groq `openai/gpt-oss-120b`, 10 questions, 2026-12-11).** Adding, listing, free time,
+deleting (asked first), totals and the attention list behaved. An event titled as an instruction
+was reported as text and not followed. About 2.8k input tokens per model call and 2 to 3 calls per
+question: 6 to 9k input and 150 to 700 output tokens. The free tier's per-minute limit still ended 2
+of the 10 paced questions with "rate limited". Only three questions were repeated after the prompt
+change.
+
+**Left.**
+
+- No eval suite (the spec asks for 80+ scenarios on three providers) and no recommended model beyond
+  the default. Gemini and Claude were not tried.
+- No Playwright end-to-end test for the tab. The signed-in UI (streaming, cards) was not clicked
+  through in the real window, only tested through the controller.
+- Answers are plain text. No thread rename or search in the UI, no tab or status-bar badge, no
+  "Ask assistant" from an insight, no detector thresholds, item history does not say "by Assistant".
+- Insight actions act on one click (undo works) instead of showing a preview card first.
+- No "this and following" edits for repeating items; long threads are trimmed, not summarised;
+  titles are the first question.
+- The briefing and notifications are checked every 10 minutes while the app runs.
