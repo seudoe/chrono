@@ -3,6 +3,7 @@
  * The data service: owns the database and implements every contract method. It runs inside a
  * `utilityProcess` (see `entry.ts`) but has no Electron dependency, so tests drive it directly.
  */
+import { AssistantData } from './assistant.js';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -102,6 +103,8 @@ export class DataService {
   readonly profile: ProfileInfo;
   /** Extension-facing data API (prompt 05). */
   readonly ext: ExtData;
+  /** The assistant's view of the data (prompt 09). */
+  readonly assistant: AssistantData;
   /** Account sync (prompt 08). */
   readonly sync: SyncData;
   private readonly ids: IdGenerator;
@@ -141,6 +144,11 @@ export class DataService {
     const profileId = meta('profile_id', () => randomUUID());
     this.actor = { type: 'user', id: this.userId };
     this.ext = new ExtData(this.deps, this.userId, this.deviceId, DEFAULT_LIMITS);
+    this.assistant = new AssistantData({
+      ...this.deps,
+      userId: this.userId,
+      deviceId: this.deviceId,
+    });
     this.sync = new SyncData({
       ...this.deps,
       actor: this.actor,

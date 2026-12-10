@@ -52,6 +52,7 @@
     "zustand": "catalog:",
     "@chrono/sync": "workspace:*",
     "@chrono/api-client": "workspace:*",
+    "@chrono/ai": "workspace:*",
     "@chrono/host": "workspace:*"
   },
   "devDependencies": {

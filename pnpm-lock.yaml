@@ -477,6 +477,9 @@ importers:
 
   apps/desktop:
     dependencies:
+      '@chrono/ai':
+        specifier: workspace:*
+        version: link:../../packages/ai
       '@chrono/api-client':
         specifier: workspace:*
         version: link:../../packages/api-client
