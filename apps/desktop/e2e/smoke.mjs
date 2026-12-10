@@ -111,6 +111,22 @@ try {
   })()`);
   for (const [k, v] of Object.entries(flows)) check(`flow: ${k}`, v === true);
 
+  // Extensions: the page renders, the list call works, and the internal data channel is absent.
+  const ext = await evaluate(`(async () => {
+    const list = await window.chrono.extensions.list({});
+    const tab = document.querySelector('[aria-label="Extensions"]');
+    tab?.click();
+    await new Promise((r) => setTimeout(r, 500));
+    return {
+      list: list.ok && Array.isArray(list.value),
+      page: document.body.innerText.includes('No extensions installed'),
+      internalHidden: window.chrono.xhost === undefined,
+    };
+  })()`);
+  for (const [k, v] of Object.entries(ext)) check(`extensions: ${k}`, v === true);
+  await evaluate(`document.querySelector('[aria-label="Calendar"]')?.click()`);
+  await sleep(500);
+
   // View switch: click → two animation frames (committed render).
   const switchMs = await evaluate(`(async () => {
     const times = [];

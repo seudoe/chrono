@@ -28,6 +28,7 @@ import { SettingsView } from './SettingsView.js';
 import { SearchView } from './SearchView.js';
 import { TrashView } from './TrashView.js';
 import { Explorer } from './Explorer.js';
+import { ExtensionsView } from './ExtensionsView.js';
 import { persistable, useUi, type ActivityId, type PersistedUi, type UiState } from './store.js';
 import {
   keys,
@@ -270,10 +271,7 @@ export function App(): ReactNode {
     ) : ui.activity === 'settings' ? (
       <SettingsView />
     ) : (
-      <div style={{ padding: 24 }}>
-        <h1 style={{ fontSize: 18 }}>{t(`nav.${ui.activity}`)}</h1>
-        <p style={{ opacity: 0.7 }}>{t('nav.comingSoon')}</p>
-      </div>
+      <ExtensionsView />
     );
 
   return (
@@ -299,7 +297,11 @@ export function App(): ReactNode {
           />
         }
         sidebar={dirs === undefined ? null : <Explorer viewer={viewer} />}
-        secondarySidebar={ui.activity === 'settings' ? null : <Details viewer={viewer} />}
+        secondarySidebar={
+          ui.activity === 'settings' || ui.activity === 'extensions' ? null : (
+            <Details viewer={viewer} />
+          )
+        }
         statusBar={<StatusBar items={status} />}
         sidebarState={ui.sidebar}
         onSidebarStateChange={(s) => {
