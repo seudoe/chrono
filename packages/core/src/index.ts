@@ -367,3 +367,13 @@ export {
   type UndoPlan,
   type UninstallChoice,
 } from './ops/index.js';
+export {
+  INSIGHT_KINDS,
+  findInsights,
+  todayAt,
+  type Insight,
+  type InsightAction,
+  type InsightEntry,
+  type InsightInput,
+  type InsightKind,
+} from './insights/insights.js';
