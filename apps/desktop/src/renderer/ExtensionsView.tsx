@@ -198,6 +198,25 @@ function Consent(props: {
   );
 }
 
+function Docs({ id }: { readonly id: string }): ReactNode {
+  const docs = useQuery({
+    queryKey: [...KEY, id, 'docs'],
+    queryFn: () => unwrap(api.extensions.docs({ id })),
+  });
+  const parts = [
+    [t('ext.readme'), docs.data?.readme],
+    [t('ext.changelog'), docs.data?.changelog],
+  ] as const;
+  return parts.map(([title, text]) =>
+    text === undefined || text === '' ? null : (
+      <details key={title}>
+        <summary>{title}</summary>
+        <pre style={{ whiteSpace: 'pre-wrap', maxBlockSize: 240, overflow: 'auto' }}>{text}</pre>
+      </details>
+    ),
+  );
+}
+
 function Activity({ id }: { readonly id: string }): ReactNode {
   const audit = useQuery({
     queryKey: [...KEY, id, 'audit'],
@@ -326,6 +345,14 @@ function Installed({ ext }: { readonly ext: ExtensionInfoDto }): ReactNode {
             </Button>
           </div>
           <ExtensionSettings id={ext.id} />
+          <span style={{ opacity: 0.7 }}>
+            {t('ext.stats', {
+              memory: ext.stats.memoryMb ?? 0,
+              busy: ext.stats.inFlight,
+              crashes: ext.stats.crashes,
+            })}
+          </span>
+          <Docs id={ext.id} />
           <strong>{t('ext.activity')}</strong>
           <Activity id={ext.id} />
         </>

@@ -384,6 +384,18 @@ export class ExtensionManager {
 
   // ---- view for the UI --------------------------------------------------------------------------
 
+  /** The package's own text files. The renderer shows them as plain text, never as HTML. */
+  async docs(id: string): Promise<{ readme: string; changelog: string }> {
+    const r = this.rows.get(id);
+    const read = async (name: string): Promise<string> => {
+      if (r === undefined) return '';
+      const path = join(versionDir(this.deps.root, id, r.version), name);
+      const text = await readFile(path, 'utf8').catch(() => '');
+      return text.slice(0, 20_000);
+    };
+    return { readme: await read('README.md'), changelog: await read('CHANGELOG.md') };
+  }
+
   info(id: string): ExtensionInfoDto | undefined {
     const r = this.rows.get(id);
     if (r === undefined) return undefined;

@@ -310,6 +310,11 @@ export const contract = {
       result: z.object({ version: z.string() }),
       errors: ['NOT_FOUND', 'VALIDATION_FAILED'],
     }),
+    docs: method({
+      params: z.object({ id }),
+      result: z.object({ readme: z.string(), changelog: z.string() }),
+      errors: [],
+    }),
     ui: method({ params: z.object({}), result: entity<ExtensionUiDto>(), errors: [] }),
     answer: method({
       params: z.object({ promptId: z.string().max(20), value: z.string().max(500).nullable() }),

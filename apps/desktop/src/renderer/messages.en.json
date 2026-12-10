@@ -231,6 +231,9 @@
   "ext.allow": "Allow",
   "ext.ok": "OK",
   "ext.stopAll": "Turn all off",
+  "ext.stats": "Memory {memory} MB · {busy} calls running · {crashes} recent crashes",
+  "ext.readme": "Read me",
+  "ext.changelog": "What changed",
   "ext.settings": "Settings",
   "ext.viewStopped": "This view tried to leave its page and was closed. Use Reload in its menu to open it again."
 }

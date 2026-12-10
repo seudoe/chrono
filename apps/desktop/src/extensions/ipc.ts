@@ -80,6 +80,8 @@ export async function handleExtensionsIpc(
       return reply(await m.rollback(p.id));
     case 'extensions.audit':
       return { ok: true, value: { entries: await m.audit(p.id) } };
+    case 'extensions.docs':
+      return { ok: true, value: await m.docs(p.id) };
     case 'extensions.ui':
       return { ok: true, value: runtime.contributions.snapshot() };
     case 'extensions.answer': {
