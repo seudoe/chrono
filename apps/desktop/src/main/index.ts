@@ -140,6 +140,8 @@ function createWindow(): BrowserWindow {
   });
   lockDownContents(win.webContents);
   win.once('ready-to-show', () => {
+    // Tests run with `--hidden-window`, which only a window with its own profile honours.
+    if (options.isolated && process.argv.includes('--hidden-window')) return;
     if (!startHidden || !tray) win.show();
   });
   win.webContents.setWebRTCIPHandlingPolicy('disable_non_proxied_udp');

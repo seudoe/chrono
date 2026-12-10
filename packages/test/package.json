@@ -16,6 +16,11 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./app": {
+      "@chrono/source": "./src/app.ts",
+      "types": "./dist/app.d.ts",
+      "import": "./dist/app.js"
+    },
     "./package.json": "./package.json"
   },
   "types": "./dist/index.d.ts",
@@ -25,6 +30,10 @@
       ".": {
         "types": "./dist/index.d.ts",
         "import": "./dist/index.js"
+      },
+      "./app": {
+        "types": "./dist/app.d.ts",
+        "import": "./dist/app.js"
       },
       "./package.json": "./package.json"
     }
@@ -56,6 +65,15 @@
     "vite": "catalog:",
     "vitest": "catalog:",
     "@chrono/host": "workspace:*",
-    "@types/node": "catalog:"
+    "@types/node": "catalog:",
+    "playwright": "catalog:"
+  },
+  "peerDependencies": {
+    "playwright": ">=1.50"
+  },
+  "peerDependenciesMeta": {
+    "playwright": {
+      "optional": true
+    }
   }
 }

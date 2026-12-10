@@ -41,6 +41,7 @@ export function scaffold(folder: string, project: Project, year: number): string
 /** Where in the repository each dependency can be borrowed from. */
 const BORROW_FROM = [
   'packages/cli',
+  // Playwright, for tests in the real app.
   'packages/test',
   'packages/eslint-plugin',
   'packages/config',

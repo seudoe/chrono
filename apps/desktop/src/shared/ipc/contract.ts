@@ -119,6 +119,8 @@ const DevRequestSchema = z.object({
   offline: z.boolean().optional(),
   delayMs: z.number().int().min(0).max(30_000).optional(),
   useMocks: z.boolean().optional(),
+  /** Mocks given directly, as a test does. */
+  mocks: z.array(z.unknown()).max(200).optional(),
   reload: z.string().max(100).optional(),
   inspect: z.string().max(100).optional(),
   runJob: z.object({ id: z.string().max(100), jobId: z.string().max(100) }).optional(),

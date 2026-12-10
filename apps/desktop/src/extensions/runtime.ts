@@ -50,7 +50,7 @@ import {
   type JobStore,
 } from '@chrono/host/scheduler';
 import { HostSupervisor } from './supervisor.js';
-import { loadMocks } from '@chrono/host/mocks';
+import { loadMocks, type NetworkMock } from '@chrono/host/mocks';
 import { DevTools } from './devTools.js';
 import { nodeTransport } from './transport.js';
 
@@ -613,7 +613,11 @@ export class ExtensionRuntime {
               .filter((folder) => existsSync(folder))
               .flatMap((folder) => loadMocks(folder))
           : null;
-    dev.setNetwork({ offline: request.offline, delayMs: request.delayMs, mocks });
+    dev.setNetwork({
+      offline: request.offline,
+      delayMs: request.delayMs,
+      mocks: (request.mocks as NetworkMock[] | undefined) ?? mocks,
+    });
     if (request.reload !== undefined) {
       const folder = this.devFolders.get(request.reload);
       if (folder !== undefined) await this.installDevelopment(folder);

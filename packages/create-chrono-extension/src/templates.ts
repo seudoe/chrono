@@ -281,6 +281,40 @@ describe('${id}', () => {
   return `${head}${body}});\n`;
 }
 
+/** One test in the real app: `npm run test:app`. */
+function driverTestFor(p: Project): string {
+  const id = `${p.publisher}.${p.name}`;
+  const body = {
+    minimal: `    await app.executeCommand('${id}.hello');
+    await app.waitForIdle();
+    const calls = (await app.entries()).filter((e) => e.method === 'window.showMessage');
+    expect(calls.at(-1)?.detail).toContain('Hello number 1');`,
+    'item-provider': `    await app.network.mock(
+      JSON.parse(readFileSync('test/fixtures/network/events.json', 'utf8')),
+    );
+    await app.executeCommand('${id}.sync');
+    await app.waitForIdle();
+    expect((await app.items.list()).map((i) => i.title)).toContain('Opening night');`,
+    view: `    const view = await app.getViewFrame('${id}.panel');
+    await view.getByRole('button', { name: 'Add one' }).click();
+    await view.getByText('Clicked 1 times').waitFor();`,
+    oauth: `    await app.waitForIdle();
+    const calls = (await app.entries()).map((e) => e.method);
+    expect(calls).toContain('statusBar.update');`,
+  }[p.template];
+  const expects = p.template !== 'view';
+  return `${p.template === 'item-provider' ? "import { readFileSync } from 'node:fs';\n" : ''}import { launchApp } from '@chrono/test/app';
+import { ${expects ? 'afterAll, expect, it' : 'afterAll, it'} } from 'vitest';
+
+const app = await launchApp();
+afterAll(() => app.close());
+
+it('works in the real app', async () => {
+${body}
+});
+`;
+}
+
 function viewFiles(p: Project): Record<string, string> {
   const ts = p.language === 'ts';
   const x = ts ? 'tsx' : 'jsx';
@@ -390,6 +424,7 @@ function toolingFiles(p: Project): Record<string, string> {
     '@chrono/cli': '^0.0.0',
     '@chrono/eslint-plugin': '^0.0.0',
     '@chrono/test': '^0.0.0',
+    playwright: '^1.50.0',
     '@eslint/js': '^10.0.0',
     eslint: '^10.0.0',
     vite: '^8.0.0',
@@ -447,6 +482,7 @@ ${ts ? '' : '    languageOptions: { parserOptions: { ecmaFeatures: { jsx: true }
         build: 'chrono build',
         validate: 'chrono validate',
         test: 'chrono test --unit',
+        'test:app': 'chrono test --driver',
         lint: 'eslint .',
         package: 'chrono package',
       },
@@ -593,6 +629,7 @@ export function projectFiles(p: Project, year: number): Record<string, string | 
         },
       ],
     }),
+    [`test/driver/app.test.${x}`]: driverTestFor(p),
     ...fixtureFiles(p.template),
     ...(p.template === 'view' ? viewFiles(p) : {}),
     ...toolingFiles(p),

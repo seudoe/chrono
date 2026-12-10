@@ -4,7 +4,7 @@ import { defineConfig } from 'tsup';
 const BUNDLED = /^@chrono\/(core|interop|config|host)(\/.*)?$/;
 
 export default defineConfig({
-  entry: ['src/index.ts'],
+  entry: ['src/index.ts', 'src/app.ts'],
   format: ['esm'],
   target: 'node22',
   platform: 'node',
@@ -13,7 +13,7 @@ export default defineConfig({
   clean: true,
   removeNodeProtocol: false,
   noExternal: [BUNDLED],
-  external: ['libsql'],
+  external: ['libsql', 'playwright'],
   esbuildOptions(options) {
     options.conditions = ['@chrono/source'];
   },
