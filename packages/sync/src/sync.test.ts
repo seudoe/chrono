@@ -48,6 +48,20 @@ const accept: Transport['push'] = (ops) =>
   Promise.resolve(ops.map((o, i) => ({ opId: o.opId, status: i === 0 ? 'rejected' : 'applied' })));
 
 describe('engine', () => {
+  it('sets aside a change too large to send instead of getting stuck', async () => {
+    const huge = {
+      opId: 'huge',
+      payload: { text: 'x'.repeat(MAX_PUSH_BYTES) },
+    } as unknown as Operation;
+    const { local } = store([huge]);
+    const summary = await syncOnce(local, {
+      push: () => Promise.reject(new Error('must not be sent')),
+      pull: () => Promise.resolve({ changes: [], conflicts: [], nextCursor: 0, hasMore: false }),
+    });
+    expect(summary).toMatchObject({ pushed: 1, rejected: 1 });
+    expect(await local.pending(1)).toEqual([]);
+  });
+
   it('sends in batches of 500, then applies every page at once', async () => {
     const { local, seen } = store(Array.from({ length: 501 }, (_, n) => op(n)));
     const summary = await syncOnce(local, {

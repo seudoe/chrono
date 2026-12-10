@@ -52,12 +52,23 @@ export function nextBatch(ops: readonly Operation[]): Operation[] {
   return batch;
 }
 
+const tooBig = (op: Operation): boolean =>
+  new TextEncoder().encode(JSON.stringify(op)).length > MAX_PUSH_BYTES - 1024;
+
 export async function syncOnce(store: LocalStore, server: Transport): Promise<SyncSummary> {
   const summary: SyncSummary = { pushed: 0, pulled: 0, rejected: 0, conflicts: 0 };
   for (;;) {
     const batch = nextBatch(await store.pending(MAX_OPS_PER_PUSH));
     if (batch.length === 0) break;
-    const results = await server.push(batch);
+    // A change no server request can carry is set aside, or it would hold up everything behind it.
+    const results: readonly PushResult[] = batch.some(tooBig)
+      ? batch.map((op) => ({
+          opId: op.opId,
+          status: 'rejected',
+          code: 'TOO_LARGE',
+          message: 'This change is too large to sync.',
+        }))
+      : await server.push(batch);
     if (results.length !== batch.length) throw new Error('The server did not answer every change.');
     await store.settle(batch, results);
     summary.pushed += batch.length;
