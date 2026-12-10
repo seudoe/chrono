@@ -45,7 +45,7 @@ import {
   type QueryOptions,
 } from '@chrono/protocol';
 import { err, ok } from '@chrono/core';
-import { extError, type ExtError, type ExtResult } from '../extensions/errors.js';
+import { extError, type ExtError, type ExtResult } from './errors.js';
 import {
   authorizeOps,
   loadAclContext,

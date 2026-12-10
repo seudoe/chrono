@@ -477,6 +477,9 @@ importers:
       '@chrono/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@chrono/host':
+        specifier: workspace:*
+        version: link:../../packages/host
       '@chrono/protocol':
         specifier: workspace:*
         version: link:../../packages/protocol
@@ -1004,6 +1007,46 @@ importers:
       '@chrono/protocol':
         specifier: workspace:*
         version: link:../protocol
+    devDependencies:
+      '@chrono/config':
+        specifier: workspace:*
+        version: link:../config
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.11
+      '@vitest/coverage-v8':
+        specifier: 'catalog:'
+        version: 5.1.2(@vitest/browser@5.1.2)(vitest@5.1.2)
+      eslint:
+        specifier: 'catalog:'
+        version: 10.16.0(jiti@2.7.0)(supports-color@7.2.0)
+      tsup:
+        specifier: 'catalog:'
+        version: 9.0.0(jiti@2.7.0)(postcss@8.5.34)(typescript@6.0.3)(yaml@2.9.1)
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vite:
+        specifier: 'catalog:'
+        version: 8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@26.6.11)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.0.1(@noble/hashes@1.8.2))(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+
+  packages/host:
+    dependencies:
+      '@chrono/core':
+        specifier: workspace:*
+        version: link:../core
+      '@chrono/protocol':
+        specifier: workspace:*
+        version: link:../protocol
+      libsql:
+        specifier: 'catalog:'
+        version: 0.5.29
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
     devDependencies:
       '@chrono/config':
         specifier: workspace:*

@@ -51,7 +51,8 @@
     "intl-messageformat": "catalog:",
     "zustand": "catalog:",
     "@chrono/sync": "workspace:*",
-    "@chrono/api-client": "workspace:*"
+    "@chrono/api-client": "workspace:*",
+    "@chrono/host": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "catalog:",

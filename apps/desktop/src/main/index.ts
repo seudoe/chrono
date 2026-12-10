@@ -15,7 +15,7 @@ import { hostname } from 'node:os';
 import { AccountController } from './account.js';
 import { handleAccountIpc } from './accountIpc.js';
 import { EXTENSION_SCHEME_PRIVILEGES } from '../extensions/register.js';
-import { EXT_SCHEME } from '../extensions/config.js';
+import { EXT_SCHEME } from '@chrono/host/config';
 import { handleExtensionsIpc } from '../extensions/ipc.js';
 import { ExtensionRuntime } from '../extensions/runtime.js';
 import type { ChangeBatchDto } from '../shared/ipc/contract.js';

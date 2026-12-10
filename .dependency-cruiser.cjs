@@ -129,9 +129,17 @@ const RULES = [
     builtins: false,
   },
   {
+    name: 'host',
+    from: '^packages/host/',
+    workspace: ['host', 'core', 'protocol', 'config'],
+    external: 'any',
+    forbidExternal: [...ELECTRON, ...REACT],
+    builtins: true,
+  },
+  {
     name: 'test',
     from: '^packages/test/',
-    workspace: ['test', 'protocol', 'core', 'config'],
+    workspace: ['test', 'host', 'sdk', 'protocol', 'core', 'config'],
     external: 'any',
     forbidExternal: ELECTRON,
     builtins: true,

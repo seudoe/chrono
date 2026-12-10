@@ -6,8 +6,8 @@
  */
 import { eventMessage } from '@chrono/protocol';
 import { ok } from '@chrono/core';
-import type { ExtensionLimits } from './config.js';
-import type { Conn, Handler, RpcRouter } from './router.js';
+import type { ExtensionLimits } from '@chrono/host/config';
+import type { Conn, Handler, RpcRouter } from '@chrono/host/router';
 
 export interface HostLike {
   pid(): number;

@@ -46,9 +46,9 @@ import {
   type Result,
   type UserId,
 } from '@chrono/core';
-import { DEFAULT_LIMITS } from '../extensions/config.js';
+import { DEFAULT_LIMITS } from '@chrono/host/config';
 import { SyncData } from './syncData.js';
-import { ExtData } from './extData.js';
+import { ExtData } from '@chrono/host/extData';
 import type { IpcError, IpcResult } from '../shared/ipc/define.js';
 import type {
   AlertFireDto,
@@ -57,10 +57,15 @@ import type {
   SavedView,
   VirtualFolder,
 } from '../shared/ipc/contract.js';
-import { openDb, type Db } from './db.js';
+import { openDb, type Db } from '@chrono/host/db';
 import { redo, undo, canRedo, canUndo, type HistoryDeps } from './history.js';
-import { CURRENT_SCHEMA_VERSION, migrate, pendingMigrations, schemaVersion } from './migrations.js';
-import { applyOperations, type ChangeBatch, type PipelineDeps } from './pipeline.js';
+import {
+  CURRENT_SCHEMA_VERSION,
+  migrate,
+  pendingMigrations,
+  schemaVersion,
+} from '@chrono/host/migrations';
+import { applyOperations, type ChangeBatch, type PipelineDeps } from '@chrono/host/pipeline';
 import {
   exceptionsFor,
   selectionClosure,
@@ -70,9 +75,9 @@ import {
   search,
   specFor,
   trashed,
-} from './queries.js';
+} from '@chrono/host/queries';
 import { buildDoc, parseDoc, toIcs } from './exchange.js';
-import { parseItem } from './store.js';
+import { parseItem } from '@chrono/host/store';
 
 export interface ServiceOptions {
   readonly dir: string;

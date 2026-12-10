@@ -5,7 +5,7 @@
  */
 import { readFile, realpath } from 'node:fs/promises';
 import { extname, join, normalize, resolve as resolvePath, sep } from 'node:path';
-import { EXT_SCHEME, HOST_PREFIX } from './config.js';
+import { EXT_SCHEME, HOST_PREFIX } from '@chrono/host/config';
 
 export interface ServedPackage {
   readonly id: string;

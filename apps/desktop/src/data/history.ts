@@ -14,9 +14,9 @@ import {
   type Result,
   type UndoConflict,
 } from '@chrono/core';
-import type { Db } from './db.js';
-import { applyOperations, type Applied, type PipelineDeps } from './pipeline.js';
-import { loadState, newTouched, touch } from './store.js';
+import type { Db } from '@chrono/host/db';
+import { applyOperations, type Applied, type PipelineDeps } from '@chrono/host/pipeline';
+import { loadState, newTouched, touch } from '@chrono/host/store';
 
 const UNDO_WINDOW_MS = 24 * 3600_000;
 

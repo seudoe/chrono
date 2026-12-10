@@ -28,9 +28,9 @@ import {
 } from '@chrono/core';
 import { mergeOp, type PullPage, type PushResult, type SyncView, type Write } from '@chrono/sync';
 import type { z } from 'zod';
-import type { Db, SqlValue } from './db.js';
-import type { ChangeBatch } from './pipeline.js';
-import { parseDirectory, parseItem, putDirectory, putItem, type Changed } from './store.js';
+import type { Db, SqlValue } from '@chrono/host/db';
+import type { ChangeBatch } from '@chrono/host/pipeline';
+import { parseDirectory, parseItem, putDirectory, putItem, type Changed } from '@chrono/host/store';
 
 const SCHEMAS: Record<EntityType, z.ZodType> = {
   item: ItemSchema,

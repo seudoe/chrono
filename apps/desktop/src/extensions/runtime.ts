@@ -28,16 +28,16 @@ import type {
   PendingInstallDto,
 } from '../shared/ipc/contract.js';
 import type { IpcResult } from '../shared/ipc/define.js';
-import { isDataMethod } from '../data/extData.js';
-import { AuthBroker } from './auth.js';
-import { DEFAULT_LIMITS, EXT_COMPAT_VERSION } from './config.js';
-import { ContributionRegistry } from './contributions.js';
-import { extError } from './errors.js';
+import { isDataMethod } from '@chrono/host/extData';
+import { AuthBroker } from '@chrono/host/auth';
+import { DEFAULT_LIMITS, EXT_COMPAT_VERSION } from '@chrono/host/config';
+import { ContributionRegistry } from '@chrono/host/contributions';
+import { extError } from '@chrono/host/errors';
 import { createHostWindow } from './hostWindow.js';
-import { AUTH_KEY_PREFIX, mainHandlers } from './mainHandlers.js';
+import { AUTH_KEY_PREFIX, mainHandlers } from '@chrono/host/mainHandlers';
 import { ExtensionManager, type Admin } from './manager.js';
-import { NetworkBroker } from './network.js';
-import { RpcRouter } from './router.js';
+import { NetworkBroker } from '@chrono/host/network';
+import { RpcRouter } from '@chrono/host/router';
 import { resolveRequest, respond } from './serve.js';
 import {
   ExtScheduler,
@@ -45,7 +45,7 @@ import {
   type JobSpec,
   type JobState,
   type JobStore,
-} from './scheduler.js';
+} from '@chrono/host/scheduler';
 import { HostSupervisor } from './supervisor.js';
 import { nodeTransport } from './transport.js';
 

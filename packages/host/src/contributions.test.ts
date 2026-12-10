@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ManifestSchema, type Manifest } from '@chrono/protocol';
-import type { ExtensionUiEvent } from '../shared/ipc/contract.js';
+import type { ExtensionUiEvent } from './uiTypes.js';
 import { ContributionRegistry } from './contributions.js';
 import type { HandlerCtx } from './router.js';
 

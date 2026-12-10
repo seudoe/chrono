@@ -3,7 +3,7 @@
  * under scopes that `storage.*` cannot name, so uninstall removes them with everything else.
  */
 import { err, ok } from '@chrono/core';
-import { extError, type ExtResult } from '../extensions/errors.js';
+import { extError, type ExtResult } from './errors.js';
 import type { Db } from './db.js';
 
 export const MAX_DYNAMIC_JOBS = 20;

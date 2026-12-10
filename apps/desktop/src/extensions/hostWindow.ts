@@ -10,7 +10,7 @@ import {
   type MessagePortMain,
   type Session,
 } from 'electron';
-import { EXT_SCHEME, HOST_PREFIX } from './config.js';
+import { EXT_SCHEME, HOST_PREFIX } from '@chrono/host/config';
 import { respond, resolveRequest, type PackageResolver } from './serve.js';
 
 export interface HostWindowOptions {

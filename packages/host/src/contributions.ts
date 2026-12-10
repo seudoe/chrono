@@ -5,11 +5,7 @@
  */
 import { err, ok, type Capability } from '@chrono/core';
 import type { Manifest } from '@chrono/protocol';
-import type {
-  ExtensionPromptDto,
-  ExtensionUiDto,
-  ExtensionUiEvent,
-} from '../shared/ipc/contract.js';
+import type { ExtensionPromptDto, ExtensionUiDto, ExtensionUiEvent } from './uiTypes.js';
 import { extError } from './errors.js';
 import type { Handler } from './router.js';
 

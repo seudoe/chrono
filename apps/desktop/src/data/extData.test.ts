@@ -1,5 +1,5 @@
-import { isDataMethod } from './extData.js';
-import * as prefs from './extPrefs.js';
+import { isDataMethod } from '@chrono/host/extData';
+import * as prefs from '@chrono/host/extPrefs';
 /* eslint-disable @typescript-eslint/no-unnecessary-type-assertion, @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access -- tests read loosely-typed wire results */
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -17,8 +17,8 @@ import {
   type Instant,
 } from '@chrono/core';
 import { DataService } from './service.js';
-import { applyOperations } from './pipeline.js';
-import { authorizeOps, loadAclContext } from './authorize.js';
+import { applyOperations } from '@chrono/host/pipeline';
+import { authorizeOps, loadAclContext } from '@chrono/host/authorize';
 
 const uid = createUuidV7Generator({
   nowMs: () => Date.now(),

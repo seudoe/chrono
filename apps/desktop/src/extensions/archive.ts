@@ -6,7 +6,7 @@
 import { createHash } from 'node:crypto';
 import { crc32, inflateRawSync } from 'node:zlib';
 import { domainError, err, ok, type Result } from '@chrono/core';
-import { HOST_PREFIX } from './config.js';
+import { HOST_PREFIX } from '@chrono/host/config';
 
 export interface ArchiveLimits {
   readonly maxEntries: number;

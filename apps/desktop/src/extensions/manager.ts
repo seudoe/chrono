@@ -21,7 +21,7 @@ import {
   type Approval,
   type Package,
 } from './installer.js';
-import type { ExtState } from './router.js';
+import type { ExtState } from '@chrono/host/router';
 import type { HostSupervisor } from './supervisor.js';
 import type { PackageResolver } from './serve.js';
 

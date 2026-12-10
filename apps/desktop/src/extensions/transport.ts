@@ -5,7 +5,7 @@
 import { request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import { isIP } from 'node:net';
-import type { Transport } from './network.js';
+import type { Transport } from '@chrono/host/network';
 
 export const nodeTransport: Transport = (req) =>
   new Promise((resolve, reject) => {

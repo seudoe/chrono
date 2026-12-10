@@ -6,9 +6,9 @@
 import { err, ok, domainError, type Capability, type Result } from '@chrono/core';
 import { z } from 'zod';
 import type { IpcError } from '../shared/ipc/define.js';
-import type { ExtError } from '../extensions/errors.js';
-import type { InstallStatus } from './authorize.js';
-import * as prefs from './extPrefs.js';
+import type { ExtError } from '@chrono/host/errors';
+import type { InstallStatus } from '@chrono/host/authorize';
+import * as prefs from '@chrono/host/extPrefs';
 import type { DataService } from './service.js';
 
 export const toIpc = (r: Result<unknown, ExtError>): Result<unknown, IpcError> =>
