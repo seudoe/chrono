@@ -105,6 +105,8 @@ export function aiRoutes(deps: Deps): Hono<Env> {
         else if (e.type === 'usage') meter(c, bucket, e.inputTokens, e.outputTokens);
       }
     } catch (error) {
+      // No answer, so the request does not count against the day.
+      c.var.user.aiRecord(today(), bucket, -1, 0, 0);
       throw providerError(error);
     }
     if (request.schema === undefined) return { text };

@@ -90,6 +90,8 @@ const REASONS: Record<string, 'stop' | 'tool_calls' | 'length' | 'filtered'> = {
 /** Turns response chunks into events, joining tool calls that arrive in pieces. */
 async function* events(chunks: AsyncIterable<WireChunk>): AsyncIterable<ChatEvent> {
   const calls = new Map<number, ToolCall>();
+  // Groq repeats the totals in more than one chunk, so report only the last.
+  let usage: ChatEvent | undefined;
   let reason: ChatEvent & { type: 'done' } = { type: 'done', reason: 'stop' };
   for await (const chunk of chunks) {
     const choice = chunk.choices?.[0];
@@ -110,13 +112,14 @@ async function* events(chunks: AsyncIterable<WireChunk>): AsyncIterable<ChatEven
       reason = { type: 'done', reason: REASONS[choice.finish_reason] ?? 'stop' };
     }
     if (chunk.usage !== undefined && chunk.usage !== null) {
-      yield {
+      usage = {
         type: 'usage',
         inputTokens: chunk.usage.prompt_tokens ?? 0,
         outputTokens: chunk.usage.completion_tokens ?? 0,
       };
     }
   }
+  if (usage !== undefined) yield usage;
   for (const call of calls.values()) yield { type: 'tool_call', call };
   yield reason;
 }

@@ -25,6 +25,7 @@ const EnvSchema = z.object({
   GITHUB_CLIENT_ID: optional,
   GITHUB_CLIENT_SECRET: optional,
   GROQ_API_KEY: singleKey,
+  GROQ_API_KEYS: optional,
   GROQ_MODEL: z.string().default('openai/gpt-oss-120b'),
   GEMINI_API_KEY: singleKey,
   GEMINI_MODEL: z.string().default('gemini-3.8-flash'),
@@ -59,10 +60,12 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     throw new Error(`Invalid server settings.\n${problems.join('\n')}`);
   }
   const e = parsed.data;
+  const firstListed = e.GROQ_API_KEYS?.split(',')[0]?.trim();
   const dataDir = resolve(e.CHRONO_DATA_DIR);
   mkdirSync(dataDir, { recursive: true });
   return {
     ...e,
+    GROQ_API_KEY: e.GROQ_API_KEY ?? (firstListed === '' ? undefined : firstListed),
     dataDir,
     publicUrl: e.CHRONO_PUBLIC_URL ?? `http://127.0.0.1:${String(e.CHRONO_PORT)}`,
     secret: e.CHRONO_SECRET ?? storedSecret(dataDir),

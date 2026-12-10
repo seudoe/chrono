@@ -2,6 +2,8 @@ import { ProviderError, type AiProvider } from '@chrono/ai';
 import type { Item } from '@chrono/core';
 import type { PullPage, PushResult } from '@chrono/sync';
 import { createHash } from 'node:crypto';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { builder, folder, item, newId } from '../test/fixtures.js';
 import { startServer } from '../test/harness.js';
@@ -361,6 +363,35 @@ describe('AI gateway', () => {
     } finally {
       other.stop();
     }
+  });
+
+  it('does not charge for a request no provider answered', async () => {
+    const down: AiProvider = {
+      id: 'down',
+      model: 'm',
+      vision: false,
+      chat: () => {
+        throw new ProviderError('failed', 'no');
+      },
+    };
+    const other = await startServer({}, { providers: [down] });
+    try {
+      const a = await other.signIn('refund@example.com');
+      const r = await a.call('POST', '/v1/ai/extract', { text: 'x', schema: {} });
+      expect(r.status).toBe(503);
+      const info = await a.call('GET', '/v1/ai/info');
+      expect(info.body).toMatchObject({ quotas: { capture: { limit: 20, remaining: 20 } } });
+    } finally {
+      other.stop();
+    }
+  });
+
+  it('takes the first of a list in GROQ_API_KEYS', () => {
+    const config = loadConfig({
+      GROQ_API_KEYS: ' a , b',
+      CHRONO_DATA_DIR: join(tmpdir(), 'chrono-config'),
+    });
+    expect(config.GROQ_API_KEY).toBe('a');
   });
 
   it('refuses a list of keys', () => {

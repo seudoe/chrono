@@ -63,6 +63,7 @@ describe('OpenAI-compatible adapter', () => {
           delta({ tool_calls: [{ index: 0, function: { arguments: '{"a":' } }] }),
           delta({ tool_calls: [{ index: 0, function: { arguments: '1}' } }] }, 'tool_calls'),
           { choices: [], usage: { prompt_tokens: 4, completion_tokens: 2 } },
+          { choices: [], usage: { prompt_tokens: 4, completion_tokens: 2 } },
         ]);
       }).chat(request, signal),
     );
