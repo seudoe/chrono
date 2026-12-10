@@ -44,7 +44,13 @@
     "clean": "node ../../tools/scripts/rm.mjs dist coverage .turbo"
   },
   "dependencies": {
-    "@chrono/protocol": "workspace:*"
+    "@chrono/protocol": "workspace:*",
+    "@jridgewell/trace-mapping": "catalog:",
+    "acorn": "catalog:",
+    "acorn-walk": "catalog:",
+    "esbuild": "catalog:",
+    "eslint-scope": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@chrono/config": "workspace:*",

@@ -1,8 +1,14 @@
 /**
- * @chrono/cli: Command-line tool for building, running and packaging extensions.
- *
- * Placeholder. Implemented in prompt 07.
+ * @chrono/cli: build, run, check and package extensions. The binary is `chrono`.
  */
+export { build, watch } from './build.js';
+export { locateApp, type AppLocation } from './app.js';
+export { help, main } from './main.js';
+export { pack, type Packaged } from './pack.js';
+export { loadProject, ConfigSchema, type Config, type Project } from './project.js';
+export { validate, type Validation } from './validate.js';
+export { zip } from './zip.js';
+export type { Diagnostic } from './checks.js';
 
 /** Package identifier, used by smoke tests and diagnostics. */
 export const PACKAGE_NAME = '@chrono/cli';

@@ -18,6 +18,10 @@ allowBuilds:
 # Every third-party version is pinned exactly, once, here (prompt 01 §4).
 # Packages reference these with "catalog:". Recorded in docs/adr/0001-toolchain.md.
 catalog:
+  '@jridgewell/trace-mapping': 0.3.31
+  acorn: 8.19.0
+  acorn-walk: 8.3.5
+  eslint-scope: 9.1.2
   '@changesets/cli': 3.1.0
   '@commitlint/cli': 21.3.0
   '@commitlint/config-conventional': 21.3.0
