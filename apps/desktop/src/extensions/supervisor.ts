@@ -137,6 +137,20 @@ export class HostSupervisor {
     this.hosts.set(id, run);
     this.deps.onState?.(id, 'starting');
     host.onMessage((m) => {
+      // Notices from our own bootstrap page are not requests. A worker can forge them, so they may
+      // only be logged: never counted as activity, never answered.
+      const event = (m as { event?: unknown } | null)?.event;
+      if (typeof event === 'string' && event.startsWith('host.')) {
+        if (event === 'host.workerError' && run.state === 'starting') {
+          const p = (m as { payload?: { message?: unknown } }).payload?.message;
+          this.deps.log(
+            id,
+            'error',
+            `Worker error: ${typeof p === 'string' ? p.slice(0, 300) : ''}`,
+          );
+        }
+        return;
+      }
       // Heartbeats prove liveness, not use: they must not keep an idle host alive.
       if ((m as { method?: unknown } | null)?.method !== 'lifecycle.heartbeat') {
         run.lastActivity = this.deps.clock();

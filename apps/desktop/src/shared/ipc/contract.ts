@@ -239,6 +239,11 @@ export const contract = {
       result: z.object({ version: z.string() }),
       errors: ['NOT_FOUND', 'VALIDATION_FAILED'],
     }),
+    runCommand: method({
+      params: z.object({ id, command: z.string().max(100) }),
+      result: z.object({ ran: z.boolean() }),
+      errors: [],
+    }),
     audit: method({
       params: z.object({ id }),
       result: entity<{ entries: unknown[] }>(),

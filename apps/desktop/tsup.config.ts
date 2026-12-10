@@ -8,6 +8,7 @@ export default defineConfig({
     'data/entry': 'src/data/entry.ts',
     'extensions/hostPreload': 'src/extensions/hostPreload.ts',
     'extensions/attackRunner': 'src/extensions/attackRunner.ts',
+    'extensions/runtimeRunner': 'src/extensions/runtimeRunner.ts',
   },
   format: ['cjs'],
   outExtension: () => ({ js: '.cjs' }),

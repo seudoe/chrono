@@ -1,0 +1,82 @@
+/** The renderer-facing `extensions.*` channels, answered by main. Params are already validated. */
+import type { Capability } from '@chrono/core';
+import type { IpcResult } from '../shared/ipc/define.js';
+import type { Approval } from './installer.js';
+import type { ExtensionRuntime } from './runtime.js';
+
+interface Failure {
+  readonly code: string;
+  readonly message: string;
+}
+const reply = (
+  r: { ok: true; value: unknown } | { ok: false; error: Failure },
+): IpcResult<unknown> =>
+  r.ok
+    ? { ok: true, value: r.value ?? {} }
+    : {
+        ok: false,
+        error: {
+          code: r.error.code === 'NOT_FOUND' ? 'NOT_FOUND' : 'VALIDATION_FAILED',
+          message: r.error.message,
+        },
+      };
+
+interface ApprovalParams {
+  readonly capabilities: string[];
+  readonly origins: string[];
+  readonly manageOwnItems: boolean;
+}
+const approvalOf = (p: ApprovalParams): Approval => ({
+  capabilities: p.capabilities as Capability[],
+  origins: p.origins,
+  manageOwnItems: p.manageOwnItems,
+});
+
+export async function handleExtensionsIpc(
+  runtime: ExtensionRuntime,
+  channel: string,
+  params: unknown,
+): Promise<IpcResult<unknown>> {
+  const m = runtime.manager;
+  const p = params as ApprovalParams & {
+    kind: 'zip' | 'folder';
+    token: string;
+    id: string;
+    enabled: boolean;
+    deleteItems: boolean;
+    command: string;
+  };
+  switch (channel) {
+    case 'extensions.list':
+      return { ok: true, value: m.list() };
+    case 'extensions.pickPackage': {
+      const r = await runtime.pickPackage(p.kind);
+      return reply(r.ok ? { ok: true, value: { pending: r.value } } : r);
+    }
+    case 'extensions.install': {
+      const r = await m.install(p.token, approvalOf(p));
+      if (r.ok) runtime.installed(r.value.id, r.value.previousVersion !== null);
+      return reply(r);
+    }
+    case 'extensions.cancelPending':
+      m.cancel(p.token);
+      return { ok: true, value: {} };
+    case 'extensions.setEnabled':
+      return reply(await m.setEnabled(p.id, p.enabled));
+    case 'extensions.setApproval':
+      return reply(await m.setApproval(p.id, approvalOf(p)));
+    case 'extensions.uninstall':
+      return reply(await m.uninstall(p.id, p.deleteItems));
+    case 'extensions.rollback':
+      return reply(await m.rollback(p.id));
+    case 'extensions.audit':
+      return { ok: true, value: { entries: await m.audit(p.id) } };
+    case 'extensions.runCommand':
+      return { ok: true, value: { ran: await runtime.runCommand(p.id, p.command) } };
+    default:
+      return {
+        ok: false,
+        error: { code: 'IPC_FORBIDDEN', message: 'This request is not allowed.' },
+      };
+  }
+}

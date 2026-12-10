@@ -286,4 +286,16 @@ describe('HostSupervisor', () => {
     ready('b.two');
     await Promise.all([p, q]);
   });
+
+  it('swallows notices from the bootstrap page: no violation, no reply', async () => {
+    const handle = vi.spyOn(router, 'handle');
+    const p = sup.activate('a.one');
+    await Promise.resolve();
+    lastHost('a.one').fromWorker({ v: 1, event: 'host.started', payload: {} });
+    lastHost('a.one').fromWorker({ v: 1, event: 'host.workerError', payload: { message: 'x' } });
+    expect(handle).not.toHaveBeenCalled();
+    expect(lastHost('a.one').posted).toEqual([]);
+    ready('a.one');
+    await p;
+  });
 });

@@ -91,8 +91,8 @@ const DATA_METHODS = new Set<string>([
   'availability.query',
 ]);
 
-export const isDataMethod = (m: string): boolean => DATA_METHODS.has(m);
 const isStorage = (m: string): boolean => m.startsWith('storage.');
+export const isDataMethod = (m: string): boolean => DATA_METHODS.has(m) || isStorage(m);
 
 function rowOf(r: Record<string, unknown>): InstallationRow {
   return {
@@ -416,6 +416,44 @@ export class ExtData {
     return err(extError('METHOD_NOT_FOUND', 'Unknown storage method.'));
   }
 
+  jobs(): {
+    id: string;
+    jobId: string;
+    nextRunAt: number;
+    failures: number;
+    lastRunAt: number | null;
+  }[] {
+    return this.db
+      .all('SELECT ext_id, id, next_run_at, failures, last_run_at FROM ext_jobs')
+      .map((r) => {
+        const row = r as Record<string, unknown>;
+        return {
+          id: String(row.ext_id),
+          jobId: String(row.id),
+          nextRunAt: Number(row.next_run_at),
+          failures: Number(row.failures),
+          lastRunAt: row.last_run_at === null ? null : Number(row.last_run_at),
+        };
+      });
+  }
+
+  jobPut(
+    extId: string,
+    jobId: string,
+    s: { nextRunAt: number; failures: number; lastRunAt: number | null },
+  ): void {
+    this.db.run(
+      `INSERT INTO ext_jobs (ext_id, id, spec, next_run_at, failures, last_run_at) VALUES (?, ?, '', ?, ?, ?)
+       ON CONFLICT (ext_id, id) DO UPDATE SET next_run_at = excluded.next_run_at,
+         failures = excluded.failures, last_run_at = excluded.last_run_at`,
+      [extId, jobId, s.nextRunAt, s.failures, s.lastRunAt],
+    );
+  }
+
+  jobRemove(extId: string, jobId: string): void {
+    this.db.run('DELETE FROM ext_jobs WHERE ext_id = ? AND id = ?', [extId, jobId]);
+  }
+
   secretPut(extId: string, key: string, blob: Uint8Array): void {
     this.db.run(
       'INSERT INTO extension_secrets(ext_id,key,blob) VALUES (?,?,?) ON CONFLICT(ext_id,key) DO UPDATE SET blob=excluded.blob',
@@ -575,7 +613,17 @@ export class ExtData {
     const ns = (actor as { id: string }).id;
     const limit = q.limit ?? 100;
     const offset = q.cursor === undefined ? 0 : Math.max(0, Number.parseInt(q.cursor, 10) || 0);
-    let items: Item[];
+    const out: ProjectedItem[] = [];
+    // One more than the page is enough to know whether there is a next one.
+    const full = (): boolean => out.length > offset + limit;
+    const take = (items: readonly Item[]): void => {
+      for (const it of items) {
+        if (full()) return;
+        if (q.managedOnly === true && it.managedBy !== ns) continue;
+        const v = this.view(actor, ctx, it);
+        if (v !== null) out.push(v);
+      }
+    };
     if (q.window !== undefined) {
       const r = queryWindow(
         this.db,
@@ -591,7 +639,7 @@ export class ExtData {
       const seen = new Map<string, Item>();
       for (const e of r.entries)
         if (!seen.has(e.item.id)) seen.set(e.item.id, getItem(this.db, e.item.id) ?? e.item);
-      items = [...seen.values()];
+      take([...seen.values()]);
     } else {
       const where: string[] = ['deleted_at IS NULL'];
       const args: (string | number)[] = [];
@@ -603,29 +651,28 @@ export class ExtData {
         where.push(`semantic_type IN (${q.semanticTypes.map(() => '?').join(',')})`);
         args.push(...q.semanticTypes);
       }
-      items = this.db
-        .all(`SELECT json FROM items WHERE ${where.join(' AND ')} ORDER BY seq`, args)
-        .map((r) => parseItem(r.json));
-      if (q.directoryIds !== undefined) {
-        const want = closure(ctx, q.directoryIds, q.includeDescendants !== false);
-        items = items.filter((i) => i.directoryId !== null && want.has(i.directoryId));
-      }
-      if (q.filter !== undefined && q.filter.trim() !== '') {
-        const spec = specFor(
-          q.filter,
-          'UTC' as never,
-          this.deps.now(),
-          listDirectories(this.db),
-          1,
+      const want =
+        q.directoryIds === undefined
+          ? null
+          : closure(ctx, q.directoryIds, q.includeDescendants !== false);
+      const spec =
+        q.filter !== undefined && q.filter.trim() !== ''
+          ? specFor(q.filter, 'UTC' as never, this.deps.now(), listDirectories(this.db), 1)
+          : null;
+      // Read in chunks so a small page does not parse the whole calendar.
+      const chunk = 200;
+      for (let from = 0; !full(); from += chunk) {
+        const rows = this.db.all(
+          `SELECT json FROM items WHERE ${where.join(' AND ')} ORDER BY seq LIMIT ? OFFSET ?`,
+          [...args, chunk, from],
         );
+        let items = rows.map((r) => parseItem(r.json));
+        if (want !== null)
+          items = items.filter((i) => i.directoryId !== null && want.has(i.directoryId));
         if (spec !== null) items = items.filter((i) => evaluate(i, spec, {}));
+        take(items);
+        if (rows.length < chunk) break;
       }
-    }
-    if (q.managedOnly === true) items = items.filter((i) => i.managedBy === ns);
-    const out: ProjectedItem[] = [];
-    for (const it of items) {
-      const v = this.view(actor, ctx, it);
-      if (v !== null) out.push(v);
     }
     const page = out.slice(offset, offset + limit);
     const next = offset + limit < out.length ? String(offset + limit) : null;

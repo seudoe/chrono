@@ -70,6 +70,7 @@ const fail = (code: 'VALIDATION_FAILED' | 'NOT_FOUND', message: string): Result<
 
 export class ExtensionManager {
   private rows = new Map<string, Row>();
+  private readonly previous = new Map<string, string>();
   private readonly pending = new Map<string, Pending>();
 
   constructor(private readonly deps: ManagerDeps) {}
@@ -96,6 +97,11 @@ export class ExtensionManager {
       });
     }
     this.rows = next;
+    this.previous.clear();
+    for (const id of next.keys()) {
+      const p = await this.previousVersion(id);
+      if (p !== undefined) this.previous.set(id, p);
+    }
     this.deps.onChanged();
   }
 
@@ -375,7 +381,7 @@ export class ExtensionManager {
       approvedOrigins: r.approvedOrigins,
       manageOwnItems: r.manageOwnItems,
       mountDirectoryId: r.mountDirectoryId,
-      previousVersion: null,
+      previousVersion: this.previous.get(id) ?? null,
       contributes: {
         commands: m.contributes.commands.map((c) => ({ id: c.id, title: c.title })),
         statusItems: m.contributes.statusBar.length,

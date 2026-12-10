@@ -10,6 +10,9 @@ import {
   type WebContents,
   nativeTheme,
 } from 'electron';
+import { EXTENSION_SCHEME_PRIVILEGES } from '../extensions/register.js';
+import { handleExtensionsIpc } from '../extensions/ipc.js';
+import { ExtensionRuntime } from '../extensions/runtime.js';
 import type { ChangeBatchDto } from '../shared/ipc/contract.js';
 import { startAlerts, type AlertsController } from './alerts.js';
 import { DataClient } from './dataClient.js';
@@ -35,7 +38,7 @@ const safeMode = hasFlag('safe-mode');
 const startHidden = hasFlag('hidden');
 const profileName = flag('profile') ?? 'default';
 
-registerSchemePrivileges();
+registerSchemePrivileges([EXTENSION_SCHEME_PRIVILEGES]);
 app.enableSandbox();
 if (process.platform === 'win32') app.setAppUserModelId(APP_ID);
 
@@ -43,6 +46,7 @@ let mainWindow: BrowserWindow | undefined;
 let tray: Tray | undefined;
 let data: DataClient | undefined;
 let alerts: AlertsController | undefined;
+let extensions: ExtensionRuntime | undefined;
 let quitting = false;
 let destroyTimer: NodeJS.Timeout | undefined;
 let fatalMessage: string | undefined;
@@ -54,14 +58,18 @@ const send = (channel: string, payload: unknown): void => {
 };
 
 function lockDownContents(contents: WebContents): void {
+  // Only the app's own pages may hand a link to the system browser. An extension host has its own
+  // session; opening its links would let it send data out of the sandbox (G2).
+  const mayOpen = (url: string): boolean =>
+    contents.session === session.defaultSession && isSafeExternalUrl(url);
   contents.setWindowOpenHandler(({ url }) => {
-    if (isSafeExternalUrl(url)) void shell.openExternal(url);
+    if (mayOpen(url)) void shell.openExternal(url);
     return { action: 'deny' };
   });
   contents.on('will-navigate', (event, url) => {
     if (!isAppUrl(url)) {
       event.preventDefault();
-      if (isSafeExternalUrl(url)) void shell.openExternal(url);
+      if (mayOpen(url)) void shell.openExternal(url);
     }
   });
   contents.on('will-attach-webview', (event) => {
@@ -251,14 +259,29 @@ if (!app.requestSingleInstanceLock()) {
       onChange: (batch: ChangeBatchDto) => {
         send('chrono:change', batch);
         alerts?.onChange(batch);
+        extensions?.onChange(batch);
       },
       onFatal: (message) => {
         fatalMessage = message;
         send('chrono:event', { type: 'fatal', payload: message });
       },
     });
+    const client = data;
+    const runtime = new ExtensionRuntime({
+      call: (channel, params) => client.call(channel, params),
+      profileDir: dir,
+      outDir: join(__dirname, '..'),
+      safeMode,
+      getWindow,
+      openItem: (id) => {
+        showMainWindow();
+        send('chrono:event', { type: 'open-item', payload: id });
+      },
+    });
+    extensions = runtime;
     registerRouter({
       data,
+      extensions: (channel, params) => handleExtensionsIpc(runtime, channel, params),
       getWindow,
       setTheme: (t) => {
         if (process.platform !== 'darwin') {
@@ -272,6 +295,10 @@ if (!app.requestSingleInstanceLock()) {
       },
     });
     await data.start();
+    await runtime.start().catch((e: unknown) => {
+      // The calendar must work even if extensions cannot.
+      process.stderr.write(`Extensions did not start: ${String(e)}\n`);
+    });
 
     alerts = startAlerts({
       data,
@@ -301,6 +328,7 @@ if (!app.requestSingleInstanceLock()) {
   app.on('before-quit', () => {
     quitting = true;
     alerts?.stop();
+    extensions?.stop();
     data?.stop();
   });
   // The app lives in the tray: closing every window must not quit it.

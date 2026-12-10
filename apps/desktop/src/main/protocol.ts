@@ -16,8 +16,9 @@ const MIME: Readonly<Record<string, string>> = {
 };
 
 /** Must run before `app.whenReady()`. */
-export function registerSchemePrivileges(): void {
+export function registerSchemePrivileges(also: readonly Electron.CustomScheme[] = []): void {
   protocol.registerSchemesAsPrivileged([
+    ...also,
     {
       scheme: APP_SCHEME,
       privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true },

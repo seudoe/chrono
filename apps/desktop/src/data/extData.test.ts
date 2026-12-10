@@ -1,3 +1,4 @@
+import { isDataMethod } from './extData.js';
 /* eslint-disable @typescript-eslint/no-unnecessary-type-assertion, @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access -- tests read loosely-typed wire results */
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -505,3 +506,14 @@ describe('@security extension data access (ACL in the transaction)', () => {
 });
 
 /* eslint-enable @typescript-eslint/no-unnecessary-type-assertion, @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access -- end of loose-typing section */
+
+describe('routing', () => {
+  it('sends storage and item methods to the data service, but not main-side ones', () => {
+    for (const m of ['storage.local.set', 'storage.synced.get', 'items.create']) {
+      expect(isDataMethod(m), m).toBe(true);
+    }
+    for (const m of ['network.fetch', 'secrets.get', 'lifecycle.ready']) {
+      expect(isDataMethod(m), m).toBe(false);
+    }
+  });
+});

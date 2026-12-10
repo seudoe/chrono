@@ -36,7 +36,20 @@ const Install = z
   })
   .strict();
 
+const jobId = z.string().min(1).max(64);
+
 const schemas = {
+  jobsList: z.object({}).strict(),
+  jobPut: z
+    .object({
+      id,
+      jobId,
+      nextRunAt: z.number(),
+      failures: z.number().int(),
+      lastRunAt: z.number().nullable(),
+    })
+    .strict(),
+  jobRemove: z.object({ id, jobId }).strict(),
   get: z.object({ id }).strict(),
   install: Install,
   setStatus: z
@@ -79,6 +92,18 @@ export function adminOp(svc: DataService, op: string, raw: unknown): Result<unkn
   if (!parsed.success) return bad(parsed.error.issues[0]?.message ?? 'Invalid arguments.');
   const a = parsed.data as Record<string, unknown>;
   switch (op) {
+    case 'jobsList':
+      return ok(e.jobs());
+    case 'jobPut':
+      e.jobPut(String(a.id), String(a.jobId), {
+        nextRunAt: Number(a.nextRunAt),
+        failures: Number(a.failures),
+        lastRunAt: a.lastRunAt as number | null,
+      });
+      return ok(null);
+    case 'jobRemove':
+      e.jobRemove(String(a.id), String(a.jobId));
+      return ok(null);
     case 'get':
       return ok(e.installation(String(a.id)) ?? null);
     case 'install': {

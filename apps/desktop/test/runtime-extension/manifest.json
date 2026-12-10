@@ -1,0 +1,25 @@
+{
+  "manifestVersion": 1,
+  "id": "attack.runtime",
+  "displayName": "Runtime probe",
+  "version": "1.0.0",
+  "description": "Exercises the real host, router and data service.",
+  "engines": { "chrono": "^1.0.0", "api": "^1.0.0" },
+  "main": "dist/extension.js",
+  "platforms": ["desktop"],
+  "capabilities": {
+    "required": ["items.read.basic", "storage"],
+    "optional": ["items.create", "items.update", "items.delete", "secrets", "network"]
+  },
+  "network": { "origins": ["https://api.example.com"] },
+  "privacy": {
+    "transmits": [
+      { "origin": "https://api.example.com", "purpose": "test", "dataCategories": ["item.title"] }
+    ]
+  },
+  "activationEvents": ["onCommand:attack.runtime.go"],
+  "contributes": {
+    "mount": { "displayName": "Probe" },
+    "commands": [{ "id": "attack.runtime.go", "title": "Run probe" }]
+  }
+}
