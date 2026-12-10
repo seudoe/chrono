@@ -468,6 +468,17 @@ function workingHours(deps: WriteDeps): { start: string; end: string } {
     : { start: '09:00', end: '17:00' };
 }
 
+/** The next two weeks with their weekdays; models are unreliable at working those out. */
+function comingDays(now: Instant, zone: IanaZone): string[] {
+  const format = new Intl.DateTimeFormat('en-GB', { timeZone: zone, weekday: 'short' });
+  const iso = new Intl.DateTimeFormat('en-CA', { timeZone: zone });
+  return Array.from({ length: 14 }, (_, i) => {
+    // Whole days from now; good enough for labelling dates, also across clock changes.
+    const at = Date.parse(now) + i * 86_400_000;
+    return `${format.format(at)} ${iso.format(at)}`;
+  });
+}
+
 export class AssistantData {
   constructor(private readonly deps: WriteDeps) {}
 
@@ -487,6 +498,7 @@ export class AssistantData {
       .map(([name]) => name);
     return {
       ...reader.context(),
+      days: comingDays(this.deps.now(), zone),
       ...(restricted.length > 0 ? { restrictedFolders: restricted } : {}),
       ...(cannot.length > 0 ? { notAllowedTo: cannot } : {}),
     };

@@ -157,7 +157,13 @@ export type ToolName = keyof typeof SCHEMAS;
 /** What the model is shown. */
 export const TOOL_DEFS: readonly ToolDef[] = (Object.keys(SCHEMAS) as ToolName[]).map((name) => {
   // `operations` stays loosely typed here; each entry is checked on arrival.
-  const { $schema: _, ...parameters } = z.toJSONSchema(SCHEMAS[name]) as Record<string, unknown>;
+  const { $schema: _, ...schema } = z.toJSONSchema(SCHEMAS[name]) as Record<string, unknown>;
+  // Length limits are checked on arrival; sending them costs tokens on every call.
+  const parameters = JSON.parse(
+    JSON.stringify(schema, (key, value: unknown) =>
+      (key === 'maxLength' || key === 'minLength') && typeof value === 'number' ? undefined : value,
+    ),
+  ) as Record<string, unknown>;
   return { name, description: DESCRIPTIONS[name], parameters };
 });
 

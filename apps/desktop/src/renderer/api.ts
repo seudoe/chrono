@@ -10,6 +10,7 @@ export interface AppEvent {
     | 'notification'
     | 'update-ready'
     | 'account'
+    | 'assistant'
     | 'ext-ui';
   readonly payload?: unknown;
 }

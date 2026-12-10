@@ -21,7 +21,7 @@ import {
   COMMANDS,
   paletteCommands,
 } from './commands.js';
-import { Details } from './Details.js';
+import { SecondaryPane } from './SecondaryPane.js';
 import { NotificationCentre } from './NotificationCentre.js';
 import { FirstRun } from './FirstRun.js';
 import { QuickAdd } from './QuickAdd.js';
@@ -400,7 +400,7 @@ export function App(): ReactNode {
           ui.activity === 'settings' ||
           ui.activity === 'extensions' ||
           ui.activity === 'devtools' ? null : (
-            <Details viewer={viewer} />
+            <SecondaryPane viewer={viewer} />
           )
         }
         statusBar={<StatusBar items={status} />}
