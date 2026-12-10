@@ -640,3 +640,24 @@ describe('@security alerts, recurrence, free time and preferences', () => {
     expect(must(call(EXT, 'settings.get', { key: 'n' }))).toBe(7);
   });
 });
+
+describe('uninstall with its items', () => {
+  it('moves them to Trash through the pipeline, so they can be restored', () => {
+    install(EXT, ['items.create']);
+    grant(EXT, { type: 'root' }, 'create');
+    const made = must<{ id: string }>(
+      call(EXT, 'items.create', input('mine', { managed: true })) as never,
+    );
+    const mine = must(svc.itemsCreate({ draft: input('the user own') }));
+    expect(svc.ext.uninstall(EXT, true)).toBe(1);
+    const read = (id: string) =>
+      JSON.parse(String(svc.db.get('SELECT json FROM items WHERE id = ?', [id])?.json)) as {
+        deletedAt?: string;
+        managedBy: unknown;
+      };
+    expect(read(made.id).deletedAt).toBeDefined();
+    expect(read(made.id).managedBy).toBeNull();
+    expect(read(mine.id).deletedAt).toBeUndefined();
+    expect(svc.db.all('SELECT * FROM oplog').length).toBeGreaterThan(2);
+  });
+});

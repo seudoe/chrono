@@ -250,24 +250,47 @@ export class ExtData {
   }
 
   /** Removes the installation and everything it stored; items it created stay (owner's data). */
+  /**
+   * Removes the installation. Its items are kept as ordinary items, or moved to Trash; either way
+   * the change goes through the operation pipeline, so it is logged and can be undone.
+   */
   uninstall(id: string, deleteItems: boolean): number {
+    const owner: Principal = { type: 'user', id: this.userId };
+    const rows = this.db.all(
+      `SELECT id FROM items WHERE deleted_at IS NULL
+         AND (managed_by = ? OR (? = 1 AND source_extension_id = ?))`,
+      [id, deleteItems ? 1 : 0, id],
+    );
     let removed = 0;
+    for (let at = 0; at < rows.length; at += 200) {
+      const b = this.builder(owner);
+      const ops: Operation[] = [];
+      for (const r of rows.slice(at, at + 200)) {
+        const item = getItem(this.db, String(r.id));
+        if (item === undefined) continue;
+        let current = item;
+        if (item.managedBy === id) {
+          const next: Item = { ...item, managedBy: null, syncMode: 'detached' };
+          const patch = b.patchItem(item, next);
+          if (patch !== undefined) {
+            ops.push(patch);
+            current = { ...next, revision: item.revision + 1 };
+          }
+        }
+        if (deleteItems) {
+          ops.push(b.deleteItem(current));
+          removed++;
+        }
+      }
+      const done = applyOperations(this.deps, owner, ops, { origin: 'ui' });
+      if (!done.ok) throw new Error(done.error.message);
+    }
     this.db.immediate(() => {
       for (const t of ['extension_kv', 'extension_secrets', 'ext_jobs', 'ext_connections']) {
         this.db.run(`DELETE FROM ${t} WHERE ext_id = ?`, [id]);
       }
       this.db.run('DELETE FROM installations WHERE id = ?', [id]);
       this.db.run('DELETE FROM grants WHERE json LIKE ?', [`%"installation","id":"${id}"%`]);
-      this.db.run(
-        "UPDATE items SET managed_by = NULL, json = json_set(json, '$.managedBy', NULL) WHERE managed_by = ?",
-        [id],
-      );
-      if (deleteItems) {
-        removed = this.db.run(
-          'UPDATE items SET deleted_at = ? WHERE source_extension_id = ? AND deleted_at IS NULL',
-          [this.deps.now(), id],
-        ).changes;
-      }
       this.bumpAcl();
     });
     return removed;
