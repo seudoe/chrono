@@ -146,6 +146,21 @@ export function authorizeOps(
         if (it === undefined || !resolve(ctx, actor, it, 'discover').allowed) {
           return notFound('The item');
         }
+        if (op.kind.startsWith('alert')) {
+          // Only its own alerts: the user's and other extensions' are never touched.
+          const p = op.payload as {
+            before?: { installationId?: string } | null;
+            after?: { installationId?: string };
+            entity?: { installationId?: string };
+          };
+          const touched = [p.before, p.after, p.entity].filter(
+            (a) => a !== undefined && a !== null,
+          );
+          const own = (actor as { id: string }).id;
+          if (touched.some((a) => a.installationId !== own)) {
+            return denied('Only the extension that added an alert may change it.');
+          }
+        }
         const lvl = op.kind.startsWith('alert') ? 'manage_alerts' : 'update';
         const r = resolve(ctx, actor, it, lvl);
         if (!r.allowed) return denied(r.reason.detail);

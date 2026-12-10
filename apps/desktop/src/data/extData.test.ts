@@ -1,4 +1,5 @@
 import { isDataMethod } from './extData.js';
+import * as prefs from './extPrefs.js';
 /* eslint-disable @typescript-eslint/no-unnecessary-type-assertion, @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access -- tests read loosely-typed wire results */
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -515,5 +516,127 @@ describe('routing', () => {
     for (const m of ['network.fetch', 'secrets.get', 'lifecycle.ready']) {
       expect(isDataMethod(m), m).toBe(false);
     }
+  });
+});
+
+describe('@security alerts, recurrence, free time and preferences', () => {
+  const all: Capability[] = [
+    'items.read.basic',
+    'items.read.full',
+    'items.availability',
+    'items.create',
+    'items.update',
+    'alerts.manage',
+    'notifications.show',
+    'scheduler.background',
+  ];
+  const moment = { shape: 'moment', at: '2026-12-10T10:00:00Z', zone: 'UTC' };
+  const trigger = { type: 'relative', anchor: 'start', offset: 'PT0S' };
+
+  it('manages only its own alerts, and needs an alert grant', () => {
+    install(EXT, all);
+    grant(EXT, { type: 'root' } as never, 'read_basic');
+    grant(EXT, { type: 'root' } as never, 'create');
+    grant(EXT, { type: 'root' } as never, 'manage_alerts');
+    const made = must(call(EXT, 'items.create', input('a', { temporal: moment }))) as {
+      id: string;
+    };
+    const set = call(EXT, 'alerts.set', { itemId: made.id, alerts: [{ trigger }] });
+    expect(fail(set)).toBe('OK');
+    must(
+      svc.itemsSetAlerts({
+        id: made.id,
+        alerts: [
+          {
+            id: randomUUID(),
+            itemId: made.id,
+            trigger,
+            source: 'user',
+            channels: ['desktop'],
+            persistent: false,
+            enabled: true,
+          } as never,
+        ],
+      }),
+    );
+    expect((must(call(EXT, 'alerts.list', { itemId: made.id })) as unknown[]).length).toBe(1);
+    must(call(EXT, 'alerts.set', { itemId: made.id, alerts: [] }));
+    expect(svc.db.all('SELECT id FROM alerts').length).toBe(1); // the user's alert stays
+    expect(fail(call(EXT, 'alerts.set', { itemId: made.id, alerts: [{ nonsense: 1 }] }))).toBe(
+      'VALIDATION_FAILED',
+    );
+  });
+
+  it('skips and overrides occurrences only with an update grant', () => {
+    install(EXT, all);
+    grant(EXT, { type: 'root' } as never, 'read_basic');
+    grant(EXT, { type: 'root' } as never, 'create');
+    const made = must(
+      call(
+        EXT,
+        'items.create',
+        input('r', { temporal: moment, recurrence: { kind: 'rule', rrule: 'FREQ=DAILY;COUNT=3' } }),
+      ),
+    ) as { id: string };
+    const skip = { seriesId: made.id, recurrenceId: '2026-12-11T10:00:00Z' };
+    expect(fail(call(EXT, 'recurrence.skipOccurrence', skip))).toBe('ACL_DENIED');
+    grant(EXT, { type: 'root' } as never, 'read_full');
+    grant(EXT, { type: 'root' } as never, 'update');
+    expect(fail(call(EXT, 'recurrence.skipOccurrence', skip))).toBe('OK');
+    expect(
+      fail(call(EXT, 'recurrence.overrideOccurrence', { ...skip, changes: { title: 'x' } })),
+    ).toBe('OK');
+    expect(
+      fail(call(EXT, 'recurrence.overrideOccurrence', { ...skip, changes: { directoryId: null } })),
+    ).toBe('VALIDATION_FAILED');
+    expect(fail(call(EXT, 'recurrence.skipOccurrence', { ...skip, seriesId: randomUUID() }))).toBe(
+      'NOT_FOUND',
+    );
+  });
+
+  it('finds free time around visible busy time', () => {
+    install(EXT, all);
+    grant(EXT, { type: 'root' } as never, 'availability');
+    grant(EXT, { type: 'root' } as never, 'create');
+    must(call(EXT, 'items.create', input('busy')));
+    const r = must(
+      call(EXT, 'availability.findFreeSlots', {
+        start: '2026-12-10T09:00:00Z',
+        end: '2026-12-10T13:00:00Z',
+        minutes: 60,
+      }),
+    ) as { slots: { start: string }[] };
+    expect(r.slots.map((s) => s.start)).toEqual(['2026-12-10T09:00:00Z', '2026-12-10T11:00:00Z']);
+  });
+
+  it('keeps dynamic jobs and scheduled notifications outside storage.*', () => {
+    install(EXT, [...all, 'storage']);
+    must(call(EXT, 'scheduler.register', { id: 'j', every: 'PT1H' }));
+    must(call(EXT, 'notifications.schedule', { key: 'n', at: '2026-12-10T10:00:00Z', title: 't' }));
+    expect(must(call(EXT, 'storage.local.keys', {}))).toEqual([]);
+    expect((must(call(EXT, 'scheduler.list', {})) as unknown[]).length).toBe(1);
+    expect(prefs.notificationsTake(svc.db, Date.parse('2026-12-10T09:00:00Z'))).toEqual([]);
+    expect(prefs.notificationsTake(svc.db, Date.parse('2026-12-10T11:00:00Z')).length).toBe(1);
+    expect(must(call(EXT, 'notifications.list', {}))).toEqual([]);
+  });
+
+  it('accepts only declared settings of the declared type', () => {
+    install(EXT, all);
+    svc.db.run('UPDATE installations SET manifest=? WHERE id=?', [
+      JSON.stringify({
+        contributes: {
+          settings: {
+            type: 'object',
+            properties: { n: { type: 'integer', default: 5, maximum: 10 } },
+          },
+        },
+      }),
+      EXT,
+    ]);
+    expect(must(call(EXT, 'settings.getAll', {}))).toEqual({ n: 5 });
+    expect(fail(call(EXT, 'settings.update', { key: 'n', value: 11 }))).toBe('VALIDATION_FAILED');
+    expect(fail(call(EXT, 'settings.update', { key: 'other', value: 1 }))).toBe('NOT_FOUND');
+    must(call(EXT, 'settings.update', { key: 'n', value: 7 }));
+    expect(must(call(EXT, 'settings.get', { key: 'n' }))).toBe(7);
   });
 });

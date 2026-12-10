@@ -5,6 +5,12 @@
  * writes go through `applyOperations` with the in-transaction authoriser.
  */
 import {
+  AlertSchema,
+  RecurrenceExceptionSchema,
+  busyIntervals,
+  findFreeSlots,
+  newAlertId,
+  type Alert,
   OpBuilder,
   appendSortKey,
   effectiveReadLevel,
@@ -48,7 +54,8 @@ import {
 } from './authorize.js';
 import type { Db } from './db.js';
 import { applyOperations, type PipelineDeps } from './pipeline.js';
-import { getItem, listDirectories, queryWindow, specFor } from './queries.js';
+import * as prefs from './extPrefs.js';
+import { exceptionsFor, getItem, listDirectories, queryWindow, specFor } from './queries.js';
 import { parseItem } from './store.js';
 
 export interface ExtDataLimits {
@@ -72,6 +79,20 @@ export interface InstallInput {
 }
 
 const DATA_METHODS = new Set<string>([
+  'alerts.list',
+  'alerts.set',
+  'recurrence.skipOccurrence',
+  'recurrence.overrideOccurrence',
+  'availability.findFreeSlots',
+  'settings.get',
+  'settings.getAll',
+  'settings.update',
+  'scheduler.register',
+  'scheduler.cancel',
+  'scheduler.list',
+  'notifications.schedule',
+  'notifications.cancel',
+  'notifications.list',
   'items.get',
   'items.query',
   'items.create',
@@ -105,6 +126,17 @@ function rowOf(r: Record<string, unknown>): InstallationRow {
     approvedOrigins: JSON.parse(String(r.approved_origins)) as string[],
     mountDirectoryId: typeof r.mount_directory_id === 'string' ? r.mount_directory_id : null,
   };
+}
+
+/** The item an alert or recurrence-exception operation belongs to. */
+function ownerItemOf(op: Operation): string | undefined {
+  const payload = op.payload as {
+    after?: { itemId?: string; seriesId?: string };
+    entity?: { itemId?: string; seriesId?: string };
+  };
+  const e = payload.after ?? payload.entity;
+  if (op.kind.startsWith('alert')) return e?.itemId;
+  return op.kind.startsWith('exception') ? e?.seriesId : undefined;
 }
 
 export class ExtData {
@@ -562,6 +594,51 @@ export class ExtData {
         return this.directoryMove(actor, String(p.id), p.parentId as string | null);
       case 'availability.query':
         return this.availability(actor, String(p.start), String(p.end));
+      case 'availability.findFreeSlots':
+        return this.freeSlots(
+          actor,
+          p as { start: string; end: string; minutes: number; limit?: number },
+        );
+      case 'alerts.list':
+        return this.alertsList(actor, extId, String(p.itemId));
+      case 'alerts.set':
+        return this.alertsSet(
+          actor,
+          extId,
+          String(p.itemId),
+          p.alerts as Record<string, unknown>[],
+        );
+      case 'recurrence.skipOccurrence':
+        return this.exception(actor, String(p.seriesId), String(p.recurrenceId), null);
+      case 'recurrence.overrideOccurrence':
+        return this.exception(
+          actor,
+          String(p.seriesId),
+          String(p.recurrenceId),
+          p.changes as Record<string, unknown>,
+        );
+      case 'settings.get':
+        return prefs.settingGet(this.db, extId, String(p.key));
+      case 'settings.getAll':
+        return ok(prefs.settingsAll(this.db, extId));
+      case 'settings.update':
+        return prefs.settingUpdate(this.db, extId, String(p.key), p.value);
+      case 'scheduler.register':
+        return prefs.jobRegister(this.db, extId, {
+          requires: 'none',
+          runOn: 'any',
+          ...(p as { id: string; every: string }),
+        });
+      case 'scheduler.cancel':
+        return prefs.jobCancel(this.db, extId, String(p.id));
+      case 'scheduler.list':
+        return ok(prefs.jobsList(this.db, extId));
+      case 'notifications.schedule':
+        return prefs.notificationSchedule(this.db, extId, p as unknown as prefs.Scheduled);
+      case 'notifications.cancel':
+        return prefs.notificationCancel(this.db, extId, String(p.key));
+      case 'notifications.list':
+        return ok(prefs.notificationList(this.db, extId));
       default:
         break;
     }
@@ -584,8 +661,16 @@ export class ExtData {
     if (ops.length === 0) return ok(null);
     const r = applyOperations(this.deps, actor, ops, {
       origin: 'extension',
-      authorize: (db, before, o) =>
-        authorizeOps(loadAclContext(db, this.deps.now()), actor, before, o),
+      authorize: (db, before, o) => {
+        // Alert and exception ops do not load their item; the permission check needs it.
+        const items = new Map(before.items);
+        for (const op of o) {
+          const id = ownerItemOf(op);
+          const it = id === undefined || items.has(id) ? undefined : getItem(db, id);
+          if (it !== undefined) items.set(it.id, it);
+        }
+        return authorizeOps(loadAclContext(db, this.deps.now()), actor, { ...before, items }, o);
+      },
     });
     return r.ok ? ok(null) : err(r.error as ExtError);
   }
@@ -723,6 +808,109 @@ export class ExtData {
       out.push(project(e.item, 'availability', null));
     }
     return ok({ busy: out });
+  }
+
+  /** Free time, computed only from the busy time this extension may see. */
+  private freeSlots(
+    actor: Principal,
+    q: { start: string; end: string; minutes: number; limit?: number },
+  ): ExtResult<unknown> {
+    const seen = this.availability(actor, q.start, q.end);
+    if (!seen.ok) return seen;
+    const { busy } = seen.value as { busy: Item[] };
+    const slots = findFreeSlots(
+      busyIntervals(busy),
+      { start: q.start as Instant, end: q.end as Instant },
+      { minDurationMs: q.minutes * 60_000, zone: 'UTC' as never },
+    );
+    return ok({ slots: slots.slice(0, q.limit ?? 20) });
+  }
+
+  /** The item if the extension may know it exists; otherwise the same answer as a missing one. */
+  private known(actor: Principal, id: string): ExtResult<Item> {
+    const it = getItem(this.db, id);
+    const ctx = loadAclContext(this.db, this.deps.now());
+    return it === undefined || it.deletedAt !== undefined || this.view(actor, ctx, it) === null
+      ? err(extError('NOT_FOUND', 'That item does not exist.'))
+      : ok(it);
+  }
+
+  private alertsOf(itemId: string): Alert[] {
+    return this.db
+      .all('SELECT json FROM alerts WHERE item_id = ?', [itemId])
+      .map((r) => JSON.parse(String(r.json)) as Alert);
+  }
+
+  /** An extension sees and changes only the alerts it added itself. */
+  private alertsList(actor: Principal, extId: string, itemId: string): ExtResult<unknown> {
+    const item = this.known(actor, itemId);
+    if (!item.ok) return item;
+    return ok(this.alertsOf(itemId).filter((a) => a.installationId === extId));
+  }
+
+  private alertsSet(
+    actor: Principal,
+    extId: string,
+    itemId: string,
+    wanted: readonly Record<string, unknown>[],
+  ): ExtResult<unknown> {
+    const item = this.known(actor, itemId);
+    if (!item.ok) return item;
+    const next: Alert[] = [];
+    for (const w of wanted) {
+      const parsed = AlertSchema.safeParse({
+        channels: ['desktop'],
+        persistent: false,
+        enabled: true,
+        ...w,
+        id: newAlertId(this.deps.ids),
+        itemId,
+        source: 'extension',
+        installationId: extId,
+      });
+      if (!parsed.success) return err(extError('VALIDATION_FAILED', 'An alert is not valid.'));
+      next.push(parsed.data);
+    }
+    const b = this.builder(actor);
+    const ops: Operation[] = [
+      ...this.alertsOf(itemId)
+        .filter((a) => a.installationId === extId)
+        .map((a) => b.removeAlert(a)),
+      ...next.map((a) => b.upsertAlert(null, a)),
+    ];
+    const w = this.write(actor, ops);
+    return w.ok ? ok(next) : w;
+  }
+
+  /** `changes === null` skips the occurrence; otherwise it is overridden. */
+  private exception(
+    actor: Principal,
+    seriesId: string,
+    recurrenceId: string,
+    changes: Record<string, unknown> | null,
+  ): ExtResult<unknown> {
+    const series = this.known(actor, seriesId);
+    if (!series.ok) return series;
+    if (series.value.recurrence === undefined) {
+      return err(extError('VALIDATION_FAILED', 'That item does not repeat.'));
+    }
+    const before =
+      (exceptionsFor(this.db, [seriesId]).get(series.value.id) ?? []).find(
+        (e) => e.recurrenceId === recurrenceId,
+      ) ?? null;
+    const parsed = RecurrenceExceptionSchema.safeParse({
+      seriesId,
+      recurrenceId,
+      revision: before === null ? 0 : before.revision + 1,
+      ...(changes === null
+        ? { kind: 'cancelled' }
+        : { kind: 'override', override: { ...before?.override, ...changes } }),
+    });
+    if (!parsed.success) {
+      return err(extError('VALIDATION_FAILED', 'That change is not allowed for one occurrence.'));
+    }
+    const w = this.write(actor, [this.builder(actor).upsertException(before, parsed.data)]);
+    return w.ok ? ok(null) : w;
   }
 
   private buildItem(inst: InstallationRow, input: ItemInput): Item {

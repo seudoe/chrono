@@ -8,6 +8,7 @@ import { z } from 'zod';
 import type { IpcError } from '../shared/ipc/define.js';
 import type { ExtError } from '../extensions/errors.js';
 import type { InstallStatus } from './authorize.js';
+import * as prefs from './extPrefs.js';
 import type { DataService } from './service.js';
 
 export const toIpc = (r: Result<unknown, ExtError>): Result<unknown, IpcError> =>
@@ -40,6 +41,10 @@ const jobId = z.string().min(1).max(64);
 
 const schemas = {
   jobsList: z.object({}).strict(),
+  dynamicJobs: z.object({ id }).strict(),
+  notificationsTake: z.object({ now: z.number() }).strict(),
+  settings: z.object({ id }).strict(),
+  settingUpdate: z.object({ id, key: z.string().min(1).max(100), value: z.unknown() }).strict(),
   jobPut: z
     .object({
       id,
@@ -92,6 +97,14 @@ export function adminOp(svc: DataService, op: string, raw: unknown): Result<unkn
   if (!parsed.success) return bad(parsed.error.issues[0]?.message ?? 'Invalid arguments.');
   const a = parsed.data as Record<string, unknown>;
   switch (op) {
+    case 'dynamicJobs':
+      return ok(prefs.jobsList(svc.db, String(a.id)));
+    case 'notificationsTake':
+      return ok(prefs.notificationsTake(svc.db, Number(a.now)));
+    case 'settings':
+      return ok(prefs.settingsAll(svc.db, String(a.id)));
+    case 'settingUpdate':
+      return prefs.settingUpdate(svc.db, String(a.id), String(a.key), a.value);
     case 'jobsList':
       return ok(e.jobs());
     case 'jobPut':
@@ -119,6 +132,13 @@ export function adminOp(svc: DataService, op: string, raw: unknown): Result<unkn
       e.setStatus(String(a.id), a.status as InstallStatus);
       return ok(null);
     case 'setApproval':
+      {
+        // A permission granted after install needs its grant on the extension's own folder too.
+        const current = e.installation(String(a.id));
+        if (typeof current?.mountDirectoryId === 'string') {
+          e.provisionMount(String(a.id), String(a.id), a.approved as Capability[]);
+        }
+      }
       e.setApproval(
         String(a.id),
         a.approved as Capability[],
