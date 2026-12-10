@@ -43,6 +43,8 @@ interface Running {
   readonly ready: Promise<boolean>;
   readyResolve: (ok: boolean) => void;
   lastBeat: number;
+  /** The `activate` event has been claimed for this host. */
+  claimed?: boolean;
   /** Set while an idle host gets its chance to run `deactivate`. */
   closing?: ReturnType<typeof setTimeout> | undefined;
   lastActivity: number;
@@ -83,6 +85,13 @@ export class HostSupervisor {
 
   isActive(id: string): boolean {
     return this.hosts.get(id)?.state === 'running';
+  }
+  /** True exactly once per started host: whoever gets it sends `activate`. */
+  claimActivation(id: string): boolean {
+    const h = this.hosts.get(id);
+    if (h?.state !== 'running' || h.claimed === true) return false;
+    h.claimed = true;
+    return true;
   }
   activeIds(): string[] {
     return [...this.hosts.keys()];

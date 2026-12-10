@@ -68,12 +68,10 @@
     "clean": "node ../../tools/scripts/rm.mjs dist coverage .turbo"
   },
   "dependencies": {
-    "@chrono/protocol": "workspace:*",
-    "temporal-polyfill": "catalog:"
+    "@chrono/protocol": "workspace:*"
   },
   "devDependencies": {
     "@chrono/config": "workspace:*",
-    "@chrono/core": "workspace:*",
     "@vitest/coverage-v8": "catalog:",
     "eslint": "catalog:",
     "tsup": "catalog:",

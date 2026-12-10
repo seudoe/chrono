@@ -47,7 +47,10 @@ export function runExtension(
     started = r;
   });
 
+  let activating = false;
   const activate = async (p: Activation): Promise<void> => {
+    if (activating) return;
+    activating = true;
     const extension = p.extension ?? {
       id: '',
       version: '0.0.0',

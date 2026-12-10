@@ -28,6 +28,14 @@ describe('time helpers', () => {
     expect(time.parseISO('2026-03-30T09:00+05:30')).toBe('2026-03-30T03:30:00Z');
   });
 
+  it('takes the first of a repeated time and moves a skipped one forward', () => {
+    // London, 2026: clocks jump 01:00 to 02:00 on 29 March and repeat 01:00 to 02:00 on 25 October.
+    expect(time.parseISO('2026-03-29T01:30', 'Europe/London')).toBe('2026-03-29T01:30:00Z');
+    expect(time.parseISO('2026-10-25T01:30', 'Europe/London')).toBe('2026-10-25T00:30:00Z');
+    expect(time.parseISO('2026-01-01T05:45', 'Asia/Kathmandu')).toBe('2026-01-01T00:00:00Z');
+    expect(time.parseISO('2026-01-01T00:00:00.5-0330')).toBe('2026-01-01T03:30:00.500Z');
+  });
+
   it('treats the end date of whole days as exclusive', () => {
     expect(time.allDay('2026-12-31')).toMatchObject({ endDate: '2027-01-01' });
     expect(() => time.allDay('2026-01-02', '2026-01-02')).toThrow(/after/);
@@ -37,6 +45,7 @@ describe('time helpers', () => {
     () => time.allDay('2026-02-30'),
     () => time.allDay('26 January'),
     () => time.parseISO('2026-01-26'),
+    () => time.parseISO('2026-13-01T00:00Z'),
     () => time.moment('2026-01-26T10:00', 'Mars/Olympus'),
     () => time.interval('2026-01-02T00:00Z', '2026-01-01T00:00Z'),
     () => time.fromEpochSeconds(Number.NaN),

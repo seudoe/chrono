@@ -364,10 +364,9 @@ export class ExtensionRuntime {
 
   /** Starts the host if needed and tells a freshly started worker why. */
   private async activate(id: string, reason: string, command?: string): Promise<boolean> {
-    const fresh = !this.supervisor.isActive(id);
     const r = await this.supervisor.activate(id);
     if (!r.ok) return false;
-    if (fresh) {
+    if (this.supervisor.claimActivation(id)) {
       const info = this.manager.info(id);
       const mount = info?.mountDirectoryId ?? null;
       this.supervisor.send(id, 'activate', {

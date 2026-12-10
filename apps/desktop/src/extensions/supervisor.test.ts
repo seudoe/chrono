@@ -331,3 +331,13 @@ describe('idle shutdown', () => {
     expect(crashes['a.one']).toBeUndefined();
   });
 });
+
+describe('activation claim', () => {
+  it('is given once per host, however many callers waited for it', async () => {
+    const both = Promise.all([sup.activate('a.one'), sup.activate('a.one')]);
+    expect(sup.claimActivation('a.one')).toBe(false);
+    ready('a.one');
+    await both;
+    expect([sup.claimActivation('a.one'), sup.claimActivation('a.one')]).toEqual([true, false]);
+  });
+});

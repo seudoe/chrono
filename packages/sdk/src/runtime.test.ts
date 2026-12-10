@@ -49,9 +49,11 @@ describe('worker runtime', () => {
     const t = start({ activate: (c) => void (ctx = c) });
     t.host('host.ping');
     t.host('activate', activation);
+    t.host('activate', { reason: 'again' });
     await settle();
     expect(t.methods()).toEqual(['lifecycle.ready', 'lifecycle.heartbeat']);
     expect(ctx?.extension.version).toBe('1.2.3');
+    expect(ctx?.activationReason).toBe('onStartup');
     expect(ctx?.mount?.directoryId).toBe('dir');
   });
 

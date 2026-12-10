@@ -64,7 +64,8 @@
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "catalog:",
     "@electron/fuses": "catalog:",
-    "electron-builder": "catalog:"
+    "electron-builder": "catalog:",
+    "@chrono/sdk": "workspace:*"
   },
   "main": "dist/main/index.cjs"
 }
