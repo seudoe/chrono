@@ -1,0 +1,112 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { builder, item } from '../test/fixtures.js';
+import { startServer } from '../test/harness.js';
+import { openDb } from './data/db.js';
+import { allUsers, forUser } from './data/user.js';
+import { pull } from './sync.js';
+
+let s: Awaited<ReturnType<typeof startServer>>;
+beforeAll(async () => {
+  s = await startServer({ GITHUB_CLIENT_ID: 'id', GITHUB_CLIENT_SECRET: 'secret' });
+});
+afterAll(() => {
+  s.stop();
+});
+
+describe('change notices', () => {
+  it('tells the other device, not the one that wrote', async () => {
+    const a = await s.signIn('events@example.com', 'A');
+    const b = await s.signIn('events@example.com', 'B');
+    const open = new AbortController();
+    const response = await s.request('/v1/sync/events', {
+      headers: { authorization: `Bearer ${b.accessToken}` },
+      signal: open.signal,
+    });
+    const reader = response.body?.getReader();
+    const next = async () =>
+      new TextDecoder().decode((await reader?.read())?.value as Uint8Array | undefined);
+    expect(await next()).toContain('event: ready');
+    await a.call('POST', '/v1/sync/push', { ops: [builder().createItem(item())] });
+    expect(await next()).toContain('event: changed');
+    await reader?.cancel();
+    open.abort();
+  });
+
+  it('asks a device that is too far behind to start over', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'chrono-prune-'));
+    const db = openDb(join(dir, 'p.db'));
+    const user = forUser(db, 'u');
+    const day = 24 * 3_600_000;
+    user.put({ type: 'alert', key: 'old', entity: null }, 1 * day);
+    user.put({ type: 'alert', key: 'kept', entity: { id: 'kept' } }, 1 * day);
+    allUsers(db).prune(2 * day);
+    expect(pull(user, 0, 10)).toMatchObject({ changes: [{ key: 'kept' }] });
+    user.put({ type: 'alert', key: 'later', entity: null }, 3 * day);
+    // Position 0 is a fresh start; a position before the forgotten deletion is not safe.
+    expect(pull(user, 2, 10)).toMatchObject({ changes: [{ key: 'later' }] });
+    user.put({ type: 'alert', key: 'later', entity: null }, 3 * day);
+    allUsers(db).prune(4 * day);
+    expect(pull(user, 2, 10)).toBe('resync');
+    db.close();
+  });
+});
+
+describe('provider sign-in', () => {
+  it('offers only the configured buttons and sends the browser to the provider', async () => {
+    const query = new URLSearchParams({
+      code_challenge: 'a'.repeat(43),
+      state: 'state-123456',
+      redirect_uri: 'chrono://auth/callback',
+      device_name: '<img src=x>',
+      platform: 'win32',
+    });
+    const page = await s.request(`/v1/desktop/authorize?${query.toString()}`);
+    const text = await page.text();
+    expect(page.headers.get('content-security-policy')).toContain("default-src 'none'");
+    expect(text).toContain('Continue with github');
+    expect(text).not.toContain('google');
+    expect(text).not.toContain('<img src=x>');
+    const flow = /name="flow" value="([^"]+)"/.exec(text)?.[1] ?? '';
+
+    const go = await s.request(`/v1/desktop/social/github?flow=${flow}`);
+    expect(go.status).toBe(302);
+    expect(go.headers.get('location')).toContain('github.com/login/oauth/authorize');
+    expect((await s.request(`/v1/desktop/social/google?flow=${flow}`)).status).toBe(404);
+    expect((await s.request(`/v1/desktop/continue?flow=${flow}`)).status).toBe(401);
+
+    const bad = await s.form('/v1/desktop/email', { flow, email: 'nope' });
+    expect(bad.status).toBe(400);
+    await s.form('/v1/desktop/email', { flow, email: 'wrong@example.com' });
+    const wrong = await s.form('/v1/desktop/verify', {
+      flow,
+      email: 'wrong@example.com',
+      otp: '000000',
+    });
+    expect(wrong.status).toBe(s.codes.get('wrong@example.com') === '000000' ? 303 : 400);
+    expect((await s.form('/v1/desktop/email', { flow: 'stale', email: 'a@b.co' })).status).toBe(
+      400,
+    );
+  });
+
+  it('limits how many codes one address can ask for', async () => {
+    const query = new URLSearchParams({
+      code_challenge: 'a'.repeat(43),
+      state: 'state-123456',
+      redirect_uri: 'chrono://auth/callback',
+      device_name: 'x',
+      platform: 'x',
+    });
+    const text = await (await s.request(`/v1/desktop/authorize?${query.toString()}`)).text();
+    const flow = /name="flow" value="([^"]+)"/.exec(text)?.[1] ?? '';
+    const statuses = [];
+    for (let i = 0; i < 6; i++) {
+      statuses.push(
+        (await s.form('/v1/desktop/email', { flow, email: 'many@example.com' })).status,
+      );
+    }
+    expect(statuses).toEqual([200, 200, 200, 200, 200, 429]);
+  });
+});

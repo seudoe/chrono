@@ -1,0 +1,272 @@
+/**
+ * Model providers. Groq and Gemini both speak the OpenAI chat-completions format. When one is
+ * rate-limited or overloaded the next configured provider answers; keys are never rotated.
+ */
+import {
+  ProviderError,
+  type AiProvider,
+  type ChatEvent,
+  type ChatRequest,
+  type ToolCall,
+} from '@chrono/ai';
+import type { Config } from './config.js';
+
+interface WireChoice {
+  delta?: WireMessage;
+  message?: WireMessage;
+  finish_reason?: string | null;
+}
+interface WireMessage {
+  content?: string | null;
+  tool_calls?: {
+    index?: number;
+    id?: string;
+    function?: { name?: string; arguments?: string };
+  }[];
+}
+interface WireChunk {
+  choices?: WireChoice[];
+  usage?: { prompt_tokens?: number; completion_tokens?: number } | null;
+}
+
+function body(model: string, r: ChatRequest, stream: boolean): unknown {
+  const messages = r.messages.map((m, i) => {
+    if (m.role === 'tool') {
+      return { role: 'tool', tool_call_id: m.toolCallId, content: m.content };
+    }
+    if (m.role === 'assistant') {
+      return {
+        role: 'assistant',
+        content: m.content,
+        ...(m.toolCalls === undefined
+          ? {}
+          : {
+              tool_calls: m.toolCalls.map((c) => ({
+                id: c.id,
+                type: 'function',
+                function: { name: c.name, arguments: c.arguments },
+              })),
+            }),
+      };
+    }
+    const withImage = r.image !== undefined && i === r.messages.length - 1;
+    return {
+      role: 'user',
+      content: withImage
+        ? [
+            { type: 'text', text: m.content },
+            { type: 'image_url', image_url: { url: r.image } },
+          ]
+        : m.content,
+    };
+  });
+  return {
+    model,
+    stream,
+    ...(stream ? { stream_options: { include_usage: true } } : {}),
+    max_completion_tokens: r.maxOutputTokens,
+    messages: [{ role: 'system', content: r.system }, ...messages],
+    ...(r.tools === undefined || r.tools.length === 0
+      ? {}
+      : { tools: r.tools.map((t) => ({ type: 'function', function: t })) }),
+    ...(r.schema === undefined
+      ? {}
+      : {
+          response_format: {
+            type: 'json_schema',
+            json_schema: { name: 'answer', schema: r.schema },
+          },
+        }),
+  };
+}
+
+const REASONS: Record<string, 'stop' | 'tool_calls' | 'length' | 'filtered'> = {
+  stop: 'stop',
+  tool_calls: 'tool_calls',
+  length: 'length',
+  content_filter: 'filtered',
+};
+
+/** Turns response chunks into events, joining tool calls that arrive in pieces. */
+async function* events(chunks: AsyncIterable<WireChunk>): AsyncIterable<ChatEvent> {
+  const calls = new Map<number, ToolCall>();
+  let reason: ChatEvent & { type: 'done' } = { type: 'done', reason: 'stop' };
+  for await (const chunk of chunks) {
+    const choice = chunk.choices?.[0];
+    const message = choice?.delta ?? choice?.message;
+    if (typeof message?.content === 'string' && message.content !== '') {
+      yield { type: 'text', text: message.content };
+    }
+    for (const [i, part] of (message?.tool_calls ?? []).entries()) {
+      const index = part.index ?? i;
+      const call = calls.get(index) ?? { id: '', name: '', arguments: '' };
+      calls.set(index, {
+        id: part.id ?? call.id,
+        name: part.function?.name ?? call.name,
+        arguments: call.arguments + (part.function?.arguments ?? ''),
+      });
+    }
+    if (typeof choice?.finish_reason === 'string') {
+      reason = { type: 'done', reason: REASONS[choice.finish_reason] ?? 'stop' };
+    }
+    if (chunk.usage !== undefined && chunk.usage !== null) {
+      yield {
+        type: 'usage',
+        inputTokens: chunk.usage.prompt_tokens ?? 0,
+        outputTokens: chunk.usage.completion_tokens ?? 0,
+      };
+    }
+  }
+  for (const call of calls.values()) yield { type: 'tool_call', call };
+  yield reason;
+}
+
+async function* sseChunks(stream: ReadableStream<Uint8Array>): AsyncIterable<WireChunk> {
+  const decoder = new TextDecoder();
+  let buffer = '';
+  for await (const bytes of stream) {
+    buffer += decoder.decode(bytes, { stream: true });
+    const lines = buffer.split('\n');
+    buffer = lines.pop() ?? '';
+    for (const line of lines) {
+      const data = line.startsWith('data:') ? line.slice(5).trim() : '';
+      if (data === '' || data === '[DONE]') continue;
+      yield JSON.parse(data) as WireChunk;
+    }
+  }
+}
+
+function failure(status: number, retryAfter: string | null): ProviderError {
+  const ms = retryAfter === null ? undefined : Number(retryAfter) * 1000;
+  const wait = ms === undefined || Number.isNaN(ms) ? undefined : ms;
+  if (status === 429) return new ProviderError('rate_limit', 'The provider is rate limited.', wait);
+  if (status >= 500) return new ProviderError('overloaded', 'The provider is overloaded.', wait);
+  if (status === 413) return new ProviderError('too_long', 'The request is too long.');
+  return new ProviderError('failed', `The provider answered ${String(status)}.`);
+}
+
+export function openAiCompatible(options: {
+  id: string;
+  model: string;
+  vision: boolean;
+  baseUrl: string;
+  apiKey: string;
+  fetch?: typeof fetch;
+}): AiProvider {
+  const send = options.fetch ?? fetch;
+  return {
+    id: options.id,
+    model: options.model,
+    vision: options.vision,
+    async *chat(request, signal) {
+      // Structured output cannot be streamed on Groq, so ask for it in one piece.
+      const stream = request.schema === undefined;
+      const response = await send(`${options.baseUrl}/chat/completions`, {
+        method: 'POST',
+        headers: {
+          authorization: `Bearer ${options.apiKey}`,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify(body(options.model, request, stream)),
+        signal,
+      });
+      if (!response.ok) throw failure(response.status, response.headers.get('retry-after'));
+      if (stream && response.body !== null) {
+        yield* events(sseChunks(response.body));
+      } else {
+        const whole = (await response.json()) as WireChunk;
+        yield* events(
+          (async function* () {
+            yield await Promise.resolve(whole);
+          })(),
+        );
+      }
+    },
+  };
+}
+
+/** Used when no key is set, so the app can be tried without one. It never leaves this machine. */
+export const fakeProvider: AiProvider = {
+  id: 'fake',
+  model: 'fake',
+  vision: true,
+  async *chat(request) {
+    const last = request.messages.at(-1);
+    const text =
+      request.schema === undefined
+        ? `No AI key is set, so this is a placeholder reply to: ${(last?.content ?? '').slice(0, 200)}`
+        : '{}';
+    yield await Promise.resolve({ type: 'text' as const, text });
+    yield { type: 'usage', inputTokens: 0, outputTokens: 0 };
+    yield { type: 'done', reason: 'stop' };
+  },
+};
+
+export function configuredProviders(config: Config): AiProvider[] {
+  const list: AiProvider[] = [];
+  if (config.GROQ_API_KEY !== undefined) {
+    list.push(
+      openAiCompatible({
+        id: 'groq',
+        model: config.GROQ_MODEL,
+        vision: false,
+        baseUrl: 'https://api.groq.com/openai/v1',
+        apiKey: config.GROQ_API_KEY,
+      }),
+    );
+  }
+  if (config.GEMINI_API_KEY !== undefined) {
+    list.push(
+      openAiCompatible({
+        id: 'gemini',
+        model: config.GEMINI_MODEL,
+        vision: true,
+        baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
+        apiKey: config.GEMINI_API_KEY,
+      }),
+    );
+  }
+  return list.length > 0 ? list : [fakeProvider];
+}
+
+export class Gateway {
+  private readonly restingUntil = new Map<string, number>();
+
+  constructor(
+    readonly providers: readonly AiProvider[],
+    private readonly now: () => number,
+  ) {}
+
+  /**
+   * The first provider that can serve the request. A provider that fails before saying anything is
+   * skipped; one that fails midway is reported, because half an answer was already sent.
+   */
+  async *chat(request: ChatRequest, signal: AbortSignal): AsyncIterable<ChatEvent> {
+    const able = this.providers.filter((p) => request.image === undefined || p.vision);
+    if (able.length === 0) {
+      throw new ProviderError('failed', 'Reading images is not available with this AI setup.');
+    }
+    let last: ProviderError | undefined;
+    for (const provider of able) {
+      if ((this.restingUntil.get(provider.id) ?? 0) > this.now()) continue;
+      let started = false;
+      try {
+        for await (const event of provider.chat(request, signal)) {
+          started = true;
+          yield event;
+        }
+        return;
+      } catch (error) {
+        if (started || signal.aborted) throw error;
+        last =
+          error instanceof ProviderError
+            ? error
+            : new ProviderError('failed', 'The AI provider could not be reached.');
+        if (last.kind === 'rate_limit' || last.kind === 'overloaded') {
+          this.restingUntil.set(provider.id, this.now() + (last.retryAfterMs ?? 30_000));
+        }
+      }
+    }
+    throw last ?? new ProviderError('rate_limit', 'Every AI provider is rate limited. Try later.');
+  }
+}

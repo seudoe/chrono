@@ -1,7 +1,7 @@
 {
   "name": "@chrono/backend",
   "version": "0.0.0",
-  "description": "Hono API server.",
+  "description": "Accounts, sync, files and AI gateway server.",
   "private": true,
   "type": "module",
   "license": "UNLICENSED",
@@ -19,15 +19,23 @@
   ],
   "scripts": {
     "build": "tsup",
-    "dev": "tsup --watch",
+    "dev": "tsup --watch --onSuccess \"node dist/server.js\"",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "eslint . --max-warnings=0",
     "test": "vitest run --coverage",
-    "clean": "node ../../tools/scripts/rm.mjs dist coverage .turbo"
+    "clean": "node ../../tools/scripts/rm.mjs dist coverage .turbo",
+    "start": "node dist/server.js"
   },
   "dependencies": {
     "@chrono/config": "workspace:*",
-    "@chrono/core": "workspace:*"
+    "@chrono/core": "workspace:*",
+    "@chrono/sync": "workspace:*",
+    "@chrono/ai": "workspace:*",
+    "@hono/node-server": "catalog:",
+    "better-auth": "catalog:",
+    "hono": "catalog:",
+    "libsql": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@types/node": "catalog:",
@@ -36,6 +44,7 @@
     "tsup": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
-    "vitest": "catalog:"
+    "vitest": "catalog:",
+    "fast-check": "catalog:"
   }
 }

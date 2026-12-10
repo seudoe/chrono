@@ -1,0 +1,210 @@
+/** Signed-in routes: account, devices, sync, extensions, job leases and files. */
+import { MAX_PULL_LIMIT, MAX_PUSH_BYTES, PushRequestSchema } from '@chrono/sync';
+import { Hono } from 'hono';
+import { streamSSE } from 'hono/streaming';
+import { createHash } from 'node:crypto';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { z } from 'zod';
+import type { Deps } from '../deps.js';
+import { ApiError, jsonBody, maxBody, type Env } from '../http.js';
+import { pull, push } from '../sync.js';
+
+const MAX_FILE_BYTES = 25 * 1024 * 1024;
+const FILE_QUOTA_BYTES = 1024 * 1024 * 1024;
+const HEARTBEAT_MS = 25_000;
+const FILE_TYPES = /^(image|audio|video|text)\/[\w.+-]+$|^application\/[\w.+-]+$/;
+
+const sha = z.string().regex(/^[0-9a-f]{64}$/);
+const extensionId = z.string().min(1).max(200);
+
+export function apiRoutes(deps: Deps): Hono<Env> {
+  const { devices, accounts, config, now, events } = deps;
+  const app = new Hono<Env>();
+  const small = maxBody(64 * 1024);
+  const filesOf = (userId: string) =>
+    join(config.dataDir, 'files', createHash('sha256').update(userId).digest('hex'));
+
+  // ---- account and devices ----------------------------------------------------------------------
+  app.get('/account', async (c) => {
+    const user = c.var.user;
+    return c.json({
+      userId: user.userId,
+      email: await accounts.email(user.userId),
+      storage: { usedBytes: user.filesBytes(), quotaBytes: FILE_QUOTA_BYTES },
+    });
+  });
+  app.get('/account/export', async (c) => {
+    c.header('content-disposition', 'attachment; filename="chrono-export.json"');
+    return c.json({
+      exportedAt: new Date(now()).toISOString(),
+      email: await accounts.email(c.var.user.userId),
+      ...c.var.user.exportData(),
+    });
+  });
+  app.delete('/account', small, async (c) => {
+    const b = await jsonBody(c, z.object({ confirmEmail: z.string().max(200) }));
+    const userId = c.var.user.userId;
+    const email = await accounts.email(userId);
+    if (b.confirmEmail.trim().toLowerCase() !== email) {
+      throw new ApiError(400, 'VALIDATION', 'Type the account email to confirm.');
+    }
+    c.var.user.deleteEverything();
+    await rm(filesOf(userId), { recursive: true, force: true });
+    await accounts.remove(userId);
+    return c.json({ deleted: true });
+  });
+  app.post('/auth/signout', (c) => {
+    c.var.user.revokeDevice(c.var.session.deviceId, false, now());
+    return c.json({ signedOut: true });
+  });
+
+  app.get('/devices', (c) =>
+    c.json({
+      current: c.var.session.deviceId,
+      devices: c.var.user.devices(),
+    }),
+  );
+  app.patch('/devices/:id', small, async (c) => {
+    const b = await jsonBody(c, z.object({ name: z.string().trim().min(1).max(60) }));
+    if (!c.var.user.renameDevice(c.req.param('id'), b.name)) {
+      throw new ApiError(404, 'NOT_FOUND', 'No such device.');
+    }
+    return c.json({ renamed: true });
+  });
+  app.delete('/devices/:id', (c) => {
+    const wipe = c.req.query('wipe') === 'true';
+    if (!c.var.user.revokeDevice(c.req.param('id'), wipe, now())) {
+      throw new ApiError(404, 'NOT_FOUND', 'No such device.');
+    }
+    return c.json({ revoked: true });
+  });
+
+  // ---- sync -------------------------------------------------------------------------------------
+  app.post('/sync/push', maxBody(MAX_PUSH_BYTES), async (c) => {
+    const { ops } = await jsonBody(c, PushRequestSchema);
+    const results = push(c.var.user, c.var.session.deviceId, ops, now());
+    if (results.some((r) => r.status !== 'rejected')) {
+      events.nudge(c.var.user.userId, c.var.session.deviceId);
+    }
+    return c.json({ results });
+  });
+  const page = z.object({
+    cursor: z.coerce.number().int().nonnegative().default(0),
+    limit: z.coerce.number().int().min(1).max(MAX_PULL_LIMIT).default(500),
+  });
+  app.get('/sync/pull', (c) => {
+    const q = page.safeParse(c.req.query());
+    if (!q.success) throw new ApiError(400, 'VALIDATION', 'Bad cursor.');
+    const result = pull(c.var.user, q.data.cursor, q.data.limit);
+    if (result === 'resync') {
+      throw new ApiError(409, 'RESYNC_REQUIRED', 'Start again from the beginning.');
+    }
+    return c.json(result);
+  });
+  app.get('/sync/events', (c) => {
+    const { session } = c.var;
+    return streamSSE(c, async (stream) => {
+      const gone = (): boolean => stream.aborted;
+      let wake: () => void = () => undefined;
+      const pending = { changed: false };
+      const off = events.listen(session.userId, session.deviceId, () => {
+        pending.changed = true;
+        wake();
+      });
+      stream.onAbort(() => {
+        off();
+        wake();
+      });
+      await stream.writeSSE({ event: 'ready', data: '' });
+      while (!stream.aborted && devices.status(session) === 'active') {
+        if (!pending.changed) {
+          await new Promise<void>((resolve) => {
+            const timer = setTimeout(resolve, HEARTBEAT_MS);
+            wake = () => {
+              clearTimeout(timer);
+              resolve();
+            };
+          });
+        }
+        if (gone()) break;
+        await stream.writeSSE({ event: pending.changed ? 'changed' : 'ping', data: '' });
+        pending.changed = false;
+      }
+      off();
+    });
+  });
+
+  // ---- extensions -------------------------------------------------------------------------------
+  app.get('/installations', (c) => c.json({ installations: c.var.user.installations() }));
+  app.put('/installations/:id', small, async (c) => {
+    const id = extensionId.parse(c.req.param('id'));
+    const b = await jsonBody(
+      c,
+      z
+        .object({
+          version: z.string().max(40),
+          name: z.string().max(100),
+          enabled: z.boolean(),
+          capabilities: z.array(z.string().max(60)).max(60),
+          settings: z.record(z.string(), z.unknown()).default({}),
+        })
+        .strict(),
+    );
+    c.var.user.putInstallation(id, b, now());
+    events.nudge(c.var.user.userId, c.var.session.deviceId);
+    return c.json({ saved: true });
+  });
+  app.delete('/installations/:id', (c) => {
+    c.var.user.removeInstallation(c.req.param('id'));
+    return c.json({ removed: true });
+  });
+  app.post('/jobs/lease', small, async (c) => {
+    const b = await jsonBody(
+      c,
+      z.object({
+        extensionId,
+        jobId: z.string().min(1).max(100),
+        intervalSec: z.number().int().positive(),
+      }),
+    );
+    const ttl = Math.min(b.intervalSec, 3600) * 1000;
+    const lease = c.var.user.lease(b.extensionId, b.jobId, c.var.session.deviceId, now(), ttl);
+    return c.json({ granted: lease.granted, leaseUntil: new Date(lease.expiresAt).toISOString() });
+  });
+
+  // ---- files (on local disk for now) ------------------------------------------------------------
+  app.put('/files/:sha256', maxBody(MAX_FILE_BYTES), async (c) => {
+    const hash = sha.safeParse(c.req.param('sha256'));
+    const mime = c.req.header('content-type') ?? '';
+    if (!hash.success || !FILE_TYPES.test(mime)) {
+      throw new ApiError(400, 'VALIDATION', 'Bad file name or type.');
+    }
+    const user = c.var.user;
+    if (user.file(hash.data) !== undefined) return c.json({ stored: true });
+    const bytes = Buffer.from(await c.req.arrayBuffer());
+    if (createHash('sha256').update(bytes).digest('hex') !== hash.data) {
+      throw new ApiError(400, 'VALIDATION', 'The file does not match its checksum.');
+    }
+    if (user.filesBytes() + bytes.length > FILE_QUOTA_BYTES) {
+      throw new ApiError(413, 'QUOTA_EXCEEDED', 'Your file storage is full.');
+    }
+    await mkdir(filesOf(user.userId), { recursive: true });
+    await writeFile(join(filesOf(user.userId), hash.data), bytes);
+    user.addFile(hash.data, bytes.length, mime, now());
+    return c.json({ stored: true });
+  });
+  app.get('/files/:sha256', async (c) => {
+    const hash = sha.safeParse(c.req.param('sha256'));
+    const meta = hash.success ? c.var.user.file(hash.data) : undefined;
+    if (!hash.success || meta === undefined) throw new ApiError(404, 'NOT_FOUND', 'No such file.');
+    const bytes = await readFile(join(filesOf(c.var.user.userId), hash.data));
+    return c.body(new Uint8Array(bytes), 200, {
+      'content-type': meta.mime,
+      'content-disposition': 'attachment',
+      'x-content-type-options': 'nosniff',
+    });
+  });
+
+  return app;
+}

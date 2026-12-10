@@ -23,3 +23,6 @@ apps/desktop/release/
 
 # Private notes: questions to ask before later components
 OPEN-QUESTIONS.md
+
+# Local server data (databases, secret, uploaded files)
+apps/backend/data/

@@ -9,6 +9,7 @@
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev --parallel",
+    "dev:server": "turbo run build --filter=@chrono/backend^... && pnpm --filter @chrono/backend run dev",
     "typecheck": "turbo run typecheck",
     "lint": "turbo run lint",
     "test": "turbo run test && pnpm test:security",

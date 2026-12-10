@@ -1,0 +1,111 @@
+/** Puts the server together. Tests build one with a fake clock, mailer and provider. */
+import { log } from './log.js';
+import type { AiProvider } from '@chrono/ai';
+import { Hono } from 'hono';
+import { randomUUID } from 'node:crypto';
+import { join } from 'node:path';
+import { consoleMailer, createAccounts, readAccessToken, type Mailer } from './auth.js';
+import type { Config } from './config.js';
+import { openDb } from './data/db.js';
+import { devicesStore } from './data/devices.js';
+import { allUsers, forUser } from './data/user.js';
+import { eventHub, type Deps } from './deps.js';
+import { ApiError, rateLimiter, type Env } from './http.js';
+import { Gateway, configuredProviders } from './providers.js';
+import { aiRoutes } from './routes/ai.js';
+import { apiRoutes } from './routes/api.js';
+import { signInRoutes } from './routes/signin.js';
+
+const TOMBSTONE_TTL_MS = 180 * 24 * 3_600_000;
+
+export interface Options {
+  readonly mail?: Mailer;
+  readonly now?: () => number;
+  readonly providers?: readonly AiProvider[];
+}
+
+// eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types -- the shape is the contract
+export async function createServer(config: Config, options: Options = {}) {
+  const now = options.now ?? Date.now;
+  const db = openDb(join(config.dataDir, 'chrono-server.db'));
+  const accounts = await createAccounts(config, options.mail ?? consoleMailer);
+  const system = allUsers(db);
+  const deps: Deps = {
+    config,
+    accounts,
+    devices: devicesStore(db),
+    events: eventHub(),
+    gateway: new Gateway(options.providers ?? configuredProviders(config), now),
+    limit: rateLimiter(now),
+    now,
+    allUsersAiRequests: system.aiRequests,
+  };
+  system.prune(now() - TOMBSTONE_TTL_MS);
+
+  const app = new Hono<Env>();
+  app.use('*', async (c, next) => {
+    c.set('requestId', randomUUID());
+    c.header('x-request-id', c.var.requestId);
+    await next();
+  });
+  app.onError((error, c) => {
+    const api =
+      error instanceof ApiError
+        ? error
+        : new ApiError(500, 'INTERNAL', 'Something went wrong on the server.');
+    if (api !== error) log(`request ${c.var.requestId} failed:`, error);
+    return c.json(
+      {
+        error: {
+          code: api.code,
+          message: api.message,
+          ...(api.details === undefined ? {} : { details: api.details }),
+          requestId: c.var.requestId,
+        },
+      },
+      api.status,
+    );
+  });
+  app.notFound((c) =>
+    c.json(
+      { error: { code: 'NOT_FOUND', message: 'No such route.', requestId: c.var.requestId } },
+      404,
+    ),
+  );
+
+  app.get('/v1/health', (c) => c.json({ ok: true }));
+  // Only the provider callbacks of Better Auth are public; its other endpoints stay internal.
+  app.get('/api/auth/callback/*', (c) => accounts.auth.handler(c.req.raw));
+  app.post('/api/auth/callback/*', (c) => accounts.auth.handler(c.req.raw));
+  app.route('/v1', signInRoutes(deps));
+
+  // Everything registered from here on needs a signed-in, still-active device.
+  const signedIn = new Hono<Env>();
+  signedIn.use('*', async (c, next) => {
+    const header = c.req.header('authorization') ?? '';
+    const token = header.startsWith('Bearer ') ? header.slice(7) : '';
+    const session = readAccessToken(config.secret, token, now());
+    if (session === undefined) throw new ApiError(401, 'UNAUTHENTICATED', 'Sign in first.');
+    const status = deps.devices.status(session);
+    if (status !== 'active') {
+      throw status === 'wipe'
+        ? new ApiError(401, 'DEVICE_WIPE', 'This device was removed and asked to erase.')
+        : new ApiError(401, 'SESSION_ENDED', 'Sign in again.');
+    }
+    deps.limit(`user:${session.userId}`, 600, 60_000);
+    c.set('session', session);
+    c.set('user', forUser(db, session.userId));
+    await next();
+  });
+  signedIn.route('/ai', aiRoutes(deps));
+  signedIn.route('/', apiRoutes(deps));
+  app.route('/v1', signedIn);
+
+  return {
+    app,
+    close(): void {
+      accounts.close();
+      db.close();
+    },
+  };
+}

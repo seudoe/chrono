@@ -1,0 +1,138 @@
+/**
+ * Who someone is (Better Auth: email code, Google, GitHub) and the device tokens we issue after
+ * that. Accounts live in their own SQLite file, which Better Auth manages.
+ */
+import { log } from './log.js';
+import { betterAuth } from 'better-auth';
+import { getMigrations } from 'better-auth/db/migration';
+import { emailOTP } from 'better-auth/plugins';
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import type { Config } from './config.js';
+import type { Session } from './data/devices.js';
+
+export type Mailer = (email: string, code: string) => void;
+
+/** No mail service yet: the sign-in code is printed in the server's window. */
+export const consoleMailer: Mailer = (email, code) => {
+  log(`\n  Sign-in code for ${email}: ${code}   (valid 10 minutes)\n`);
+};
+
+// eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types -- the shape is the contract
+export async function createAccounts(config: Config, mail: Mailer) {
+  const database = new DatabaseSync(join(config.dataDir, 'auth.db'));
+  const social = {
+    ...(config.GOOGLE_CLIENT_ID !== undefined && config.GOOGLE_CLIENT_SECRET !== undefined
+      ? {
+          google: {
+            clientId: config.GOOGLE_CLIENT_ID,
+            clientSecret: config.GOOGLE_CLIENT_SECRET,
+          },
+        }
+      : {}),
+    ...(config.GITHUB_CLIENT_ID !== undefined && config.GITHUB_CLIENT_SECRET !== undefined
+      ? {
+          github: {
+            clientId: config.GITHUB_CLIENT_ID,
+            clientSecret: config.GITHUB_CLIENT_SECRET,
+          },
+        }
+      : {}),
+  };
+  const options = {
+    database,
+    secret: config.secret,
+    baseURL: config.publicUrl,
+    telemetry: { enabled: false },
+    logger: { level: 'error' as const, disabled: true },
+    socialProviders: social,
+    plugins: [
+      emailOTP({
+        otpLength: 6,
+        expiresIn: 600,
+        allowedAttempts: 5,
+        storeOTP: 'hashed',
+        sendVerificationOTP: ({ email, otp }) => {
+          mail(email, otp);
+          return Promise.resolve();
+        },
+      }),
+    ],
+  };
+  const { runMigrations } = await getMigrations(options);
+  await runMigrations();
+  const auth = betterAuth(options);
+
+  return {
+    auth,
+    socialProviders: Object.keys(social),
+    sendCode: async (email: string): Promise<void> => {
+      await auth.api.sendVerificationOTP({ body: { email, type: 'sign-in' } });
+    },
+    /** The user id for a correct code; undefined for a wrong, used or expired one. */
+    async verifyCode(email: string, otp: string): Promise<string | undefined> {
+      try {
+        const result = await auth.api.signInEmailOTP({ body: { email, otp } });
+        return result.user.id;
+      } catch {
+        return undefined;
+      }
+    },
+    async email(userId: string): Promise<string> {
+      const context = await auth.$context;
+      return (await context.internalAdapter.findUserById(userId))?.email ?? '';
+    },
+    async remove(userId: string): Promise<void> {
+      const context = await auth.$context;
+      await context.internalAdapter.deleteUserSessions(userId);
+      await context.internalAdapter.deleteAccounts(userId);
+      await context.internalAdapter.deleteUser(userId);
+    },
+    close(): void {
+      database.close();
+    },
+  };
+}
+
+export type Accounts = Awaited<ReturnType<typeof createAccounts>>;
+
+export const ACCESS_TTL_MS = 15 * 60_000;
+export const REFRESH_TTL_MS = 60 * 24 * 3_600_000;
+
+export const secretToken = (): string => randomBytes(32).toString('base64url');
+export const hashToken = (token: string): string =>
+  createHash('sha256').update(token).digest('base64url');
+/** PKCE S256. */
+export const challengeOf = hashToken;
+
+const sign = (secret: string, data: string): string =>
+  createHmac('sha256', secret).update(data).digest('base64url');
+
+export function accessToken(secret: string, session: Session, now: number): string {
+  const head = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
+  const payload = Buffer.from(
+    JSON.stringify({
+      sub: session.userId,
+      dev: session.deviceId,
+      exp: Math.floor((now + ACCESS_TTL_MS) / 1000),
+    }),
+  ).toString('base64url');
+  return `${head}.${payload}.${sign(secret, `${head}.${payload}`)}`;
+}
+
+export function readAccessToken(secret: string, token: string, now: number): Session | undefined {
+  const [head, payload, signature, extra] = token.split('.');
+  if (head === undefined || payload === undefined || signature === undefined) return undefined;
+  if (extra !== undefined) return undefined;
+  const expected = Buffer.from(sign(secret, `${head}.${payload}`));
+  const given = Buffer.from(signature);
+  if (expected.length !== given.length || !timingSafeEqual(expected, given)) return undefined;
+  const claims = JSON.parse(Buffer.from(payload, 'base64url').toString()) as {
+    sub: string;
+    dev: string;
+    exp: number;
+  };
+  if (claims.exp * 1000 <= now) return undefined;
+  return { userId: claims.sub, deviceId: claims.dev };
+}
