@@ -17,6 +17,7 @@ const EMPTY: ExtensionUiDto = {
   commands: [],
   menus: [],
   statusItems: [],
+  progress: [],
   views: [],
   keybindings: [],
   itemFields: [],

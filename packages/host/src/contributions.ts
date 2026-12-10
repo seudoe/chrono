@@ -54,9 +54,13 @@ interface Live {
   readonly badges: Map<string, number>;
   readonly titles: Map<string, string>;
   readonly commands: Set<string>;
+  readonly progress: Map<string, string>;
 }
 
 const missing = (what: string) => err(extError('NOT_FOUND', `That ${what} is not declared.`));
+
+/** Tasks one extension can show at once. */
+const MAX_PROGRESS = 3;
 
 export class ContributionRegistry {
   private readonly live = new Map<string, Live>();
@@ -68,7 +72,13 @@ export class ContributionRegistry {
   private of(id: string): Live {
     let l = this.live.get(id);
     if (l === undefined) {
-      l = { status: new Map(), badges: new Map(), titles: new Map(), commands: new Set() };
+      l = {
+        status: new Map(),
+        badges: new Map(),
+        titles: new Map(),
+        commands: new Set(),
+        progress: new Map(),
+      };
       this.live.set(id, l);
     }
     return l;
@@ -95,6 +105,7 @@ export class ContributionRegistry {
       views: [],
       keybindings: [],
       itemFields: [],
+      progress: [],
       prompts: [...this.pending.values()].map((p) => p.prompt),
     };
     for (const id of this.deps.ids()) {
@@ -104,6 +115,9 @@ export class ContributionRegistry {
       const name = clean(m.displayName);
       const c = m.contributes;
       const own = new Set(c.commands.map((x) => x.id));
+      for (const [progressId, text] of live?.progress ?? []) {
+        ui.progress.push({ extensionId: id, id: progressId, text: `${name}: ${text}` });
+      }
       for (const cmd of c.commands) {
         ui.commands.push({ extensionId: id, id: cmd.id, title: `${name}: ${clean(cmd.title)}` });
       }
@@ -295,6 +309,24 @@ export class ContributionRegistry {
         }
         if (!view(conn.extensionId, p.viewId)) return missing('view');
         this.deps.emit({ type: 'post', extensionId: conn.extensionId, ...p });
+        return ok(null);
+      },
+      'window.progress': (params, { conn }) => {
+        const p = params as {
+          progressId: string;
+          title: string;
+          message?: string;
+          percent?: number;
+          done?: boolean;
+        };
+        const { progress } = this.of(conn.extensionId);
+        if (p.done === true) progress.delete(p.progressId);
+        else if (progress.has(p.progressId) || progress.size < MAX_PROGRESS) {
+          const message = p.message === undefined ? '' : ` — ${clean(p.message)}`;
+          const percent = p.percent === undefined ? '' : ` (${String(Math.round(p.percent))}%)`;
+          progress.set(p.progressId, `${clean(p.title)}${message}${percent}`);
+        }
+        this.changed();
         return ok(null);
       },
       'window.showMessage': (params, { conn }) => {

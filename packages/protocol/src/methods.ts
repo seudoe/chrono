@@ -282,6 +282,19 @@ export const METHODS = {
     'status',
   ),
   'statusBar.hide': def(z.object({ id }).strict(), [], 'status'),
+  'window.progress': def(
+    z
+      .object({
+        progressId: id,
+        title: z.string().min(1).max(60),
+        message: z.string().max(100).optional(),
+        percent: z.number().min(0).max(100).optional(),
+        done: z.boolean().optional(),
+      })
+      .strict(),
+    [],
+    'status',
+  ),
   'window.showMessage': def(
     z
       .object({ level: z.enum(['info', 'warning', 'error']), message: z.string().min(1).max(500) })

@@ -288,6 +288,15 @@ export function App(): ReactNode {
         align: 'start',
         priority: 20,
       });
+    for (const p of extensions.progress) {
+      items.push({
+        id: `progress/${p.extensionId}/${p.id}`,
+        text: p.text,
+        icon: 'loader',
+        align: 'end',
+        priority: 5,
+      });
+    }
     for (const s of extensions.statusItems) {
       const command = s.command;
       items.push({
@@ -306,7 +315,7 @@ export function App(): ReactNode {
       });
     }
     return items;
-  }, [viewer.zone, profile?.safeMode, extensions.statusItems]);
+  }, [viewer.zone, profile?.safeMode, extensions.statusItems, extensions.progress]);
 
   const mac = api.platform === 'darwin';
   const view = extensions.views.find((v) => viewKey(v) === ui.activity);

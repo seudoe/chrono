@@ -14,6 +14,8 @@ export interface ExtensionPromptDto {
 }
 
 export interface ExtensionUiDto {
+  /** Long tasks an extension says it is doing. */
+  readonly progress: { extensionId: string; id: string; text: string }[];
   readonly commands: { extensionId: string; id: string; title: string }[];
   readonly menus: {
     extensionId: string;

@@ -80,6 +80,7 @@ const everything = (api: ChronoApi): unknown[] => [
   api.window.showMessage('hi'),
   api.window.showQuickPick([{ id: 'a', label: 'A' }], { title: 't' }),
   api.window.showInputBox({ prompt: 'p' }),
+  api.window.withProgress('Working', () => Promise.resolve()),
   api.settings.get('k'),
   api.settings.getAll(),
   api.settings.update('k', true),

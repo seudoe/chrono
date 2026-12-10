@@ -170,6 +170,8 @@ function toResponse(r: WireResponse): FetchResponse {
   };
 }
 
+let progressCount = 0;
+
 // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types -- ChronoApi is derived from this, so docs and code cannot drift
 export function createApi(call: Call, events: Events, handlers: Handlers) {
   const run = async <R>(method: string, params?: object, options?: CallOptions): Promise<R> =>
@@ -369,6 +371,24 @@ export function createApi(call: Call, events: Events, handlers: Handlers) {
       showMessage: (message: string, level: MessageLevel = 'info') =>
         done('window.showMessage', { level, message }),
       /** The chosen id, or `null` if the user closed it. */
+      /** Shows a line in the status bar while `task` runs. It goes away however the task ends. */
+      withProgress: async <T>(
+        title: string,
+        task: (report: (step: { message?: string; percent?: number }) => void) => Promise<T>,
+      ): Promise<T> => {
+        const progressId = `p${String(++progressCount)}`;
+        const send = (more: object): Promise<void> =>
+          done('window.progress', { progressId, title, ...more }).catch((e: unknown) => {
+            // Showing progress must never break the work itself.
+            log('warn')(`window.progress: ${String(e)}`);
+          });
+        await send({});
+        try {
+          return await task((step) => void send(step));
+        } finally {
+          await send({ done: true });
+        }
+      },
       showQuickPick: (
         items: { id: string; label: string; description?: string }[],
         options: { title?: string; signal?: AbortSignal } = {},

@@ -206,4 +206,22 @@ describe('mock surfaces', () => {
     expect(host.items.list().map((i) => i.title)).toContain('Saved');
     await host.dispose();
   });
+
+  it('shows progress only while the task runs, even if it fails', async () => {
+    make();
+    const calls = (): unknown[] =>
+      mock.host.rpcLog.filter((c) => c.method === 'window.progress').map((c) => c.params);
+    await expect(
+      mock.ctx.api.window.withProgress('Importing', async (report) => {
+        report({ percent: 50 });
+        await mock.host.idle();
+        throw new Error('stopped');
+      }),
+    ).rejects.toThrow('stopped');
+    expect(calls()).toEqual([
+      expect.objectContaining({ title: 'Importing' }),
+      expect.objectContaining({ percent: 50 }),
+      expect.objectContaining({ done: true }),
+    ]);
+  });
 });
