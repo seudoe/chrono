@@ -44,7 +44,8 @@
     "clean": "node ../../tools/scripts/rm.mjs dist coverage .turbo"
   },
   "dependencies": {
-    "@chrono/protocol": "workspace:*"
+    "@chrono/protocol": "workspace:*",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@chrono/config": "workspace:*",

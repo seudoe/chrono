@@ -1,8 +1,14 @@
 /**
- * create-chrono-extension: Scaffolder: `npm create chrono-extension`.
- *
- * Placeholder. Implemented in prompt 07.
+ * create-chrono-extension: `npm create chrono-extension`.
  */
+export { checkName, linkRepository, ScaffoldError, scaffold } from './scaffold.js';
+export {
+  projectFiles,
+  TEMPLATES,
+  type Language,
+  type Project,
+  type Template,
+} from './templates.js';
 
 /** Package identifier, used by smoke tests and diagnostics. */
 export const PACKAGE_NAME = 'create-chrono-extension';
