@@ -299,3 +299,17 @@ describe('HostSupervisor', () => {
     await p;
   });
 });
+
+describe('sleep and wake', () => {
+  it('does not count time asleep as a missed heartbeat', async () => {
+    const started = sup.activate('a.one');
+    ready('a.one');
+    await started;
+    sup.suspend();
+    await advance(60 * 60_000);
+    sup.resume();
+    sup.tick();
+    expect(lastHost('a.one').destroyed).toBe(false);
+    expect(crashes['a.one']).toBeUndefined();
+  });
+});

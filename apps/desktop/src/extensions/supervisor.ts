@@ -54,6 +54,7 @@ export class HostSupervisor {
   private readonly hosts = new Map<string, Running>();
   private readonly waiting: { id: string; go: () => void }[] = [];
   private timer: ReturnType<typeof setInterval> | undefined;
+  private asleep = false;
   private router: RpcRouter | undefined;
   private connSeq = 0;
 
@@ -287,8 +288,24 @@ export class HostSupervisor {
     this.timer.unref();
   }
 
+  /** The computer is going to sleep: silence from a worker is expected until it wakes. */
+  suspend(): void {
+    this.asleep = true;
+  }
+
+  /** Awake again: time spent asleep counts neither as a missed heartbeat nor as idleness. */
+  resume(): void {
+    this.asleep = false;
+    const now = this.deps.clock();
+    for (const h of this.hosts.values()) {
+      h.lastBeat = now;
+      h.lastActivity = now;
+    }
+  }
+
   /** Heartbeat, idle and memory checks. Exposed for tests (fake timers). */
   tick(): void {
+    if (this.asleep) return;
     const now = this.deps.clock();
     const { limits } = this.deps;
     for (const [id, h] of [...this.hosts]) {

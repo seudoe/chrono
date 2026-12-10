@@ -116,12 +116,18 @@ export class ExtensionRuntime {
         );
         this.crashes.set(id, times);
         void admin('recordCrash', { id, at, windowMs: limits.quarantineWindowMs });
+        if ((this.upgrading.get(id) ?? 0) > at) void this.undoUpdate(id);
         return times;
       },
       quarantine: (id, reason) => {
         log(id, 'error', `Quarantined: ${reason}`);
         this.crashes.delete(id);
         void this.manager.quarantine(id);
+        this.notify(
+          id,
+          this.manager.manifestOf(id)?.displayName ?? id,
+          'Turned off after crashing repeatedly. You can turn it on again in Extensions.',
+        );
       },
       memoryOf: (pid) => {
         const m = app.getAppMetrics().find((x) => x.pid === pid);
@@ -316,9 +322,16 @@ export class ExtensionRuntime {
   }
 
   private readonly admin: Admin;
+  private readonly upgrading = new Map<string, number>();
   private readonly notify: (id: string, title: string, body: string) => void;
 
   async start(): Promise<void> {
+    powerMonitor.on('suspend', () => {
+      this.supervisor.suspend();
+    });
+    powerMonitor.on('resume', () => {
+      this.supervisor.resume();
+    });
     await this.manager.refresh();
     const saved = await this.admin('jobsList', {});
     if (saved.ok) {
@@ -355,8 +368,19 @@ export class ExtensionRuntime {
   installed(id: string, upgraded: boolean): void {
     const reason = upgraded ? 'onUpgrade' : 'onInstall';
     if (this.manager.manifestOf(id)?.activationEvents.includes(reason) === true) {
+      // A crash while the new version migrates its data puts the previous version back.
+      if (upgraded) this.upgrading.set(id, Date.now() + 60_000);
       void this.activate(id, reason);
     }
+  }
+
+  private async undoUpdate(id: string): Promise<void> {
+    this.upgrading.delete(id);
+    const name = this.manager.manifestOf(id)?.displayName ?? id;
+    const back = await this.manager.rollback(id);
+    if (!back.ok) return;
+    this.crashes.delete(id);
+    this.notify(id, name, `The update failed to start, so version ${back.value.version} is back.`);
   }
 
   private async tick(): Promise<void> {
