@@ -65,6 +65,7 @@ import {
   pendingMigrations,
   schemaVersion,
 } from '@chrono/host/migrations';
+import type { Seeder } from '@chrono/host/fixtures';
 import { applyOperations, type ChangeBatch, type PipelineDeps } from '@chrono/host/pipeline';
 import {
   exceptionsFor,
@@ -166,6 +167,11 @@ export class DataService {
   }
 
   // ---- plumbing -------------------------------------------------------------------------------
+
+  /** For loading test data into a development profile. */
+  get seeder(): Seeder {
+    return { deps: this.deps, userId: this.userId, deviceId: this.deviceId };
+  }
 
   private get deps(): PipelineDeps {
     return { db: this.db, ids: this.ids, now: this.nowFn, publish: this.onChange };

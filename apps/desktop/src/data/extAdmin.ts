@@ -9,6 +9,7 @@ import type { IpcError } from '../shared/ipc/define.js';
 import type { ExtError } from '@chrono/host/errors';
 import type { InstallStatus } from '@chrono/host/authorize';
 import * as prefs from '@chrono/host/extPrefs';
+import { seedFixture } from '@chrono/host/fixtures';
 import type { DataService } from './service.js';
 
 export const toIpc = (r: Result<unknown, ExtError>): Result<unknown, IpcError> =>
@@ -40,6 +41,8 @@ const Install = z
 const jobId = z.string().min(1).max(64);
 
 const schemas = {
+  /** Development profiles only: main asks for it for a new one. */
+  seed: z.object({ fixture: z.unknown() }).strict(),
   jobsList: z.object({}).strict(),
   dynamicJobs: z.object({ id }).strict(),
   notificationsTake: z.object({ now: z.number() }).strict(),
@@ -97,6 +100,14 @@ export function adminOp(svc: DataService, op: string, raw: unknown): Result<unkn
   if (!parsed.success) return bad(parsed.error.issues[0]?.message ?? 'Invalid arguments.');
   const a = parsed.data as Record<string, unknown>;
   switch (op) {
+    case 'seed':
+      try {
+        seedFixture(svc.seeder, a.fixture);
+        return ok(null);
+      } catch (e) {
+        const message = e instanceof Error ? e.message.slice(0, 500) : 'Bad test data.';
+        return err(domainError('VALIDATION_FAILED', message));
+      }
     case 'dynamicJobs':
       return ok(prefs.jobsList(svc.db, String(a.id)));
     case 'notificationsTake':

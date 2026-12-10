@@ -207,7 +207,7 @@ export const contract = {
   extensions: {
     list: method({ params: z.object({}), result: entity<ExtensionInfoDto[]>(), errors: [] }),
     pickPackage: method({
-      params: z.object({ kind: z.enum(['zip', 'folder']) }),
+      params: z.object({ kind: z.enum(['zip', 'folder', 'startup']) }),
       result: z.object({ pending: entity<PendingInstallDto>().nullable() }),
       errors: ['VALIDATION_FAILED'],
     }),

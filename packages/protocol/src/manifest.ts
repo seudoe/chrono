@@ -311,6 +311,12 @@ function crossChecks(m: Manifest, opts: ValidateOptions): ManifestIssue[] {
     add('error', '/capabilities', `"${c}" is both required and optional`, 'List it in one place.');
   }
   const declared = new Set<Capability>([...m.capabilities.required, ...m.capabilities.optional]);
+  for (const list of ['required', 'optional'] as const) {
+    const all = m.capabilities[list];
+    for (const c of new Set(all.filter((x, i) => all.indexOf(x) !== i))) {
+      add('error', `/capabilities/${list}`, `"${c}" is listed twice`, 'Remove one.');
+    }
+  }
 
   // network
   const origins: string[] = [];

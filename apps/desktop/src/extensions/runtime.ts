@@ -3,7 +3,7 @@
  * modules next to this file; this only connects them to windows, dialogs, notifications and the
  * data service.
  */
-import { watch, type FSWatcher } from 'node:fs';
+import { existsSync, watch, type FSWatcher } from 'node:fs';
 import { lookup as dnsLookup } from 'node:dns/promises';
 import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -29,6 +29,7 @@ import type {
 } from '../shared/ipc/contract.js';
 import type { IpcResult } from '../shared/ipc/define.js';
 import { isDataMethod } from '@chrono/host/extData';
+import { buildStamp, triggersReload } from '../main/devHost.js';
 import { AuthBroker } from '@chrono/host/auth';
 import { DEFAULT_LIMITS, EXT_COMPAT_VERSION } from '@chrono/host/config';
 import { ContributionRegistry } from '@chrono/host/contributions';
@@ -55,6 +56,10 @@ export interface RuntimeDeps {
   /** Directory of the bundled main process output (`out/`). */
   readonly outDir: string;
   readonly safeMode: boolean;
+  /** A package named on the command line, offered for installation once. */
+  readonly startupPackage?: string | undefined;
+  /** Development folders were named, and will be (re)installed after start. */
+  readonly developing?: boolean;
   readonly getWindow: () => BrowserWindow | undefined;
   readonly openItem: (id: string) => void;
   readonly emit: (event: ExtensionUiEvent) => void;
@@ -78,6 +83,7 @@ export class ExtensionRuntime {
   private readonly crashes = new Map<string, number[]>();
   private timer: NodeJS.Timeout | undefined;
   private readonly watchers: FSWatcher[] = [];
+  private startupTaken = false;
 
   constructor(private readonly deps: RuntimeDeps) {
     const limits = DEFAULT_LIMITS;
@@ -368,6 +374,8 @@ export class ExtensionRuntime {
     }
     if (this.deps.safeMode) return;
     for (const id of this.manager.ids()) {
+      // A development folder is about to be installed again; do not start the old copy first.
+      if (this.deps.developing === true && this.manager.info(id)?.dev === true) continue;
       if (this.manager.manifestOf(id)?.activationEvents.includes('onStartupFinished') === true) {
         void this.activate(id, 'onStartupFinished');
       }
@@ -515,13 +523,21 @@ export class ExtensionRuntime {
    */
   async loadDevelopment(paths: readonly string[]): Promise<void> {
     for (const path of paths) {
+      let stamp = buildStamp(path);
       await this.installDevelopment(path);
       let pending: NodeJS.Timeout | undefined;
       try {
         this.watchers.push(
-          watch(path, { recursive: true }, () => {
+          watch(path, { recursive: true }, (_event, file) => {
+            const marker = existsSync(join(path, 'dist', '.build-id'));
+            if (file !== null && !triggersReload(file, marker)) return;
             clearTimeout(pending);
-            pending = setTimeout(() => void this.installDevelopment(path), 500);
+            pending = setTimeout(() => {
+              const next = buildStamp(path);
+              if (next !== undefined && next === stamp) return;
+              stamp = next;
+              void this.installDevelopment(path);
+            }, 500);
           }),
         );
       } catch {
@@ -621,13 +637,18 @@ export class ExtensionRuntime {
 
   /** Opens the native picker and stages what the user chose. The renderer never names a path. */
   async pickPackage(
-    kind: 'zip' | 'folder',
+    kind: 'zip' | 'folder' | 'startup',
   ): Promise<Result<PendingInstallDto | null, { code: string; message: string }>> {
+    if (kind === 'startup') {
+      const path = this.startupTaken ? undefined : this.deps.startupPackage;
+      this.startupTaken = true;
+      return path === undefined ? ok(null) : this.stageFile(path);
+    }
     const opts =
       kind === 'zip'
         ? {
             properties: ['openFile' as const],
-            filters: [{ name: 'Chrono extension', extensions: ['zip', 'chronoext'] }],
+            filters: [{ name: 'Chrono extension', extensions: ['chx', 'zip', 'chronoext'] }],
           }
         : { properties: ['openDirectory' as const] };
     const win = this.deps.getWindow();
@@ -638,10 +659,23 @@ export class ExtensionRuntime {
     const path = res.filePaths[0];
     if (res.canceled || path === undefined) return ok(null);
     if (kind === 'folder') return this.manager.stage({ kind, path });
-    if ((await stat(path)).size > MAX_PACKAGE_BYTES) {
+    return this.stageFile(path);
+  }
+
+  private async stageFile(
+    path: string,
+  ): Promise<Result<PendingInstallDto, { code: string; message: string }>> {
+    const size = await stat(path).then(
+      (s) => s.size,
+      () => undefined,
+    );
+    if (size === undefined) {
+      return err({ code: 'VALIDATION_FAILED', message: 'That file cannot be read.' });
+    }
+    if (size > MAX_PACKAGE_BYTES) {
       return err({ code: 'VALIDATION_FAILED', message: 'The package is too large.' });
     }
-    return this.manager.stage({ kind, data: await readFile(path) });
+    return this.manager.stage({ kind: 'zip', data: await readFile(path) });
   }
 
   stop(): void {

@@ -1,5 +1,6 @@
 /** Main process (prompt 04 §2): kept light. Lifecycle, window, tray, protocol, IPC router. */
-import { join, resolve } from 'node:path';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
 import {
   app,
   BrowserWindow,
@@ -21,6 +22,7 @@ import { ExtensionRuntime } from '../extensions/runtime.js';
 import type { ChangeBatchDto } from '../shared/ipc/contract.js';
 import { startAlerts, type AlertsController } from './alerts.js';
 import { DataClient } from './dataClient.js';
+import { isolatedUserData, launchOptions, rendererQuery } from './devHost.js';
 import { appIcon } from './icon.js';
 import { setupUpdater } from './updater.js';
 import { registerSchemePrivileges, serveRenderer } from './protocol.js';
@@ -35,17 +37,16 @@ import {
 
 const APP_ID = 'app.chrono.desktop';
 const args = process.argv.slice(1);
-const flag = (name: string): string | undefined =>
-  args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
 const hasFlag = (name: string): boolean => args.includes(`--${name}`);
 
 const safeMode = hasFlag('safe-mode');
 const startHidden = hasFlag('hidden');
-const developmentPaths = args
-  .filter((a) => a.startsWith('--extensionDevelopmentPath='))
-  .map((a) => resolve(a.slice('--extensionDevelopmentPath='.length)));
-// Development extensions never touch the everyday profile unless one is named.
-const profileName = flag('profile') ?? (developmentPaths.length > 0 ? 'dev' : 'default');
+const options = launchOptions(args);
+const { developmentPaths, profileName } = options;
+// Before the single-instance lock, so a development window can run beside the everyday app.
+if (options.isolated) {
+  app.setPath('userData', isolatedUserData(app.getPath('userData'), profileName));
+}
 
 registerSchemePrivileges([EXTENSION_SCHEME_PRIVILEGES]);
 app.enableSandbox();
@@ -157,7 +158,7 @@ function createWindow(): BrowserWindow {
       mainWindow = createWindow();
     }
   });
-  void win.loadURL(APP_URL);
+  void win.loadURL(`${APP_URL}${rendererQuery(options)}`);
   return win;
 }
 
@@ -271,6 +272,8 @@ if (!app.requestSingleInstanceLock()) {
     installMacMenu();
 
     const dir = join(app.getPath('userData'), 'profiles', profileName);
+    if (options.cleanProfile) rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
+    const newProfile = !existsSync(dir);
     data = new DataClient({
       entry: join(__dirname, '..', 'data', 'entry.cjs'),
       init: {
@@ -297,6 +300,8 @@ if (!app.requestSingleInstanceLock()) {
       profileDir: dir,
       outDir: join(__dirname, '..'),
       safeMode,
+      startupPackage: options.install,
+      developing: developmentPaths.length > 0,
       server: () => account?.api(),
       getWindow,
       openItem: (id) => {
@@ -365,9 +370,21 @@ if (!app.requestSingleInstanceLock()) {
       },
     });
     await data.start();
-    await controller.start().catch((e: unknown) => {
-      process.stderr.write(`Sync did not start: ${String(e)}\n`);
-    });
+    // A development window never syncs: test data must not reach a real account.
+    if (developmentPaths.length === 0) {
+      await controller.start().catch((e: unknown) => {
+        process.stderr.write(`Sync did not start: ${String(e)}\n`);
+      });
+    }
+    if (newProfile && options.seed !== undefined) {
+      try {
+        const fixture = JSON.parse(readFileSync(options.seed, 'utf8')) as unknown;
+        const seeded = await client.call('xhost.admin', { op: 'seed', args: { fixture } });
+        if (!seeded.ok) process.stderr.write(`[ext dev] test data: ${seeded.error.message}\n`);
+      } catch (e) {
+        process.stderr.write(`[ext dev] test data was not loaded: ${String(e)}\n`);
+      }
+    }
     await runtime.start().catch((e: unknown) => {
       // The calendar must work even if extensions cannot.
       process.stderr.write(`Extensions did not start: ${String(e)}\n`);

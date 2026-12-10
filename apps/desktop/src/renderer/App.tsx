@@ -38,6 +38,7 @@ import {
 } from './extensionUi.js';
 import { ExtensionViews, viewKey } from './ExtensionViews.js';
 import { persistable, useUi, type ActivityId, type PersistedUi, type UiState } from './store.js';
+import { devHostProfile, installRequested } from './launch.js';
 import {
   keys,
   queryClient,
@@ -63,6 +64,14 @@ const ACTIVITIES: readonly ActivityItem[] = [
 ];
 
 /** Restores the saved layout once, then saves changes (debounced) back through `settings`. */
+/** Impossible to mistake for the real calendar. */
+const DEV_BANNER = {
+  background: '#a2490b',
+  color: '#ffffff',
+  borderRadius: 4,
+  padding: '2px 10px',
+} as const;
+
 function usePersistedUi(): void {
   const settings = useSettings().data;
   const dirs = useDirectories().data;
@@ -87,6 +96,8 @@ function usePersistedUi(): void {
           }),
       checked,
       hydrated: true,
+      // `chrono install` opens straight on the installer.
+      ...(installRequested ? { activity: 'extensions' as const } : {}),
     });
   }, [hydrated, settings, dirs]);
 
@@ -328,7 +339,19 @@ export function App(): ReactNode {
     <>
       <AppShell
         titleBar={
-          <TitleBar leading={t('app.name')} insetStart={mac ? 78 : 0} insetEnd={mac ? 0 : 140} />
+          <TitleBar
+            leading={
+              devHostProfile === null ? (
+                t('app.name')
+              ) : (
+                <strong role="status" style={DEV_BANNER}>
+                  {t('app.devHost', { profile: devHostProfile })}
+                </strong>
+              )
+            }
+            insetStart={mac ? 78 : 0}
+            insetEnd={mac ? 0 : 140}
+          />
         }
         activityBar={
           <ActivityBar

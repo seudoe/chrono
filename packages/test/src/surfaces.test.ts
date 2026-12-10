@@ -174,4 +174,10 @@ describe('mock surfaces', () => {
     await expect(host.scheduler.runJob('none')).rejects.toThrow('No handler');
     await expect(host.clock.advance('soon')).rejects.toThrow('ISO 8601');
   });
+
+  it('rejects a permission listed twice', () => {
+    make();
+    const doubled = { ...manifest, capabilities: { required: ['storage', 'storage'] } };
+    expect(() => createMockContext({ manifest: doubled })).toThrow('listed twice');
+  });
 });

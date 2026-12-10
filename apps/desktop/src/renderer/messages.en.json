@@ -187,6 +187,7 @@
   "welcome.empty": "Start empty",
   "welcome.personal": "Personal",
   "welcome.work": "Work",
+  "app.devHost": "Extension Development Host — profile “{profile}”",
   "ext.title": "Extensions",
   "ext.installZip": "Install from file…",
   "ext.installFolder": "Load folder (developer)…",

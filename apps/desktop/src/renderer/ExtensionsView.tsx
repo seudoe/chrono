@@ -1,5 +1,5 @@
 /** The Extensions page: install with consent, review permissions, turn off, uninstall. */
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { AlertDialog, Button, EmptyState } from '@chrono/ui-kit';
 import { CAPABILITY_INFO, type Capability } from '@chrono/protocol';
@@ -7,6 +7,7 @@ import type { ExtensionInfoDto, PendingInstallDto } from '../shared/ipc/index.js
 import { api, unwrap } from './api.js';
 import { attempt, notify } from './actions.js';
 import { t } from './i18n.js';
+import { installRequested } from './launch.js';
 import { queryClient } from './queries.js';
 import { ExtensionSettings } from './extensionUi.js';
 
@@ -389,12 +390,16 @@ export function ExtensionsView(): ReactNode {
     refetchInterval: 3000,
   });
   const [pending, setPending] = useState<PendingInstallDto>();
-  const pick = (kind: 'zip' | 'folder'): void => {
+  const pick = (kind: 'zip' | 'folder' | 'startup'): void => {
     void attempt(async () => {
       const r = await unwrap(api.extensions.pickPackage({ kind }));
       if (r.pending !== null) setPending(r.pending);
     }, t('ext.failed'));
   };
+  useEffect(() => {
+    // Main hands the file over once; the consent dialog is the same as for a picked one.
+    if (installRequested) pick('startup');
+  }, []);
   const items = list.data ?? [];
   // Emergency stop: every extension off at once; each can be turned on again by itself.
   const stopAll = (): void => {

@@ -167,7 +167,10 @@ export function createHostWindow(opts: HostWindowOptions): HostWindow {
     finish('closed');
   });
   // An in-memory partition lives as long as the app: nothing may carry over between activations.
-  void wipe(ses).then(() => win.loadURL(`${EXT_SCHEME}://${opts.id}${HOST_PREFIX}host.html`));
+  void wipe(ses)
+    .then(() => win.loadURL(`${EXT_SCHEME}://${opts.id}${HOST_PREFIX}host.html`))
+    // Stopped while loading; the supervisor already knows from the window closing.
+    .catch(() => undefined);
 
   return {
     id: opts.id,
