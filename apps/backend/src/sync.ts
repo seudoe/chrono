@@ -2,6 +2,7 @@
 import { log } from './log.js';
 import type { EntityType, Operation } from '@chrono/core';
 import {
+  type Change,
   mergeOp,
   parseOperation,
   type PullPage,
@@ -106,6 +107,35 @@ export function push(
   });
 }
 
+/**
+ * A page also carries what its entries lean on (their item, folders, reminders), because the device
+ * may not have it: it can be on a later page, or gone since the device emptied its trash.
+ */
+function withRelated(user: UserData, page: readonly Change[]): Change[] {
+  const out = new Map(page.map((c) => [`${c.type} ${c.key}`, c]));
+  const add = (more: readonly Change[]): void => {
+    for (const c of more) if (!out.has(`${c.type} ${c.key}`)) out.set(`${c.type} ${c.key}`, c);
+  };
+  const field = (c: Change, name: string): string | undefined => {
+    const value = (c.entity as Record<string, unknown> | null)?.[name];
+    return typeof value === 'string' ? value : undefined;
+  };
+  const found = (name: string, changes: Iterable<Change>): string[] => [
+    ...new Set([...changes].flatMap((c) => field(c, name) ?? [])),
+  ];
+
+  add(user.currentOf('item', [...found('itemId', page), ...found('seriesId', page)]));
+  const items = [...out.values()].filter((c) => c.type === 'item' && c.entity !== null);
+  add(user.recordsOf(items.map((c) => c.key)));
+  let wanted = [...found('directoryId', items), ...found('parentId', page)];
+  while (wanted.length > 0) {
+    const folders = user.currentOf('directory', wanted);
+    add(folders);
+    wanted = found('parentId', folders).filter((id) => !out.has(`directory ${id}`));
+  }
+  return [...out.values()];
+}
+
 export function pull(user: UserData, cursor: number, limit: number): PullPage | 'resync' {
   const { seq, pruned } = user.cursor();
   // A cursor from the future means the server's data was replaced.
@@ -115,7 +145,7 @@ export function pull(user: UserData, cursor: number, limit: number): PullPage | 
   const changes = hasMore ? rows.slice(0, limit) : rows;
   const nextCursor = hasMore ? (changes.at(-1)?.seq ?? cursor) : seq;
   return {
-    changes,
+    changes: withRelated(user, changes),
     conflicts: user.conflictsBetween(cursor, nextCursor),
     nextCursor,
     hasMore,

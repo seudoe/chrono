@@ -724,8 +724,9 @@ no deployment, cloud database, cloud storage or real email yet.
 ### How to run it
 
 1. `pnpm dev:server` in its own terminal (port 8787, data in `apps/backend/data/`).
-2. Optional AI: copy `apps/backend/.env.example` to `apps/backend/.env`, set `GROQ_API_KEY`
-   and/or `GEMINI_API_KEY` (one key each). Without keys, AI answers are placeholders.
+2. Optional AI: set `GROQ_API_KEY` and/or `GEMINI_API_KEY` in `apps/backend/.env.local` or `.env`
+   (see `.env.example`). Of a `GROQ_API_KEYS` list only the first is used. Without keys, AI answers
+   are placeholders.
 3. In the app: Settings → Account and sync → Sign in. The browser opens; type any email address.
    **The sign-in code is printed in the server's window.**
 4. To try a second device on the same PC, run the app with another data folder, from
@@ -753,7 +754,9 @@ no deployment, cloud database, cloud storage or real email yet.
   `pnpm build` first, otherwise skipped). The real app was also driven through sign-in once.
 - Local latency on this laptop: push of one change 2 ms (median), push of 500 changes 170 ms,
   pull of 500 changes 10 ms. These say nothing about a deployed server.
-- Not checked against a real Groq or Gemini key: provider code is tested with fake responses.
+- Groq, live (2026-12-10, one key): plain text, JSON schema answers, text extraction, a tool call
+  and the streamed follow-up, each in 0.5–1.3 s.
+- Not checked: Gemini and image reading (no key in the backend env file).
 
 ### Provider facts (checked 2026-12-10)
 
@@ -768,15 +771,19 @@ paid from January. That is 5,000 requests a day, above the default `AI_DAILY_ALL
 
 ### Errors hit and how they were fixed (08)
 
-| Problem                                                                                                                                    | Fix                                                      |
-| ------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------- |
-| Better Auth cannot use the `libsql` driver                                                                                                 | Accounts live in their own `node:sqlite` file.           |
-| Built server failed: `Cannot find package 'sqlite'`                                                                                        | tsup was stripping `node:`; `removeNodeProtocol: false`. |
-| A change the server ignored never came back to its sender (found by the simulator)                                                         | Push resends every entity an operation named.            |
-| Syncing a deleted outside item again brought it back; folder restore missed items                                                          | Fixed in the merge rules.                                |
-| The sign-in router's 64 KB limit applied to **all** of `/v1`: uploads, files and AI images over 64 KB were refused (found while measuring) | Limit set on sign-in paths only; test added.             |
-| One change over the size limit would have blocked the queue forever                                                                        | It is set aside and listed under "Could not sync".       |
-| The desktop acted on "erase this device" only when refreshing its token                                                                    | Handled on any request.                                  |
+| Problem                                                                                                                                    | Fix                                                        |
+| ------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------- |
+| Better Auth cannot use the `libsql` driver                                                                                                 | Accounts live in their own `node:sqlite` file.             |
+| Built server failed: `Cannot find package 'sqlite'`                                                                                        | tsup was stripping `node:`; `removeNodeProtocol: false`.   |
+| A change the server ignored never came back to its sender (found by the simulator)                                                         | Push resends every entity an operation named.              |
+| Syncing a deleted outside item again brought it back; folder restore missed items                                                          | Fixed in the merge rules.                                  |
+| The sign-in router's 64 KB limit applied to **all** of `/v1`: uploads, files and AI images over 64 KB were refused (found while measuring) | Limit set on sign-in paths only; test added.               |
+| One change over the size limit would have blocked the queue forever                                                                        | It is set aside and listed under "Could not sync".         |
+| Streamed answers counted tokens twice: Groq sends the totals twice (found in the live run)                                                 | Only the last totals are reported.                         |
+| A request no provider answered still used up the day's AI allowance                                                                        | Extract and complete give it back.                         |
+| `.env.local` and `GROQ_API_KEYS` were ignored                                                                                              | Both are read; the first listed key is used.               |
+| A device could stop syncing for good: a pulled event pointed at a folder it had emptied from trash, or one on a later page                 | Each page carries the items, folders and reminders needed. |
+| The desktop acted on "erase this device" only when refreshing its token                                                                    | Handled on any request.                                    |
 
 ### Still to do in 08
 
@@ -785,4 +792,6 @@ paid from January. That is 5,000 requests a day, above the default `AI_DAILY_ALL
 - Conflicts can be read and dismissed, but there is no "restore the other value" button.
 - Access granted to extensions is not synced: it is approved on each device.
 - Emptying the trash is local; it is not sent to other devices.
+- Overlays and `ownerScope` carry each device's local user id. Nothing reads them yet; map them to
+  the account before overlays or sharing are built.
 - No admin routes, no Claude adapter, no spend-based kill switch, no mobile or web client.

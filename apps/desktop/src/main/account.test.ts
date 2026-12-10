@@ -294,4 +294,47 @@ describe.skipIf(!existsSync(SERVER))('desktop sync against the real server', () 
     expect(a.account.state().phase).toBe('signedOut');
     expect(a.titles()).toEqual(['In the account']);
   }, 60_000);
+  it('brings back what was restored elsewhere after the trash was emptied here', async () => {
+    const a = make('Emptier');
+    const folder = a.svc.directoriesCreate({ parentId: null, name: 'Old' });
+    if (!folder.ok) throw new Error(folder.error.message);
+    const item = a.add('Filed');
+    expect(a.svc.itemsMove({ ids: [item.id], directoryId: folder.value.id }).ok).toBe(true);
+    const alerts = [
+      {
+        id: '01a25fcd-6742-7024-b0a5-f5a081a381f9',
+        itemId: item.id,
+        trigger: { type: 'relative', anchor: 'start', offset: '-PT10M' },
+        source: 'user',
+        channels: ['desktop'],
+        persistent: false,
+        enabled: true,
+      } as never,
+    ];
+    expect(a.svc.itemsSetAlerts({ id: item.id, alerts }).ok).toBe(true);
+    await a.signIn('trash@example.com');
+    await a.account.choose('merge');
+    await a.settle();
+    const b = make('Restorer');
+    await b.signIn('trash@example.com');
+    await b.settle();
+
+    // The laptop trashes the folder and empties the trash; the other device has not heard yet.
+    expect(a.svc.directoriesDelete({ id: folder.value.id }).ok).toBe(true);
+    await a.settle();
+    a.svc.trashPurge({});
+    expect(b.svc.itemsUpdate({ id: item.id, changes: { title: 'Renamed' } }).ok).toBe(true);
+    await b.settle();
+    // The delete wins over the rename, which is listed as a conflict.
+    expect((await b.account.issues()).conflicts).toHaveLength(1);
+    await a.settle();
+
+    // Restored there, it comes back here whole, reminder included.
+    expect(b.svc.directoriesRestore({ id: folder.value.id }).ok).toBe(true);
+    await b.settle();
+    await a.settle();
+    expect(a.titles()).toEqual(['Filed']);
+    expect(b.titles()).toEqual(['Filed']);
+    expect(Number(a.svc.db.get('SELECT COUNT(*) AS n FROM alerts')?.n)).toBe(1);
+  }, 60_000);
 });

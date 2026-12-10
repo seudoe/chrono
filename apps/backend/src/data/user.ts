@@ -146,6 +146,22 @@ export function forUser(db: Db, userId: string) {
         cursor,
         limit,
       ).map(change),
+    currentOf: (type: 'item' | 'directory', keys: readonly string[]): Change[] =>
+      all(
+        `SELECT type, key, json, seq FROM sync_entities WHERE user_id = ? AND type = ? AND json IS NOT NULL
+           AND key IN (SELECT value FROM json_each(?))`,
+        type,
+        JSON.stringify(keys),
+      ).map(change),
+    /** Reminders, exceptions, links and overlays of these items. */
+    recordsOf: (itemIds: readonly string[]): Change[] =>
+      all(
+        `SELECT type, key, json, seq FROM sync_entities WHERE user_id = ? AND json IS NOT NULL
+           AND type IN ('exception', 'alert', 'trackerLink', 'overlay')
+           AND COALESCE(json_extract(json, '$.itemId'), json_extract(json, '$.seriesId'))
+             IN (SELECT value FROM json_each(?))`,
+        JSON.stringify(itemIds),
+      ).map(change),
     conflictsBetween: (after: number, upTo: number): Conflict[] =>
       all(
         'SELECT * FROM conflicts WHERE user_id = ? AND seq > ? AND seq <= ? ORDER BY seq',

@@ -298,6 +298,22 @@ describe('jobs, files and account', () => {
   });
 });
 
+describe('pull pages', () => {
+  it('carry the folders an item needs, even when those are on a later page', async () => {
+    const a = await s.signIn('pages@example.com');
+    const outer = folder('Outer');
+    const inner = folder('Inner', outer.id);
+    const filed = item({ title: 'Filed', directoryId: inner.id });
+    const op = builder();
+    await push(a, [op.createDirectory(outer), op.createDirectory(inner), op.createItem(filed)]);
+    // Renaming moves the folders behind the item in the change order.
+    await push(a, [op.renameDirectory(outer, 'Outer 2'), op.renameDirectory(inner, 'Inner 2')]);
+    const first = (await a.call<PullPage>('GET', '/v1/sync/pull?cursor=0&limit=1')).body;
+    expect(first.hasMore).toBe(true);
+    expect(first.changes.map((c) => c.key).sort()).toEqual([filed.id, inner.id, outer.id].sort());
+  });
+});
+
 describe('AI gateway', () => {
   const chat = { turnId: '', purpose: 'assistant', messages: [{ role: 'user', content: 'hi' }] };
 
