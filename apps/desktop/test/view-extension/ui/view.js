@@ -10,8 +10,10 @@ const call = (method, params = {}) =>
     pending.set(id, resolve);
     window.chronoView.postMessage({ v: 1, id, method, params });
   });
+let init;
 window.chronoView.onMessage((m) => {
-  if (m.event === 'view.message') echoed(m.payload.message);
+  if (m.event === 'view.init') init = m.payload;
+  else if (m.event === 'view.message') echoed(m.payload.message);
   else pending.get(m.id)?.(m);
 });
 const attempt = (fn) => {
@@ -48,5 +50,9 @@ const code = (r) => (r.error ? r.error.code : 'ok');
   out.theme = getComputedStyle(document.documentElement).getPropertyValue('--chrono-text')
     ? 'ok'
     : 'missing';
+  out.init =
+    init?.viewId === 'attack.view.panel' && typeof init.environment.zone === 'string'
+      ? 'ok'
+      : 'missing';
   document.getElementById('out').textContent = JSON.stringify(out);
 })();

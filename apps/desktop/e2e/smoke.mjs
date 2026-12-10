@@ -130,6 +130,7 @@ async function checkView() {
     network: 'METHOD_NOT_FOUND',
     worker: 'ok',
     theme: 'ok',
+    init: 'ok',
   };
   for (const [k, v] of Object.entries(want)) check(`view: ${k}`, got[k] === v, String(got[k]));
   await inFrame(`location.href = 'other.html'`);
