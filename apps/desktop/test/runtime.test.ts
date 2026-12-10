@@ -24,6 +24,9 @@ const canRun =
 interface Run {
   readonly fatal?: string;
   readonly ran: boolean;
+  readonly spinEnded: boolean;
+  readonly bloatEnded: boolean;
+  readonly aliveAfter: boolean;
   readonly coldActivationMs: number;
   readonly result: Record<string, string | number>;
   readonly memoryMb: number[];
@@ -45,7 +48,7 @@ describe.skipIf(!canRun)('@security runtime end to end', () => {
         RUNTIME_OUT: out,
         RUNTIME_FIXTURE: join(app, 'test', 'runtime-extension'),
       },
-      timeout: 100_000,
+      timeout: 160_000,
       encoding: 'utf8',
     });
     expect(existsSync(out), r.stderr).toBe(true);
@@ -53,7 +56,7 @@ describe.skipIf(!canRun)('@security runtime end to end', () => {
     expect(run.fatal).toBeUndefined();
     const { audit: _audit, ...summary } = run as Run & { audit?: unknown };
     process.stdout.write(`[runtime] ${JSON.stringify(summary)}\n`);
-  }, 120_000);
+  }, 180_000);
 
   it('runs a command and lets approved calls through', () => {
     expect(run.ran).toBe(true);
@@ -80,6 +83,10 @@ describe.skipIf(!canRun)('@security runtime end to end', () => {
 
   it('limits a flood without dying', () => {
     expect(Number(run.result.floodRefused)).toBeGreaterThan(200);
+  });
+
+  it('ends an endless loop and a memory hog, and keeps serving', () => {
+    expect(run).toMatchObject({ spinEnded: true, bloatEnded: true, aliveAfter: true });
   });
 
   it('stops at once when disabled, and never stores a secret in clear text', () => {

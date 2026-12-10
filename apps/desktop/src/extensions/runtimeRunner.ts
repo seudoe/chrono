@@ -92,6 +92,19 @@ async function run(): Promise<void> {
     .filter((m) => m.type === 'Tab')
     .map((m) => Math.round(m.memory.workingSetSize / 1024));
 
+  // A worker that hogs the processor or the memory is ended; the app keeps answering.
+  const ended = async (command: string): Promise<boolean> => {
+    await runtime.runCommand(ID, command);
+    for (let i = 0; i < 80; i++) {
+      await sleep(500);
+      if (runtime.manager.info(ID)?.runtime !== 'running') return true;
+    }
+    return false;
+  };
+  const spinEnded = await ended('attack.runtime.spin');
+  const bloatEnded = await ended('attack.runtime.bloat');
+  const aliveAfter = (await ask('items.query', { limit: 1 })).ok;
+
   // Disabling must take effect at once and stop the process.
   await runtime.manager.setEnabled(ID, false);
   const afterDisable = await ask('items.query', {});
@@ -100,6 +113,9 @@ async function run(): Promise<void> {
     out,
     JSON.stringify({
       ran,
+      spinEnded,
+      bloatEnded,
+      aliveAfter,
       coldActivationMs,
       audit: audit.ok ? audit.value : null,
       result,
