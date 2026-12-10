@@ -58,6 +58,7 @@ Every call behind `ctx.api`. "Any of" lists the capabilities that allow it.
 | `views.reveal`                  | `views.main`, `views.sidebar`                                                 | no          |
 | `statusBar.update`              | —                                                                             | no          |
 | `statusBar.hide`                | —                                                                             | no          |
+| `window.progress`               | —                                                                             | no          |
 | `window.showMessage`            | —                                                                             | yes         |
 | `window.showQuickPick`          | —                                                                             | yes         |
 | `window.showInputBox`           | —                                                                             | yes         |

@@ -3,6 +3,7 @@
  */
 export { build, watch } from './build.js';
 export { locateApp, type AppLocation } from './app.js';
+export { COMMANDS, type Command } from './commands.js';
 export { help, main } from './main.js';
 export { pack, type Packaged } from './pack.js';
 export { loadProject, ConfigSchema, type Config, type Project } from './project.js';

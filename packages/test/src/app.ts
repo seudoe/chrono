@@ -232,11 +232,11 @@ export async function launchApp(options: LaunchOptions = {}): Promise<TestApp> {
         const url = `chrono-ext://${manifest.id}/${view.entry}`;
         const find = (): Frame | undefined => window.frames().find((f) => f.url().startsWith(url));
         if (find() === undefined) {
-          // A script click: the activity bar may keep an entry out of sight in a small window.
+          // A dispatched click: the activity bar may keep an entry out of sight in a small window.
           const entry = window.locator(`[id="activity-view:${manifest.id}:${viewId}"]`);
           await entry.waitFor({ state: 'attached', timeout });
-          await entry.evaluate((e: { click(): void }) => {
-            e.click();
+          await entry.evaluate((e) => {
+            (e as unknown as { click(): void }).click();
           });
         }
         const frame = await until(`the view ${viewId}`, timeout, () => Promise.resolve(find()));

@@ -21,7 +21,7 @@
     "format:check": "prettier --check .",
     "check:boundaries": "depcruise --config .dependency-cruiser.cjs apps packages extensions && node tools/scripts/check-boundaries-selftest.mjs",
     "check:browser": "node tools/scripts/check-browser-bundle.mjs",
-    "check:sdk": "node tools/scripts/check-sdk-size.mjs && node tools/scripts/sdk-reference.mjs --check",
+    "check:sdk": "node tools/scripts/check-sdk-size.mjs && node tools/scripts/sdk-reference.mjs --check && node tools/scripts/check-docs.mjs",
     "check:published": "node tools/scripts/check-published.mjs",
     "check:template": "node tools/scripts/check-template.mjs",
     "ci": "turbo run typecheck lint test build && pnpm check:boundaries && pnpm check:browser && pnpm check:sdk && pnpm test:security",

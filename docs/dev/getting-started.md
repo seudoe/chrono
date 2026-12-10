@@ -1,103 +1,72 @@
 # Your first Chrono extension
 
-A folder with a manifest and one bundled JavaScript file is a complete extension. A scaffolding
-tool (`create-chrono-extension`) and a CLI are not built yet, so these steps are done by hand.
+The Chrono packages are not on npm yet. Until they are, work from a built copy of this repository:
+run `pnpm install` and `pnpm build` once, then point the scaffolder at it with `--link`.
 
-## 1. The files
+## 1. Create
 
-```
-hello/
-  manifest.json
-  src/extension.ts     your code
-  src/main.ts          two lines that start it
+```sh
+node <repo>/packages/create-chrono-extension/dist/bin.js my-extension --link <repo>
+cd my-extension
 ```
 
-`manifest.json` says what the extension is and what it may ask for. Check it against
-[`reference/manifest.schema.json`](reference/manifest.schema.json).
+It asks for your publisher name, a template and a language (TypeScript or JavaScript).
 
-```json
-{
-  "manifestVersion": 1,
-  "id": "me.hello",
-  "displayName": "Hello",
-  "version": "0.1.0",
-  "description": "Adds an item for today.",
-  "engines": { "chrono": "^1.0.0", "api": "^1.0.0" },
-  "main": "dist/extension.js",
-  "platforms": ["desktop"],
-  "capabilities": { "required": ["items.create"] },
-  "activationEvents": ["onCommand:me.hello.add"],
-  "contributes": {
-    "mount": { "displayName": "Hello" },
-    "commands": [{ "id": "me.hello.add", "title": "Add a hello item" }]
-  }
-}
+| Template        | What you get                                            |
+| --------------- | ------------------------------------------------------- |
+| `minimal`       | One command                                             |
+| `item-provider` | Items from a web service, refreshed by a background job |
+| `view`          | A React panel in the sidebar                            |
+| `oauth`         | Sign-in with a device code, shown in the status bar     |
+
+## 2. Run
+
+```sh
+npm run dev
 ```
 
-`src/extension.ts`:
+A second Chrono window opens, marked **Extension Development Host**. It has its own data (filled
+from `test/fixtures/profile.json`), never syncs, and reloads your extension when you save. Its
+**Development** panel shows every call, and can run jobs, mock the network or cut it off.
+
+## 3. Change something
+
+`manifest.json` says what the extension is and what it may ask for. `src/extension.ts` is the code:
 
 ```ts
 import { time, type ExtensionContext } from '@chrono/sdk';
 
-export function activate({ api, subscriptions }: ExtensionContext) {
+export function activate({ api, subscriptions, mount }: ExtensionContext): void {
   subscriptions.push(
     api.commands.register('me.hello.add', async () => {
       const today = new Date().toISOString().slice(0, 10);
-      await api.items.create({ title: 'Hello', temporal: time.allDay(today) });
+      await api.items.create({
+        title: 'Hello',
+        directoryId: mount?.directoryId ?? null,
+        temporal: time.allDay(today),
+      });
     }),
   );
 }
 ```
 
-`src/main.ts`:
-
-```ts
-import { runExtension } from '@chrono/sdk/runtime';
-import * as extension from './extension.js';
-
-runExtension(extension);
-```
-
-## 2. Build
-
-One ES module with everything inside it:
+## 4. Test, check, package
 
 ```sh
-esbuild src/main.ts --bundle --format=esm --platform=browser --outfile=dist/extension.js
+npm test               # unit tests against a mock of the app
+npm run test:app       # the same extension in the real app
+npm run validate       # what the app and the marketplace will refuse
+npm run package        # a .chx file to share
 ```
 
-## 3. Run
-
-From `apps/desktop`, after `pnpm run build`:
-
-```sh
-pnpm start --extensionDevelopmentPath=C:\path\to\hello
-```
-
-The folder is installed in development mode with the permissions it asks for, and installed again
-whenever a file changes.
-
-## A view
-
-List it in `contributes.views`, ship the HTML in the folder (and name it in `ui`), and bundle its
-script the same way:
-
-```ts
-import { acquireViewApi } from '@chrono/sdk/view';
-
-const view = acquireViewApi();
-view.onMessage((message) => {
-  document.body.textContent = JSON.stringify(message);
-});
-void view.postMessage({ type: 'load' }); // your worker receives this
-```
-
-In the worker: `api.views.onDidReceiveMessage('me.hello.panel', handler)` and
-`api.views.postMessage('me.hello.panel', data)`. A view can read; the worker does the writing.
+`chrono install` opens the app on that file with the same permission screen your users see.
 
 ## What to read next
 
 - [Concepts](concepts.md)
+- [Testing](testing.md), [debugging](debugging.md), [packaging](packaging.md)
+- [Views](views.md), [sync and jobs](items-and-jobs.md), [security](security.md)
 - [Capabilities](reference/capabilities.md), [methods](reference/methods.md),
-  [errors](reference/errors.md)
+  [errors](reference/errors.md), [command line](reference/cli.md),
+  [lint rules](reference/lint-rules.md)
 - [Theming](theming.md)
