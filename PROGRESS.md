@@ -35,8 +35,8 @@ Every other package builds on it.
 | 03    | UI kit (`packages/ui-kit`)                      | **In progress**: milestones 1–4 done; 5–9 to do  |
 | 04    | Desktop app (`apps/desktop`)                    | Built; see its section for leftovers             |
 | 05    | Extension host                                  | Built; see its section for leftovers             |
-| 06    | Extension SDK (`packages/sdk`)                  | Built; the shared contract suite comes with 07   |
-| 07    | Developer tooling (CLI, mock host)              | Skipped for now                                  |
+| 06    | Extension SDK (`packages/sdk`)                  | Built; the shared contract suite is not written  |
+| 07    | Developer tooling (CLI, mock host)              | Built; gaps listed in its section                |
 | 08    | Backend, accounts, sync, AI gateway             | Built to run locally; see its section            |
 | 09–10 | AI assistant, capture                           | Not started                                      |
 
@@ -703,12 +703,7 @@ that no public method is missing. An SDK-built extension runs in the real host
 
 **Left.**
 
-- Everything below is filed in prompt 07 §9a (the AI calls in prompt 08 §8.1).
-- Component 07: CLI (including generating the entry wrapper), scaffolding, mock host and the shared
-  contract suite.
-- Not built: TypeDoc API pages, `@chrono/sdk/proposed`, `window.withProgress`, binary request
-  bodies, an RPC inspector, a previous-version compatibility test and a release dry run, and the
-  larger set of manifest fixtures.
+- Component 07 delivered most of the carried-over list; what it did not is listed in its section.
 - Partial: `items.onDidChange` is only a hint, session-change events fire only for your own calls,
   `ai` calls need a signed-in account (component 08). Only the host side of views is checked in the real app;
   `acquireViewApi` itself is covered by unit tests.
@@ -796,10 +791,46 @@ paid from January. That is 5,000 requests a day, above the default `AI_DAILY_ALL
   the account before overlays or sharing are built.
 - No admin routes, no Claude adapter, no spend-based kill switch, no mobile or web client.
 
-## Component 07: developer tooling (in progress, paused 2026-12-10)
+## Component 07: developer tooling (built 2026-12-11, with gaps)
 
-- **Idea:** build, run, check, test and package extensions the way VS Code authors do.
-- **Built and committed:** `@chrono/host` (the app's extension rules, shared), `@chrono/test` mock host (12 tests), `@chrono/eslint-plugin` (8 rules, 37 tests).
-- **Written, NOT committed:** `packages/cli` (config, build/watch, validate, package, commands). Typechecks only: no tests, lint or real run yet.
-- **To check first:** the desktop app's version is `0.0.0`, so a dev build fails `engines.chrono: ^1.0.0` in the CLI's version check.
-- **Left:** CLI tests and smoke run; app flags `--seed`, `--clean-profile`, `--install` and an isolated dev userData; scaffolder; Development Host panel; test driver and UI helpers; shared contract suite; VS Code configs (spike S-DBG); docs; carried-over §9a items.
+### Idea
+
+Build, run, check, debug, test and package extensions the way VS Code authors do.
+
+### Built
+
+- `@chrono/host`: the app's extension rules, shared with the mock so they cannot differ.
+- `@chrono/test`: mock host (`createMockContext`) and a real-app driver (`@chrono/test/app`, Playwright).
+- `@chrono/eslint-plugin`: 8 rules.
+- `@chrono/cli`: `dev`, `build`, `validate`, `package`, `test`, `doctor`, `info`, `install`.
+- `create-chrono-extension`: `minimal`, `item-provider`, `view`, `oauth`, each in TypeScript and JavaScript.
+  All 8 projects passed lint, test, validate and package; four of them also passed in the real app.
+- Desktop: development windows (own data, test data, install from the CLI) and a Development panel
+  (call log, tight-loop warning, offline/delay/mock switches, reload, run a job, DevTools).
+- VS Code launch and task files in every template.
+- Carried over from 06: `window.withProgress`, bytes as a request body, 80 manifest fixtures.
+- Guides in `docs/dev/` with type-checked examples; CLI and lint references generated from the code.
+
+### Errors hit and fixes
+
+- React views were blank: the view frame has an opaque origin, so `chrono-ext` needed `corsEnabled`.
+- A dev window started the extension, stopped it and started it again: skip it at startup and reload
+  only when the build stamp changes.
+- `items.upsert` with only `items.create` said the item did not exist although it was saved.
+- The same capability could be listed twice.
+- `chrono validate` accepted an `engines.api` the app refuses to install.
+- The first-run dialog covered development windows; sidebar views were 150px tall.
+- The desktop main-process watcher does not watch `packages/host`: after a change there, run
+  `pnpm exec tsup` in `apps/desktop`.
+
+### Left
+
+- Not verified inside VS Code: F5, and whether breakpoints survive a reload. The attach path itself
+  was proven over the debugging protocol (breakpoint hit in the TypeScript source).
+- Not measured: "time to first breakpoint" as a person would do it.
+- Not built: shared contract suite (mock against the real host), TypeDoc pages, `@chrono/sdk/proposed`,
+  previous-version compatibility test and release dry run, driver clock control, a permission
+  simulator (the Extensions page does the job), call replay, fixture reset/load/export in the panel,
+  UI test helpers, a CI matrix over operating systems and package managers.
+- The Chrono packages are unpublished, so new projects need `--link <repo>`.
+- One desktop test ("ends an endless loop and a memory hog") failed once and passed on rerun.
