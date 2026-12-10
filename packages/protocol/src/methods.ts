@@ -221,6 +221,8 @@ export const METHODS = {
           .string()
           .max(1024 * 1024)
           .optional(),
+        /** `base64`: the body is bytes. */
+        bodyEncoding: z.literal('base64').optional(),
         auth: z.string().max(64).optional(),
         timeoutMs: z.number().int().min(100).max(30_000).optional(),
       })

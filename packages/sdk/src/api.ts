@@ -22,8 +22,8 @@ import type {
 export interface FetchInit {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD';
   headers?: Record<string, string>;
-  /** A string is sent as it is; a plain object is sent as JSON. */
-  body?: string | object;
+  /** A string or bytes are sent as they are; a plain object is sent as JSON. Up to 750 KB. */
+  body?: string | ArrayBuffer | ArrayBufferView | object;
   signal?: AbortSignal | undefined;
   timeoutMs?: number;
   /** A connection from `api.auth`; the app attaches the token, you never see it. */
@@ -118,6 +118,28 @@ function needs(method: string, input: unknown): void {
 
 const fromBase64 = (text: string): Uint8Array =>
   Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+
+function toBase64(bytes: Uint8Array): string {
+  let binary = '';
+  // In pieces: one call cannot take a very large argument list.
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(binary);
+}
+
+function encodeBody(body: FetchInit['body']): { body?: string; bodyEncoding?: 'base64' } {
+  if (body === undefined) return {};
+  if (typeof body === 'string') return { body };
+  if (body instanceof ArrayBuffer) {
+    return { body: toBase64(new Uint8Array(body)), bodyEncoding: 'base64' };
+  }
+  if (ArrayBuffer.isView(body)) {
+    const bytes = new Uint8Array(body.buffer, body.byteOffset, body.byteLength);
+    return { body: toBase64(bytes), bodyEncoding: 'base64' };
+  }
+  return { body: JSON.stringify(body) };
+}
 
 interface WireResponse {
   status: number;
@@ -287,15 +309,13 @@ export function createApi(call: Call, events: Events, handlers: Handlers) {
       /** Only the addresses your manifest lists and the user approved. */
       fetch: async (url: string, init: FetchInit = {}): Promise<FetchResponse> => {
         const { signal, body, headers = {}, ...rest } = init;
-        if (ArrayBuffer.isView(body) || body instanceof ArrayBuffer) {
-          throw new ChronoError('VALIDATION_FAILED', 'Binary request bodies are not supported.');
-        }
-        const json = body !== undefined && typeof body !== 'string';
+        const encoded = encodeBody(body);
+        const json = typeof body === 'object' && encoded.bodyEncoding === undefined;
         const params = {
           url,
           ...rest,
           headers: json ? { 'content-type': 'application/json', ...headers } : headers,
-          ...(body === undefined ? {} : { body: json ? JSON.stringify(body) : body }),
+          ...encoded,
         };
         return toResponse(await run<WireResponse>('network.fetch', params, { signal }));
       },

@@ -166,9 +166,13 @@ describe('ergonomics', () => {
     expect(await res.text()).toBe('{"ok":true}');
     expect((await res.arrayBuffer()).byteLength).toBe(11);
     expect(sent[0]?.params).toMatchObject({ body: 'raw' });
-    await expect(
-      api.network.fetch('https://a.example', { body: new Uint8Array(1) }),
-    ).rejects.toThrow(/Binary/);
+    // Bytes travel as base64, and only the part a view points at.
+    const bytes = new Uint8Array([9, 0, 255, 16, 9]).subarray(1, 4);
+    await api.network.fetch('https://a.example', { method: 'POST', body: bytes });
+    await api.network.fetch('https://a.example', { method: 'POST', body: bytes.slice().buffer });
+    for (const message of sent.slice(-2)) {
+      expect(message.params).toMatchObject({ body: 'AP8Q', bodyEncoding: 'base64', headers: {} });
+    }
   });
 
   it('makes TypeScript handle partial visibility', () => {

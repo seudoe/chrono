@@ -372,3 +372,16 @@ describe('rate limiting (G8)', () => {
     expect(rl.take('a').ok).toBe(true);
   });
 });
+
+describe('binary request bodies', () => {
+  it('sends the bytes themselves', async () => {
+    const { broker, calls, ctx } = setup();
+    await broker.fetch(ctx, {
+      url: 'https://api.acme.com/upload',
+      method: 'POST',
+      body: 'AP8Q',
+      bodyEncoding: 'base64',
+    });
+    expect([...(calls[0]?.body as Uint8Array)]).toEqual([0, 255, 16]);
+  });
+});

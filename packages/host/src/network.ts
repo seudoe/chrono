@@ -103,7 +103,7 @@ export interface TransportRequest {
   readonly url: URL;
   readonly method: string;
   readonly headers: Readonly<Record<string, string>>;
-  readonly body: string | undefined;
+  readonly body: string | Uint8Array | undefined;
   /** The address the transport MUST connect to (already checked). */
   readonly ip: string;
   readonly signal: AbortSignal;
@@ -122,6 +122,7 @@ export interface FetchParams {
   readonly method?: string | undefined;
   readonly headers?: Readonly<Record<string, string>> | undefined;
   readonly body?: string | undefined;
+  readonly bodyEncoding?: 'base64' | undefined;
   readonly auth?: string | undefined;
   readonly timeoutMs?: number | undefined;
 }
@@ -221,7 +222,10 @@ export class NetworkBroker {
       return err(denied('The address is not valid.'));
     }
     let method = (params.method ?? 'GET').toUpperCase();
-    let body = params.body;
+    let body: string | Uint8Array | undefined =
+      params.bodyEncoding === 'base64' && params.body !== undefined
+        ? Buffer.from(params.body, 'base64')
+        : params.body;
     const userHeaders = Object.entries(params.headers ?? {}).filter(
       ([k]) => !STRIP.has(k.toLowerCase()),
     );
