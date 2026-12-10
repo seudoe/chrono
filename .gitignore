@@ -20,3 +20,6 @@ storybook-static/
 # Desktop packaging
 apps/desktop/.stage/
 apps/desktop/release/
+
+# Private notes: questions to ask before later components
+OPEN-QUESTIONS.md

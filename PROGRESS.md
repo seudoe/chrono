@@ -701,6 +701,7 @@ that no public method is missing. An SDK-built extension runs in the real host
 
 **Left.**
 
+- Everything below is filed in prompt 07 §9a (the AI calls in prompt 08 §8.1).
 - Component 07: CLI (including generating the entry wrapper), scaffolding, mock host and the shared
   contract suite.
 - Not built: TypeDoc API pages, `@chrono/sdk/proposed`, `window.withProgress`, binary request
