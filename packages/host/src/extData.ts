@@ -995,11 +995,13 @@ export class ExtData {
     const item = this.buildItem(inst, input);
     const w = this.write(actor, [this.builder(actor).createItem(item)]);
     if (!w.ok) return w;
-    return ok(
-      this.itemsGet(actor, item.id).ok
-        ? (this.itemsGet(actor, item.id) as { value: unknown }).value
-        : { id: item.id },
-    );
+    return this.written(actor, item.id);
+  }
+
+  /** What a successful write returns: the item, or only its id if the caller may not read it. */
+  private written(actor: Principal, id: string): ExtResult<unknown> {
+    const read = this.itemsGet(actor, id);
+    return read.ok ? read : ok({ id });
   }
 
   private itemsUpdate(
@@ -1072,8 +1074,7 @@ export class ExtData {
     };
     const f = v.failed[0];
     if (f !== undefined) return err(extError(f.error.code as never, f.error.message));
-    const id = v.created[0] ?? v.updated[0] ?? v.unchanged[0] ?? '';
-    return this.itemsGet(actor, id);
+    return this.written(actor, v.created[0] ?? v.updated[0] ?? v.unchanged[0] ?? '');
   }
 
   private upsertMany(

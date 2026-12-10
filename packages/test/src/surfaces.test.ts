@@ -180,4 +180,30 @@ describe('mock surfaces', () => {
     const doubled = { ...manifest, capabilities: { required: ['storage', 'storage'] } };
     expect(() => createMockContext({ manifest: doubled })).toThrow('listed twice');
   });
+
+  it('does not report a saved upsert as missing when it cannot be read back', async () => {
+    const { ctx, host } = createMockContext({
+      manifest: {
+        manifestVersion: 1,
+        id: 'acme.writer',
+        displayName: 'Writer',
+        version: '1.0.0',
+        description: 'Only creates.',
+        engines: { chrono: '>=0.0.0', api: '^1.0.0' },
+        main: 'dist/extension.js',
+        platforms: ['desktop'],
+        capabilities: { required: ['items.create'] },
+        contributes: { mount: { displayName: 'Writer' } },
+      },
+    });
+    const saved = await ctx.api.items.upsert('a', {
+      title: 'Saved',
+      semanticType: 'event',
+      directoryId: ctx.mount?.directoryId ?? null,
+      temporal: { shape: 'moment', at: '2026-12-12T14:00:00Z', zone: 'UTC' },
+    } as never);
+    expect((saved as { id: string }).id).toEqual(expect.any(String));
+    expect(host.items.list().map((i) => i.title)).toContain('Saved');
+    await host.dispose();
+  });
 });
