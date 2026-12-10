@@ -12,6 +12,9 @@ export default defineConfig(
       'src/renderer/{actions,api,commands,editing,entries,i18n,queries,store,time,viewer}.ts',
       'src/main/{alerts,dataClient,icon,protocol,router}.ts',
       'src/data/{entry,rpc,handlers}.ts',
+      // Electron-only; exercised for real by test/attack.test.ts and test/runtime.test.ts.
+      'src/extensions/{runtime,runtimeRunner,attackRunner,hostWindow,hostPreload,register,ipc}.ts',
+      'src/extensions/host/**',
     ],
   }),
 );

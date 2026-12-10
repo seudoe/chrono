@@ -51,7 +51,8 @@ describe.skipIf(!canRun)('@security runtime end to end', () => {
     expect(existsSync(out), r.stderr).toBe(true);
     run = JSON.parse(readFileSync(out, 'utf8')) as Run;
     expect(run.fatal).toBeUndefined();
-    process.stdout.write(`[runtime] ${JSON.stringify(run)}\n`);
+    const { audit: _audit, ...summary } = run as Run & { audit?: unknown };
+    process.stdout.write(`[runtime] ${JSON.stringify(summary)}\n`);
   }, 120_000);
 
   it('runs a command and lets approved calls through', () => {

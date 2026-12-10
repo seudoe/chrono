@@ -592,3 +592,54 @@ python tools/golden/generate.py   # regenerate the golden recurrence suite (need
 pnpm --filter @chrono/ui-kit storybook   # component workshop at http://localhost:6006
 pnpm --filter @chrono/ui-kit tokens      # after editing tokens/ or a *.module.css
 ```
+
+---
+
+## Component 05 — Extension host (desktop)
+
+### Idea
+
+Third-party code runs where it can do nothing by itself. Each extension gets a hidden sandboxed
+window with a worker; its only way out is a MessagePort to the main process, which checks every
+request. Data rules are enforced a second time inside the data service's write transaction.
+
+### Built
+
+- `packages/protocol`: manifest, envelope, 72 methods, events, error codes, capability texts.
+- `apps/desktop/src/extensions`: containment (`serve`, `hostWindow`), package reader and installer,
+  network broker, rate limiter, RPC router, supervisor, job scheduler, manager, runtime wiring.
+- `src/data`: migration 2, ACL for extension writes, `ExtData`, mount folder and grants.
+- Extensions page: install from ZIP or folder with consent, permissions, activity log, turn off,
+  roll back, uninstall.
+- Measured on Windows: cold activation 158–200 ms, RPC p95 0.4 ms, 2000-item upsert about 400 ms
+  (4 batches), about 83 MB per running host. While the whole CI ran in parallel the same probe
+  took 1.2 s to activate and 1.1 s for the upsert, over the 300 ms and 500 ms targets.
+
+### How to try it
+
+`pnpm dev:app`, open Extensions, "Load folder (developer)", pick
+`apps/desktop/test/runtime-extension`, tick the optional permissions, Install, then "Run: Run
+probe". The folder picker itself has not been clicked through by an automated test.
+
+### Errors hit and how they were fixed (05)
+
+- `storage.*` calls answered "method not available": they were not routed to the data service.
+- The bootstrap page's own notices were counted as protocol violations, which would have
+  quarantined healthy extensions.
+- Links opened by an extension window would have gone to the system browser (a way to send data
+  out). Only the app's own pages may do that now.
+- Electron allows one `registerSchemesAsPrivileged` call; both schemes are registered together.
+- App version 0.0.0 made every manifest incompatible: the platform has its own version (1.0.0).
+- A small `items.query` parsed every item; it now reads in chunks.
+- Auditing every read and heartbeat flooded the log.
+
+### Still to do in 05
+
+- 32 of the 72 methods answer "not available": `auth.*`, `views.*`, `window.*`, `statusBar.*`,
+  `commands.register/execute`, `settings.*`, `scheduler.register/cancel/list` (manifest jobs do
+  run), `alerts.*`, `notifications.schedule/cancel/list`, `permissions.request`,
+  `recurrence.*`, `availability.findFreeSlots`, `ai.*`.
+- Extension views, status bar items, menus and command-palette entries; spike S2.
+- The SDK (prompt 06): extensions must speak the raw protocol for now.
+- macOS and Linux containment runs; package signing; developer reload and logs UI.
+- `permissions.changed` events: a permission change restarts the host instead.
