@@ -1,16 +1,96 @@
 # @chrono/sdk
 
-The public extension SDK.
+Write Chrono extensions in TypeScript or JavaScript. It needs no other packages at run time and
+adds about 4 KB (gzipped) to a worker and 2 KB to a view.
 
-**Status:** scaffold only. Implemented by prompt 06 (`PROMPTS/`).
+| Import                 | Use it for                                 |
+| ---------------------- | ------------------------------------------ |
+| `@chrono/sdk`          | types, `time`, `recurrence`, `ChronoError` |
+| `@chrono/sdk/runtime`  | `runExtension(module)` in your entry file  |
+| `@chrono/sdk/view`     | `acquireViewApi()` inside a view page      |
+| `@chrono/sdk/manifest` | `defineManifest()` for build tooling       |
 
-**Published** to npm. Never depends on a private `@chrono/*` package at install time (decision J2).
+Start with [getting started](../../docs/dev/getting-started.md); the reference lists every
+[capability](../../docs/dev/reference/capabilities.md),
+[method](../../docs/dev/reference/methods.md) and
+[error](../../docs/dev/reference/errors.md).
 
-## Scripts
+## Example
 
-| Script           | What it does                 |
-| ---------------- | ---------------------------- |
-| `pnpm build`     | Build with tsup into `dist/` |
-| `pnpm typecheck` | `tsc --noEmit`               |
-| `pnpm lint`      | ESLint, zero warnings        |
-| `pnpm test`      | Vitest with coverage         |
+This is [`examples/codeforces.ts`](examples/codeforces.ts), which is type-checked with the package:
+
+```ts
+/** The worked example from the README: keep upcoming Codeforces contests in the calendar. */
+import { time, type ExtensionContext } from '@chrono/sdk';
+
+interface Contest {
+  id: number;
+  name: string;
+  phase: string;
+  startTimeSeconds?: number;
+  durationSeconds: number;
+}
+
+export function activate(ctx: ExtensionContext): void {
+  const { items, network, commands, scheduler, log, notifications } = ctx.api;
+
+  async function sync(signal?: AbortSignal): Promise<void> {
+    const res = await network.fetch('https://codeforces.com/api/contest.list?gym=false', {
+      signal,
+    });
+    const body = (await res.json()) as { status: string; result: Contest[] };
+    if (body.status !== 'OK') throw new Error(`Codeforces API returned ${body.status}`);
+
+    const upcoming = body.result.flatMap((c) =>
+      c.phase === 'BEFORE' && c.startTimeSeconds !== undefined
+        ? [{ ...c, start: c.startTimeSeconds }]
+        : [],
+    );
+    const result = await items.upsertMany(
+      upcoming.map((c) => ({
+        externalId: String(c.id),
+        title: c.name,
+        semanticType: 'event',
+        temporal: time.interval(
+          time.fromEpochSeconds(c.start),
+          time.fromEpochSeconds(c.start + c.durationSeconds),
+          'UTC',
+        ),
+        availability: 'free',
+        metadata: { contestId: c.id, url: `https://codeforces.com/contests/${String(c.id)}` },
+        metadataVisibility: 'public',
+      })),
+    );
+    const added = String(result.created.length);
+    log.info(`Synced: ${added} new, ${String(result.updated.length)} updated`);
+    if (result.created.length > 0) {
+      await notifications.show({ title: 'New Codeforces contests', body: `${added} added` });
+    }
+  }
+
+  ctx.subscriptions.push(
+    commands.register('example.codeforces.sync', () => sync()),
+    scheduler.onJob('contest-sync', ({ signal }) => sync(signal)),
+  );
+}
+```
+
+## Errors
+
+```ts
+try {
+  await api.items.update(id, { title }, { expectedRevision });
+} catch (e) {
+  if (isChronoError(e, 'REVISION_CONFLICT')) return reload();
+  throw e;
+}
+```
+
+`withRetry(fn)` repeats a call after `RATE_LIMITED` or `NETWORK_TIMEOUT`.
+
+## Limits
+
+- `items.onDidChange` is a hint; read changes with `items.changesSince`.
+- `auth.onDidChangeSessions` fires only for your own `connect` and `disconnect`.
+- Request bodies are text or JSON, not binary.
+- `api.ai` fails until the app has an AI service.

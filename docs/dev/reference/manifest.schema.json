@@ -1,0 +1,400 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": { "type": "string", "maxLength": 300 },
+    "manifestVersion": { "type": "number", "const": 1 },
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,38}\\.[a-z][a-z0-9-]{1,38}$" },
+    "displayName": { "type": "string", "minLength": 1, "maxLength": 60 },
+    "version": { "type": "string" },
+    "description": { "type": "string", "minLength": 1, "maxLength": 500 },
+    "icon": { "type": "string", "minLength": 1, "maxLength": 256 },
+    "license": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "repository": { "type": "string", "format": "uri" },
+    "categories": {
+      "maxItems": 5,
+      "type": "array",
+      "items": { "type": "string", "minLength": 1, "maxLength": 30 }
+    },
+    "keywords": {
+      "maxItems": 10,
+      "type": "array",
+      "items": { "type": "string", "minLength": 1, "maxLength": 30 }
+    },
+    "engines": {
+      "type": "object",
+      "properties": { "chrono": { "type": "string" }, "api": { "type": "string" } },
+      "required": ["chrono", "api"],
+      "additionalProperties": false
+    },
+    "main": { "type": "string", "minLength": 1, "maxLength": 256 },
+    "ui": {
+      "maxItems": 20,
+      "type": "array",
+      "items": { "type": "string", "minLength": 1, "maxLength": 256 }
+    },
+    "platforms": {
+      "minItems": 1,
+      "type": "array",
+      "items": { "type": "string", "enum": ["desktop", "web", "mobile"] }
+    },
+    "capabilities": {
+      "type": "object",
+      "properties": {
+        "required": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "items.discover",
+              "items.availability",
+              "items.read.basic",
+              "items.read.full",
+              "items.create",
+              "items.update",
+              "items.delete",
+              "items.move",
+              "directories.manage",
+              "alerts.manage",
+              "notifications.show",
+              "network",
+              "scheduler.background",
+              "storage",
+              "secrets",
+              "auth.oauth",
+              "views.main",
+              "views.sidebar",
+              "commands",
+              "attachments.read",
+              "ai.invoke"
+            ]
+          }
+        },
+        "optional": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "items.discover",
+              "items.availability",
+              "items.read.basic",
+              "items.read.full",
+              "items.create",
+              "items.update",
+              "items.delete",
+              "items.move",
+              "directories.manage",
+              "alerts.manage",
+              "notifications.show",
+              "network",
+              "scheduler.background",
+              "storage",
+              "secrets",
+              "auth.oauth",
+              "views.main",
+              "views.sidebar",
+              "commands",
+              "attachments.read",
+              "ai.invoke"
+            ]
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "network": {
+      "default": { "origins": [] },
+      "type": "object",
+      "properties": {
+        "origins": {
+          "maxItems": 20,
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 200 }
+        }
+      },
+      "required": ["origins"],
+      "additionalProperties": false
+    },
+    "privacy": {
+      "default": { "transmits": [] },
+      "type": "object",
+      "properties": {
+        "transmits": {
+          "maxItems": 40,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "origin": { "type": "string", "minLength": 1, "maxLength": 200 },
+              "purpose": { "type": "string", "minLength": 1, "maxLength": 200 },
+              "dataCategories": {
+                "minItems": 1,
+                "maxItems": 5,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": ["item.title", "item.details", "availability", "settings", "none"]
+                }
+              }
+            },
+            "required": ["origin", "purpose", "dataCategories"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": ["transmits"],
+      "additionalProperties": false
+    },
+    "activationEvents": {
+      "default": [],
+      "maxItems": 50,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^(onStartupFinished|onInstall|onUpgrade|onUri|onSettingChanged|onCommand:[\\w.-]+|onView:[\\w.-]+|onJob:[\\w.-]+)$"
+      }
+    },
+    "contributes": {
+      "default": {
+        "commands": [],
+        "menus": {},
+        "views": [],
+        "statusBar": [],
+        "keybindings": [],
+        "itemFields": [],
+        "jobs": [],
+        "authProviders": []
+      },
+      "type": "object",
+      "properties": {
+        "commands": {
+          "default": [],
+          "maxItems": 200,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-zA-Z][\\w.-]{0,63}$" },
+              "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+              "category": { "type": "string", "minLength": 1, "maxLength": 50 },
+              "when": { "type": "string", "minLength": 1, "maxLength": 200 }
+            },
+            "required": ["id", "title"],
+            "additionalProperties": false
+          }
+        },
+        "menus": {
+          "default": {},
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "enum": [
+              "item/context",
+              "directory/context",
+              "calendar/toolbar",
+              "view/title",
+              "extension/mount/context"
+            ]
+          },
+          "additionalProperties": {
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "command": { "type": "string", "pattern": "^[a-zA-Z][\\w.-]{0,63}$" },
+                "when": { "type": "string", "minLength": 1, "maxLength": 200 },
+                "group": { "type": "string", "minLength": 1, "maxLength": 50 }
+              },
+              "required": ["command"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "activityBar": {
+          "type": "object",
+          "properties": {
+            "id": { "type": "string", "pattern": "^[a-zA-Z][\\w.-]{0,63}$" },
+            "title": { "type": "string", "minLength": 1, "maxLength": 40 },
+            "icon": { "type": "string", "minLength": 1, "maxLength": 256 }
+          },
+          "required": ["id", "title"],
+          "additionalProperties": false
+        },
+        "views": {
+          "default": [],
+          "maxItems": 10,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-zA-Z][\\w.-]{0,63}$" },
+              "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+              "location": { "type": "string", "enum": ["sidebar", "main"] },
+              "entry": { "type": "string", "minLength": 1, "maxLength": 256 }
+            },
+            "required": ["id", "title", "location", "entry"],
+            "additionalProperties": false
+          }
+        },
+        "statusBar": {
+          "default": [],
+          "maxItems": 10,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-zA-Z][\\w.-]{0,63}$" },
+              "text": { "type": "string", "maxLength": 40 },
+              "tooltip": { "type": "string", "maxLength": 200 },
+              "icon": {
+                "type": "string",
+                "enum": [
+                  "calendar",
+                  "clock",
+                  "sync",
+                  "cloud",
+                  "check",
+                  "alert",
+                  "info",
+                  "link",
+                  "list",
+                  "star",
+                  "tag",
+                  "folder",
+                  "mail",
+                  "user",
+                  "settings",
+                  "bolt"
+                ]
+              },
+              "command": { "type": "string", "pattern": "^[a-zA-Z][\\w.-]{0,63}$" }
+            },
+            "required": ["id"],
+            "additionalProperties": false
+          }
+        },
+        "settings": {
+          "type": "object",
+          "properties": {
+            "type": { "type": "string", "const": "object" },
+            "properties": {
+              "type": "object",
+              "propertyNames": { "type": "string" },
+              "additionalProperties": {
+                "type": "object",
+                "propertyNames": { "type": "string" },
+                "additionalProperties": {}
+              }
+            },
+            "required": { "type": "array", "items": { "type": "string" } },
+            "title": { "type": "string", "maxLength": 100 }
+          },
+          "required": ["type", "properties"],
+          "additionalProperties": false
+        },
+        "keybindings": {
+          "default": [],
+          "maxItems": 200,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "command": { "type": "string", "pattern": "^[a-zA-Z][\\w.-]{0,63}$" },
+              "key": { "type": "string", "minLength": 1, "maxLength": 40 },
+              "when": { "type": "string", "minLength": 1, "maxLength": 200 }
+            },
+            "required": ["command", "key"],
+            "additionalProperties": false
+          }
+        },
+        "itemFields": {
+          "default": [],
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": { "type": "string", "minLength": 1, "maxLength": 60 },
+              "pointer": { "type": "string", "pattern": "^(\\/[^/]*)+$" },
+              "type": { "type": "string", "enum": ["text", "url", "number", "date", "badge"] }
+            },
+            "required": ["label", "pointer", "type"],
+            "additionalProperties": false
+          }
+        },
+        "mount": {
+          "type": "object",
+          "properties": {
+            "displayName": { "type": "string", "minLength": 1, "maxLength": 60 },
+            "defaultParent": { "type": "string", "maxLength": 200 }
+          },
+          "required": ["displayName"],
+          "additionalProperties": false
+        },
+        "jobs": {
+          "default": [],
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-zA-Z][\\w.-]{0,63}$" },
+              "every": { "type": "string", "pattern": "^P(T(\\d+H)?(\\d+M)?(\\d+S)?|\\d+D)$" },
+              "jitter": { "type": "string", "pattern": "^PT(\\d+H)?(\\d+M)?(\\d+S)?$" },
+              "requires": { "default": "none", "type": "string", "enum": ["network", "none"] },
+              "runOn": { "default": "any", "type": "string", "enum": ["ac", "any"] }
+            },
+            "required": ["id", "every"],
+            "additionalProperties": false
+          }
+        },
+        "authProviders": {
+          "default": [],
+          "maxItems": 5,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-zA-Z][\\w.-]{0,63}$" },
+              "label": { "type": "string", "minLength": 1, "maxLength": 60 },
+              "flow": { "type": "string", "enum": ["code_pkce", "device"] },
+              "authorizeUrl": { "type": "string", "format": "uri" },
+              "tokenUrl": { "type": "string", "format": "uri" },
+              "deviceUrl": { "type": "string", "format": "uri" },
+              "scopes": {
+                "maxItems": 30,
+                "type": "array",
+                "items": { "type": "string", "minLength": 1, "maxLength": 100 }
+              },
+              "clientId": { "type": "string", "minLength": 1, "maxLength": 200 }
+            },
+            "required": ["id", "label", "flow", "tokenUrl", "scopes", "clientId"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "retainContextWhenHidden": { "type": "boolean" },
+    "enabledApiProposals": {
+      "maxItems": 20,
+      "type": "array",
+      "items": { "type": "string", "minLength": 1, "maxLength": 60 }
+    }
+  },
+  "required": [
+    "manifestVersion",
+    "id",
+    "displayName",
+    "version",
+    "description",
+    "engines",
+    "main",
+    "platforms",
+    "capabilities"
+  ],
+  "additionalProperties": false
+}
