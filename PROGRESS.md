@@ -28,12 +28,15 @@ Every other package builds on it.
 
 ## Status at a glance
 
-| #     | Component                                                           | Status                                           |
-| ----- | ------------------------------------------------------------------- | ------------------------------------------------ |
-| 01    | Repo conventions & tooling                                          | **Done**, with leftovers (see below)             |
-| 02    | Core domain library (`packages/core`) + interop                     | **In progress**: milestones 1–3 done; 4–11 to do |
-| 03    | UI kit (`packages/ui-kit`)                                          | **In progress**: milestones 1–4 done; 5–9 to do  |
-| 04–10 | Desktop app, extension host, SDK, dev tooling, backend, AI, capture | Not started                                      |
+| #     | Component                                       | Status                                           |
+| ----- | ----------------------------------------------- | ------------------------------------------------ |
+| 01    | Repo conventions & tooling                      | **Done**, with leftovers (see below)             |
+| 02    | Core domain library (`packages/core`) + interop | **In progress**: milestones 1–3 done; 4–11 to do |
+| 03    | UI kit (`packages/ui-kit`)                      | **In progress**: milestones 1–4 done; 5–9 to do  |
+| 04    | Desktop app (`apps/desktop`)                    | Built; see its section for leftovers             |
+| 05    | Extension host                                  | Built; see its section for leftovers             |
+| 06    | Extension SDK (`packages/sdk`)                  | Built; the shared contract suite comes with 07   |
+| 07–10 | Dev tooling, backend, AI, capture               | Not started                                      |
 
 Checks currently green: `pnpm run ci` (typecheck, lint, test and build of every package via
 turbo, plus boundary rules, browser bundle and the `@security` tests), `pnpm check:published`
@@ -666,3 +669,43 @@ probe". The folder picker itself has not been clicked through by an automated te
 - No separate permissions dashboard, no debugger target for development mode, no "keep view alive
   when hidden", shortcut conflicts are not shown.
 - Notice-spam limits are the shared rate limiter; there is no dedicated attack test for them.
+
+## Component 06 — Extension SDK (`packages/sdk`)
+
+**Idea.** An extension author writes ordinary TypeScript or JavaScript against `ctx.api` and never
+sees the message protocol. The SDK has no power of its own: the host checks every call.
+
+**Built.**
+
+- `@chrono/sdk`: typed `ctx.api`, `ChronoError` and `withRetry`, `time` and `recurrence` helpers.
+- `@chrono/sdk/runtime`: starts the extension, holds commands, jobs and view messages until
+  `activate` finishes, handles deactivation, cancellation, timeouts and at most 64 calls at once.
+- `@chrono/sdk/view` (read-mostly API, saved state, theme) and `@chrono/sdk/manifest`.
+- Host support: identity and mount sent on start, `lifecycle.failed` (a broken update rolls back),
+  `deactivate` before idle shutdown, sleep and wake events, `view.init` and view state.
+- Examples (TypeScript and checked JavaScript), `docs/dev/` guide and a generated reference.
+- `pnpm check:sdk`: size budgets and "reference docs are current" (part of `pnpm run ci`).
+
+**Proof.** A test checks that every `api` function sends a message the host's schema accepts and
+that no public method is missing. An SDK-built extension runs in the real host
+(`apps/desktop/test/sdk.test.ts`). Sizes: runtime 4.0 KB, view 1.6 KB, time 1.7 KB (gzipped).
+
+**Errors met and fixed.**
+
+- `activate` could be sent twice (two triggers while a host was starting), and a host restarted
+  during idle shutdown would have got none. Each host is now claimed once.
+- The time helpers first used the Temporal polyfill, which the boundary rules forbid in the SDK.
+  They now use the platform's `Intl` data.
+- The end-to-end rollback check failed until the test runner did what the install screen does
+  (`runtime.installed`).
+
+**Left.**
+
+- Component 07: CLI (including generating the entry wrapper), scaffolding, mock host and the shared
+  contract suite.
+- Not built: TypeDoc API pages, `@chrono/sdk/proposed`, `window.withProgress`, binary request
+  bodies, an RPC inspector, a previous-version compatibility test and a release dry run, and the
+  larger set of manifest fixtures.
+- Partial: `items.onDidChange` is only a hint, session-change events fire only for your own calls,
+  `ai` calls fail (no AI service yet). Only the host side of views is checked in the real app;
+  `acquireViewApi` itself is covered by unit tests.
