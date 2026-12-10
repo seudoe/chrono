@@ -309,14 +309,7 @@ export function saveDiff(db: Db, t: Touched, before: OpsState, after: OpsState):
           ? null
           : 'updated';
 
-  for (const id of t.items) {
-    const b = before.items.get(id);
-    const a = after.items.get(id);
-    const k = kindOf(b, a);
-    if (k === null || a === undefined) continue;
-    putItem(db, a);
-    out.push({ type: 'item', id, kind: k });
-  }
+  // Folders first: an item in the same batch may live in a folder that batch creates.
   for (const id of t.directories) {
     const b = before.directories.get(id);
     const a = after.directories.get(id);
@@ -324,6 +317,14 @@ export function saveDiff(db: Db, t: Touched, before: OpsState, after: OpsState):
     if (k === null || a === undefined) continue;
     putDirectory(db, a);
     out.push({ type: 'directory', id, kind: k });
+  }
+  for (const id of t.items) {
+    const b = before.items.get(id);
+    const a = after.items.get(id);
+    const k = kindOf(b, a);
+    if (k === null || a === undefined) continue;
+    putItem(db, a);
+    out.push({ type: 'item', id, kind: k });
   }
   for (const key of t.exceptions) {
     const b = before.exceptions.get(key);
