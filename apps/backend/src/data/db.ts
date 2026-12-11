@@ -111,6 +111,9 @@ CREATE TABLE IF NOT EXISTS market_tokens (
 CREATE TABLE IF NOT EXISTS market_sessions (
   hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, expires_at INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS user_layout (
+  user_id TEXT PRIMARY KEY, json TEXT NOT NULL, rev INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS ai_turns (
   user_id TEXT NOT NULL, turn_id TEXT NOT NULL, calls INTEGER NOT NULL, started_at INTEGER NOT NULL,
   PRIMARY KEY (user_id, turn_id)

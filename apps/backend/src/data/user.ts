@@ -377,6 +377,22 @@ export function forUser(db: Db, userId: string) {
         files: all('SELECT sha256, size, mime FROM files WHERE user_id = ?'),
       };
     },
+    /** Where the person put their tabs: one document, replaced as a whole (prompt 15 §8). */
+    layout(): { rev: number; layout: unknown } | undefined {
+      const row = get('SELECT json, rev FROM user_layout WHERE user_id = ?');
+      return row === undefined
+        ? undefined
+        : { rev: Number(row.rev), layout: JSON.parse(String(row.json)) as unknown };
+    },
+    saveLayout(layout: unknown): number {
+      const rev = (this.layout()?.rev ?? 0) + 1;
+      run(
+        'INSERT OR REPLACE INTO user_layout(user_id, json, rev) VALUES (?, ?, ?)',
+        JSON.stringify(layout),
+        rev,
+      );
+      return rev;
+    },
     deleteEverything(): void {
       db.transaction(() => {
         for (const table of [
@@ -393,6 +409,7 @@ export function forUser(db: Db, userId: string) {
           'files',
           'ai_usage',
           'ai_turns',
+          'user_layout',
         ]) {
           run(`DELETE FROM ${table} WHERE user_id = ?`);
         }

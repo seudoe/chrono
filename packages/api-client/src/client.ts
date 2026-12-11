@@ -210,6 +210,10 @@ export function createApiClient(options: ClientOptions) {
   return {
     /** Which server this is, for things remembered per server. */
     baseUrl: base,
+    /** The saved arrangement of tabs; `layout` is null until one was saved. */
+    layoutGet: () => json(z.object({ rev: z.number(), layout: z.unknown() }), 'GET', '/v1/layout'),
+    layoutPut: (layout: unknown) =>
+      json(z.object({ rev: z.number() }), 'PUT', '/v1/layout', { layout }),
     marketKey: () => json(z.object({ publicKey: z.string() }), 'GET', '/v1/market/key'),
     marketSearch: (query: { q: string; category: string; sort: string }) =>
       json(

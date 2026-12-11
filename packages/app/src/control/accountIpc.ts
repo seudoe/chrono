@@ -17,6 +17,7 @@ async function answer(
     id: string;
     wipe: boolean;
     confirmEmail: string;
+    layout: unknown;
   };
   switch (channel) {
     case 'account.state':
@@ -48,6 +49,17 @@ async function answer(
     case 'account.removeDevice':
       await account.removeDevice(p.id, p.wipe);
       return {};
+    case 'account.layoutGet': {
+      const server = account.api();
+      return server === undefined
+        ? { signedIn: false, rev: 0, layout: null }
+        : { signedIn: true, ...(await server.layoutGet()) };
+    }
+    case 'account.layoutPut': {
+      const server = account.api();
+      if (server === undefined) throw new Error('Sign in to keep the layout on your account.');
+      return await server.layoutPut(p.layout);
+    }
     case 'account.exportData':
       return { saved: await saveFile('chrono-account.json', await account.exportAccount()) };
     case 'account.deleteAccount':

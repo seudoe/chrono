@@ -55,6 +55,20 @@ export function apiRoutes(deps: Deps): Hono<Env> {
     await accounts.remove(userId);
     return c.json({ deleted: true });
   });
+  // The arrangement of tabs, shared by the person's devices. Checked for shape only; the apps read
+  // it again with their own rules, and ignore what they do not understand.
+  const Container = z.object({
+    id: z.string().min(1).max(160),
+    views: z.array(z.string().min(1).max(160)).min(1).max(100),
+  });
+  const Layout = z
+    .object({ sidebar: z.array(Container).max(60), panel: z.array(Container).max(60) })
+    .strict();
+  app.get('/layout', (c) => c.json(c.var.user.layout() ?? { rev: 0, layout: null }));
+  app.put('/layout', small, async (c) => {
+    const b = await jsonBody(c, z.object({ layout: Layout }));
+    return c.json({ rev: c.var.user.saveLayout(b.layout) });
+  });
   app.post('/auth/signout', (c) => {
     c.var.user.revokeDevice(c.var.session.deviceId, false, now());
     return c.json({ signedOut: true });

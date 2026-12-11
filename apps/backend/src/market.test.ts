@@ -227,3 +227,24 @@ describe('marketplace', () => {
     expect(s.server.deps.market.publisherOf(dev.userId)).toBeUndefined();
   });
 });
+
+describe('the saved layout', () => {
+  const layout = { sidebar: [{ id: 'a', views: ['x', 'y'] }], panel: [] };
+  it('keeps one document per person, and counts saves', async () => {
+    const dev = await s.signIn('layout@example.com');
+    const reader = await s.signIn('other@example.com');
+    expect((await dev.call('GET', '/v1/layout')).body).toEqual({ rev: 0, layout: null });
+    expect((await dev.call('PUT', '/v1/layout', { layout })).body).toEqual({ rev: 1 });
+    expect((await dev.call('PUT', '/v1/layout', { layout })).body).toEqual({ rev: 2 });
+    expect((await dev.call('GET', '/v1/layout')).body).toEqual({ rev: 2, layout });
+    expect((await reader.call('GET', '/v1/layout')).body).toEqual({ rev: 0, layout: null });
+  });
+
+  it('refuses what is not a layout', async () => {
+    const dev = await s.signIn('layout@example.com');
+    expect((await dev.call('PUT', '/v1/layout', { layout: { sidebar: 1 } })).status).toBe(400);
+    expect((await dev.call('PUT', '/v1/layout', { layout: { ...layout, more: 1 } })).status).toBe(
+      400,
+    );
+  });
+});

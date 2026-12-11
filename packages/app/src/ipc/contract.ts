@@ -775,6 +775,17 @@ export const contract = {
       result: z.object({}),
       errors: [],
     }),
+    /** The tab arrangement saved on the account (prompt 15 §8). */
+    layoutGet: method({
+      params: z.object({}),
+      result: z.object({ signedIn: z.boolean(), rev: z.number(), layout: z.unknown() }),
+      errors: [],
+    }),
+    layoutPut: method({
+      params: z.object({ layout: z.unknown() }),
+      result: z.object({ rev: z.number() }),
+      errors: ['VALIDATION_FAILED'],
+    }),
     exportData: method({
       params: z.object({}),
       result: z.object({ saved: z.boolean() }),
