@@ -41,7 +41,9 @@ const AiAnswer = z.object({ text: z.string(), data: z.unknown().optional() });
 export type AiAnswer = z.infer<typeof AiAnswer>;
 
 const AiInfo = z.object({
-  providers: z.array(z.object({ id: z.string(), model: z.string() })),
+  providers: z.array(
+    z.object({ id: z.string(), model: z.string(), vision: z.boolean().default(false) }),
+  ),
   paused: z.boolean(),
   quotas: z.object({ assistant: z.object({ limit: z.number(), remaining: z.number() }) }),
 });
@@ -283,6 +285,18 @@ export function createApiClient(options: ClientOptions) {
         yield parsed.data;
       }
       if (!finished) throw new ApiError(0, 'OFFLINE', 'The connection ended mid-answer.');
+    },
+    /** Reads text or an image into the given shape. */
+    aiExtract: async (
+      body: { text: string; image?: string; schema: unknown },
+      signal: AbortSignal,
+    ): Promise<AiAnswer> => {
+      const response = await request('POST', '/v1/ai/extract', body, true, signal);
+      const parsed = AiAnswer.safeParse(await response.json().catch(() => undefined));
+      if (!parsed.success) {
+        throw new ApiError(502, 'AI_BAD_ANSWER', 'The server sent something unexpected.');
+      }
+      return parsed.data;
     },
     aiComplete: (body: { extensionId: string; prompt: string; schema?: unknown }) =>
       json(AiAnswer, 'POST', '/v1/ai/complete', body),

@@ -150,4 +150,16 @@ describe('the AI stream', () => {
     const { api } = client(() => Response.json(info), 'token');
     await expect(api.aiInfo()).resolves.toMatchObject({ paused: false });
   });
+
+  it('reads text or an image into a shape', async () => {
+    const signal = new AbortController().signal;
+    const good = client(() => Response.json({ text: '{}', data: { candidates: [] } }), 'token');
+    await expect(good.api.aiExtract({ text: 'x', schema: {} }, signal)).resolves.toMatchObject({
+      data: { candidates: [] },
+    });
+    const bad = client(() => Response.json({ nope: 1 }), 'token');
+    await expect(bad.api.aiExtract({ text: 'x', schema: {} }, signal)).rejects.toMatchObject({
+      code: 'AI_BAD_ANSWER',
+    });
+  });
 });

@@ -29,6 +29,7 @@ export {
   type WriteRequest,
   type WriteTool,
 } from './tools.js';
+export { CAPTURE_PROMPT, CAPTURE_PROMPT_VERSION, captureMessage } from './capture.js';
 export { bulkWarning, needsConfirmation, type Strictness } from './policy.js';
 export { ASSISTANT_PROMPT, ASSISTANT_PROMPT_VERSION } from './prompt.js';
 export {
