@@ -23,6 +23,7 @@ export interface ReviewEntry {
 export interface CardRow extends Omit<ReviewEntry, 'draft'> {
   readonly id: string;
   readonly createChosen: boolean;
+  readonly priority?: CaptureDraft['priority'];
   readonly status: 'open' | 'added' | 'skipped' | 'undone';
   readonly error?: string;
 }
@@ -51,6 +52,12 @@ export interface CardView {
 export type CardCommand =
   | { readonly kind: 'add' | 'skip' | 'undo'; readonly section: string; readonly row: string }
   | { readonly kind: 'addAll' | 'skipAll' | 'dismiss'; readonly section: string }
+  | {
+      readonly kind: 'priority';
+      readonly section: string;
+      readonly row: string;
+      readonly value: CaptureDraft['priority'];
+    }
   | {
       readonly kind: 'title';
       readonly section: string;
@@ -122,4 +129,20 @@ export interface CaptureState {
     readonly source: CaptureSource;
   }[];
   readonly folders: readonly FolderOption[];
+}
+
+export type CaptureWindowInit =
+  | { readonly role: 'overlay'; readonly overlay: OverlayInit }
+  | { readonly role: 'card'; readonly view: CardView };
+
+/** `window.chronoCapture`, as the capture preload defines it. */
+export interface CaptureBridge {
+  init(): Promise<CaptureWindowInit | null>;
+  /** The overlay's picture is on screen: the window can be shown. */
+  ready(): Promise<void>;
+  done(result: OverlayResult): Promise<void>;
+  command(command: CardCommand): Promise<{ confirm?: number }>;
+  resize(height: number): Promise<void>;
+  onView(cb: (view: CardView) => void): void;
+  onConfirm(cb: (waiting: number) => void): void;
 }

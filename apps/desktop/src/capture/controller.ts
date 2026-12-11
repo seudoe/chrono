@@ -73,7 +73,10 @@ export class CaptureController {
         source: s.source,
         state: s.state,
         actions: s.actions,
-        rows: s.rows.map(({ draft: _draft, groupId: _group, ...row }) => row),
+        rows: s.rows.map(({ draft, groupId: _group, ...row }) => ({
+          ...row,
+          ...(draft === undefined ? {} : { priority: draft.priority }),
+        })),
         ...(s.message === undefined ? {} : { message: s.message }),
       })),
     };
@@ -88,6 +91,10 @@ export class CaptureController {
       queued: (await this.deps.queue.list()).map(({ id, at, source }) => ({ id, at, source })),
       folders: folders.ok ? (folders.value as FolderOption[]) : [],
     };
+  }
+
+  corner(): CaptureSettings['cardCorner'] {
+    return this.deps.store.settings.cardCorner;
   }
 
   update(patch: Partial<CaptureSettings>): void {
@@ -179,6 +186,7 @@ export class CaptureController {
       case 'skip':
       case 'undo':
       case 'title':
+      case 'priority':
       case 'folder': {
         const row = section.rows.find((r) => r.id === cmd.row);
         if (row === undefined) return {};
@@ -192,6 +200,8 @@ export class CaptureController {
           if (title !== '' && row.draft !== undefined) {
             this.patch(section, row.id, { title, draft: { ...row.draft, title } });
           }
+        } else if (cmd.kind === 'priority' && open(row) && row.draft !== undefined) {
+          this.patch(section, row.id, { draft: { ...row.draft, priority: cmd.value } });
         } else if (cmd.kind === 'folder' && open(row)) {
           if (cmd.value === '+create') this.patch(section, row.id, { createChosen: true });
           else this.patch(section, row.id, { directoryId: cmd.value, createChosen: false });
@@ -246,6 +256,7 @@ export class CaptureController {
     this.changed();
     if (api === undefined) {
       await this.hold(section, 'Sign in to read captures. AI runs on Chrono’s server.', ['signIn']);
+      this.record(section, 'signed-out');
       return false;
     }
     const abort = new AbortController();

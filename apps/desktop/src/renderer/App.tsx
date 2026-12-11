@@ -1,3 +1,4 @@
+import { CaptureTextDialog } from './CaptureTextDialog.js';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   ActivityBar,
@@ -214,6 +215,8 @@ export function App(): ReactNode {
         if (e.type === 'quick-add') useUi.getState().set({ quickAddOpen: true });
         if (e.type === 'new-item') useUi.getState().set({ creating: { draft: {} } });
         if (e.type === 'notification') useUi.getState().set({ centreOpen: true });
+        if (e.type === 'navigate' && e.payload === 'chrono://settings/account')
+          useUi.getState().set({ activity: 'settings' });
         if (e.type === 'update-ready' && typeof e.payload === 'string')
           notify({ title: e.payload });
         if (e.type === 'open-item' && typeof e.payload === 'string') {
@@ -419,6 +422,7 @@ export function App(): ReactNode {
       </AppShell>
       <QuickAdd viewer={viewer} />
       <NotificationCentre />
+      <CaptureTextDialog />
       <FirstRun />
       <ExtensionPrompts />
       <CommandPalette

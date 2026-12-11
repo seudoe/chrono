@@ -17,6 +17,7 @@ import type {
   Insight,
   ThreadView,
 } from './assistant.js';
+import type { CaptureState } from '../capture.js';
 import type { AccountDevices, AccountState, OtherExtension, SyncProblems } from './account.js';
 import { entity, method, type ClientApi } from './define.js';
 
@@ -595,6 +596,36 @@ export const contract = {
     purge: method({
       params: z.object({ olderThanDays: z.number().int().min(0).optional() }),
       result: z.object({ purged: z.number() }),
+      errors: [],
+    }),
+  },
+  capture: {
+    start: method({
+      params: z.object({
+        source: z.enum(['screen', 'clipboard', 'file', 'text']),
+        text: z.string().max(40_000).optional(),
+      }),
+      result: z.object({}),
+      errors: [],
+    }),
+    state: method({ params: z.object({}), result: entity<CaptureState>(), errors: [] }),
+    settings: method({
+      params: z.object({
+        patch: z.object({
+          shortcut: z.string().min(1).max(60).optional(),
+          defaultDirectoryId: id.nullable().optional(),
+          cardCorner: z.enum(['bottom-right', 'top-right']).optional(),
+        }),
+      }),
+      result: entity<CaptureState>(),
+      errors: [],
+    }),
+    manage: method({
+      params: z.object({
+        action: z.enum(['clearHistory', 'discard', 'processQueue']),
+        id: z.string().max(100).optional(),
+      }),
+      result: entity<CaptureState>(),
       errors: [],
     }),
   },

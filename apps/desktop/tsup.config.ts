@@ -5,6 +5,7 @@ export default defineConfig({
   entry: {
     'main/index': 'src/main/index.ts',
     'preload/index': 'src/preload/index.ts',
+    'preload/capture': 'src/preload/capture.ts',
     'data/entry': 'src/data/entry.ts',
     'extensions/hostPreload': 'src/extensions/hostPreload.ts',
     'extensions/attackRunner': 'src/extensions/attackRunner.ts',

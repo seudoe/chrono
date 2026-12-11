@@ -14,6 +14,7 @@ export const MAIN_DOMAINS: ReadonlySet<string> = new Set([
   'account',
   'shell',
   'assistant',
+  'capture',
   'window',
   'extensions',
 ]);

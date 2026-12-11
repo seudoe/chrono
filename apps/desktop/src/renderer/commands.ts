@@ -1,6 +1,7 @@
 /** Every user action is a command (prompt 04 §9): menus, shortcuts and the palette share this list. */
 import { stepDate, type PaletteCommand } from '@chrono/ui-kit';
-import { exportData, importData, redo, undo } from './actions.js';
+import { attempt, exportData, importData, redo, undo } from './actions.js';
+import { api, unwrap } from './api.js';
 import { openAssistant } from './assistantStore.js';
 import { startEditingSelected } from './editing.js';
 import { t } from './i18n.js';
@@ -19,6 +20,12 @@ export interface Command {
 export interface CommandContext {
   readonly zone: string;
 }
+
+const startCapture = (source: 'screen' | 'clipboard' | 'file'): void => {
+  void attempt(async () => {
+    await unwrap(api.capture.start({ source }));
+  });
+};
 
 const ui = (): ReturnType<typeof useUi.getState> => useUi.getState();
 const setView =
@@ -43,6 +50,38 @@ export const COMMANDS: readonly Command[] = [
     category: t('cmd.catAssistant'),
     run: (): void => {
       openAssistant(t('ai.quickWeek'));
+    },
+  },
+  {
+    id: 'capture.screen',
+    label: t('cmd.captureScreen'),
+    category: t('cmd.catCapture'),
+    run: (): void => {
+      startCapture('screen');
+    },
+  },
+  {
+    id: 'capture.clipboard',
+    label: t('cmd.captureClipboard'),
+    category: t('cmd.catCapture'),
+    run: (): void => {
+      startCapture('clipboard');
+    },
+  },
+  {
+    id: 'capture.file',
+    label: t('cmd.captureFile'),
+    category: t('cmd.catCapture'),
+    run: (): void => {
+      startCapture('file');
+    },
+  },
+  {
+    id: 'capture.text',
+    label: t('cmd.captureText'),
+    category: t('cmd.catCapture'),
+    run: (): void => {
+      ui().set({ captureTextOpen: true });
     },
   },
   {

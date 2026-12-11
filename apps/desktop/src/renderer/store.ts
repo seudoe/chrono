@@ -40,6 +40,7 @@ export interface UiState {
   searchText: string;
   searchView: 'search' | 'trash';
   centreOpen: boolean;
+  captureTextOpen: boolean;
   hydrated: boolean;
 }
 
@@ -70,6 +71,7 @@ export const useUi = create<UiState & UiActions>((set) => ({
   searchText: '',
   searchView: 'search',
   centreOpen: false,
+  captureTextOpen: false,
   hydrated: false,
   set: (patch) => {
     set(patch);

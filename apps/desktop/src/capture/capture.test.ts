@@ -348,6 +348,7 @@ describe('running a capture', () => {
     r.signedIn = false;
     await r.controller.submit(text);
     expect(r.top().actions).toEqual(['signIn']);
+    expect(r.store.history[0]?.outcome).toBe('signed-out');
     expect(
       await r.controller.command({ kind: 'action', section: r.top().id, action: 'signIn' }),
     ).toEqual({ signIn: true });

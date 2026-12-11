@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { Button, InlineMessage, JsonSchemaForm, TextField, type JsonObject } from '@chrono/ui-kit';
 import { AccountSection } from './AccountSection.js';
 import { AssistantSettings } from './AssistantSettings.js';
+import { CaptureSettings } from './CaptureSettings.js';
 import { attempt } from './actions.js';
 import { COMMANDS, conflicts, shortcutOverrides } from './commands.js';
 import { t } from './i18n.js';
@@ -90,6 +91,7 @@ export function SettingsView(): ReactNode {
       <h1 style={{ fontSize: 18, margin: 0 }}>{t('nav.settings')}</h1>
       <AccountSection />
       <AssistantSettings />
+      <CaptureSettings />
       <JsonSchemaForm schema={schema} value={value} onChange={onChange} />
       {badZone && <InlineMessage tone="danger">{t('settings.zoneInvalid')}</InlineMessage>}
       <Shortcuts />

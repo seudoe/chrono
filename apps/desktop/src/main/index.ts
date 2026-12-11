@@ -1,7 +1,13 @@
 /** Main process (prompt 04 §2): kept light. Lifecycle, window, tray, protocol, IPC router. */
 import { AssistantController } from './assistant.js';
+import { CaptureController } from '../capture/controller.js';
+import { CaptureQueue } from '../capture/queue.js';
+import { CaptureStore } from '../capture/store.js';
+import { CaptureShell, handleCaptureIpc } from './captureShell.js';
 import { handleAssistantIpc } from './assistantIpc.js';
-import { existsSync, readFileSync, rmSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import type { IanaZone, Instant } from '@chrono/core';
 import { join } from 'node:path';
 import {
   app,
@@ -61,6 +67,8 @@ let data: DataClient | undefined;
 let alerts: AlertsController | undefined;
 let extensions: ExtensionRuntime | undefined;
 let account: AccountController | undefined;
+let capture: CaptureShell | undefined;
+let captures: CaptureController | undefined;
 let quitting = false;
 let destroyTimer: NodeJS.Timeout | undefined;
 let fatalMessage: string | undefined;
@@ -191,6 +199,12 @@ function createTray(): void {
   const menu = Menu.buildFromTemplate([
     { label: 'Open Chrono', click: showMainWindow },
     {
+      label: 'Capture…',
+      click: () => {
+        void capture?.start('screen');
+      },
+    },
+    {
       label: 'New item',
       click: () => {
         showMainWindow();
@@ -258,10 +272,82 @@ function installMacMenu(): void {
   );
 }
 
+/** Wires capture to the data service, the account and its windows. */
+function createCapture(
+  dir: string,
+  client: DataClient,
+  accounts: AccountController,
+): { controller: CaptureController; shell: CaptureShell; settings: CaptureStore['settings'] } {
+  mkdirSync(dir, { recursive: true });
+  const store = new CaptureStore(join(dir, 'capture.json'), Date.now);
+  let provider: string | null = null;
+  const lookUpProvider = (): void => {
+    void accounts
+      .api()
+      ?.aiInfo()
+      .then((info) => {
+        provider = (info.providers.find((p) => p.vision) ?? info.providers[0])?.id ?? null;
+      })
+      .catch(() => undefined);
+  };
+  const controller: CaptureController = new CaptureController({
+    api: () => accounts.api(),
+    data: (op, args) => client.call('xhost.capture', { op, args }),
+    queue: new CaptureQueue(
+      join(dir, 'capture-queue'),
+      {
+        available: () => safeStorage.isAsyncEncryptionAvailable(),
+        encrypt: (s) => safeStorage.encryptStringAsync(s),
+        decrypt: async (b) => (await safeStorage.decryptStringAsync(b)).result,
+      },
+      Date.now,
+      randomUUID,
+    ),
+    store,
+    context: () => ({
+      now: new Date().toISOString() as Instant,
+      zone: Intl.DateTimeFormat().resolvedOptions().timeZone as IanaZone,
+      locale: app.getLocale(),
+      weekStart: 'monday',
+    }),
+    onView: (view) => {
+      shell.show(view);
+    },
+    newId: randomUUID,
+  });
+  const shell: CaptureShell = new CaptureShell({
+    controller,
+    preload: join(__dirname, '..', 'preload', 'capture.cjs'),
+    provider: () => {
+      lookUpProvider();
+      return provider;
+    },
+    openSignIn: () => {
+      showMainWindow();
+      send('chrono:event', { type: 'navigate', payload: 'chrono://settings/account' });
+    },
+    useShortcut: developmentPaths.length === 0,
+    testFile: options.isolated ? process.env.CHRONO_CAPTURE_FILE : undefined,
+    report: (line) => {
+      if (options.isolated) process.stderr.write(`${line}\n`);
+    },
+  });
+  shell.register();
+  setInterval(() => {
+    controller.drain().catch(() => undefined);
+  }, 60_000).unref();
+  return { controller, shell, settings: store.settings };
+}
+
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   app.on('second-instance', (_e, argv) => {
+    // `chrono --capture` from a desktop shortcut or window manager: no main window.
+    if (argv.includes('--capture')) {
+      void capture?.start('screen');
+      return;
+    }
     showMainWindow();
     const link = argv.find((a) => a.startsWith('chrono://'));
     if (link !== undefined) send('chrono:event', { type: 'navigate', payload: link });
@@ -333,6 +419,8 @@ if (!app.requestSingleInstanceLock()) {
       defaultServer: process.env.CHRONO_SERVER ?? 'http://127.0.0.1:8787',
       onState: (state) => {
         send('chrono:event', { type: 'account', payload: state });
+        // Captures that waited for a sign-in or a connection.
+        void captures?.drain().catch(() => undefined);
       },
     });
     account = controller;
@@ -356,6 +444,9 @@ if (!app.requestSingleInstanceLock()) {
         note.show();
       },
     });
+    const reader = createCapture(dir, client, controller);
+    captures = reader.controller;
+    capture = reader.shell;
     // A development window has its own data; it should not send morning notifications about it.
     if (developmentPaths.length === 0) {
       setInterval(() => {
@@ -364,6 +455,8 @@ if (!app.requestSingleInstanceLock()) {
       }, 10 * 60_000).unref();
     }
     registerRouter({
+      capture: (channel, params) =>
+        handleCaptureIpc(reader.shell, reader.controller, channel, params),
       assistant: (channel, params) => handleAssistantIpc(helper, aiData, zone, channel, params),
       account: (channel, params) =>
         handleAccountIpc(controller, channel, params, getWindow, () =>
@@ -438,6 +531,14 @@ if (!app.requestSingleInstanceLock()) {
     });
     createTray();
     applyLoginItem();
+    reader.shell.bindShortcut(reader.settings.shortcut);
+    if (reader.shell.shortcutTaken && Notification.isSupported()) {
+      new Notification({
+        title: 'Capture shortcut is taken',
+        body: 'Choose another in Settings → Capture.',
+      }).show();
+    }
+    if (hasFlag('capture')) void reader.shell.start('screen');
     mainWindow = createWindow();
     if (fatalMessage !== undefined) send('chrono:event', { type: 'fatal', payload: fatalMessage });
     void setupUpdater({
