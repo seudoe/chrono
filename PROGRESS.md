@@ -1052,5 +1052,8 @@ go back, and a review on the website.
 - No payments, screenshots or icons, abuse reports, staged rollouts or email notices.
 - Not online: the store runs where your server runs.
 
-**To use it.** Add `CHRONO_ADMIN_EMAILS=<your email>` to `apps/backend/.env.local`, restart the
-server, and sign in at `/store` with "Email me a code" or Google (the address must be verified).
+**To use it.** See `README.md`.
+
+**Changed after (user request): one test admin.** `admin@gmail.com` / `password`, created in the
+database when the server starts, password sign-in only, and only on a server limited to this
+computer. `CHRONO_ADMIN_EMAILS` is gone. Replace this before going online.
