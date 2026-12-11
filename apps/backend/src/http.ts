@@ -9,7 +9,7 @@ export interface Env {
   Variables: { requestId: string; session: Session; user: UserData };
 }
 
-export type ErrorStatus = 400 | 401 | 403 | 404 | 409 | 413 | 429 | 500 | 503;
+export type ErrorStatus = 400 | 401 | 403 | 404 | 409 | 413 | 429 | 500 | 503 | 502;
 
 export class ApiError extends Error {
   constructor(

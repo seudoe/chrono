@@ -14,6 +14,7 @@ import { ApiError, rateLimiter, type Env } from './http.js';
 import { Gateway, configuredProviders } from './providers.js';
 import { aiRoutes } from './routes/ai.js';
 import { apiRoutes } from './routes/api.js';
+import { extensionRoutes } from './routes/extensions.js';
 import { signInRoutes } from './routes/signin.js';
 import { serveWeb } from './web.js';
 
@@ -101,6 +102,7 @@ export async function createServer(config: Config, options: Options = {}) {
     await next();
   });
   signedIn.route('/ai', aiRoutes(deps));
+  signedIn.route('/ext', extensionRoutes(deps));
   signedIn.route('/', apiRoutes(deps));
   app.route('/v1', signedIn);
   if (options.webDir !== undefined) serveWeb(app, options.webDir);

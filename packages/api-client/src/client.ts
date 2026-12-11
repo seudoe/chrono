@@ -286,6 +286,20 @@ export function createApiClient(options: ClientOptions) {
       }
       if (!finished) throw new ApiError(0, 'OFFLINE', 'The connection ended mid-answer.');
     },
+    /** One request made by the server for an extension in the web app. Bodies are base64. */
+    extFetch: async (
+      body: { url: string; method: string; headers: Record<string, string>; body?: string },
+      signal: AbortSignal,
+    ): Promise<{ status: number; headers: Record<string, string>; body: string }> => {
+      const response = await request('POST', '/v1/ext/fetch', body, true, signal);
+      const parsed = z
+        .object({ status: z.number(), headers: z.record(z.string(), z.string()), body: z.string() })
+        .safeParse(await response.json().catch(() => undefined));
+      if (!parsed.success) {
+        throw new ApiError(502, 'BAD_ANSWER', 'The server sent something unexpected.');
+      }
+      return parsed.data;
+    },
     /** Reads text or an image into the given shape. */
     aiExtract: async (
       body: { text: string; image?: string; schema: unknown },
