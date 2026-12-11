@@ -21,6 +21,7 @@ export const MANIFEST_LIMITS = {
   origins: 20,
   transmits: 40,
   activationEvents: 50,
+  sharedData: 5,
   text: 200,
 } as const;
 
@@ -157,6 +158,14 @@ const TransmitSchema = z
   })
   .strict();
 
+/** A public address everyone reads alike, which the marketplace server may fetch once for all. */
+const SharedDataSchema = z
+  .object({
+    url: z.url().max(500),
+    maxAgeMinutes: z.number().int().min(15).max(10_080),
+  })
+  .strict();
+
 export const ManifestSchema = z
   .object({
     $schema: z.string().max(300).optional(),
@@ -193,6 +202,7 @@ export const ManifestSchema = z
       .object({ transmits: z.array(TransmitSchema).max(MANIFEST_LIMITS.transmits) })
       .strict()
       .default({ transmits: [] }),
+    sharedData: z.array(SharedDataSchema).max(MANIFEST_LIMITS.sharedData).optional(),
     activationEvents: z
       .array(z.string().regex(ACTIVATION_EVENT, 'Unknown activation event'))
       .max(MANIFEST_LIMITS.activationEvents)
@@ -295,6 +305,12 @@ function durationSeconds(d: string): number {
   return Number(m[1] ?? 0) * 3600 + Number(m[2] ?? 0) * 60 + Number(m[3] ?? 0);
 }
 
+function covers(origin: string, url: URL): boolean {
+  const o = parseOrigin(origin, false);
+  if (!o.ok) return false;
+  return o.wildcard ? url.hostname.endsWith(`.${o.host}`) : url.origin === new URL(origin).origin;
+}
+
 function crossChecks(m: Manifest, opts: ValidateOptions): ManifestIssue[] {
   const out: ManifestIssue[] = [];
   const add = (
@@ -353,6 +369,17 @@ function crossChecks(m: Manifest, opts: ValidateOptions): ManifestIssue[] {
         `/privacy/transmits/${String(i)}/origin`,
         `${t.origin} is not in network.origins`,
       );
+    }
+  });
+
+  // shared data
+  (m.sharedData ?? []).forEach((s, i) => {
+    const url = new URL(s.url);
+    const at = `/sharedData/${String(i)}/url`;
+    if (url.protocol !== 'https:' || url.username !== '' || url.password !== '') {
+      add('error', at, 'Use an https address without a name or password');
+    } else if (!origins.some((o) => covers(o, url))) {
+      add('error', at, `${url.origin} is not in network.origins`);
     }
   });
 

@@ -169,6 +169,24 @@ describe('manifest', () => {
   });
 });
 
+describe('shared data', () => {
+  const at = (url: string) => ({
+    ...base,
+    capabilities: { required: ['network'], optional: [] },
+    network: { origins: ['https://api.example.com'] },
+    privacy: {
+      transmits: [{ origin: 'https://api.example.com', purpose: 'Read', dataCategories: ['none'] }],
+    },
+    sharedData: [{ url, maxAgeMinutes: 60 }],
+  });
+  it('accepts only https addresses inside the declared origins', () => {
+    expect(validateManifest(at('https://api.example.com/list?x=1')).ok).toBe(true);
+    expect(validateManifest(at('https://other.example.com/list')).ok).toBe(false);
+    expect(validateManifest(at('http://api.example.com/list')).ok).toBe(false);
+    expect(validateManifest(at('https://a:b@api.example.com/list')).ok).toBe(false);
+  });
+});
+
 describe('envelope', () => {
   it('classifies messages and never throws', () => {
     expect(parseInbound({ v: 1, id: 1, method: 'items.get', params: { id: 'x' } }).kind).toBe(

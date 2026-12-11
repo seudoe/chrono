@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { makeZip } from '../../test/zip.js';
-import { checkEntryName, readArchive } from '@chrono/app/extensions/archive';
+import { checkEntryName, readArchive } from '@chrono/host/archive';
 
 const reason = (r: ReturnType<typeof readArchive>): string =>
   r.ok ? '' : ((r.error.details as { reason?: string } | undefined)?.reason ?? r.error.message);

@@ -147,6 +147,19 @@
       "required": ["transmits"],
       "additionalProperties": false
     },
+    "sharedData": {
+      "maxItems": 5,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "url": { "type": "string", "maxLength": 500, "format": "uri" },
+          "maxAgeMinutes": { "type": "integer", "minimum": 15, "maximum": 10080 }
+        },
+        "required": ["url", "maxAgeMinutes"],
+        "additionalProperties": false
+      }
+    },
     "activationEvents": {
       "default": [],
       "maxItems": 50,
