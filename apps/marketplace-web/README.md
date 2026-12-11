@@ -1,8 +1,8 @@
 # @chrono/marketplace-web
 
-Extension marketplace website (phase 2). Placeholder only.
+Placeholder only. The marketplace website is served by the backend at `/store`.
 
-**Status:** placeholder. Built in phase 2; see `overview.md`.
+**Status:** unused.
 
 ## Scripts
 

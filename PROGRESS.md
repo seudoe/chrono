@@ -41,6 +41,9 @@ Every other package builds on it.
 | 09  | AI assistant and insights                       | Built, with gaps (see its section)               |
 | 10  | Capture                                         | Built, with gaps (see its section)               |
 | 11  | First-party extensions                          | Built; GitHub needs your client ID               |
+| 12  | Extension marketplace                           | Built to run locally; see its section            |
+| 13  | Web app                                         | Built to run locally; see its section            |
+| 14  | Mobile                                          | Not started (phase 3)                            |
 
 Checks currently green: `pnpm run ci` (typecheck, lint, test and build of every package via
 turbo, plus boundary rules, browser bundle and the `@security` tests), `pnpm check:published`
@@ -1013,3 +1016,41 @@ first email-code sign-in drops its password. Add verification before this is put
   Google's skip value is sent, and a failed question stays in the history.
 - The open conversation is remembered across restarts; there is a "New conversation" button.
 - Settings: the sidebar lists the groups; click to jump, or scroll and the current one is marked.
+
+## Component 12: extension marketplace (built 2026-12-11)
+
+**Idea.** A place to publish, approve, find and install extensions. Spec:
+`PROMPTS/12-marketplace.md`; decisions N113 to N117.
+
+**Built**
+
+- Server (`apps/backend/src/market`): publisher names, upload checks, admin approval, take-back,
+  signed packages, ratings and reviews, install counts, shared data fetching.
+- Website at `<server>/store`, served by the backend: browse, publish, approve.
+  `apps/marketplace-web` is still an empty placeholder.
+- App: Extensions → Explore, automatic updates that stop to ask for new permissions, taken-back
+  versions turned off.
+- `chrono login` and `chrono publish`. Codeforces and Indian holidays use shared data.
+
+**Errors and fixes**
+
+| Error                                                               | Fix                                         |
+| ------------------------------------------------------------------- | ------------------------------------------- |
+| "Go back" never worked on the web (no `lstat`, trailing slash)      | Both added to the browser stand-ins         |
+| After going back, the store no longer recognised the copy           | The package fingerprint is kept per version |
+| "Turned off by the store" stayed after going back to a good version | Shown only while the copy is actually off   |
+
+**Checked.** Typecheck, lint, tests, boundary, browser-bundle, SDK and security checks. In headless
+Edge: publish from the command line, approve, install from Explore, shared fetch, update, take back,
+go back, and a review on the website.
+
+**Left**
+
+- The desktop window was not tried by hand; its code is covered by tests only.
+- A review was not posted from inside the app (the website one was).
+- The update that asks for more permissions was only tested in code.
+- No payments, screenshots or icons, abuse reports, staged rollouts or email notices.
+- Not online: the store runs where your server runs.
+
+**To use it.** Add `CHRONO_ADMIN_EMAILS=<your email>` to `apps/backend/.env.local`, restart the
+server, and sign in at `/store` with "Email me a code" or Google (the address must be verified).
