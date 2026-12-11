@@ -1005,3 +1005,11 @@ the app's storage or `eval`. Desktop "Sign in" ran end to end with the browser o
 it too. "Forgot your password?" sends a code, printed in the server window. Addresses are not verified
 yet (no mail service), so such an account is not joined to a Google one with the same address, and the
 first email-code sign-in drops its password. Add verification before this is put online.
+
+**Fixes after first use (user request)**
+
+- The assistant seemed to forget: when Groq hit its per-minute limit, Gemini rejected any history with
+  tool calls ("missing thought_signature", 400), and the failed message was then dropped from memory.
+  Google's skip value is sent, and a failed question stays in the history.
+- The open conversation is remembered across restarts; there is a "New conversation" button.
+- Settings: the sidebar lists the groups; click to jump, or scroll and the current one is marked.

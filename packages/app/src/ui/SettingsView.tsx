@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Button, InlineMessage, JsonSchemaForm, TextField, type JsonObject } from '@chrono/ui-kit';
 import { AccountSection } from './AccountSection.js';
 import { api } from './api.js';
@@ -9,6 +9,13 @@ import { COMMANDS, conflicts, shortcutOverrides } from './commands.js';
 import { t } from './i18n.js';
 import { saveSetting, useSettings } from './queries.js';
 import { fromForm, settingsSchema, toForm, validZone } from './settingsModel.js';
+import {
+  followScroll,
+  groupId,
+  settingsGroups,
+  useSettingsGroup,
+  type SettingsGroup,
+} from './SettingsNav.js';
 
 function Shortcuts(): ReactNode {
   const flat = useSettings().data ?? {};
@@ -77,37 +84,88 @@ export function SettingsView(): ReactNode {
     }, t('settings.saveFailed'));
   };
 
+  /** One group of the generated form, saving into the whole value. */
+  const form = (key: string): ReactNode => {
+    const property = schema.properties?.[key];
+    if (property === undefined) return null;
+    return (
+      <JsonSchemaForm
+        schema={{ type: 'object', properties: { [key]: property } }}
+        value={{ [key]: value[key] ?? {} }}
+        onChange={(next) => {
+          onChange({ ...value, ...(next as JsonObject) });
+        }}
+      />
+    );
+  };
+
+  const groups: Readonly<Record<SettingsGroup, () => ReactNode>> = {
+    account: () => <AccountSection />,
+    assistant: () => <AssistantSettings />,
+    capture: () => <CaptureSettings />,
+    general: () => (
+      <>
+        {form('general')}
+        {badZone && <InlineMessage tone="danger">{t('settings.zoneInvalid')}</InlineMessage>}
+      </>
+    ),
+    appearance: () => form('appearance'),
+    calendar: () => form('calendar'),
+    alerts: () => form('alerts'),
+    shortcuts: () => (
+      <>
+        <Shortcuts />
+        <div>
+          <Button
+            variant="secondary"
+            onPress={() => {
+              void attempt(async () => {
+                await saveSetting('keybindings', {});
+              });
+            }}
+          >
+            {t('settings.resetShortcuts')}
+          </Button>
+        </div>
+      </>
+    ),
+  };
+
+  // The screen opens at the top, whatever was marked last time.
+  useEffect(() => {
+    useSettingsGroup.setState({ current: 'account' });
+  }, []);
+
   return (
     <div
+      onScroll={(e) => {
+        followScroll(e.currentTarget);
+      }}
       style={{
         padding: 24,
+        // Room under the last group, so it too can be scrolled up to the top.
+        paddingBlockEnd: '60vh',
         display: 'grid',
-        gap: 24,
-        maxInlineSize: 640,
+        alignContent: 'start',
+        gap: 32,
+        // Hidden form inputs are positioned absolutely; without this they stretch the window.
+        position: 'relative',
         overflow: 'auto',
+        inlineSize: '100%',
         blockSize: '100%',
         boxSizing: 'border-box',
       }}
     >
       <h1 style={{ fontSize: 18, margin: 0 }}>{t('nav.settings')}</h1>
-      <AccountSection />
-      <AssistantSettings />
-      {api.platform !== 'web' && <CaptureSettings />}
-      <JsonSchemaForm schema={schema} value={value} onChange={onChange} />
-      {badZone && <InlineMessage tone="danger">{t('settings.zoneInvalid')}</InlineMessage>}
-      <Shortcuts />
-      <div>
-        <Button
-          variant="secondary"
-          onPress={() => {
-            void attempt(async () => {
-              await saveSetting('keybindings', {});
-            });
-          }}
+      {settingsGroups(api.platform).map((group) => (
+        <div
+          key={group}
+          id={groupId(group)}
+          style={{ display: 'grid', gap: 8, maxInlineSize: 592 }}
         >
-          {t('settings.resetShortcuts')}
-        </Button>
-      </div>
+          {groups[group]()}
+        </div>
+      ))}
     </div>
   );
 }

@@ -26,6 +26,7 @@ import { SecondaryPane } from './SecondaryPane.js';
 import { NotificationCentre } from './NotificationCentre.js';
 import { FirstRun } from './FirstRun.js';
 import { QuickAdd } from './QuickAdd.js';
+import { SettingsNav } from './SettingsNav.js';
 import { SettingsView } from './SettingsView.js';
 import { SearchView } from './SearchView.js';
 import { TrashView } from './TrashView.js';
@@ -393,7 +394,9 @@ export function App(): ReactNode {
         }
         sidebar={
           <>
-            {dirs === undefined || view?.location === 'sidebar' ? null : (
+            {ui.activity === 'settings' ? (
+              <SettingsNav />
+            ) : dirs === undefined || view?.location === 'sidebar' ? null : (
               <Explorer viewer={viewer} />
             )}
             <ExtensionViews active={ui.activity} location="sidebar" />
