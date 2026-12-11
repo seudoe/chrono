@@ -377,3 +377,20 @@ export {
   type InsightInput,
   type InsightKind,
 } from './insights/insights.js';
+export {
+  CAPTURE_JSON_SCHEMA,
+  MAX_CAPTURE_CANDIDATES,
+  parseCaptureAnswer,
+  type CaptureAnswer,
+  type CaptureCandidate,
+  type CaptureWeekday,
+} from './capture/candidates.js';
+export { guessZone, type ZoneGuess } from './capture/zones.js';
+export {
+  normalizeCandidate,
+  parseRepeatText,
+  type CaptureContext,
+  type CaptureDraft,
+  type Normalized,
+} from './capture/normalize.js';
+export { findDuplicate, matchFolder } from './capture/match.js';
