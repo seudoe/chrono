@@ -26,6 +26,7 @@ import {
   seedFixture,
   type Fixture,
   type Seeder,
+  trashItem,
 } from '@chrono/host/fixtures';
 import { AUTH_KEY_PREFIX, mainHandlers } from '@chrono/host/mainHandlers';
 import { migrate } from '@chrono/host/migrations';
@@ -79,6 +80,8 @@ export interface MockHost {
     /** The owner's view: every item, whatever the extension may see. */
     list(filter?: { managedBy?: 'self' | null; directory?: string }): Item[];
     get(id: string): Item | undefined;
+    /** The person deletes it: your extension can no longer see or bring it back. */
+    delete(id: string): Promise<void>;
   };
   readonly directories: { list(): { id: string; path: string }[] };
   readonly notifications: { readonly shown: { title: string; body: string; itemId?: string }[] };
@@ -513,6 +516,12 @@ export function createMockContext(options: MockOptions = {}): Mock {
           );
       },
       get: (itemId) => host.items.list().find((i) => i.id === itemId),
+      delete: async (itemId) => {
+        const item = host.items.get(itemId);
+        if (item === undefined) throw new Error(`There is no item "${itemId}".`);
+        trashItem(seeder, item);
+        await idle();
+      },
     },
     directories: {
       list: () => {

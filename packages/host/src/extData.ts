@@ -692,10 +692,31 @@ export class ExtData {
           const it = id === undefined || items.has(id) ? undefined : getItem(db, id);
           if (it !== undefined) items.set(it.id, it);
         }
-        return authorizeOps(loadAclContext(db, this.deps.now()), actor, { ...before, items }, o);
+        const trash = new Set(
+          [...items.values()].filter((it) => this.trashedBy(actor, it)).map((it) => it.id),
+        );
+        const ctx = loadAclContext(db, this.deps.now());
+        return authorizeOps(ctx, actor, { ...before, items }, o, trash);
       },
     });
     return r.ok ? ok(null) : err(r.error as ExtError);
+  }
+
+  /** Whether this extension is the one that put the item in the Trash. */
+  private trashedBy(actor: Principal, item: Item): boolean {
+    if (item.deletedAt === undefined || actor.type !== 'installation') return false;
+    const row = this.db.get(
+      "SELECT op_json FROM oplog WHERE entity_id = ? AND kind = 'item.delete' ORDER BY seq DESC LIMIT 1",
+      [item.id],
+    );
+    if (row === undefined) return false;
+    const op = JSON.parse(String(row.op_json)) as Operation;
+    return (
+      op.kind === 'item.delete' &&
+      op.payload.deletedAt === item.deletedAt &&
+      op.actor.type === 'installation' &&
+      op.actor.id === actor.id
+    );
   }
 
   private view(
@@ -1051,6 +1072,10 @@ export class ExtData {
     const ops: Operation[] = [];
     let base = existing;
     if (existing.deletedAt !== undefined) {
+      // What the person deleted stays deleted.
+      if (!this.trashedBy({ type: 'installation', id: inst.id } as Principal, existing)) {
+        return { ops, kind: 'unchanged', id: existing.id };
+      }
       ops.push(b.restoreItem(existing));
       base = { ...existing, deletedAt: undefined };
     }
@@ -1154,7 +1179,9 @@ export class ExtData {
     const ctx = loadAclContext(this.db, this.deps.now());
     for (const id of ids) {
       const it = getItem(this.db, id);
-      if (it === undefined || !resolve(ctx, actor, it, 'discover').allowed)
+      const seen =
+        it !== undefined && this.trashedBy(actor, it) ? { ...it, deletedAt: undefined } : it;
+      if (it === undefined || seen === undefined || !resolve(ctx, actor, seen, 'discover').allowed)
         return err(extError('NOT_FOUND', 'That item does not exist.'));
       const op = make(b, it);
       if (op !== undefined) ops.push(op);

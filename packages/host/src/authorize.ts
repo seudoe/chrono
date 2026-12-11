@@ -77,6 +77,8 @@ export function authorizeOps(
   actor: Principal,
   before: OpsState,
   ops: readonly Operation[],
+  /** Items in the Trash that this actor put there itself; only those may be restored. */
+  ownTrash: ReadonlySet<string> = new Set(),
 ): DomainError | undefined {
   if (actor.type !== 'installation') return denied('This actor cannot change data.');
   const ns = actor.id;
@@ -84,6 +86,7 @@ export function authorizeOps(
   if (state?.status !== 'active') {
     return domainError('EXTENSION_DISABLED' as never, 'This extension is not active.');
   }
+  const restored = new Set<string>();
   for (const op of ops) {
     if (op.actor.type !== 'installation' || op.actor.id !== ns) {
       return denied('The operation names a different actor.');
@@ -110,8 +113,11 @@ export function authorizeOps(
       case 'item.delete':
       case 'item.restore':
       case 'item.move': {
-        const it = before.items.get(op.entity.id);
-        if (it === undefined) return notFound('The item');
+        const stored = before.items.get(op.entity.id);
+        if (stored === undefined) return notFound('The item');
+        if (op.kind === 'item.restore' && ownTrash.has(op.entity.id)) restored.add(op.entity.id);
+        // Once restored in this call, it is judged like any live item.
+        const it = restored.has(op.entity.id) ? { ...stored, deletedAt: undefined } : stored;
         const level =
           op.kind === 'item.patch' ? 'update' : op.kind === 'item.move' ? 'move' : 'delete';
         const readable = resolve(ctx, actor, it, 'discover').allowed;

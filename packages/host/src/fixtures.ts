@@ -158,3 +158,10 @@ export function grantDirectory(
   commit(s, [builder(s, owner).setGrant(null, g)]);
   return String(g.id);
 }
+
+/** The person moves an item to the Trash. */
+export function trashItem(s: Seeder, item: Item): void {
+  const owner: Principal = { type: 'user', id: s.userId };
+  const r = applyOperations(s.deps, owner, [builder(s, owner).deleteItem(item)], { origin: 'ui' });
+  if (!r.ok) throw new Error(r.error.message);
+}
