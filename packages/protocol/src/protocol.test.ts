@@ -218,6 +218,9 @@ describe('method catalogue', () => {
       expect(r.success, name).toBe(false);
     }
   });
+  it('gives extensions no way to see or start a screen capture', () => {
+    expect(Object.keys(METHODS).filter((n) => /capture|screenshot|clipboard/i.test(n))).toEqual([]);
+  });
   it('gates every item write behind a capability', () => {
     for (const n of [
       'items.create',
