@@ -1,4 +1,12 @@
 {
   "extends": "../config/tsconfig/electron-main.json",
-  "include": ["src/capture.ts", "src/control", "src/data", "src/extensions", "src/ipc", "*.ts"]
+  "include": [
+    "src/capture.ts",
+    "src/control",
+    "src/data",
+    "src/extensions",
+    "src/ipc",
+    "src/layout",
+    "*.ts"
+  ]
 }
