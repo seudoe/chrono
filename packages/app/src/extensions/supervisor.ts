@@ -299,7 +299,8 @@ export class HostSupervisor {
     this.timer = setInterval(() => {
       this.tick();
     }, every);
-    this.timer.unref();
+    // Node keeps running for a timer unless told otherwise; a browser has no such thing.
+    (this.timer as { unref?: () => void }).unref?.();
   }
 
   /** Idle shutdown: tell the extension first, then stop it after the grace period. */

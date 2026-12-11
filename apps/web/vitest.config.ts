@@ -5,7 +5,7 @@ import { defineConfig } from 'vitest/config';
 const base = chronoVitestConfig({
   name: '@chrono/web',
   // The start-up wiring and DOM helpers need a real browser; they are checked there.
-  coverageExclude: ['src/{main,boot,screens,shell,worker}.ts', 'src/platform/install.ts'],
+  coverageExclude: ['src/{main,boot,screens,shell,worker,hostFrame}.ts', 'src/platform/install.ts'],
 });
 
 export default defineConfig({

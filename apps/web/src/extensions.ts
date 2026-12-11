@@ -1,34 +1,143 @@
-/** Extensions do not run in the browser yet: the screens see none, and installing says why. */
-import type { ExtensionUiDto } from '@chrono/app/ipc/contract';
+/**
+ * Extensions in the browser: the same runtime as the desktop, with a sandboxed frame instead of a
+ * hidden window and the signed-in server making network requests. Packages install from a file.
+ * Extension views are not shown here, and background jobs run only while a tab is open.
+ */
+import './platform/pageGlobals.js';
+import type { ApiClient } from '@chrono/api-client';
+import { ApiError } from '@chrono/api-client';
+import { handleExtensionsIpc } from '@chrono/app/extensions/ipc';
+import { ExtensionRuntime, type Platform, type RuntimeDeps } from '@chrono/app/extensions/runtime';
+import type { ExtensionUiDto, PendingInstallDto } from '@chrono/app/ipc/contract';
+import { err, ok, type Result } from '@chrono/core';
+import type { Transport } from '@chrono/host/network';
 import type { Handle } from './bridge.js';
+import { Buffer } from './platform/buffer.js';
 
-const NOTHING: ExtensionUiDto = {
-  commands: [],
-  menus: [],
-  statusItems: [],
-  progress: [],
-  views: [],
-  keybindings: [],
-  itemFields: [],
-  prompts: [],
-};
+const MAX_PACKAGE_BYTES = 60 * 1024 * 1024;
+/**
+ * A browser cannot look up addresses. The server that makes the request resolves the name and
+ * refuses private ones, so the broker is handed a public placeholder here.
+ */
+const SERVER_CHECKS_THE_ADDRESS = '93.184.215.14';
 
-export const noExtensions: Handle = (channel) => {
-  const ok = (value: unknown) => Promise.resolve({ ok: true, value } as const);
-  switch (channel) {
-    case 'extensions.list':
-      return ok([]);
-    case 'extensions.ui':
-      return ok(NOTHING);
-    case 'extensions.dev':
-      return ok({ panel: null });
-    default:
-      return Promise.resolve({
-        ok: false,
-        error: {
-          code: 'VALIDATION_FAILED',
-          message: 'Extensions are not available in the browser yet. Use the desktop app.',
+export function relayTransport(server: () => ApiClient | undefined): Transport {
+  return async (request) => {
+    const api = server();
+    if (api === undefined) throw new Error('signed_out');
+    const { body } = request;
+    try {
+      const answer = await api.extFetch(
+        {
+          url: request.url.href,
+          method: request.method,
+          headers: { ...request.headers },
+          ...(body === undefined ? {} : { body: Buffer.from(body as string).toString('base64') }),
         },
-      });
+        request.signal,
+      );
+      const bytes = Buffer.from(answer.body, 'base64');
+      if (bytes.length > request.maxBytes) throw new Error('too_large');
+      return { status: answer.status, headers: answer.headers, body: bytes };
+    } catch (e) {
+      if (e instanceof ApiError && e.code === 'UPSTREAM_TOO_LARGE') {
+        throw new Error('too_large', { cause: e });
+      }
+      throw e;
+    }
+  };
+}
+
+export interface WebPlatformDeps {
+  readonly server: () => ApiClient | undefined;
+  readonly createHost: Platform['createHost'];
+  readonly cipher: Platform['cipher'];
+  readonly notify: Platform['notify'];
+  readonly openExternal: Platform['openExternal'];
+  readonly onSleep: Platform['onSleep'];
+}
+
+export function webPlatform(deps: WebPlatformDeps): Platform {
+  return {
+    ...deps,
+    appVersion: '0.0.0',
+    root: '/extensions',
+    memoryOf: () => undefined,
+    resolve: () => Promise.resolve([SERVER_CHECKS_THE_ADDRESS]),
+    transport: relayTransport(deps.server),
+    environment: () => ({
+      platform: 'web',
+      locale: navigator.language,
+      theme:
+        typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: light)').matches
+          ? 'light'
+          : 'dark',
+    }),
+    online: () => navigator.onLine,
+    onAc: () => true,
+    log: () => undefined,
+  };
+}
+
+export type PickPackage = () => Promise<{ size: number; bytes: () => Promise<Uint8Array> } | null>;
+
+export class WebRuntime extends ExtensionRuntime {
+  constructor(
+    deps: RuntimeDeps,
+    private readonly pick: PickPackage,
+  ) {
+    super(deps);
   }
-};
+
+  async pickPackage(
+    kind: 'zip' | 'folder' | 'startup',
+  ): Promise<Result<PendingInstallDto | null, { code: string; message: string }>> {
+    if (kind !== 'zip') return ok(null);
+    const file = await this.pick();
+    if (file === null) return ok(null);
+    if (file.size > MAX_PACKAGE_BYTES) {
+      return err({ code: 'VALIDATION_FAILED', message: 'The package is too large.' });
+    }
+    return this.manager.stage({ kind: 'zip', data: Buffer.from(await file.bytes()) });
+  }
+}
+
+export function extensionsDomain(
+  runtime: ExtensionRuntime,
+  server: () => ApiClient | undefined,
+): Handle {
+  return async (channel, params) => {
+    const result = await handleExtensionsIpc(runtime, channel, params);
+    if (channel === 'extensions.ui' && result.ok) {
+      // Views are served by the desktop's own protocol; a browser has nothing to load them from.
+      return { ok: true, value: { ...(result.value as ExtensionUiDto), views: [] } };
+    }
+    if (channel === 'extensions.uninstall' && result.ok) {
+      void server()
+        ?.removeInstallation((params as { id: string }).id)
+        .catch(() => undefined);
+    }
+    return result;
+  };
+}
+
+interface InstalledHere {
+  id: string;
+  name: string;
+  version: string;
+  enabled: boolean;
+  capabilities: readonly string[];
+}
+
+/** What the account page lists as installed here. */
+export const installedList = (runtime: ExtensionRuntime) => (): InstalledHere[] =>
+  runtime.manager
+    .list()
+    .filter((e) => !e.dev)
+    .map((e) => ({
+      id: e.id,
+      name: e.name,
+      version: e.version,
+      enabled: e.status === 'active',
+      capabilities: e.approved,
+    }));

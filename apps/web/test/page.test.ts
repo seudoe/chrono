@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createBridge } from '../src/bridge.js';
 import { dataClient, type WorkerLike } from '../src/dataClient.js';
-import { noExtensions } from '../src/extensions.js';
 import { installGlobals } from '../src/platform/globals.js';
 import type { ToWorker } from '../src/protocol.js';
 import { redirectSignIn, returned } from '../src/signIn.js';
@@ -76,7 +75,7 @@ describe('what the screens talk to', () => {
       seen.push(channel);
       return Promise.resolve({ ok: true, value: [] });
     },
-    domains: { extensions: noExtensions },
+    domains: {},
   });
   const api = web.bridge;
 
@@ -93,12 +92,6 @@ describe('what the screens talk to', () => {
   it('answers desktop-only requests itself', async () => {
     const capture = await api.capture.state({});
     expect(capture.ok ? '' : capture.error.code).toBe('IPC_FORBIDDEN');
-    const ui = await api.extensions.ui({});
-    expect(ui.ok && ui.value.prompts).toEqual([]);
-    expect(await api.extensions.list({})).toEqual({ ok: true, value: [] });
-    expect((await api.extensions.dev({ since: 0 })).ok).toBe(true);
-    const install = await api.extensions.pickPackage({ kind: 'zip' });
-    expect(install.ok ? '' : install.error.message).toContain('desktop app');
   });
 
   it('passes changes and events to whoever is listening', () => {

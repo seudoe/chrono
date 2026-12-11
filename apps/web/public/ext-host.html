@@ -1,0 +1,57 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Extension host</title>
+  </head>
+  <body>
+    <script>
+      /* Runs one extension's worker inside a sandbox with no origin and no network (the server sends
+         the policy). A dumb relay between that worker and the port the app holds. */
+      (function () {
+        'use strict';
+        var MAX = 1024 * 1024;
+        var started = false;
+        function size(v) {
+          try {
+            return JSON.stringify(v).length;
+          } catch {
+            return Infinity;
+          }
+        }
+        window.addEventListener('message', function (e) {
+          var d = e.data;
+          if (started || e.source !== window.parent || !d || d.type !== 'chrono-ext-port') return;
+          var port = e.ports[0];
+          if (!port) return;
+          started = true;
+          // A data address: browsers refuse a module worker from a blob in a frame with no origin.
+          var url = 'data:text/javascript;charset=utf-8,' + encodeURIComponent(d.code);
+          var worker = new Worker(url, { type: 'module', name: d.id });
+          worker.onmessage = function (m) {
+            if (size(m.data) > MAX) {
+              port.postMessage({ v: 1, event: 'host.oversize', payload: {} });
+              return;
+            }
+            port.postMessage(m.data);
+          };
+          worker.onerror = function (ev) {
+            port.postMessage({
+              v: 1,
+              event: 'host.workerError',
+              payload: { message: String(ev.message || 'error').slice(0, 300) },
+            });
+          };
+          port.onmessage = function (m) {
+            if (size(m.data) > MAX) return;
+            worker.postMessage(m.data);
+          };
+          setInterval(function () {
+            worker.postMessage({ v: 1, event: 'host.ping', payload: {} });
+          }, d.pingEveryMs || 5000);
+          port.postMessage({ v: 1, event: 'host.started', payload: {} });
+        });
+      })();
+    </script>
+  </body>
+</html>

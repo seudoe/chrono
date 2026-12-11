@@ -6,9 +6,12 @@ import { AssistantController } from '@chrono/app/control/assistant';
 import { handleAssistantIpc } from '@chrono/app/control/assistantIpc';
 import { createBridge, type WebBridge } from './bridge.js';
 import { dataClient, type WorkerLike } from './dataClient.js';
-import { noExtensions } from './extensions.js';
+import { extensionsDomain, installedList, webPlatform, WebRuntime } from './extensions.js';
+import { hostFrame } from './hostFrame.js';
+import { secretCipher, storedKey } from './platform/cipher.js';
+import { loadFiles } from './platform/files.js';
 import { screen } from './screens.js';
-import { saveFile, shell } from './shell.js';
+import { openLink, pickPackageFile, saveFile, shell } from './shell.js';
 import { redirectSignIn, returned } from './signIn.js';
 import { sessionStore, textStore } from './stores.js';
 
@@ -74,10 +77,16 @@ export async function boot(root: HTMLElement, worker: WorkerLike): Promise<void>
   screen(root, 'Chrono', 'Opening your calendar…');
 
   // Filled in below; the data worker and controllers can call before everything exists.
-  const late: { web?: WebBridge; account?: AccountController; alerts?: AlertsController } = {};
+  const late: {
+    web?: WebBridge;
+    account?: AccountController;
+    alerts?: AlertsController;
+    extensions?: WebRuntime;
+  } = {};
   const data = dataClient(worker, (batch) => {
     late.web?.changed(batch);
     late.alerts?.onChange(batch);
+    late.extensions?.onChange(batch);
     late.account?.poke();
   });
   await data.start(zone());
@@ -111,6 +120,51 @@ export async function boot(root: HTMLElement, worker: WorkerLike): Promise<void>
     },
   });
 
+  const openItem = (id: string): void => {
+    window.focus();
+    late.web?.emit({ type: 'open-item', payload: id });
+  };
+  const notify = (title: string, body: string, onClick?: () => void): void => {
+    if (Notification.permission !== 'granted') return;
+    const note = new Notification(title, { body });
+    if (onClick !== undefined) note.onclick = onClick;
+  };
+  await loadFiles();
+  const extensions = new WebRuntime(
+    {
+      platform: webPlatform({
+        server: () => controller.api(),
+        createHost: ({ id, main, manager, pingEveryMs }) =>
+          hostFrame(
+            {
+              id,
+              pingEveryMs,
+              code: async () => (await manager.readPackageFile(id, main))?.toString('utf8'),
+            },
+            document.body,
+          ),
+        cipher: secretCipher(storedKey()),
+        notify,
+        openExternal: openLink,
+        // A hidden tab's timers are slowed, which would look like an extension that stopped.
+        onSleep: (sleep, wake) => {
+          addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') wake();
+            else sleep();
+          });
+        },
+      }),
+      call: (channel, params) => data.call(channel, params),
+      safeMode: false,
+      server: () => controller.api(),
+      openItem,
+      emit: (event) => {
+        late.web?.emit({ type: 'ext-ui', payload: event });
+      },
+    },
+    pickPackageFile,
+  );
+
   const bridge = createBridge({
     data: (channel, params) => data.call(channel, params),
     domains: {
@@ -121,12 +175,12 @@ export async function boot(root: HTMLElement, worker: WorkerLike): Promise<void>
           // The web app's account server is the one that served it.
           channel === 'account.signIn' ? { server: location.origin } : params,
           saveFile,
-          () => [],
+          installedList(extensions),
         ),
       assistant: (channel, params) => handleAssistantIpc(assistant, aiData, zone, channel, params),
       shell,
       window: () => Promise.resolve({ ok: true, value: {} }),
-      extensions: noExtensions,
+      extensions: extensionsDomain(extensions, () => controller.api()),
     },
   });
   late.web = bridge;
@@ -164,11 +218,9 @@ export async function boot(root: HTMLElement, worker: WorkerLike): Promise<void>
     zone,
     show: (title, body, itemId) => {
       bridge.emit({ type: 'notification' });
-      if (Notification.permission !== 'granted') return;
-      new Notification(title, { body }).onclick = () => {
-        window.focus();
-        if (itemId !== null) bridge.emit({ type: 'open-item', payload: itemId });
-      };
+      notify(title, body, () => {
+        if (itemId !== null) openItem(itemId);
+      });
     },
   });
   // Browsers only ask when the person does something.
@@ -185,6 +237,9 @@ export async function boot(root: HTMLElement, worker: WorkerLike): Promise<void>
     controller.poke(0);
   });
   late.alerts = alerts;
+  late.extensions = extensions;
+  // The calendar works even if extensions cannot start.
+  extensions.start().catch(() => undefined);
   setInterval(() => {
     // The next tick tries again; there is nothing for the person to do about a failure.
     assistant.tick().catch(() => undefined);

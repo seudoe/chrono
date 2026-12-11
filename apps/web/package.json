@@ -14,7 +14,12 @@
     "clean": "node ../../tools/scripts/rm.mjs dist coverage .turbo"
   },
   "dependencies": {
+    "@chrono/api-client": "workspace:*",
     "@chrono/app": "workspace:*",
+    "@chrono/core": "workspace:*",
+    "@noble/hashes": "catalog:",
+    "buffer": "catalog:",
+    "fflate": "catalog:",
     "@chrono/config": "workspace:*",
     "@chrono/host": "workspace:*",
     "@sqlite.org/sqlite-wasm": "catalog:"
@@ -25,6 +30,7 @@
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "catalog:",
     "@vitest/coverage-v8": "catalog:",
+    "fake-indexeddb": "catalog:",
     "eslint": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",

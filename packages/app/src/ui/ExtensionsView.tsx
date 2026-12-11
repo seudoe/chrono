@@ -436,14 +436,16 @@ export function ExtensionsView(): ReactNode {
           >
             {t('ext.installZip')}
           </Button>
-          <Button
-            variant="secondary"
-            onPress={() => {
-              pick('folder');
-            }}
-          >
-            {t('ext.installFolder')}
-          </Button>
+          {api.platform !== 'web' && (
+            <Button
+              variant="secondary"
+              onPress={() => {
+                pick('folder');
+              }}
+            >
+              {t('ext.installFolder')}
+            </Button>
+          )}
         </span>
       </div>
       {pending !== undefined && (

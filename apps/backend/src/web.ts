@@ -1,5 +1,6 @@
 /** Serves the built web app, so it and the API share one address. */
 import type { Hono } from 'hono';
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { extname, join, resolve, sep } from 'node:path';
 import type { Env } from './http.js';
@@ -29,6 +30,29 @@ const POLICY = [
   "frame-ancestors 'none'",
 ].join('; ');
 
+/** The page that runs extension code. */
+const EXTENSION_HOST = 'ext-host.html';
+
+/**
+ * No origin (so none of this site's storage), no network, and no script but its own one block and
+ * the data address it starts as a worker, which
+ * inherits this policy.
+ */
+function extensionPolicy(page: string): string {
+  const script = /<script>([\s\S]*?)<\/script>/.exec(page)?.[1] ?? '';
+  const hash = createHash('sha256').update(script.replaceAll('\r\n', '\n')).digest('base64');
+  return [
+    'sandbox allow-scripts',
+    "default-src 'none'",
+    `script-src 'sha256-${hash}' data:`,
+    'worker-src data:',
+    "connect-src 'none'",
+    "base-uri 'none'",
+    "form-action 'none'",
+    "frame-ancestors 'self'",
+  ].join('; ');
+}
+
 export function serveWeb(app: Hono<Env>, dir: string): void {
   const root = resolve(dir);
   app.get('*', async (c, next) => {
@@ -45,7 +69,8 @@ export function serveWeb(app: Hono<Env>, dir: string): void {
       'cache-control': name.startsWith('assets/')
         ? 'public, max-age=31536000, immutable'
         : 'no-cache',
-      'content-security-policy': POLICY,
+      'content-security-policy':
+        name === EXTENSION_HOST ? extensionPolicy(new TextDecoder().decode(body)) : POLICY,
       'x-content-type-options': 'nosniff',
       'referrer-policy': 'no-referrer',
     });
