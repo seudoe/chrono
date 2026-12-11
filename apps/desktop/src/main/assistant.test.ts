@@ -53,7 +53,7 @@ afterEach(() => {
 const api: NonNullable<ReturnType<AssistantDeps['api']>> = {
   aiInfo: () =>
     Promise.resolve({
-      providers: [{ id: 'fake', model: 'fake-1' }],
+      providers: [{ id: 'fake', model: 'fake-1', vision: false }],
       paused: false,
       quotas: { assistant: { limit: 50, remaining: 49 } },
     }),

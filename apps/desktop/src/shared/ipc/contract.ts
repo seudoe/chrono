@@ -231,6 +231,11 @@ export interface PendingInstallDto {
 export const contract = {
   /** Internal: main → data service only. Never exposed to the renderer (see INTERNAL_DOMAINS). */
   xhost: {
+    capture: method({
+      params: z.object({ op: z.string(), args: z.unknown() }),
+      result: z.unknown(),
+      errors: [],
+    }),
     ai: method({
       params: z.object({ op: z.string(), args: z.unknown() }),
       result: z.unknown(),

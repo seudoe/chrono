@@ -196,7 +196,7 @@ export class DataService {
       newOpId: () => newOpId(this.ids),
     };
   }
-  private apply(ops: Operation[], origin: 'ui' | 'import' = 'ui') {
+  private apply(ops: Operation[], origin: 'ui' | 'import' | 'capture' = 'ui') {
     return applyOperations(this.deps, this.actor, ops, {
       origin,
       inTx: (d) => {
@@ -412,26 +412,43 @@ export class DataService {
     });
   }
 
-  itemsCreate(p: { draft: Record<string, unknown> }): IpcResult<Item> {
+  /** What the user accepted from a capture: one operation group, marked with where it came from. */
+  captureCreate(
+    entries: readonly { draft: object; directoryId: string | null }[],
+  ): IpcResult<{ groupId: string }> {
+    const builder = new OpBuilder(this.ctx());
+    const ops = entries.map((e) =>
+      builder.createItem(
+        this.newItem({ ...e.draft, directoryId: e.directoryId }, { kind: 'capture' }),
+      ),
+    );
+    const r = this.apply(ops, 'capture');
+    return r.ok ? ok({ groupId: ops[0]?.groupId ?? '' }) : this.fail(r.error);
+  }
+
+  private newItem(draft: object, source: Item['source']): Item {
     const now = this.nowFn();
-    const item = {
+    return {
       tags: [],
       availability: 'busy',
       priority: 2,
       status: 'planned',
       directoryId: null,
       metadata: {},
-      ...p.draft,
+      ...draft,
       id: newItemId(this.ids),
       ownerScope: { type: 'user', id: this.userId },
       createdBy: { type: 'user', id: this.userId },
-      source: { kind: 'personal' },
+      source,
       managedBy: null,
       syncMode: 'none',
       revision: 0,
       createdAt: now,
       updatedAt: now,
     } as unknown as Item;
+  }
+  itemsCreate(p: { draft: Record<string, unknown> }): IpcResult<Item> {
+    const item = this.newItem(p.draft, { kind: 'personal' });
     const r = this.apply([new OpBuilder(this.ctx()).createItem(item)]);
     return r.ok ? ok(getItem(this.db, item.id) ?? item) : this.fail(r.error);
   }
