@@ -39,7 +39,7 @@ Every other package builds on it.
 | 07  | Developer tooling (CLI, mock host)              | Built; gaps listed in its section                |
 | 08  | Backend, accounts, sync, AI gateway             | Built to run locally; see its section            |
 | 09  | AI assistant and insights                       | Built, with gaps (see its section)               |
-| 10  | Capture                                         | Not started                                      |
+| 10  | Capture                                         | Built, with gaps (see its section)               |
 
 Checks currently green: `pnpm run ci` (typecheck, lint, test and build of every package via
 turbo, plus boundary rules, browser bundle and the `@security` tests), `pnpm check:published`
@@ -886,3 +886,41 @@ change.
 - No "this and following" edits for repeating items; long threads are trimmed, not summarised;
   titles are the first question.
 - The briefing and notifications are checked every 10 minutes while the app runs.
+
+## Component 10: capture tool (built 2026-12-11, with gaps)
+
+**Idea.** Press a shortcut, drag over a poster, mail or chat, and get a small card asking "add this?". Nothing is added without a click.
+
+**Built**
+
+- `packages/core/src/capture`: the answer shape, date and time reading (missing year, weekdays, ranges, all-day, time zones, repeat phrases), folder matching, duplicate detection.
+- `packages/ai`: the extraction prompt (version 2). Server: uses it, and answers `AI_CAPABILITY_UNAVAILABLE` before charging when no provider reads images.
+- Desktop: Ctrl+Alt+S, tray "Capture…", `--capture`, four palette commands (screen, clipboard, file, text); frozen-screen overlay with black-out boxes and an instruction; review card with title, folder, priority, Yes/No, Add all, Undo; encrypted offline queue (20, 24 h); 30-day history of counts; Settings → Capture.
+- Pictures are cut, blacked out and re-encoded on the device before sending. Extensions have no capture method.
+
+**Errors met, and fixes**
+
+| Problem                                                                        | Fix                                                    |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------ |
+| Every new history shared one array (zod `.catch([])` hands out the same value) | `.catch(() => [])`                                     |
+| Electron 45 has no `clipboard.readImage`                                       | Read clipboard items by type                           |
+| Real model gave no date for "starting next week" and "the 5th"                 | Prompt version 2 says how to work them out             |
+| "every Tuesday and Thursday at 10:30 starting next week" did not repeat        | The time and start are ignored when reading the repeat |
+| A signed-out capture left no history line                                      | Recorded                                               |
+
+**Checked**
+
+- Unit tests for core reading, crop and redaction pixels, queue encryption, every error message, add and undo.
+- Real Groq, pasted text: poster (2 items, right folder and priority), chat, shop policy (nothing found), injected instruction (ignored), Hinglish. 0.9 to 4.2 s each.
+- Throwaway window: file picture, drag, black-out, send; the signed-out card; one screen capture, cancelled; the results card with a stand-in AI (confirm on close, Add all, Undo).
+
+**Not done or not checked**
+
+- **Reading pictures has never run for real**: `.env.local` has only Groq keys, and Groq is set up without vision. It needs `GEMINI_API_KEY`.
+- **Overlay speed misses the target**: 1.1 to 2.5 s from request to overlay (target 0.3 s). Most of it is Electron's `desktopCapturer`.
+- The global shortcut, tray entry, `--capture`, clipboard and the file chooser were not clicked through. Only one display was tried; no macOS or Linux.
+- No PDF, HEIC or WebP files, no drag-and-drop, no "Edit…" button, date and type cannot be changed on the card.
+- Settings lack switches for the instruction field and black-out, and a retention choice.
+- No 60-fixture evaluation, no Playwright tests.
+
+**Left for later.** A small native screen grabber (Rust or similar) if the overlay delay bothers you.
