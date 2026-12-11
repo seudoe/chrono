@@ -224,9 +224,24 @@ export class AccountController {
   // ---- signing in ---------------------------------------------------------------------------------
 
   /** Opens the sign-in page in the system browser and waits on a loopback address (PKCE). */
+  private async reachable(server: string): Promise<boolean> {
+    try {
+      const send = this.deps.fetch ?? fetch;
+      return (await send(`${server}/v1/health`, { signal: AbortSignal.timeout(5000) })).ok;
+    } catch {
+      return false;
+    }
+  }
+
   async signIn(input: string): Promise<void> {
     const server = serverAddress(input);
     if (server === undefined) throw new Error('Enter an https address, or http://127.0.0.1:port.');
+    // A browser tab that cannot load explains nothing, so check before opening one.
+    if (!(await this.reachable(server))) {
+      throw new Error(
+        `No Chrono server answers at ${server}. For a server on this computer run: pnpm start:local`,
+      );
+    }
     this.waiting?.close();
     this.server = server;
     this.error = null;

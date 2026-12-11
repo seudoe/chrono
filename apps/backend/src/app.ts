@@ -15,6 +15,7 @@ import { Gateway, configuredProviders } from './providers.js';
 import { aiRoutes } from './routes/ai.js';
 import { apiRoutes } from './routes/api.js';
 import { signInRoutes } from './routes/signin.js';
+import { serveWeb } from './web.js';
 
 const TOMBSTONE_TTL_MS = 180 * 24 * 3_600_000;
 
@@ -22,6 +23,8 @@ export interface Options {
   readonly mail?: Mailer;
   readonly now?: () => number;
   readonly providers?: readonly AiProvider[];
+  /** The built web app, when there is one. */
+  readonly webDir?: string;
 }
 
 // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types -- the shape is the contract
@@ -100,6 +103,7 @@ export async function createServer(config: Config, options: Options = {}) {
   signedIn.route('/ai', aiRoutes(deps));
   signedIn.route('/', apiRoutes(deps));
   app.route('/v1', signedIn);
+  if (options.webDir !== undefined) serveWeb(app, options.webDir);
 
   return {
     app,

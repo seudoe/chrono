@@ -66,7 +66,7 @@ describe('provider sign-in', () => {
     const page = await s.request(`/v1/desktop/authorize?${query.toString()}`);
     const text = await page.text();
     expect(page.headers.get('content-security-policy')).toContain("default-src 'none'");
-    expect(text).toContain('Continue with github');
+    expect(text).toContain('Continue with GitHub');
     expect(text).not.toContain('google');
     expect(text).not.toContain('<img src=x>');
     const flow = /name="flow" value="([^"]+)"/.exec(text)?.[1] ?? '';

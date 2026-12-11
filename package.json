@@ -9,6 +9,7 @@
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev --parallel",
+    "start:local": "turbo run build --filter=@chrono/backend --filter=@chrono/web && pnpm --filter @chrono/backend run start",
     "dev:server": "turbo run build --filter=@chrono/backend^... && pnpm --filter @chrono/backend run dev",
     "typecheck": "turbo run typecheck",
     "lint": "turbo run lint",

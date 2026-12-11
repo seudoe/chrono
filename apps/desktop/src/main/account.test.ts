@@ -120,6 +120,13 @@ function device(name: string) {
   return { svc, account, signIn, add, titles, settle, file };
 }
 
+it('says so, and opens no browser tab, when no server answers', async () => {
+  const d = device('lonely');
+  await d.account.start();
+  await expect(d.account.signIn('http://127.0.0.1:9')).rejects.toThrow('pnpm start:local');
+  expect(d.account.state().phase).toBe('signedOut');
+});
+
 it('accepts https and local servers only', () => {
   expect(serverAddress('http://127.0.0.1:8787/')).toBe('http://127.0.0.1:8787');
   expect(serverAddress('https://chrono.example.com/x')).toBe('https://chrono.example.com');

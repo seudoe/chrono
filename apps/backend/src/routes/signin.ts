@@ -63,6 +63,20 @@ const page = (title: string, content: unknown) =>
             padding: 0.6rem;
             margin-top: 0.5rem;
           }
+          .provider {
+            display: block;
+            text-align: center;
+            padding: 0.6rem;
+            border: 1px solid #888;
+            border-radius: 4px;
+            color: inherit;
+            text-decoration: none;
+            font-weight: 600;
+          }
+          .or {
+            text-align: center;
+            opacity: 0.7;
+          }
           .error {
             color: #b00020;
           }
@@ -83,19 +97,25 @@ const page = (title: string, content: unknown) =>
       </body>
     </html>`;
 
+const NAMES: Record<string, string> = { google: 'Google', github: 'GitHub' };
+
 const emailForm = (flowId: string, flow: Flow, social: readonly string[], error?: string) =>
   page(
     'Sign in',
     html`<p>This signs in <strong>${flow.deviceName}</strong>.</p>
       ${error === undefined ? '' : html`<p class="error" role="alert">${error}</p>`}
+      ${social.map(
+        (p) =>
+          html`<a class="provider" href="/v1/desktop/social/${p}?flow=${flowId}"
+            >Continue with ${NAMES[p] ?? p}</a
+          >`,
+      )}
+      ${social.length > 0 ? html`<p class="or">or use an email code</p>` : ''}
       <form method="post" action="/v1/desktop/email">
         <input type="hidden" name="flow" value="${flowId}" />
         <label>Email <input type="email" name="email" required autofocus /></label>
         <button type="submit">Send me a code</button>
-      </form>
-      ${social.map(
-        (p) => html`<p><a href="/v1/desktop/social/${p}?flow=${flowId}">Continue with ${p}</a></p>`,
-      )}`,
+      </form>`,
   );
 
 const codeForm = (flowId: string, email: string, error?: string) =>

@@ -2,6 +2,7 @@
 import { log } from './log.js';
 import { serve } from '@hono/node-server';
 import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { createServer } from './app.js';
 import { loadConfig } from './config.js';
 
@@ -14,13 +15,17 @@ const config = loadConfig(process.env);
 if ((process.env.GROQ_API_KEYS ?? '').includes(',')) {
   log('Only the first key in GROQ_API_KEYS is used.');
 }
-const server = await createServer(config);
+// The web app's build output, found from where this file was built.
+const webDir = fileURLToPath(new URL('../../web/dist', import.meta.url));
+const hasWeb = existsSync(`${webDir}/index.html`);
+const server = await createServer(config, hasWeb ? { webDir } : {});
 serve({ fetch: server.app.fetch, hostname: config.CHRONO_HOST, port: config.CHRONO_PORT }, () => {
   const ai = [
     config.GROQ_API_KEY === undefined ? undefined : 'Groq',
     config.GEMINI_API_KEY === undefined ? undefined : 'Gemini',
   ].filter(Boolean);
   log(`Chrono server on ${config.publicUrl}`);
+  log(hasWeb ? `Web app: ${config.publicUrl}/` : 'Web app: not built (pnpm start:local)');
   log(`Data: ${config.dataDir}`);
   log(`AI: ${ai.join(', then ') || 'placeholder replies (no key set)'}`);
 });
