@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "chrono.indian-holidays",
   "displayName": "Indian holidays",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Public holidays and festivals of India.",
   "icon": "assets/icon.png",
   "license": "UNLICENSED",
@@ -36,6 +36,12 @@
       }
     ]
   },
+  "sharedData": [
+    {
+      "url": "https://calendar.google.com/calendar/ical/en.indian%23holiday%40group.v.calendar.google.com/public/basic.ics",
+      "maxAgeMinutes": 1440
+    }
+  ],
   "activationEvents": [
     "onInstall",
     "onSettingChanged",

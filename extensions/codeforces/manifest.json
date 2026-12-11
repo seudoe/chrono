@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "chrono.codeforces",
   "displayName": "Codeforces contests",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Upcoming Codeforces contests, with reminders.",
   "icon": "assets/icon.png",
   "license": "UNLICENSED",
@@ -37,6 +37,12 @@
       }
     ]
   },
+  "sharedData": [
+    {
+      "url": "https://codeforces.com/api/contest.list?gym=false",
+      "maxAgeMinutes": 60
+    }
+  ],
   "activationEvents": [
     "onInstall",
     "onSettingChanged",
