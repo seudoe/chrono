@@ -137,6 +137,14 @@ const RULES = [
     builtins: true,
   },
   {
+    name: 'app',
+    from: '^packages/app/',
+    workspace: ['app', 'ai', 'api-client', 'core', 'host', 'protocol', 'sync', 'ui-kit', 'config'],
+    external: 'any',
+    forbidExternal: ELECTRON,
+    builtins: true,
+  },
+  {
     name: 'test',
     from: '^packages/test/',
     workspace: ['test', 'host', 'sdk', 'protocol', 'core', 'config'],

@@ -1,6 +1,6 @@
 import { utilityProcess, type UtilityProcess } from 'electron';
-import type { ChangeBatchDto } from '../shared/ipc/contract.js';
-import type { IpcResult } from '../shared/ipc/define.js';
+import type { ChangeBatchDto } from '@chrono/app/ipc/contract';
+import type { IpcResult } from '@chrono/app/ipc/define';
 
 interface Pending {
   readonly resolve: (r: IpcResult<unknown>) => void;

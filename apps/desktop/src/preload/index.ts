@@ -4,8 +4,8 @@
  * `ipcRenderer`, no generic invoke.
  */
 import { contextBridge, ipcRenderer } from 'electron';
-import { contract, type ChangeBatchDto } from '../shared/ipc/contract.js';
-import { methodsOf } from '../shared/ipc/define.js';
+import { contract, type ChangeBatchDto } from '@chrono/app/ipc/contract';
+import { methodsOf } from '@chrono/app/ipc/define';
 
 const CHANGE_CHANNEL = 'chrono:change';
 const EVENT_CHANNEL = 'chrono:event';

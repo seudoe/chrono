@@ -28,8 +28,8 @@ import type {
   PendingInstallDto,
   DevPanelDto,
   DevRequest,
-} from '../shared/ipc/contract.js';
-import type { IpcResult } from '../shared/ipc/define.js';
+} from '@chrono/app/ipc/contract';
+import type { IpcResult } from '@chrono/app/ipc/define';
 import { isDataMethod } from '@chrono/host/extData';
 import { buildStamp, triggersReload } from '../main/devHost.js';
 import { AuthBroker } from '@chrono/host/auth';

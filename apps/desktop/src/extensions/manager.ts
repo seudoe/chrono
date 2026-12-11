@@ -9,7 +9,7 @@ import { readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { domainError, err, ok, type Capability, type Result } from '@chrono/core';
 import type { Manifest } from '@chrono/protocol';
-import type { ExtensionInfoDto, PendingInstallDto } from '../shared/ipc/contract.js';
+import type { ExtensionInfoDto, PendingInstallDto } from '@chrono/app/ipc/contract';
 import {
   checkApproval,
   escalation,

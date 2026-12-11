@@ -1,7 +1,7 @@
 import { writeFile } from 'node:fs/promises';
 import { dialog, type BrowserWindow } from 'electron';
-import type { IpcResult } from '../shared/ipc/define.js';
-import type { AccountController } from './account.js';
+import type { IpcResult } from '@chrono/app/ipc/define';
+import type { AccountController } from '@chrono/app/control/account';
 
 async function answer(
   account: AccountController,

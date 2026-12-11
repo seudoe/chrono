@@ -1,8 +1,8 @@
 /** `utilityProcess` entry: the data service behind a message port to main (prompt 04 §2). */
 import type { MessageEvent } from 'electron';
-import { buildHandlers, type Handler } from './handlers.js';
-import { handleCall } from './rpc.js';
-import { DataService } from './service.js';
+import { buildHandlers, type Handler } from '@chrono/app/data/handlers';
+import { handleCall } from '@chrono/app/data/rpc';
+import { DataService } from '@chrono/app/data/service';
 
 interface InitMessage {
   readonly type: 'init';

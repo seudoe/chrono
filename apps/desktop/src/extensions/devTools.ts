@@ -4,7 +4,7 @@
  */
 import { loadMocks, mockResolver, mockTransport, type NetworkMock } from '@chrono/host/mocks';
 import type { Resolver, Transport } from '@chrono/host/network';
-import type { DevEntryDto, DevStateDto } from '../shared/ipc/contract.js';
+import type { DevEntryDto, DevStateDto } from '@chrono/app/ipc/contract';
 
 const MAX_ENTRIES = 500;
 const MAX_DETAIL = 2000;

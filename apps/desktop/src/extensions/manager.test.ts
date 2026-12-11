@@ -4,8 +4,8 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createSequentialIdGenerator, ok, err } from '@chrono/core';
 import { makeZip } from '../../test/zip.js';
-import { adminOp } from '../data/extAdmin.js';
-import { DataService } from '../data/service.js';
+import { adminOp } from '@chrono/app/data/extAdmin';
+import { DataService } from '@chrono/app/data/service';
 import { ExtensionManager } from './manager.js';
 import { type HostSupervisor } from './supervisor.js';
 

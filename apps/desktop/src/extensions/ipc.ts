@@ -1,7 +1,7 @@
 /** The renderer-facing `extensions.*` channels, answered by main. Params are already validated. */
 import type { Capability } from '@chrono/core';
-import type { DevRequest } from '../shared/ipc/contract.js';
-import type { IpcResult } from '../shared/ipc/define.js';
+import type { DevRequest } from '@chrono/app/ipc/contract';
+import type { IpcResult } from '@chrono/app/ipc/define';
 import type { Approval } from './installer.js';
 import type { ExtensionRuntime } from './runtime.js';
 

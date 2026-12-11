@@ -9,10 +9,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { buildHandlers } from '../data/handlers.js';
-import { handleCall } from '../data/rpc.js';
-import { DataService } from '../data/service.js';
-import { AccountController, serverAddress } from './account.js';
+import { buildHandlers } from '@chrono/app/data/handlers';
+import { handleCall } from '@chrono/app/data/rpc';
+import { DataService } from '@chrono/app/data/service';
+import { AccountController, serverAddress } from '@chrono/app/control/account';
 
 const SERVER = fileURLToPath(new URL('../../../backend/dist/server.js', import.meta.url));
 const dirs: string[] = [];

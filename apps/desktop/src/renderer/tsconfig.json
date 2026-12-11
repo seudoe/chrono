@@ -1,5 +1,5 @@
 {
-  "//": "Browser code. Shares only the IPC contract with the Node side.",
+  "//": "Browser code. The screens themselves live in @chrono/app.",
   "extends": "../../../../packages/config/tsconfig/react.json",
-  "include": ["./**/*.ts", "./**/*.tsx", "../shared/**/*.ts"]
+  "include": ["./**/*.ts", "./**/*.tsx", "../../../../packages/app/src/ui/*.d.ts"]
 }

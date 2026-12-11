@@ -1,7 +1,7 @@
 /** Captures waiting for a connection or a sign-in, encrypted on this device (prompt 10 §8). */
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { CaptureSource } from '../shared/capture.js';
+import type { CaptureSource } from '@chrono/app/capture';
 
 export interface CaptureRequest {
   readonly source: CaptureSource;

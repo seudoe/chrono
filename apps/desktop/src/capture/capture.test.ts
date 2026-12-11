@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { ApiError, type ApiClient } from '@chrono/api-client';
 import type { IanaZone, Instant } from '@chrono/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { CardSection, ReviewEntry } from '../shared/capture.js';
+import type { CardSection, ReviewEntry } from '@chrono/app/capture';
 import { CaptureController, type CaptureDeps } from './controller.js';
 import { looksBlank, prepareImage, toPixels, type Picture } from './image.js';
 import { CaptureQueue, MAX_QUEUED, type Cipher } from './queue.js';

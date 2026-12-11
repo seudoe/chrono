@@ -53,7 +53,8 @@
     "@chrono/sync": "workspace:*",
     "@chrono/api-client": "workspace:*",
     "@chrono/ai": "workspace:*",
-    "@chrono/host": "workspace:*"
+    "@chrono/host": "workspace:*",
+    "@chrono/app": "workspace:*"
   },
   "devDependencies": {
     "@chrono/cli": "workspace:*",

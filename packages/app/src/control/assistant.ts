@@ -1,0 +1,585 @@
+/**
+ * The assistant in the main process (prompt 09 §2, §5): it holds the conversations, talks to the
+ * server, and decides what a tool call may do without a click. Chats stay on this device.
+ */
+import { randomUUID } from 'node:crypto';
+import { readFile, rename, writeFile } from 'node:fs/promises';
+import {
+  TOOL_DEFS,
+  bulkWarning,
+  needsConfirmation,
+  parseToolCall,
+  runTurn,
+  trimHistory,
+  type ChatMessage,
+  type ToolCall,
+  type WriteRequest,
+} from '@chrono/ai';
+import type { ApiClient, AiInfo } from '@chrono/api-client';
+import type {
+  AssistantEvent,
+  AssistantSettings,
+  AssistantState,
+  Preview,
+  Proposal,
+  ThreadEntry,
+  ThreadView,
+} from '../ipc/assistant.js';
+import type { IpcResult } from '../ipc/define.js';
+import { quietUntil, type SchedulerSettings } from './scheduler.js';
+
+const MAX_THREADS = 50;
+const MAX_ENTRIES = 400;
+const TURN_TIMEOUT_MS = 90_000;
+const INFO_TTL_MS = 60_000;
+
+interface StoredProposal {
+  readonly proposal: Proposal;
+  readonly requests: readonly WriteRequest[];
+  readonly groupId?: string;
+}
+
+interface Thread {
+  readonly id: string;
+  title: string;
+  updatedAt: number;
+  messages: ChatMessage[];
+  entries: ThreadEntry[];
+  proposals: Record<string, StoredProposal>;
+  /** What happened to cards since the last message, told to the model with the next one. */
+  notes: string[];
+  /** For the last few turns: whether the model read text the user did not write. */
+  tainted: boolean[];
+}
+
+interface Saved {
+  threads: Thread[];
+  settings: AssistantSettings;
+  /** The provider whose data notice was accepted. */
+  accepted: string | null;
+  briefing: { day: string; text: string } | null;
+  notifiedDay: string | null;
+}
+
+const DEFAULTS: AssistantSettings = {
+  strictness: 'standard',
+  briefing: { enabled: true, time: '08:00' },
+  insightsOff: [],
+  notifyInsights: true,
+};
+
+export interface AssistantDeps {
+  /** An `xhost.ai` operation in the data process. */
+  readonly data: (op: string, args: Record<string, unknown>) => Promise<IpcResult<unknown>>;
+  /** Undefined when signed out. */
+  readonly api: () => Pick<ApiClient, 'aiInfo' | 'aiChat'> | undefined;
+  readonly file: string;
+  readonly zone: () => string;
+  readonly emit: (event: AssistantEvent) => void;
+  readonly notify: (title: string, body: string) => void;
+  readonly now?: () => number;
+}
+
+class Failed extends Error {
+  constructor(
+    readonly code: string,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+const messageFor = (error: unknown): string => {
+  const code = (error as { code?: string }).code;
+  if (code === 'OFFLINE') return 'You seem to be offline, or the server is not running.';
+  if (code === 'SESSION_ENDED') return 'Sign in again to use the assistant.';
+  if (code === 'AI_QUOTA_EXCEEDED') return 'Today’s AI limit is used up. It resets tomorrow.';
+  return error instanceof Error ? error.message : 'Something went wrong.';
+};
+
+export class AssistantController {
+  private saved: Saved = {
+    threads: [],
+    settings: DEFAULTS,
+    accepted: null,
+    briefing: null,
+    notifiedDay: null,
+  };
+  private running: { threadId: string; abort: AbortController } | undefined;
+  private info: { at: number; value: AiInfo } | undefined;
+  private writing: Promise<void> = Promise.resolve();
+  private readonly ready: Promise<void>;
+  private readonly now: () => number;
+
+  constructor(private readonly deps: AssistantDeps) {
+    this.now = deps.now ?? Date.now;
+    this.ready = this.load();
+  }
+
+  private async load(): Promise<void> {
+    try {
+      const saved = JSON.parse(await readFile(this.deps.file, 'utf8')) as Partial<Saved>;
+      this.saved = {
+        ...this.saved,
+        ...saved,
+        settings: { ...DEFAULTS, ...saved.settings },
+      };
+    } catch {
+      // No file yet, or a damaged one: start empty.
+    }
+  }
+
+  /** Written beside the file and moved over it, one write at a time. */
+  private save(): Promise<void> {
+    const text = JSON.stringify(this.saved);
+    this.writing = this.writing
+      .then(async () => {
+        await writeFile(`${this.deps.file}.tmp`, text, 'utf8');
+        await rename(`${this.deps.file}.tmp`, this.deps.file);
+      })
+      .catch(() => {
+        // The chat goes on in memory; the next change tries again.
+      });
+    return this.writing;
+  }
+
+  private async op<T>(op: string, args: Record<string, unknown> = {}): Promise<T> {
+    const r = await this.deps.data(op, { zone: this.deps.zone(), ...args });
+    if (!r.ok) throw new Failed(r.error.code, r.error.message);
+    return r.value as T;
+  }
+
+  private async serverInfo(): Promise<AiInfo> {
+    const api = this.deps.api();
+    if (api === undefined) throw new Failed('SIGNED_OUT', 'Sign in to use the assistant.');
+    if (this.info === undefined || this.now() - this.info.at > INFO_TTL_MS) {
+      this.info = { at: this.now(), value: await api.aiInfo() };
+    }
+    return this.info.value;
+  }
+
+  private today(): string {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: this.deps.zone() }).format(this.now());
+  }
+
+  async state(): Promise<AssistantState> {
+    await this.ready;
+    let status: AssistantState['status'] = 'ready';
+    let info: AiInfo | undefined;
+    try {
+      info = await this.serverInfo();
+      if (info.paused || info.providers.length === 0) status = 'unavailable';
+    } catch (e) {
+      status =
+        (e as { code?: string }).code === 'SIGNED_OUT'
+          ? 'signedOut'
+          : (e as { code?: string }).code === 'OFFLINE'
+            ? 'offline'
+            : 'unavailable';
+    }
+    const provider = info?.providers[0];
+    return {
+      status,
+      provider: provider?.id ?? null,
+      model: provider?.model ?? null,
+      quota: info?.quotas.assistant ?? null,
+      needsNotice: provider !== undefined && this.saved.accepted !== provider.id,
+      threads: this.saved.threads.map((t) => ({ id: t.id, title: t.title })),
+      settings: this.saved.settings,
+      briefing: this.saved.briefing?.day === this.today() ? this.saved.briefing.text : null,
+    };
+  }
+
+  private find(id: string): Thread {
+    const thread = this.saved.threads.find((t) => t.id === id);
+    if (thread === undefined) throw new Failed('NOT_FOUND', 'That conversation is gone.');
+    return thread;
+  }
+
+  async thread(id: string): Promise<ThreadView> {
+    await this.ready;
+    return { entries: this.find(id).entries, busy: this.running?.threadId === id };
+  }
+
+  async settings(patch: Partial<AssistantSettings> & { acceptNotice?: boolean }): Promise<void> {
+    await this.ready;
+    const { acceptNotice, ...rest } = patch;
+    this.saved.settings = { ...this.saved.settings, ...rest };
+    if (acceptNotice === true) {
+      this.saved.accepted = (await this.serverInfo()).providers[0]?.id ?? null;
+    }
+    await this.save();
+  }
+
+  async manage(action: 'delete' | 'rename' | 'clear', id?: string, title?: string): Promise<void> {
+    await this.ready;
+    if (action === 'clear') {
+      this.stop();
+      this.saved.threads = [];
+    } else {
+      const thread = this.find(id ?? '');
+      if (action === 'rename') thread.title = (title ?? '').trim().slice(0, 80) || thread.title;
+      else {
+        if (this.running?.threadId === thread.id) this.stop();
+        this.saved.threads = this.saved.threads.filter((t) => t !== thread);
+      }
+    }
+    await this.save();
+  }
+
+  stop(): void {
+    this.running?.abort.abort();
+  }
+
+  /** Starts a turn and returns at once; progress arrives as events. */
+  async send(input: {
+    threadId: string | null;
+    text: string;
+    context?: { itemId: string; label: string } | undefined;
+  }): Promise<{ threadId: string; done: Promise<void> }> {
+    await this.ready;
+    if (this.running !== undefined) throw new Failed('BUSY', 'Wait for the answer, or stop it.');
+    // Claimed before the first await, so a second send cannot slip in.
+    const abort = new AbortController();
+    this.running = { threadId: input.threadId ?? '', abort };
+    try {
+      const api = this.deps.api();
+      const info = await this.serverInfo();
+      if (api === undefined) throw new Failed('SIGNED_OUT', 'Sign in to use the assistant.');
+      if (this.saved.accepted !== (info.providers[0]?.id ?? null)) {
+        throw new Failed('NOTICE', 'Read the data notice first.');
+      }
+      let thread = input.threadId === null ? undefined : this.find(input.threadId);
+      if (thread === undefined) {
+        thread = {
+          id: randomUUID(),
+          title: input.text.replace(/\s+/g, ' ').trim().slice(0, 60),
+          updatedAt: this.now(),
+          messages: [],
+          entries: [],
+          proposals: {},
+          notes: [],
+          tainted: [],
+        };
+        this.saved.threads = [thread, ...this.saved.threads].slice(0, MAX_THREADS);
+      }
+      this.running = { threadId: thread.id, abort };
+      thread.entries.push({
+        type: 'user',
+        text: input.text,
+        ...(input.context === undefined ? {} : { context: input.context.label }),
+      });
+      thread.updatedAt = this.now();
+      this.deps.emit({ threadId: thread.id });
+      const done = this.turn(thread, api, input, abort);
+      return { threadId: thread.id, done };
+    } catch (e) {
+      this.running = undefined;
+      throw e;
+    }
+  }
+
+  private async turn(
+    thread: Thread,
+    api: Pick<ApiClient, 'aiChat'>,
+    input: { text: string; context?: { itemId: string; label: string } | undefined },
+    abort: AbortController,
+  ): Promise<void> {
+    const timeout = setTimeout(() => {
+      abort.abort();
+    }, TURN_TIMEOUT_MS);
+    // Earlier tool results are still in front of the model, so their taint still counts.
+    let tainted = thread.tainted.slice(-3).some(Boolean);
+    let taintedNow = false;
+    const refs = new Map<string, string>();
+    let streamed = '';
+    try {
+      const context = await this.op<Record<string, unknown>>('context');
+      const facts = {
+        ...context,
+        ...(input.context === undefined ? {} : { lookingAtItem: input.context.itemId }),
+        ...(thread.notes.length > 0 ? { sinceYourLastAnswer: thread.notes } : {}),
+      };
+      thread.notes = [];
+      const asked: ChatMessage = {
+        role: 'user',
+        content: `<context>${JSON.stringify(facts)}</context>\n${input.text}`,
+      };
+      const history = [...trimHistory(thread.messages), asked];
+      thread.messages.push({ role: 'user', content: input.text });
+      const turnId = randomUUID();
+      const result = await runTurn(
+        {
+          model: (messages, withTools, signal) =>
+            api.aiChat(
+              {
+                turnId,
+                purpose: 'assistant',
+                messages,
+                ...(withTools ? { tools: TOOL_DEFS } : {}),
+              },
+              signal,
+            ),
+          execute: async (call) => {
+            try {
+              const run = await this.execute(thread, call, tainted, refs);
+              tainted ||= run.tainted;
+              taintedNow ||= run.tainted;
+              return run.result;
+            } catch (e) {
+              return { error: { code: (e as Failed).code, hint: messageFor(e) } };
+            }
+          },
+          onText: (delta) => {
+            streamed += delta;
+            this.deps.emit({ threadId: thread.id, delta });
+          },
+          now: this.now,
+        },
+        history,
+        abort.signal,
+      );
+      thread.messages.push(...result.added);
+      const text = result.added
+        .flatMap((m) => (m.role === 'assistant' && m.content !== '' ? [m.content] : []))
+        .join('\n\n');
+      const mentioned = [...refs]
+        .filter(([, title]) => title.length >= 3 && text.includes(title))
+        .slice(0, 8)
+        .map(([id, title]) => ({ id, title }));
+      if (text !== '' || result.end !== 'answered') {
+        thread.entries.push({
+          type: 'assistant',
+          text,
+          ...(result.end === 'answered' ? {} : { note: result.end }),
+          ...(mentioned.length > 0 ? { refs: mentioned } : {}),
+        });
+      }
+      this.info = undefined; // the quota moved
+    } catch (e) {
+      if (streamed !== '') thread.entries.push({ type: 'assistant', text: streamed });
+      thread.entries.push({ type: 'error', message: messageFor(e) });
+      // The failed question is not left unanswered in the model's history.
+      while (thread.messages.at(-1)?.role === 'user') thread.messages.pop();
+    } finally {
+      clearTimeout(timeout);
+      thread.tainted = [...thread.tainted, taintedNow].slice(-3);
+      thread.entries = thread.entries.slice(-MAX_ENTRIES);
+      thread.messages = thread.messages.slice(-200);
+      this.running = undefined;
+      await this.save();
+      this.deps.emit({ threadId: thread.id });
+    }
+  }
+
+  private async execute(
+    thread: Thread,
+    call: ToolCall,
+    tainted: boolean,
+    refs: Map<string, string>,
+  ): Promise<{ result: unknown; tainted: boolean }> {
+    const request = parseToolCall(call.name, call.arguments);
+    thread.entries.push({ type: 'activity', tool: call.name, args: call.arguments.slice(0, 500) });
+    this.deps.emit({ threadId: thread.id });
+    if (request.kind === 'invalid') {
+      return {
+        result: { error: { code: 'VALIDATION_FAILED', hint: request.message } },
+        tainted: false,
+      };
+    }
+    if (request.kind === 'read') {
+      const outcome = await this.op<{ result: unknown; tainted: boolean }>('tool', {
+        name: call.name,
+        args: call.arguments,
+      });
+      collectRefs(outcome.result, refs);
+      return outcome;
+    }
+
+    const preview = await this.op<Preview>('preview', { requests: request.requests });
+    const id = randomUUID();
+    const first = preview.rows.find((r) => r.kind !== 'folder') ?? preview.rows[0];
+    const title =
+      request.title !== ''
+        ? request.title
+        : first === undefined
+          ? 'Change'
+          : `${first.detail}: ${first.title}`.slice(0, 100);
+    const warning = bulkWarning(preview.items, preview.deletions);
+    const proposal: Proposal = {
+      id,
+      title,
+      preview,
+      status: 'pending',
+      ...(request.rationale === undefined ? {} : { rationale: request.rationale }),
+      ...(warning === undefined ? {} : { warning }),
+    };
+    thread.proposals[id] = { proposal, requests: request.requests };
+    thread.entries.push({ type: 'proposal', proposal });
+    const confirm = needsConfirmation({
+      requests: request.requests,
+      single: request.single,
+      tainted,
+      strictness: this.saved.settings.strictness,
+      createsDirectory: preview.createsDirectory,
+    });
+    if (!confirm) await this.applyProposal(thread, id);
+    this.deps.emit({ threadId: thread.id });
+    const applied = thread.proposals[id].proposal.status === 'applied';
+    return {
+      result: {
+        status: applied ? 'applied' : 'pending_confirmation',
+        changes: preview.rows.slice(0, 20).map((r) => ({
+          kind: r.kind,
+          title: { untrusted_text: r.title },
+          detail: r.detail,
+          ...(r.conflicts.length > 0
+            ? { overlaps: { untrusted_text: r.conflicts.join(', ') } }
+            : {}),
+        })),
+        ...(applied ? {} : { note: 'Nothing has changed yet. The user has to apply the card.' }),
+      },
+      tainted: false,
+    };
+  }
+
+  /** Puts a card's new state everywhere it is shown. */
+  private update(thread: Thread, id: string, patch: Partial<Proposal>, groupId?: string): void {
+    const stored = thread.proposals[id];
+    if (stored === undefined) return;
+    const { error: _, ...rest } = stored.proposal;
+    const proposal: Proposal = { ...rest, ...patch };
+    const group = groupId ?? stored.groupId;
+    thread.proposals[id] = {
+      requests: stored.requests,
+      proposal,
+      ...(group === undefined ? {} : { groupId: group }),
+    };
+    thread.entries = thread.entries.map((e) =>
+      e.type === 'proposal' && e.proposal.id === id ? { type: 'proposal', proposal } : e,
+    );
+  }
+
+  private async applyProposal(thread: Thread, id: string): Promise<void> {
+    const stored = thread.proposals[id];
+    if (stored?.proposal.status !== 'pending') return;
+    try {
+      const done = await this.op<{ groupId: string }>('apply', {
+        requests: stored.requests,
+        expected: stored.proposal.preview.revisions,
+      });
+      this.update(thread, id, { status: 'applied' }, done.groupId);
+    } catch (e) {
+      this.update(thread, id, { error: messageFor(e) });
+    }
+  }
+
+  async decide(
+    threadId: string,
+    proposalId: string,
+    action: 'apply' | 'discard' | 'undo',
+    confirmed = false,
+  ): Promise<void> {
+    await this.ready;
+    const thread = this.find(threadId);
+    const stored = thread.proposals[proposalId];
+    if (stored === undefined) throw new Failed('NOT_FOUND', 'That suggestion is gone.');
+    const { status, title, warning } = stored.proposal;
+    if (action === 'apply') {
+      if (status !== 'pending') return;
+      if (warning !== undefined && !confirmed) {
+        throw new Failed('CONFIRMATION_REQUIRED', warning);
+      }
+      await this.applyProposal(thread, proposalId);
+      if (thread.proposals[proposalId]?.proposal.status === 'applied') {
+        thread.notes.push(`The user applied "${title}".`);
+      }
+    } else if (action === 'discard') {
+      if (status !== 'pending') return;
+      this.update(thread, proposalId, { status: 'discarded' });
+      thread.notes.push(`The user discarded "${title}". Nothing changed.`);
+    } else {
+      if (status !== 'applied') return;
+      try {
+        await this.op('undo', { groupId: stored.groupId });
+        this.update(thread, proposalId, { status: 'undone' });
+        thread.notes.push(`The user undid "${title}".`);
+      } catch (e) {
+        this.update(thread, proposalId, { error: messageFor(e) });
+      }
+    }
+    await this.save();
+    this.deps.emit({ threadId });
+  }
+
+  /** Called now and then: the morning briefing, and at most one insight notification a day. */
+  async tick(): Promise<void> {
+    await this.ready;
+    const { briefing, insightsOff, notifyInsights } = this.saved.settings;
+    const zone = this.deps.zone();
+    const now = this.now();
+    const all = await this.op<Record<string, unknown>>('quietHours');
+    const quiet = all['alerts.quietHours'] as SchedulerSettings['quietHours'] | undefined;
+    if (quiet !== undefined && quietUntil(now, zone, quiet) !== null) return;
+    const today = this.today();
+    const clock = new Intl.DateTimeFormat('en-GB', {
+      timeZone: zone,
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }).format(now);
+    if (clock < briefing.time) return;
+    if (briefing.enabled && this.saved.briefing?.day !== today) {
+      const plain = await this.op<string>('briefing');
+      this.saved.briefing = { day: today, text: await this.written(plain) };
+      this.deps.notify('Your day', this.saved.briefing.text);
+      await this.save();
+    }
+    if (notifyInsights && this.saved.notifiedDay !== today) {
+      const found = await this.op<{ severity: string; title: string }[]>('insights', {
+        disabled: insightsOff,
+      });
+      const high = found.filter((i) => i.severity === 'high');
+      if (high[0] !== undefined) {
+        this.saved.notifiedDay = today;
+        this.deps.notify(
+          high[0].title,
+          high.length > 1 ? `And ${String(high.length - 1)} more in the Assistant tab.` : '',
+        );
+        await this.save();
+      }
+    }
+  }
+
+  /** The briefing in the model's words, if it can be had; the plain facts otherwise. */
+  private async written(plain: string): Promise<string> {
+    const api = this.deps.api();
+    if (api === undefined || this.saved.accepted === null) return plain;
+    try {
+      let text = '';
+      const messages: ChatMessage[] = [{ role: 'user', content: plain }];
+      for await (const e of api.aiChat(
+        { turnId: randomUUID(), purpose: 'briefing', messages },
+        AbortSignal.timeout(30_000),
+      )) {
+        if (e.type === 'text') text += e.text;
+      }
+      return text.trim() === '' ? plain : text.trim();
+    } catch {
+      return plain;
+    }
+  }
+}
+
+/** Remembers the titles of items a tool returned, to link them from the answer. */
+function collectRefs(value: unknown, refs: Map<string, string>): void {
+  if (Array.isArray(value)) {
+    for (const v of value) collectRefs(v, refs);
+  } else if (typeof value === 'object' && value !== null) {
+    const record = value as { id?: unknown; title?: { untrusted_text?: unknown } };
+    if (typeof record.id === 'string' && typeof record.title?.untrusted_text === 'string') {
+      refs.set(record.id, record.title.untrusted_text);
+    }
+    for (const v of Object.values(value)) collectRefs(v, refs);
+  }
+}

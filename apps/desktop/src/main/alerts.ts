@@ -1,6 +1,6 @@
 /** Wires the scheduler to the data service, `powerMonitor` and OS notifications (prompt 04 §7). */
 import { Notification, powerMonitor } from 'electron';
-import type { ChangeBatchDto } from '../shared/ipc/contract.js';
+import type { ChangeBatchDto } from '@chrono/app/ipc/contract';
 import type { DataClient } from './dataClient.js';
 import {
   AlertScheduler,
@@ -8,7 +8,7 @@ import {
   type Delivery,
   type Fire,
   type SchedulerSettings,
-} from './scheduler.js';
+} from '@chrono/app/control/scheduler';
 
 export interface AlertsHost {
   readonly data: DataClient;

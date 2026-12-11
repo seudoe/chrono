@@ -42,6 +42,7 @@ const UI = [
   'packages/ui-kit/src/**/*.tsx',
   'apps/*/src/renderer/**/*.tsx',
   'apps/web/src/**/*.tsx',
+  'packages/app/src/ui/**/*.tsx',
 ];
 
 /**

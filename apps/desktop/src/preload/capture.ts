@@ -1,6 +1,6 @@
 /** The only things the selection overlay and the review card can do. */
 import { contextBridge, ipcRenderer } from 'electron';
-import type { CaptureBridge, CardView } from '../shared/capture.js';
+import type { CaptureBridge, CardView } from '@chrono/app/capture';
 
 /** Values come from our own main process. */
 const on = (channel: string, cb: (value: unknown) => void): void => {

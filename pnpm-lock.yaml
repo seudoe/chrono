@@ -483,6 +483,9 @@ importers:
       '@chrono/api-client':
         specifier: workspace:*
         version: link:../../packages/api-client
+      '@chrono/app':
+        specifier: workspace:*
+        version: link:../../packages/app
       '@chrono/config':
         specifier: workspace:*
         version: link:../../packages/config
@@ -828,6 +831,79 @@ importers:
       tsup:
         specifier: 'catalog:'
         version: 9.0.0(jiti@2.7.0)(postcss@8.5.34)(typescript@6.0.3)(yaml@2.9.1)
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vite:
+        specifier: 'catalog:'
+        version: 8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@26.6.11)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.0.1(@noble/hashes@1.8.2))(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+
+  packages/app:
+    dependencies:
+      '@chrono/ai':
+        specifier: workspace:*
+        version: link:../ai
+      '@chrono/api-client':
+        specifier: workspace:*
+        version: link:../api-client
+      '@chrono/config':
+        specifier: workspace:*
+        version: link:../config
+      '@chrono/core':
+        specifier: workspace:*
+        version: link:../core
+      '@chrono/host':
+        specifier: workspace:*
+        version: link:../host
+      '@chrono/protocol':
+        specifier: workspace:*
+        version: link:../protocol
+      '@chrono/sync':
+        specifier: workspace:*
+        version: link:../sync
+      '@chrono/ui-kit':
+        specifier: workspace:*
+        version: link:../ui-kit
+      '@tanstack/react-query':
+        specifier: 'catalog:'
+        version: 5.108.7(@types/react@19.3.3)(react@19.3.1)
+      chrono-node:
+        specifier: 'catalog:'
+        version: 2.10.3
+      intl-messageformat:
+        specifier: 'catalog:'
+        version: 12.2.1
+      react:
+        specifier: 'catalog:'
+        version: 19.3.1
+      react-dom:
+        specifier: 'catalog:'
+        version: 19.3.1(react@19.3.1)
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
+      zustand:
+        specifier: 'catalog:'
+        version: 5.1.0(@types/react@19.3.3)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.11
+      '@types/react':
+        specifier: 'catalog:'
+        version: 19.3.3
+      '@types/react-dom':
+        specifier: 'catalog:'
+        version: 19.3.0(@types/react@19.3.3)
+      '@vitest/coverage-v8':
+        specifier: 'catalog:'
+        version: 5.1.2(@vitest/browser@5.1.2)(vitest@5.1.2)
+      eslint:
+        specifier: 'catalog:'
+        version: 10.16.0(jiti@2.7.0)(supports-color@7.2.0)
       typescript:
         specifier: 'catalog:'
         version: 6.0.3

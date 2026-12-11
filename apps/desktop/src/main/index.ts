@@ -1,10 +1,10 @@
 /** Main process (prompt 04 §2): kept light. Lifecycle, window, tray, protocol, IPC router. */
-import { AssistantController } from './assistant.js';
+import { AssistantController } from '@chrono/app/control/assistant';
 import { CaptureController } from '../capture/controller.js';
 import { CaptureQueue } from '../capture/queue.js';
 import { CaptureStore } from '../capture/store.js';
 import { CaptureShell, handleCaptureIpc } from './captureShell.js';
-import { handleAssistantIpc } from './assistantIpc.js';
+import { handleAssistantIpc } from '@chrono/app/control/assistantIpc';
 import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import type { IanaZone, Instant } from '@chrono/core';
@@ -22,13 +22,13 @@ import {
   safeStorage,
 } from 'electron';
 import { hostname } from 'node:os';
-import { AccountController } from './account.js';
+import { AccountController } from '@chrono/app/control/account';
 import { handleAccountIpc } from './accountIpc.js';
 import { EXTENSION_SCHEME_PRIVILEGES } from '../extensions/register.js';
 import { EXT_SCHEME } from '@chrono/host/config';
 import { handleExtensionsIpc } from '../extensions/ipc.js';
 import { ExtensionRuntime } from '../extensions/runtime.js';
-import type { ChangeBatchDto } from '../shared/ipc/contract.js';
+import type { ChangeBatchDto } from '@chrono/app/ipc/contract';
 import { startAlerts, type AlertsController } from './alerts.js';
 import { DataClient } from './dataClient.js';
 import { isolatedUserData, launchOptions, rendererQuery } from './devHost.js';

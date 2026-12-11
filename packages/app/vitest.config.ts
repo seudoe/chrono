@@ -1,0 +1,18 @@
+import { chronoVitestConfig } from '@chrono/config/vitest';
+import { defineConfig } from 'vitest/config';
+
+export default defineConfig(
+  chronoVitestConfig({
+    name: '@chrono/app',
+    // React views and their stores need a browser (both apps run them for real). The account
+    // controller, sync and extension
+    // records are tested in apps/desktop, against the real server and extension manager.
+    coverageExclude: [
+      'src/ui/**/*.tsx',
+      'src/ui/{actions,api,commands,editing,entries,i18n,queries,store,time,viewer}.ts',
+      'src/control/account.ts',
+      'src/data/{syncData,extAdmin}.ts',
+      'src/data/{rpc,handlers}.ts',
+    ],
+  }),
+);

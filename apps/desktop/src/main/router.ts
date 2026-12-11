@@ -1,9 +1,9 @@
 import { readFile, stat, writeFile } from 'node:fs/promises';
 import { basename } from 'node:path';
 import { dialog, ipcMain, shell, type IpcMainInvokeEvent, type BrowserWindow } from 'electron';
-import { contract } from '../shared/ipc/contract.js';
-import { findMethod, methodsOf, type IpcResult } from '../shared/ipc/define.js';
-import { INTERNAL_DOMAINS, MAIN_DOMAINS } from '../data/handlers.js';
+import { contract } from '@chrono/app/ipc/contract';
+import { findMethod, methodsOf, type IpcResult } from '@chrono/app/ipc/define';
+import { INTERNAL_DOMAINS, MAIN_DOMAINS } from '@chrono/app/data/handlers';
 import type { DataClient } from './dataClient.js';
 import { isAppUrl, isSafeExternalUrl } from './security.js';
 
