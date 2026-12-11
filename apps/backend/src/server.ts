@@ -26,6 +26,10 @@ serve({ fetch: server.app.fetch, hostname: config.CHRONO_HOST, port: config.CHRO
   ].filter(Boolean);
   log(`Chrono server on ${config.publicUrl}`);
   log(hasWeb ? `Web app: ${config.publicUrl}/` : 'Web app: not built (pnpm start:local)');
+  log(`Extensions store: ${config.publicUrl}/store`);
+  if (config.adminEmails.length === 0) {
+    log('No one can approve uploads yet: set CHRONO_ADMIN_EMAILS in .env.local.');
+  }
   log(`Data: ${config.dataDir}`);
   log(`AI: ${ai.join(', then ') || 'placeholder replies (no key set)'}`);
 });

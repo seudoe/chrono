@@ -20,6 +20,7 @@ import { marketRoutes, publishRoutes } from './routes/market.js';
 import { marketStore } from './market/market.js';
 import { sharedCache, type Reach } from './market/shared.js';
 import { signInRoutes } from './routes/signin.js';
+import { storeRoutes } from './routes/store.js';
 import { serveWeb } from './web.js';
 
 const TOMBSTONE_TTL_MS = 180 * 24 * 3_600_000;
@@ -90,6 +91,7 @@ export async function createServer(config: Config, options: Options = {}) {
   app.get('/api/auth/callback/*', (c) => accounts.auth.handler(c.req.raw));
   app.post('/api/auth/callback/*', (c) => accounts.auth.handler(c.req.raw));
   app.route('/v1', signInRoutes(deps));
+  app.route('/store', storeRoutes(deps));
   // Takes a publishing token, so it comes before the device sign-in check.
   app.route('/v1/market', publishRoutes(deps));
 

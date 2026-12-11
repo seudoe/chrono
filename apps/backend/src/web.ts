@@ -57,7 +57,7 @@ export function serveWeb(app: Hono<Env>, dir: string): void {
   const root = resolve(dir);
   app.get('*', async (c, next) => {
     const path = c.req.path;
-    if (path.startsWith('/v1/') || path.startsWith('/api/')) return next();
+    if (/^\/(v1|api|store)(\/|$)/.test(path)) return next();
     // The app's own addresses have no extension; each of them is the one page.
     const name = extname(path) === '' ? 'index.html' : decodeURIComponent(path.slice(1));
     const file = resolve(join(root, name));
