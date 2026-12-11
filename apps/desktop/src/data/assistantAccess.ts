@@ -15,13 +15,19 @@ import {
   type DirectoryId,
   type Grant,
   type Instant,
+  type UserId,
+  type DeviceId,
   type Level,
 } from '@chrono/core';
 import { loadAclContext } from '@chrono/host/authorize';
 import type { Db } from '@chrono/host/db';
-import { applyOperations } from '@chrono/host/pipeline';
+import { applyOperations, type PipelineDeps } from '@chrono/host/pipeline';
 import { listDirectories } from '@chrono/host/queries';
-import type { WriteDeps } from './assistantWrites.js';
+
+export interface WriteDeps extends PipelineDeps {
+  readonly userId: UserId;
+  readonly deviceId: DeviceId;
+}
 
 export const ACCESS_LEVELS = ['inherit', 'full', 'read', 'busy', 'none'] as const;
 export type AccessLevel = (typeof ACCESS_LEVELS)[number];

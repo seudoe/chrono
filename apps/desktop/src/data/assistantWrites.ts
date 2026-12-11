@@ -27,7 +27,6 @@ import {
   validateItem,
   type AclContext,
   type Alert,
-  type DeviceId,
   type Directory,
   type DirectoryId,
   type DomainError,
@@ -43,20 +42,16 @@ import {
   type RecurrenceException,
   type Result,
   type TrackerLink,
-  type UserId,
 } from '@chrono/core';
 import type { Db } from '@chrono/host/db';
-import { applyOperations, type PipelineDeps } from '@chrono/host/pipeline';
+import { applyOperations } from '@chrono/host/pipeline';
 import { exceptionsFor, getItem, listDirectories } from '@chrono/host/queries';
-import { aiContext } from './assistantAccess.js';
+import { aiContext, type WriteDeps } from './assistantAccess.js';
 import { parseWhen, whenText, type When } from './assistantTime.js';
 
 export const AI: Principal = { type: 'ai' };
 
-export interface WriteDeps extends PipelineDeps {
-  readonly userId: UserId;
-  readonly deviceId: DeviceId;
-}
+export type { WriteDeps };
 
 export interface FieldChange {
   readonly field: string;
