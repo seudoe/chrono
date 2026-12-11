@@ -32,6 +32,7 @@ import type {
 } from '../ipc/contract.js';
 import type { IpcResult } from '../ipc/define.js';
 import { ExtensionManager, type Admin } from './manager.js';
+import { ExtensionStore } from './store.js';
 import { HostSupervisor, type HostLike } from './supervisor.js';
 
 export interface HostRequest {
@@ -90,6 +91,7 @@ const TICK_MS = 5000;
 export abstract class ExtensionRuntime {
   readonly manager: ExtensionManager;
   readonly contributions: ContributionRegistry;
+  readonly store: ExtensionStore;
   protected readonly admin: Admin;
   private ticking = false;
   /** `extensionId/viewId` of every view the renderer has mounted. */
@@ -187,6 +189,22 @@ export abstract class ExtensionRuntime {
       inFlight: (id) => this.router.inFlightCount(id),
     });
 
+    this.store = new ExtensionStore({
+      manager: this.manager,
+      root: platform.root,
+      server: () => deps.server?.(),
+      clock,
+      updated: (id) => {
+        this.installed(id, true);
+      },
+      tell: (id, body) => {
+        platform.notify(this.manager.manifestOf(id)?.displayName ?? id, body);
+      },
+      changed: () => {
+        deps.emit({ type: 'changed' });
+      },
+    });
+
     this.contributions = new ContributionRegistry({
       ids: () => this.manager.ids(),
       manifestOf: (id) => this.manager.manifestOf(id),
@@ -215,6 +233,18 @@ export abstract class ExtensionRuntime {
 
     const resolve: Resolver = (host) => platform.resolve(host);
     const network: NetworkBroker = new NetworkBroker({
+      shared: async (id, url) => {
+        // Development installs always reach the real website (or its mock).
+        if (this.manager.caller(id)?.dev !== false) return undefined;
+        const declared = this.manager
+          .manifestOf(id)
+          ?.sharedData?.find((s) => new URL(s.url).href === url);
+        if (declared === undefined) return undefined;
+        const answer = await deps.server?.()?.marketShared(id, declared.url);
+        if (answer === undefined) return undefined;
+        const body = Buffer.from(answer.body, 'base64');
+        return { status: answer.status, headers: answer.headers, body };
+      },
       resolve: dev === undefined ? resolve : dev.resolver(resolve),
       transport: dev === undefined ? platform.transport : dev.transport(platform.transport),
       // Where data goes, per origin (no paths or bodies), for the user to read.
@@ -471,6 +501,7 @@ export abstract class ExtensionRuntime {
 
   private async tick(): Promise<void> {
     this.supervisor.tick();
+    if (!this.deps.safeMode) this.store.maybeCheck();
     if (this.ticking) return;
     this.ticking = true;
     try {

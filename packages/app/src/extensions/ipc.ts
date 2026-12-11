@@ -4,6 +4,7 @@ import type { DevRequest } from '@chrono/app/ipc/contract';
 import type { IpcResult } from '@chrono/app/ipc/define';
 import type { Approval } from './installer.js';
 import type { ExtensionRuntime } from './runtime.js';
+import type { ExtensionStore } from './store.js';
 
 interface Failure {
   readonly code: string;
@@ -32,6 +33,48 @@ const approvalOf = (p: ApprovalParams): Approval => ({
   origins: p.origins,
   manageOwnItems: p.manageOwnItems,
 });
+
+/** The server's refusals and being offline are told to the person as they are. */
+async function handleStore(
+  store: ExtensionStore,
+  channel: string,
+  params: unknown,
+): Promise<IpcResult<unknown>> {
+  const p = params as {
+    id: string;
+    q: string;
+    category: string;
+    sort: string;
+    stars: number;
+    text: string;
+    check?: boolean;
+  };
+  try {
+    switch (channel) {
+      case 'extensions.storeSearch':
+        return { ok: true, value: await store.api().marketSearch(p) };
+      case 'extensions.storeDetail':
+        return { ok: true, value: await store.api().marketDetail(p.id) };
+      case 'extensions.storeInstall': {
+        const r = await store.stage(p.id);
+        return reply(r.ok ? { ok: true, value: { pending: r.value } } : r);
+      }
+      case 'extensions.storeReview':
+        await store.api().marketReview(p.id, p.stars, p.text);
+        return { ok: true, value: {} };
+      case 'extensions.storeRemoveReview':
+        await store.api().marketRemoveReview(p.id);
+        return { ok: true, value: {} };
+      default:
+        if (p.check === true) await store.check();
+        return { ok: true, value: store.status() };
+    }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    const code = (error as { status?: number }).status === 404 ? 'NOT_FOUND' : 'VALIDATION_FAILED';
+    return { ok: false, error: { code, message } };
+  }
+}
 
 export async function handleExtensionsIpc(
   runtime: ExtensionRuntime,
@@ -69,7 +112,10 @@ export async function handleExtensionsIpc(
     }
     case 'extensions.install': {
       const r = await m.install(p.token, approvalOf(p));
-      if (r.ok) runtime.installed(r.value.id, r.value.previousVersion !== null);
+      if (r.ok) {
+        runtime.store.installed(p.token, r.value.id);
+        runtime.installed(r.value.id, r.value.previousVersion !== null);
+      }
       return reply(r);
     }
     case 'extensions.cancelPending':
@@ -109,6 +155,13 @@ export async function handleExtensionsIpc(
       return reply(await runtime.viewRequest(p.id, p.viewId, p.message));
     case 'extensions.runCommand':
       return { ok: true, value: { ran: await runtime.runCommand(p.id, p.command, p.args) } };
+    case 'extensions.storeSearch':
+    case 'extensions.storeDetail':
+    case 'extensions.storeInstall':
+    case 'extensions.storeReview':
+    case 'extensions.storeRemoveReview':
+    case 'extensions.storeStatus':
+      return handleStore(runtime.store, channel, params);
     default:
       return {
         ok: false,

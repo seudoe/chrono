@@ -1,3 +1,4 @@
+import type { MarketDetail, MarketListing } from '@chrono/api-client';
 import type {
   Alert,
   Counters,
@@ -229,6 +230,14 @@ export interface PendingInstallDto {
   readonly warnings: readonly string[];
 }
 
+export interface StoreStatusDto {
+  readonly signedIn: boolean;
+  readonly checkedAt: number | null;
+  /** Updates that ask for more than was agreed. */
+  readonly waiting: readonly { id: string; version: string }[];
+  readonly revoked: readonly { id: string; reason: string }[];
+}
+
 export const contract = {
   /** Internal: main → data service only. Never exposed to the renderer (see INTERNAL_DOMAINS). */
   xhost: {
@@ -359,6 +368,44 @@ export const contract = {
       params: z.object({ id }),
       result: entity<{ entries: unknown[] }>(),
       errors: [],
+    }),
+    storeSearch: method({
+      params: z.object({
+        q: z.string().max(100),
+        category: z.string().max(30),
+        sort: z.enum(['relevance', 'installs', 'rating', 'newest']),
+      }),
+      result: entity<{ extensions: MarketListing[]; categories: string[] }>(),
+      errors: ['VALIDATION_FAILED'],
+    }),
+    storeDetail: method({
+      params: z.object({ id }),
+      result: entity<MarketDetail>(),
+      errors: ['VALIDATION_FAILED', 'NOT_FOUND'],
+    }),
+    storeInstall: method({
+      params: z.object({ id }),
+      result: z.object({ pending: entity<PendingInstallDto>() }),
+      errors: ['VALIDATION_FAILED', 'NOT_FOUND'],
+    }),
+    storeReview: method({
+      params: z.object({
+        id,
+        stars: z.number().int().min(1).max(5),
+        text: z.string().max(1000),
+      }),
+      result: z.object({}),
+      errors: ['VALIDATION_FAILED'],
+    }),
+    storeRemoveReview: method({
+      params: z.object({ id }),
+      result: z.object({}),
+      errors: ['VALIDATION_FAILED'],
+    }),
+    storeStatus: method({
+      params: z.object({ check: z.boolean().optional() }),
+      result: entity<StoreStatusDto>(),
+      errors: ['VALIDATION_FAILED'],
     }),
   },
   profile: {

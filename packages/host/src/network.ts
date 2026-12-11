@@ -150,6 +150,8 @@ export interface NetworkBrokerDeps {
   readonly tokenFor?: (extensionId: string, connectionId: string) => Promise<string | undefined>;
   /** Refresh after a 401; resolves to the new token. */
   readonly refresh?: (extensionId: string, connectionId: string) => Promise<string | undefined>;
+  /** An answer someone already fetched for everyone; undefined means fetch it here. */
+  readonly shared?: (extensionId: string, url: string) => Promise<TransportResponse | undefined>;
   readonly appVersion: string;
   readonly timeoutMs: number;
   readonly maxResponseBytes: number;
@@ -268,17 +270,30 @@ export class NetworkBroker {
         for (const [k, v] of userHeaders) headers[k] = v;
         if (token !== undefined) headers.Authorization = `Bearer ${token}`;
 
+        // Only a request that carries nothing of this person's can be answered for everyone.
+        const plain =
+          hop === 0 &&
+          method === 'GET' &&
+          body === undefined &&
+          params.auth === undefined &&
+          !Object.keys(params.headers ?? {}).some((k) => /^(authorization|cookie)$/i.test(k));
+        const kept = plain
+          ? await this.deps.shared?.(ctx.extensionId, url.href).catch(() => undefined)
+          : undefined;
+
         let res: TransportResponse;
         try {
-          res = await this.deps.transport({
-            url,
-            method,
-            headers,
-            body,
-            ip: checked.value,
-            signal,
-            maxBytes: this.deps.maxResponseBytes,
-          });
+          res =
+            kept ??
+            (await this.deps.transport({
+              url,
+              method,
+              headers,
+              body,
+              ip: checked.value,
+              signal,
+              maxBytes: this.deps.maxResponseBytes,
+            }));
         } catch (e) {
           const timedOut = timer.signal.aborted;
           const tooBig = e instanceof Error && e.message === 'too_large';

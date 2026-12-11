@@ -8,7 +8,7 @@ import { randomBytes } from 'node:crypto';
 import { readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { domainError, err, ok, type Capability, type Result } from '@chrono/core';
-import type { Manifest } from '@chrono/protocol';
+import { compareSemVer, parseSemVer, type Manifest } from '@chrono/protocol';
 import type { ExtensionInfoDto, PendingInstallDto } from '@chrono/app/ipc/contract';
 import {
   checkApproval,
@@ -259,6 +259,71 @@ export class ExtensionManager {
     return info === undefined ? fail('NOT_FOUND', 'The extension was not saved.') : ok(info);
   }
 
+  // ---- marketplace ------------------------------------------------------------------------------
+
+  /** What is installed from a package file, as the marketplace needs to recognise it. */
+  copies(): { id: string; version: string; sha256: string; status: Row['status'] }[] {
+    return [...this.rows.values()]
+      .filter((r) => !r.dev)
+      .map(({ id, version, sha256, status }) => ({ id, version, sha256, status }));
+  }
+
+  /** Stops a version the marketplace took back. */
+  revoke(id: string): Promise<Result<null>> {
+    return this.setStatus(id, 'revoked');
+  }
+
+  /**
+   * Whether `version` is newer than everything kept here. After a roll back the newer copy is still
+   * kept, so the version someone left is not put back on them.
+   */
+  async isNewer(id: string, version: string): Promise<boolean> {
+    const kept = [this.rows.get(id)?.version, await this.previousVersion(id)];
+    const next = parseSemVer(version);
+    return (
+      next !== undefined &&
+      kept.every((k) => {
+        const have = k === undefined ? undefined : parseSemVer(k);
+        return have === undefined || compareSemVer(next, have) > 0;
+      })
+    );
+  }
+
+  /**
+   * Installs a newer version without asking, unless it needs more than what was agreed: a new
+   * required permission or a website the old version did not name. New optional ones stay off.
+   */
+  async update(data: Buffer, keepDisabled: boolean): Promise<Result<'updated' | 'needs-consent'>> {
+    const staged = await this.stage({ kind: 'zip', data });
+    if (!staged.ok) return staged;
+    const { token, id } = staged.value;
+    const pkg = this.pending.get(token)?.pkg;
+    const row = this.rows.get(id);
+    if (pkg === undefined || row === undefined) {
+      this.cancel(token);
+      return fail('NOT_FOUND', 'That extension is not installed.');
+    }
+    const next = pkg.manifest;
+    const more = escalation(next, {
+      approved: row.approved,
+      origins: row.manifest.network.origins,
+    });
+    const required = new Set<Capability>(next.capabilities.required);
+    if (more.newCapabilities.some((c) => required.has(c)) || more.newOrigins.length > 0) {
+      this.cancel(token);
+      return ok('needs-consent');
+    }
+    const asked = new Set<Capability>([...required, ...next.capabilities.optional]);
+    const done = await this.install(token, {
+      capabilities: row.approved.filter((c) => asked.has(c)),
+      origins: row.approvedOrigins.filter((o) => next.network.origins.includes(o)),
+      manageOwnItems: row.manageOwnItems,
+    });
+    if (!done.ok) return done;
+    if (keepDisabled) await this.setEnabled(id, false);
+    return ok('updated');
+  }
+
   // ---- state changes ----------------------------------------------------------------------------
 
   private async setStatus(id: string, status: Row['status']): Promise<Result<null>> {
@@ -280,6 +345,11 @@ export class ExtensionManager {
   }
 
   setEnabled(id: string, enabled: boolean): Promise<Result<null>> {
+    if (enabled && this.rows.get(id)?.status === 'revoked') {
+      return Promise.resolve(
+        fail('VALIDATION_FAILED', 'The marketplace took this version back. Update it first.'),
+      );
+    }
     return this.setStatus(id, enabled ? 'active' : 'disabled');
   }
   /** Used by the supervisor when it quarantines a crashing extension. */

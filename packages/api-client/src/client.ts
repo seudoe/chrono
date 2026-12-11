@@ -70,6 +70,52 @@ export interface AiChatBody {
   readonly tools?: readonly unknown[];
 }
 
+const Listing = z.object({
+  id: z.string(),
+  name: z.string(),
+  publisher: z.string(),
+  description: z.string(),
+  version: z.string(),
+  categories: z.array(z.string()),
+  installs: z.number(),
+  rating: z.number().nullable(),
+  reviews: z.number(),
+  updatedAt: z.number(),
+});
+export type MarketListing = z.infer<typeof Listing>;
+
+const MarketDetail = Listing.extend({
+  sha256: z.string(),
+  signature: z.string(),
+  readme: z.string(),
+  changelog: z.string(),
+  versions: z.array(z.string()),
+  own: z.boolean(),
+  reviewList: z.array(
+    z.object({
+      author: z.string(),
+      stars: z.number(),
+      text: z.string(),
+      updatedAt: z.number(),
+      mine: z.boolean(),
+    }),
+  ),
+});
+export type MarketDetail = z.infer<typeof MarketDetail>;
+
+const MarketUpdate = z.object({
+  id: z.string(),
+  revoked: z.string().nullable(),
+  latest: z.object({ version: z.string(), sha256: z.string(), signature: z.string() }).nullable(),
+});
+export type MarketUpdate = z.infer<typeof MarketUpdate>;
+
+const Relayed = z.object({
+  status: z.number(),
+  headers: z.record(z.string(), z.string()),
+  body: z.string(),
+});
+
 /** The `event:` / `data:` blocks of a server-sent event stream. */
 async function* serverEvents(
   body: ReadableStream<Uint8Array>,
@@ -159,7 +205,37 @@ export function createApiClient(options: ClientOptions) {
     await json(anything, method, path, body);
   };
 
+  const extensionPath = (id: string): string => `/v1/market/extensions/${encodeURIComponent(id)}`;
+
   return {
+    /** Which server this is, for things remembered per server. */
+    baseUrl: base,
+    marketKey: () => json(z.object({ publicKey: z.string() }), 'GET', '/v1/market/key'),
+    marketSearch: (query: { q: string; category: string; sort: string }) =>
+      json(
+        z.object({ extensions: z.array(Listing), categories: z.array(z.string()) }),
+        'GET',
+        `/v1/market/extensions?${new URLSearchParams(query).toString()}`,
+      ),
+    marketDetail: (id: string) => json(MarketDetail, 'GET', extensionPath(id)),
+    marketPackage: async (id: string, version: string): Promise<Uint8Array> => {
+      const path = `${extensionPath(id)}/${encodeURIComponent(version)}/package`;
+      return new Uint8Array(await (await request('GET', path, undefined, true)).arrayBuffer());
+    },
+    marketInstalled: (id: string) => done('POST', `${extensionPath(id)}/installed`),
+    marketReview: (id: string, stars: number, text: string) =>
+      done('PUT', `${extensionPath(id)}/review`, { stars, text }),
+    marketRemoveReview: (id: string) => done('DELETE', `${extensionPath(id)}/review`),
+    marketUpdates: async (installed: readonly { id: string; sha256: string }[]) =>
+      (
+        await json(z.object({ updates: z.array(MarketUpdate) }), 'POST', '/v1/market/updates', {
+          installed,
+        })
+      ).updates,
+    /** An address the server reads once for everyone. */
+    marketShared: (extensionId: string, url: string) =>
+      json(Relayed, 'POST', '/v1/market/shared', { extensionId, url }),
+
     authorizeUrl(query: {
       challenge: string;
       state: string;

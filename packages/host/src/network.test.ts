@@ -385,3 +385,50 @@ describe('binary request bodies', () => {
     expect([...(calls[0]?.body as Uint8Array)]).toEqual([0, 255, 16]);
   });
 });
+
+describe('@security shared answers', () => {
+  const run = async (
+    params: { url: string; method?: string; headers?: Record<string, string>; body?: string },
+    answer: TransportResponse | undefined = {
+      status: 200,
+      headers: { 'content-type': 'text/plain' },
+      body: enc('kept'),
+    },
+  ) => {
+    const asked: string[] = [];
+    const s = setup({
+      extra: {
+        shared: (_id, url) => {
+          asked.push(url);
+          return Promise.resolve(answer);
+        },
+      },
+    });
+    const result = await s.broker.fetch(s.ctx, params);
+    return { result, asked, sent: s.calls.length };
+  };
+  const url = 'https://api.acme.com/list';
+
+  it('answers a plain request without reaching the website', async () => {
+    const r = await run({ url });
+    expect(r.result).toMatchObject({ ok: true, value: { body: 'kept' } });
+    expect(r.sent).toBe(0);
+  });
+
+  it('is never asked about a request that carries something, or a refused address', async () => {
+    for (const params of [
+      { url, method: 'POST', body: 'x' },
+      { url, headers: { Authorization: 'Bearer secret' } },
+      { url, headers: { cookie: 'a=1' } },
+      { url: 'https://other.example.com/list' },
+    ]) {
+      expect((await run(params)).asked).toEqual([]);
+    }
+  });
+
+  it('fetches itself when there is no kept answer', async () => {
+    const s = setup({ extra: { shared: () => Promise.reject(new Error('signed out')) } });
+    expect((await s.broker.fetch(s.ctx, { url })).ok).toBe(true);
+    expect(s.calls).toHaveLength(1);
+  });
+});

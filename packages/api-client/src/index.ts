@@ -16,5 +16,8 @@ export {
   type ApiClient,
   type ClientOptions,
   type Device,
+  type MarketDetail,
+  type MarketListing,
+  type MarketUpdate,
   type Tokens,
 } from './client.js';
