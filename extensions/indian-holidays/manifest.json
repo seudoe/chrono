@@ -1,0 +1,74 @@
+{
+  "manifestVersion": 1,
+  "id": "chrono.indian-holidays",
+  "displayName": "Indian holidays",
+  "version": "1.0.0",
+  "description": "Public holidays and festivals of India.",
+  "icon": "assets/icon.png",
+  "license": "UNLICENSED",
+  "engines": {
+    "chrono": ">=0.0.0",
+    "api": "^1.0.0"
+  },
+  "main": "dist/extension.js",
+  "platforms": ["desktop"],
+  "capabilities": {
+    "required": [
+      "commands",
+      "network",
+      "storage",
+      "items.read.full",
+      "items.create",
+      "items.update",
+      "items.delete",
+      "scheduler.background"
+    ]
+  },
+  "network": {
+    "origins": ["https://calendar.google.com"]
+  },
+  "privacy": {
+    "transmits": [
+      {
+        "origin": "https://calendar.google.com",
+        "purpose": "Download the public holiday calendar",
+        "dataCategories": ["none"]
+      }
+    ]
+  },
+  "activationEvents": [
+    "onInstall",
+    "onSettingChanged",
+    "onCommand:chrono.indian-holidays.sync",
+    "onJob:refresh"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "id": "chrono.indian-holidays.sync",
+        "category": "Indian holidays",
+        "title": "Update now"
+      }
+    ],
+    "mount": {
+      "displayName": "Indian holidays"
+    },
+    "jobs": [
+      {
+        "id": "refresh",
+        "every": "P7D",
+        "requires": "network"
+      }
+    ],
+    "settings": {
+      "type": "object",
+      "properties": {
+        "observances": {
+          "type": "boolean",
+          "title": "Also add festivals and observances",
+          "default": false
+        }
+      }
+    }
+  }
+}

@@ -1,25 +1,15 @@
 {
   "name": "@chrono/ext-indian-holidays",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "First-party extension: Indian public holidays.",
   "private": true,
   "type": "module",
   "license": "UNLICENSED",
-  "sideEffects": false,
-  "exports": {
-    ".": {
-      "@chrono/source": "./src/index.ts",
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
-    },
-    "./package.json": "./package.json"
-  },
-  "files": [
-    "dist"
-  ],
   "scripts": {
-    "build": "tsup",
-    "dev": "tsup --watch",
+    "build": "chrono build",
+    "dev": "chrono dev",
+    "validate": "chrono validate",
+    "package": "chrono package",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "eslint . --max-warnings=0",
     "test": "vitest run --coverage",
@@ -29,11 +19,11 @@
     "@chrono/sdk": "workspace:*"
   },
   "devDependencies": {
+    "@chrono/cli": "workspace:*",
     "@chrono/config": "workspace:*",
     "@chrono/test": "workspace:*",
     "@vitest/coverage-v8": "catalog:",
     "eslint": "catalog:",
-    "tsup": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"

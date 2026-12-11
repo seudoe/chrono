@@ -1,16 +1,7 @@
-# @chrono/ext-indian-holidays
+# Indian holidays
 
-First-party extension: Indian public holidays.
+Public holidays in India as all-day entries, from Google's public holiday calendar.
 
-**Status:** scaffold only. Implemented by prompt 11 (`PROMPTS/`).
-
-Built only with the public `@chrono/sdk` (no other `@chrono/*` package, no Node built-ins).
-
-## Scripts
-
-| Script           | What it does                 |
-| ---------------- | ---------------------------- |
-| `pnpm build`     | Build with tsup into `dist/` |
-| `pnpm typecheck` | `tsc --noEmit`               |
-| `pnpm lint`      | ESLint, zero warnings        |
-| `pnpm test`      | Vitest with coverage         |
+- This year and next. They do not block your time.
+- A setting adds festivals and observances.
+- Checked once a week. No account.

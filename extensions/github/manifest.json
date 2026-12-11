@@ -1,0 +1,102 @@
+{
+  "manifestVersion": 1,
+  "id": "chrono.github",
+  "displayName": "GitHub",
+  "version": "1.0.0",
+  "description": "Your GitHub issues, pull requests and reviews as tasks.",
+  "icon": "assets/icon.png",
+  "license": "UNLICENSED",
+  "engines": {
+    "chrono": ">=0.0.0",
+    "api": "^1.0.0"
+  },
+  "main": "dist/extension.js",
+  "platforms": ["desktop"],
+  "capabilities": {
+    "required": [
+      "commands",
+      "network",
+      "auth.oauth",
+      "storage",
+      "items.read.full",
+      "items.create",
+      "items.update",
+      "scheduler.background"
+    ]
+  },
+  "network": {
+    "origins": ["https://github.com", "https://api.github.com"]
+  },
+  "privacy": {
+    "transmits": [
+      {
+        "origin": "https://github.com",
+        "purpose": "Sign in",
+        "dataCategories": ["none"]
+      },
+      {
+        "origin": "https://api.github.com",
+        "purpose": "Read your assigned issues and review requests",
+        "dataCategories": ["none"]
+      }
+    ]
+  },
+  "activationEvents": [
+    "onInstall",
+    "onSettingChanged",
+    "onCommand:chrono.github.sync",
+    "onJob:refresh",
+    "onCommand:chrono.github.signIn",
+    "onCommand:chrono.github.signOut"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "id": "chrono.github.signIn",
+        "category": "GitHub",
+        "title": "Sign in"
+      },
+      {
+        "id": "chrono.github.sync",
+        "category": "GitHub",
+        "title": "Update now"
+      },
+      {
+        "id": "chrono.github.signOut",
+        "category": "GitHub",
+        "title": "Sign out"
+      }
+    ],
+    "mount": {
+      "displayName": "GitHub"
+    },
+    "jobs": [
+      {
+        "id": "refresh",
+        "every": "PT30M",
+        "requires": "network"
+      }
+    ],
+    "settings": {
+      "type": "object",
+      "properties": {
+        "privateRepositories": {
+          "type": "boolean",
+          "title": "Include private repositories (sign in again)",
+          "default": false
+        }
+      }
+    },
+    "authProviders": [
+      {
+        "id": "github",
+        "label": "GitHub",
+        "flow": "device",
+        "deviceUrl": "https://github.com/login/device/code",
+        "tokenUrl": "https://github.com/login/oauth/access_token",
+        "scopes": ["repo"],
+        "clientId": "REPLACE_WITH_GITHUB_CLIENT_ID"
+      }
+    ]
+  }
+}

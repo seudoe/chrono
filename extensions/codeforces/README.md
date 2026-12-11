@@ -1,16 +1,7 @@
-# @chrono/ext-codeforces
+# Codeforces contests
 
-First-party extension: Codeforces contests.
+Adds upcoming Codeforces contests to your calendar and reminds you before they start.
 
-**Status:** scaffold only. Implemented by prompt 11 (`PROMPTS/`).
-
-Built only with the public `@chrono/sdk` (no other `@chrono/*` package, no Node built-ins).
-
-## Scripts
-
-| Script           | What it does                 |
-| ---------------- | ---------------------------- |
-| `pnpm build`     | Build with tsup into `dist/` |
-| `pnpm typecheck` | `tsc --noEmit`               |
-| `pnpm lint`      | ESLint, zero warnings        |
-| `pnpm test`      | Vitest with coverage         |
+- Switch divisions on or off in the extension's settings.
+- "Codeforces: Update now" refreshes straight away; otherwise every 6 hours.
+- No account. It only downloads the public contest list.

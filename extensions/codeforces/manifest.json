@@ -1,0 +1,107 @@
+{
+  "manifestVersion": 1,
+  "id": "chrono.codeforces",
+  "displayName": "Codeforces contests",
+  "version": "1.0.0",
+  "description": "Upcoming Codeforces contests, with reminders.",
+  "icon": "assets/icon.png",
+  "license": "UNLICENSED",
+  "engines": {
+    "chrono": ">=0.0.0",
+    "api": "^1.0.0"
+  },
+  "main": "dist/extension.js",
+  "platforms": ["desktop"],
+  "capabilities": {
+    "required": [
+      "commands",
+      "network",
+      "storage",
+      "items.read.full",
+      "items.create",
+      "items.update",
+      "items.delete",
+      "alerts.manage",
+      "scheduler.background"
+    ]
+  },
+  "network": {
+    "origins": ["https://codeforces.com"]
+  },
+  "privacy": {
+    "transmits": [
+      {
+        "origin": "https://codeforces.com",
+        "purpose": "Download the public contest list",
+        "dataCategories": ["none"]
+      }
+    ]
+  },
+  "activationEvents": [
+    "onInstall",
+    "onSettingChanged",
+    "onCommand:chrono.codeforces.sync",
+    "onJob:refresh"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "id": "chrono.codeforces.sync",
+        "category": "Codeforces",
+        "title": "Update now"
+      }
+    ],
+    "mount": {
+      "displayName": "Codeforces"
+    },
+    "jobs": [
+      {
+        "id": "refresh",
+        "every": "PT6H",
+        "requires": "network"
+      }
+    ],
+    "settings": {
+      "type": "object",
+      "properties": {
+        "div1": {
+          "type": "boolean",
+          "title": "Div. 1",
+          "default": true
+        },
+        "div2": {
+          "type": "boolean",
+          "title": "Div. 2",
+          "default": true
+        },
+        "div3": {
+          "type": "boolean",
+          "title": "Div. 3",
+          "default": true
+        },
+        "div4": {
+          "type": "boolean",
+          "title": "Div. 4",
+          "default": true
+        },
+        "educational": {
+          "type": "boolean",
+          "title": "Educational rounds",
+          "default": true
+        },
+        "other": {
+          "type": "boolean",
+          "title": "Other contests (global, sponsored, ICPC mirrors)",
+          "default": true
+        },
+        "reminderMinutes": {
+          "type": "integer",
+          "title": "Remind me this many minutes before (0 for none)",
+          "default": 30,
+          "minimum": 0,
+          "maximum": 1440
+        }
+      }
+    }
+  }
+}

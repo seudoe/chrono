@@ -26,3 +26,6 @@ OPEN-QUESTIONS.md
 
 # Local server data (databases, secret, uploaded files)
 apps/backend/data/
+
+# Packaged extensions
+*.chx

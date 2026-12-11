@@ -1,16 +1,19 @@
-# @chrono/ext-github
+# GitHub
 
-First-party extension: GitHub.
+Your open issues and pull requests, and reviews waiting for you, as tasks.
 
-**Status:** scaffold only. Implemented by prompt 11 (`PROMPTS/`).
+## One-time setup
 
-Built only with the public `@chrono/sdk` (no other `@chrono/*` package, no Node built-ins).
+1. On github.com open Settings → Developer settings → OAuth Apps → New OAuth App.
+   Any name; homepage and callback URL can be `http://localhost`.
+2. Tick **Enable Device Flow** and save.
+3. Copy the **Client ID** (it is public; never copy a client secret) into
+   `manifest.json` → `contributes.authProviders[0].clientId`.
+4. Run `pnpm --filter @chrono/ext-github package` and install the `.chx` file.
 
-## Scripts
+Then run "GitHub: Sign in".
 
-| Script           | What it does                 |
-| ---------------- | ---------------------------- |
-| `pnpm build`     | Build with tsup into `dist/` |
-| `pnpm typecheck` | `tsc --noEmit`               |
-| `pnpm lint`      | ESLint, zero warnings        |
-| `pnpm test`      | Vitest with coverage         |
+## What it can see
+
+Public repositories only. Turning on "Include private repositories" asks GitHub for its `repo`
+permission, which also allows writing; this extension only ever reads.
