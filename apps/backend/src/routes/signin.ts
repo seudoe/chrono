@@ -3,7 +3,6 @@
  * one-time code on its own redirect address and swaps it, with the PKCE verifier, for tokens.
  */
 import { Hono } from 'hono';
-import { html } from 'hono/html';
 import { secureHeaders } from 'hono/secure-headers';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
@@ -18,6 +17,17 @@ import {
 import type { Deps } from '../deps.js';
 import type { Flow, Session } from '../data/devices.js';
 import { ApiError, jsonBody, maxBody, type Env } from '../http.js';
+import {
+  MAX_PASSWORD,
+  MIN_PASSWORD,
+  codePage,
+  emailPage,
+  forgotPage,
+  passwordPage,
+  registerPage,
+  resetPage,
+  type Visit,
+} from './signinPages.js';
 
 const FLOW_TTL_MS = 15 * 60_000;
 const CODE_TTL_MS = 2 * 60_000;
@@ -39,110 +49,10 @@ const AuthorizeQuery = z.object({
   platform: z.string().max(20),
 });
 
-const page = (title: string, content: unknown) =>
-  html`<!doctype html>
-    <html lang="en">
-      <head>
-        <meta charset="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <title>${title} · Chrono</title>
-        <style>
-          body {
-            font:
-              16px/1.5 system-ui,
-              sans-serif;
-            max-width: 22rem;
-            margin: 12vh auto;
-            padding: 0 1rem;
-          }
-          input,
-          button {
-            font: inherit;
-            width: 100%;
-            box-sizing: border-box;
-            padding: 0.6rem;
-            margin-top: 0.5rem;
-          }
-          .provider {
-            display: block;
-            text-align: center;
-            padding: 0.6rem;
-            border: 1px solid #888;
-            border-radius: 4px;
-            color: inherit;
-            text-decoration: none;
-            font-weight: 600;
-          }
-          .or {
-            text-align: center;
-            opacity: 0.7;
-          }
-          .error {
-            color: #b00020;
-          }
-          @media (prefers-color-scheme: dark) {
-            body {
-              background: #141414;
-              color: #eee;
-            }
-            .error {
-              color: #ff8a8a;
-            }
-          }
-        </style>
-      </head>
-      <body>
-        <h1>${title}</h1>
-        ${content}
-      </body>
-    </html>`;
-
-const NAMES: Record<string, string> = { google: 'Google', github: 'GitHub' };
-
-const emailForm = (flowId: string, flow: Flow, social: readonly string[], error?: string) =>
-  page(
-    'Sign in',
-    html`<p>This signs in <strong>${flow.deviceName}</strong>.</p>
-      ${error === undefined ? '' : html`<p class="error" role="alert">${error}</p>`}
-      ${social.map(
-        (p) =>
-          html`<a class="provider" href="/v1/desktop/social/${p}?flow=${flowId}"
-            >Continue with ${NAMES[p] ?? p}</a
-          >`,
-      )}
-      ${social.length > 0 ? html`<p class="or">or use an email code</p>` : ''}
-      <form method="post" action="/v1/desktop/email">
-        <input type="hidden" name="flow" value="${flowId}" />
-        <label>Email <input type="email" name="email" required autofocus /></label>
-        <button type="submit">Send me a code</button>
-      </form>`,
-  );
-
-const codeForm = (flowId: string, email: string, error?: string) =>
-  page(
-    'Enter the code',
-    html`<p>A 6-digit code was sent to <strong>${email}</strong>.</p>
-      <p>This is a local server, so the code is printed in the window that runs it.</p>
-      ${error === undefined ? '' : html`<p class="error" role="alert">${error}</p>`}
-      <form method="post" action="/v1/desktop/verify">
-        <input type="hidden" name="flow" value="${flowId}" />
-        <input type="hidden" name="email" value="${email}" />
-        <label
-          >Code
-          <input
-            name="otp"
-            inputmode="numeric"
-            pattern="[0-9]{6}"
-            maxlength="6"
-            required
-            autofocus
-          />
-        </label>
-        <button type="submit">Sign in</button>
-      </form>`,
-  );
-
+const Email = z.email().max(200);
+const NewPassword = z.string().min(MIN_PASSWORD).max(MAX_PASSWORD);
 const field = (v: unknown): string => (typeof v === 'string' ? v : '');
+const address = (v: unknown): string => field(v).trim().toLowerCase();
 
 export function signInRoutes(deps: Deps): Hono<Env> {
   const { devices, accounts, config, now, limit } = deps;
@@ -170,6 +80,12 @@ export function signInRoutes(deps: Deps): Hono<Env> {
     return flow;
   };
 
+  const visit = (id: string, flow: Flow = flowOf(id)): Visit => ({
+    flowId: id,
+    device: flow.deviceName,
+    social: accounts.socialProviders,
+  });
+
   /** Hands the one-time code back to the device that started the flow. */
   const finish = (flowId: string, userId: string): string => {
     const flow = flowOf(flowId);
@@ -193,36 +109,111 @@ export function signInRoutes(deps: Deps): Hono<Env> {
     };
     const id = secretToken();
     devices.saveFlow(id, q.data.state, flow, now() + FLOW_TTL_MS);
-    return c.html(emailForm(id, flow, accounts.socialProviders));
+    return c.html(passwordPage(visit(id, flow)));
+  });
+
+  app.get('/desktop/signin', (c) => {
+    const id = c.req.query('flow') ?? '';
+    // Where a provider that could not sign the person in sends them back to.
+    const refused =
+      c.req.query('error') === undefined
+        ? undefined
+        : 'That did not work. If this email already has a password here, sign in with it.';
+    return c.html(passwordPage(visit(id), refused));
+  });
+  app.get('/desktop/register', (c) => c.html(registerPage(visit(c.req.query('flow') ?? ''))));
+  app.get('/desktop/code', (c) => c.html(emailPage(visit(c.req.query('flow') ?? ''))));
+  app.get('/desktop/forgot', (c) => c.html(forgotPage(visit(c.req.query('flow') ?? ''))));
+
+  app.post('/desktop/register', async (c) => {
+    const form = await c.req.parseBody();
+    const flowId = field(form.flow);
+    const here = visit(flowId);
+    const name = field(form.name).trim();
+    const email = address(form.email);
+    const again = (error: string) => c.html(registerPage(here, error, name, email), 400);
+    if (name === '' || name.length > 80) return again('Enter your name.');
+    if (!Email.safeParse(email).success) return again('Enter a valid email address.');
+    const password = NewPassword.safeParse(field(form.password));
+    if (!password.success) {
+      return again(`Use a password of ${String(MIN_PASSWORD)} characters or more.`);
+    }
+    limit('register', 30, 10 * 60_000);
+    const userId = await accounts.register(name, email, password.data);
+    if (userId === undefined) {
+      return again('That email already has an account. Sign in, or reset the password.');
+    }
+    return c.redirect(finish(flowId, userId), 303);
+  });
+
+  app.post('/desktop/password', async (c) => {
+    const form = await c.req.parseBody();
+    const flowId = field(form.flow);
+    const here = visit(flowId);
+    const email = address(form.email);
+    limit(`password:${email}`, 10, 10 * 60_000);
+    limit('password', 200, 10 * 60_000);
+    const userId = await accounts.checkPassword(email, field(form.password));
+    if (userId === undefined) {
+      return c.html(passwordPage(here, 'Wrong email or password.', email), 401);
+    }
+    return c.redirect(finish(flowId, userId), 303);
+  });
+
+  app.post('/desktop/forgot', async (c) => {
+    const form = await c.req.parseBody();
+    const here = visit(field(form.flow));
+    const email = address(form.email);
+    if (!Email.safeParse(email).success) {
+      return c.html(forgotPage(here, 'Enter a valid email address.'), 400);
+    }
+    limit(`otp:${email}`, 5, 10 * 60_000);
+    limit('otp', 100, 10 * 60_000);
+    await accounts.sendResetCode(email);
+    return c.html(resetPage(here, email));
+  });
+
+  app.post('/desktop/reset', async (c) => {
+    const form = await c.req.parseBody();
+    const flowId = field(form.flow);
+    const here = visit(flowId);
+    const email = address(form.email);
+    limit(`verify:${flowId}`, 10, 10 * 60_000);
+    const password = NewPassword.safeParse(field(form.password));
+    if (!password.success) {
+      const hint = `Use a password of ${String(MIN_PASSWORD)} characters or more.`;
+      return c.html(resetPage(here, email, hint), 400);
+    }
+    const changed = await accounts.resetPassword(email, field(form.otp), password.data);
+    const userId = changed ? await accounts.checkPassword(email, password.data) : undefined;
+    if (userId === undefined) {
+      return c.html(resetPage(here, email, 'That code is wrong or expired.'), 400);
+    }
+    return c.redirect(finish(flowId, userId), 303);
   });
 
   app.post('/desktop/email', async (c) => {
     const form = await c.req.parseBody();
     const flowId = field(form.flow);
-    const flow = flowOf(flowId);
-    const email = z.email().max(200).safeParse(field(form.email).trim().toLowerCase());
-    if (!email.success) {
-      return c.html(
-        emailForm(flowId, flow, accounts.socialProviders, 'Enter a valid email address.'),
-        400,
-      );
-    }
+    const here = visit(flowId);
+    const email = Email.safeParse(address(form.email));
+    if (!email.success) return c.html(emailPage(here, 'Enter a valid email address.'), 400);
     limit(`otp:${email.data}`, 5, 10 * 60_000);
     limit('otp', 100, 10 * 60_000);
     await accounts.sendCode(email.data);
-    return c.html(codeForm(flowId, email.data));
+    return c.html(codePage(here, email.data));
   });
 
   app.post('/desktop/verify', async (c) => {
     const form = await c.req.parseBody();
     const flowId = field(form.flow);
     const email = field(form.email);
-    flowOf(flowId);
+    const here = visit(flowId);
     limit(`verify:${flowId}`, 10, 10 * 60_000);
     const userId = await accounts.verifyCode(email, field(form.otp));
     if (userId === undefined) {
       return c.html(
-        codeForm(flowId, email, 'That code is wrong or expired. Start again for a new one.'),
+        codePage(here, email, 'That code is wrong or expired. Start again for a new one.'),
         400,
       );
     }
@@ -240,6 +231,7 @@ export function signInRoutes(deps: Deps): Hono<Env> {
       body: {
         provider,
         callbackURL: `${config.publicUrl}/v1/desktop/continue?flow=${flowId}`,
+        errorCallbackURL: `${config.publicUrl}/v1/desktop/signin?flow=${flowId}`,
         disableRedirect: false,
       },
       asResponse: true,

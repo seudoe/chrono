@@ -1,5 +1,6 @@
 /**
- * Who someone is (Better Auth: email code, Google, GitHub) and the device tokens we issue after
+ * Who someone is (Better Auth: password, email code, Google,
+ * GitHub) and the device tokens we issue after
  * that. Accounts live in their own SQLite file, which Better Auth manages.
  */
 import { log } from './log.js';
@@ -47,6 +48,9 @@ export async function createAccounts(config: Config, mail: Mailer) {
     telemetry: { enabled: false },
     logger: { level: 'error' as const, disabled: true },
     socialProviders: social,
+    // No mail service yet, so a new address is not verified. The library compensates: such an
+    // account is never joined to a Google one, and a later email code strips its password.
+    emailAndPassword: { enabled: true, minPasswordLength: 8, maxPasswordLength: 128 },
     plugins: [
       emailOTP({
         otpLength: 6,
@@ -77,6 +81,32 @@ export async function createAccounts(config: Config, mail: Mailer) {
         return result.user.id;
       } catch {
         return undefined;
+      }
+    },
+    /** The new user's id; undefined when the address already has an account. */
+    async register(name: string, email: string, password: string): Promise<string | undefined> {
+      const context = await auth.$context;
+      if ((await context.internalAdapter.findUserByEmail(email)) !== null) return undefined;
+      return (await auth.api.signUpEmail({ body: { name, email, password } })).user.id;
+    },
+    /** The user id for the right password; undefined otherwise. */
+    async checkPassword(email: string, password: string): Promise<string | undefined> {
+      try {
+        return (await auth.api.signInEmail({ body: { email, password } })).user.id;
+      } catch {
+        return undefined;
+      }
+    },
+    /** Says nothing about whether the address has an account. */
+    sendResetCode: async (email: string): Promise<void> => {
+      await auth.api.requestPasswordResetEmailOTP({ body: { email } });
+    },
+    async resetPassword(email: string, otp: string, password: string): Promise<boolean> {
+      try {
+        await auth.api.resetPasswordEmailOTP({ body: { email, otp, password } });
+        return true;
+      } catch {
+        return false;
       }
     },
     async email(userId: string): Promise<string> {

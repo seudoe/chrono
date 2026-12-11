@@ -11,8 +11,8 @@ From the repository root:
 pnpm start:local
 ```
 
-Then open <http://127.0.0.1:8787/>. Sign in with the email code (it is printed in that terminal), or
-with Google once a client is configured (below). Use the same account in the desktop app and the two
+Then open <http://127.0.0.1:8787/>. Create an account with a name, email and password, or use an
+email code (printed in that terminal), or Google once a client is configured (below). Use the same account in the desktop app and the two
 stay in step.
 
 ## Sign in with Google

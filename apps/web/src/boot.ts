@@ -54,7 +54,7 @@ function welcome(
       },
     };
     const signIn = {
-      label: 'Sign in',
+      label: 'Sign in or create account',
       primary: true,
       run: () => {
         void controller.signIn(location.origin).catch((e: unknown) => {

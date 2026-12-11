@@ -1000,3 +1000,8 @@ the app's storage or `eval`. Desktop "Sign in" ran end to end with the browser o
 - Only Edge was tried; not Firefox or Safari.
 - Codeforces and GitHub were not tried in the browser; reminders and scheduled jobs were not watched.
 - No offline start: the page itself needs the server running.
+
+**Added after (user request): name, email and password.** On the same sign-in page, so the desktop has
+it too. "Forgot your password?" sends a code, printed in the server window. Addresses are not verified
+yet (no mail service), so such an account is not joined to a Google one with the same address, and the
+first email-code sign-in drops its password. Add verification before this is put online.
