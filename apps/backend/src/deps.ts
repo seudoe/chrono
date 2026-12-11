@@ -3,6 +3,8 @@ import type { Accounts } from './auth.js';
 import type { Config } from './config.js';
 import type { DevicesStore } from './data/devices.js';
 import type { rateLimiter } from './http.js';
+import type { Market } from './market/market.js';
+import type { sharedCache } from './market/shared.js';
 import type { Gateway } from './providers.js';
 
 /** Tells a user's other open devices that there is something to pull. */
@@ -31,6 +33,8 @@ export interface Deps {
   readonly devices: DevicesStore;
   readonly events: ReturnType<typeof eventHub>;
   readonly gateway: Gateway;
+  readonly market: Market;
+  readonly shared: ReturnType<typeof sharedCache>;
   readonly limit: ReturnType<typeof rateLimiter>;
   readonly now: () => number;
   readonly allUsersAiRequests: (day: string) => number;

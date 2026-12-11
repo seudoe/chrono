@@ -113,6 +113,15 @@ export async function createAccounts(config: Config, mail: Mailer) {
       const context = await auth.$context;
       return (await context.internalAdapter.findUserById(userId))?.email ?? '';
     },
+    async profile(userId: string): Promise<{ email: string; name: string; verified: boolean }> {
+      const context = await auth.$context;
+      const user = await context.internalAdapter.findUserById(userId);
+      return {
+        email: user?.email.toLowerCase() ?? '',
+        name: user?.name ?? '',
+        verified: user?.emailVerified === true,
+      };
+    },
     async remove(userId: string): Promise<void> {
       const context = await auth.$context;
       await context.internalAdapter.deleteUserSessions(userId);

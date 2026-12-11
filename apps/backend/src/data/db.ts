@@ -87,6 +87,30 @@ CREATE TABLE IF NOT EXISTS ai_usage (
   input_tokens INTEGER NOT NULL DEFAULT 0, output_tokens INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (user_id, day, bucket)
 );
+CREATE TABLE IF NOT EXISTS market_publishers (
+  name TEXT PRIMARY KEY, user_id TEXT NOT NULL UNIQUE, created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS market_extensions (
+  id TEXT PRIMARY KEY, publisher TEXT NOT NULL, created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS market_versions (
+  ext_id TEXT NOT NULL, version TEXT NOT NULL, status TEXT NOT NULL, sha256 TEXT NOT NULL,
+  size INTEGER NOT NULL, manifest TEXT NOT NULL, readme TEXT NOT NULL, changelog TEXT NOT NULL,
+  signature TEXT, reason TEXT, uploaded_at INTEGER NOT NULL, PRIMARY KEY (ext_id, version)
+);
+CREATE TABLE IF NOT EXISTS market_installs (
+  ext_id TEXT NOT NULL, user_id TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (ext_id, user_id)
+);
+CREATE TABLE IF NOT EXISTS market_reviews (
+  ext_id TEXT NOT NULL, user_id TEXT NOT NULL, author TEXT NOT NULL, stars INTEGER NOT NULL,
+  text TEXT NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY (ext_id, user_id)
+);
+CREATE TABLE IF NOT EXISTS market_tokens (
+  user_id TEXT PRIMARY KEY, hash TEXT NOT NULL UNIQUE, created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS market_sessions (
+  hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, expires_at INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS ai_turns (
   user_id TEXT NOT NULL, turn_id TEXT NOT NULL, calls INTEGER NOT NULL, started_at INTEGER NOT NULL,
   PRIMARY KEY (user_id, turn_id)

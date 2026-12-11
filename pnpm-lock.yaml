@@ -449,6 +449,9 @@ importers:
       '@chrono/host':
         specifier: workspace:*
         version: link:../../packages/host
+      '@chrono/protocol':
+        specifier: workspace:*
+        version: link:../../packages/protocol
       '@chrono/sync':
         specifier: workspace:*
         version: link:../../packages/sync

@@ -8,9 +8,10 @@ import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { isBlockedAddress, type Resolver, type Transport } from '@chrono/host/network';
+import { isBlockedAddress } from '@chrono/host/network';
 import { nodeTransport } from '@chrono/host/nodeTransport';
 import type { Deps } from '../deps.js';
+import type { Reach } from '../market/shared.js';
 import { ApiError, jsonBody, maxBody, type Env } from '../http.js';
 
 const MAX_RESPONSE_BYTES = 5 * 1024 * 1024;
@@ -27,12 +28,7 @@ const Body = z.object({
   body: z.string().optional(),
 });
 
-export interface Reach {
-  readonly resolve: Resolver;
-  readonly transport: Transport;
-}
-
-const internet: Reach = {
+export const internet: Reach = {
   resolve: async (host) => (await lookup(host, { all: true })).map((a) => a.address),
   transport: nodeTransport,
 };

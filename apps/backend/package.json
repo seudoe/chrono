@@ -30,6 +30,7 @@
     "@chrono/config": "workspace:*",
     "@chrono/core": "workspace:*",
     "@chrono/host": "workspace:*",
+    "@chrono/protocol": "workspace:*",
     "@chrono/sync": "workspace:*",
     "@chrono/ai": "workspace:*",
     "@hono/node-server": "catalog:",

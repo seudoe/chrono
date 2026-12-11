@@ -51,6 +51,7 @@ export function apiRoutes(deps: Deps): Hono<Env> {
     }
     c.var.user.deleteEverything();
     await rm(filesOf(userId), { recursive: true, force: true });
+    deps.market.forget(userId);
     await accounts.remove(userId);
     return c.json({ deleted: true });
   });

@@ -1,6 +1,7 @@
 /** Puts the server together. Tests build one with a fake clock, mailer and provider. */
 import { log } from './log.js';
 import type { AiProvider } from '@chrono/ai';
+import { EXT_COMPAT_VERSION } from '@chrono/host/config';
 import { Hono } from 'hono';
 import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
@@ -14,7 +15,10 @@ import { ApiError, rateLimiter, type Env } from './http.js';
 import { Gateway, configuredProviders } from './providers.js';
 import { aiRoutes } from './routes/ai.js';
 import { apiRoutes } from './routes/api.js';
-import { extensionRoutes } from './routes/extensions.js';
+import { extensionRoutes, internet } from './routes/extensions.js';
+import { marketRoutes, publishRoutes } from './routes/market.js';
+import { marketStore } from './market/market.js';
+import { sharedCache, type Reach } from './market/shared.js';
 import { signInRoutes } from './routes/signin.js';
 import { serveWeb } from './web.js';
 
@@ -24,6 +28,8 @@ export interface Options {
   readonly mail?: Mailer;
   readonly now?: () => number;
   readonly providers?: readonly AiProvider[];
+  /** How shared data is fetched. */
+  readonly reach?: Reach;
   /** The built web app, when there is one. */
   readonly webDir?: string;
 }
@@ -40,6 +46,8 @@ export async function createServer(config: Config, options: Options = {}) {
     devices: devicesStore(db),
     events: eventHub(),
     gateway: new Gateway(options.providers ?? configuredProviders(config), now),
+    market: marketStore(db, config.dataDir, now),
+    shared: sharedCache(options.reach ?? internet, now, EXT_COMPAT_VERSION),
     limit: rateLimiter(now),
     now,
     allUsersAiRequests: system.aiRequests,
@@ -82,6 +90,8 @@ export async function createServer(config: Config, options: Options = {}) {
   app.get('/api/auth/callback/*', (c) => accounts.auth.handler(c.req.raw));
   app.post('/api/auth/callback/*', (c) => accounts.auth.handler(c.req.raw));
   app.route('/v1', signInRoutes(deps));
+  // Takes a publishing token, so it comes before the device sign-in check.
+  app.route('/v1/market', publishRoutes(deps));
 
   // Everything registered from here on needs a signed-in, still-active device.
   const signedIn = new Hono<Env>();
@@ -102,6 +112,7 @@ export async function createServer(config: Config, options: Options = {}) {
     await next();
   });
   signedIn.route('/ai', aiRoutes(deps));
+  signedIn.route('/market', marketRoutes(deps));
   signedIn.route('/ext', extensionRoutes(deps));
   signedIn.route('/', apiRoutes(deps));
   app.route('/v1', signedIn);
@@ -109,6 +120,7 @@ export async function createServer(config: Config, options: Options = {}) {
 
   return {
     app,
+    deps,
     close(): void {
       accounts.close();
       db.close();
