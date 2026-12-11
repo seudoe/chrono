@@ -59,7 +59,12 @@ export class ExtensionStore {
       signedIn: this.deps.server() !== undefined,
       checkedAt: this.checkedAt,
       waiting: [...this.waiting].map(([id, version]) => ({ id, version })),
-      revoked: [...this.revoked].map(([id, reason]) => ({ id, reason })),
+      // Not for a copy that has since gone back to a version that is still fine.
+      revoked: [...this.revoked]
+        .filter(([id]) =>
+          this.deps.manager.copies().some((c) => c.id === id && c.status === 'revoked'),
+        )
+        .map(([id, reason]) => ({ id, reason })),
     };
   }
 

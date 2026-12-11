@@ -5,7 +5,7 @@
  * every mutation updates the registry first (so a revoke is effective at once) and then persists.
  */
 import { randomBytes } from 'node:crypto';
-import { readFile, rm } from 'node:fs/promises';
+import { readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { domainError, err, ok, type Capability, type Result } from '@chrono/core';
 import { compareSemVer, parseSemVer, type Manifest } from '@chrono/protocol';
@@ -250,6 +250,7 @@ export class ExtensionManager {
       await rm(versionDir(this.deps.root, m.id, m.version), { recursive: true, force: true });
       return fail('VALIDATION_FAILED', saved.error.message);
     }
+    await this.rememberPackage(m.id, m.version, p.pkg.sha256);
     await pruneVersions(this.deps.root, m.id, [
       m.version,
       ...(prev !== undefined && prev.version !== m.version ? [prev.version] : []),
@@ -428,7 +429,8 @@ export class ExtensionManager {
       version: m.version,
       dev: r.dev,
       source: 'rollback',
-      sha256: loaded.value.sha256,
+      // The marketplace knows a copy by its package, not by the unpacked folder.
+      sha256: (await this.packageHashes())[`${id}@${m.version}`] ?? loaded.value.sha256,
       approved,
       manageOwnItems: r.manageOwnItems,
       approvedOrigins: origins,
@@ -439,6 +441,17 @@ export class ExtensionManager {
     await pruneVersions(this.deps.root, id, [m.version, r.version]);
     await this.refresh();
     return ok({ version: m.version });
+  }
+
+  private async packageHashes(): Promise<Record<string, string>> {
+    const path = join(this.deps.root, 'package-hashes.json');
+    const text = await readFile(path, 'utf8').catch(() => '{}');
+    return JSON.parse(text) as Record<string, string>;
+  }
+
+  private async rememberPackage(id: string, version: string, sha256: string): Promise<void> {
+    const all = { ...(await this.packageHashes()), [`${id}@${version}`]: sha256 };
+    await writeFile(join(this.deps.root, 'package-hashes.json'), JSON.stringify(all));
   }
 
   private async previousVersion(id: string): Promise<string | undefined> {

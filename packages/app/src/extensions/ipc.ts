@@ -130,8 +130,12 @@ export async function handleExtensionsIpc(
     }
     case 'extensions.uninstall':
       return reply(await m.uninstall(p.id, p.deleteItems));
-    case 'extensions.rollback':
-      return reply(await m.rollback(p.id));
+    case 'extensions.rollback': {
+      const back = await m.rollback(p.id);
+      // The earlier version may have been taken back too.
+      if (back.ok) void runtime.store.check();
+      return reply(back);
+    }
     case 'extensions.audit':
       return { ok: true, value: { entries: await m.audit(p.id) } };
     case 'extensions.docs':

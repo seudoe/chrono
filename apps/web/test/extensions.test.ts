@@ -40,6 +40,10 @@ describe('the browser stand-ins for Node', () => {
     expect((await files.readFile('/x/a/manifest.json')).length).toBe(2);
     expect(await files.readdir('/x')).toEqual(['a']);
     expect(dirname('/x/a/manifest.json')).toBe('/x/a');
+    // Going back to an earlier version walks its folder like this.
+    expect(await files.readdir(join('/x/a', ''))).toEqual(['manifest.json']);
+    expect((await files.lstat('/x/a')).isDirectory()).toBe(true);
+    expect((await files.lstat('/x/a/manifest.json')).size).toBe(2);
     await files.rm('/x/a');
     await expect(files.readdir('/x')).rejects.toThrow('ENOENT');
     await expect(files.readFile('/x/a/manifest.json')).rejects.toThrow('ENOENT');

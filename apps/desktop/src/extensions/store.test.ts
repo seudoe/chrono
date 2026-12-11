@@ -219,6 +219,18 @@ describe('ExtensionStore', () => {
     expect(state()?.version).toBe('1.2.0');
   });
 
+  it('still knows an earlier version by its package after going back to it', async () => {
+    await installFromStore();
+    const first = manager.copies()[0]?.sha256;
+    release('1.1.0');
+    await store.check();
+    updates = [{ id: ID, revoked: 'Broken', latest: null }];
+    await store.check();
+    await manager.rollback(ID);
+    expect(manager.copies()[0]).toMatchObject({ version: '1.0.0', sha256: first });
+    expect(store.status().revoked).toEqual([]);
+  });
+
   it('turns off a version that was taken back, and recovers with a fixed one', async () => {
     await installFromStore();
     updates = [{ id: ID, revoked: 'Leaks data', latest: null }];

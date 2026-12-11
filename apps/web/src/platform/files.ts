@@ -96,5 +96,19 @@ export function readdir(path: string): Promise<string[]> {
   return names.size === 0 ? Promise.reject(missing(path)) : Promise.resolve([...names]);
 }
 
-/** Only reading unpacked folders needs this, and a browser cannot do that. */
-export const lstat = (path: string): Promise<never> => Promise.reject(missing(path));
+/** Going back to an earlier version walks its folder. There are no links here. */
+export function lstat(path: string): Promise<{
+  size: number;
+  isFile: () => boolean;
+  isDirectory: () => boolean;
+  isSymbolicLink: () => boolean;
+}> {
+  const data = files.get(path);
+  if (data === undefined && under(path).length === 0) return Promise.reject(missing(path));
+  return Promise.resolve({
+    size: data?.byteLength ?? 0,
+    isFile: () => data !== undefined,
+    isDirectory: () => data === undefined,
+    isSymbolicLink: () => false,
+  });
+}
