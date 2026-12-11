@@ -1,6 +1,7 @@
 import { createPublicKey, verify } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startServer } from '../test/harness.js';
+import { ADMIN } from './auth.js';
 import { SHARED_URL, extensionPackage, zip } from '../test/packages.js';
 import { signedText } from './market/market.js';
 
@@ -17,7 +18,7 @@ let token = '';
 
 beforeAll(async () => {
   s = await startServer(
-    { CHRONO_ADMIN_EMAILS: ' Boss@Example.com ' },
+    {},
     {
       reach: {
         resolve: () => Promise.resolve(['93.184.216.34']),
@@ -32,7 +33,7 @@ beforeAll(async () => {
       },
     },
   );
-  admin = await s.signIn('boss@example.com');
+  admin = await s.signIn(ADMIN.email, 'Laptop', ADMIN.password);
   dev = await s.signIn('dev@example.com');
   reader = await s.signIn('reader@example.com');
 });

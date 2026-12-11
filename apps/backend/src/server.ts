@@ -4,6 +4,7 @@ import { serve } from '@hono/node-server';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createServer } from './app.js';
+import { ADMIN } from './auth.js';
 import { loadConfig } from './config.js';
 
 // A value already set is kept, so .env.local wins over .env.
@@ -27,9 +28,11 @@ serve({ fetch: server.app.fetch, hostname: config.CHRONO_HOST, port: config.CHRO
   log(`Chrono server on ${config.publicUrl}`);
   log(hasWeb ? `Web app: ${config.publicUrl}/` : 'Web app: not built (pnpm start:local)');
   log(`Extensions store: ${config.publicUrl}/store`);
-  if (config.adminEmails.length === 0) {
-    log('No one can approve uploads yet: set CHRONO_ADMIN_EMAILS in .env.local.');
-  }
+  log(
+    config.localOnly
+      ? `Store admin (testing): ${ADMIN.email} / ${ADMIN.password}`
+      : 'No store admin: the test admin exists only on a server for this computer.',
+  );
   log(`Data: ${config.dataDir}`);
   log(`AI: ${ai.join(', then ') || 'placeholder replies (no key set)'}`);
 });

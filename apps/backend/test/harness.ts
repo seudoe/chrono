@@ -26,7 +26,7 @@ export async function startServer(env: Record<string, string> = {}, options: Opt
     });
 
   /** Walks the browser pages and returns what the device gets back. */
-  async function authorize(email: string, deviceName = 'Laptop') {
+  async function authorize(email: string, deviceName = 'Laptop', password?: string) {
     const verifier = randomBytes(32).toString('base64url');
     const redirectUri = 'http://127.0.0.1:5555/callback';
     const query = new URLSearchParams({
@@ -38,8 +38,13 @@ export async function startServer(env: Record<string, string> = {}, options: Opt
     });
     const first = await (await request(`/v1/desktop/authorize?${query.toString()}`)).text();
     const flow = /name="flow" value="([^"]+)"/.exec(first)?.[1] ?? '';
-    await form('/v1/desktop/email', { flow, email });
-    const done = await form('/v1/desktop/verify', { flow, email, otp: codes.get(email) ?? '' });
+    let done: Response;
+    if (password === undefined) {
+      await form('/v1/desktop/email', { flow, email });
+      done = await form('/v1/desktop/verify', { flow, email, otp: codes.get(email) ?? '' });
+    } else {
+      done = await form('/v1/desktop/password', { flow, email, password });
+    }
     const location = new URL(done.headers.get('location') ?? 'http://missing');
     return { code: location.searchParams.get('code') ?? '', verifier, redirectUri, location };
   }
@@ -54,8 +59,8 @@ export async function startServer(env: Record<string, string> = {}, options: Opt
       body: JSON.stringify(body),
     });
 
-  async function signIn(email: string, deviceName = 'Laptop') {
-    const { code, verifier, redirectUri } = await authorize(email, deviceName);
+  async function signIn(email: string, deviceName = 'Laptop', password?: string) {
+    const { code, verifier, redirectUri } = await authorize(email, deviceName, password);
     const response = await post('/v1/desktop/token', {
       code,
       codeVerifier: verifier,

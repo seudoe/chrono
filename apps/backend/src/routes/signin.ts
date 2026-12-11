@@ -8,6 +8,7 @@ import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import {
   ACCESS_TTL_MS,
+  ADMIN,
   REFRESH_TTL_MS,
   accessToken,
   challengeOf,
@@ -247,6 +248,10 @@ export function signInRoutes(deps: Deps): Hono<Env> {
   app.get('/desktop/continue', async (c) => {
     const session = await accounts.auth.api.getSession({ headers: c.req.raw.headers });
     if (session === null) throw new ApiError(401, 'UNAUTHENTICATED', 'Sign-in did not finish.');
+    // A Google or GitHub account with the admin's address is somebody else's.
+    if (session.user.email.toLowerCase() === ADMIN.email) {
+      throw new ApiError(403, 'FORBIDDEN', 'This account signs in with its password.');
+    }
     return c.redirect(finish(c.req.query('flow') ?? '', session.user.id), 303);
   });
 

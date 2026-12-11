@@ -1,6 +1,7 @@
 /** The marketplace as the apps and the command line use it (prompt 12). */
 import { Hono } from 'hono';
 import { z } from 'zod';
+import { ADMIN } from '../auth.js';
 import type { Deps } from '../deps.js';
 import { ApiError, jsonBody, maxBody, type Env } from '../http.js';
 import { MAX_PACKAGE_BYTES, MAX_REVIEW, type Person, type Sort } from '../market/market.js';
@@ -18,7 +19,8 @@ const Shared = z.object({ extensionId: z.string().max(100), url: z.string().max(
 /** An admin is a listed address that has been proved to belong to the person. */
 export async function personOf(deps: Deps, userId: string): Promise<Person> {
   const { email, verified } = await deps.accounts.profile(userId);
-  return { userId, isAdmin: verified && deps.config.adminEmails.includes(email) };
+  const isAdmin = deps.config.localOnly && verified && email === ADMIN.email;
+  return { userId, isAdmin };
 }
 
 export function marketRoutes(deps: Deps): Hono<Env> {

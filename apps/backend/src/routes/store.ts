@@ -67,7 +67,6 @@ export function storeRoutes(deps: Deps): Hono<Env> {
       userId,
       email,
       isAdmin,
-      needsProof: !isAdmin && config.adminEmails.includes(email),
       csrf: hashToken(`csrf:${token}`),
     };
   };
@@ -197,13 +196,7 @@ export function storeRoutes(deps: Deps): Hono<Env> {
   app.get('/publish', async (c) => {
     const viewer = await viewerOf(c);
     if (viewer === undefined) return c.redirect('/store/signin', 302);
-    const proof = viewer.needsProof
-      ? {
-          error:
-            'To use your admin rights, sign out and sign in again with "Email me a code" or Google.',
-        }
-      : {};
-    return publishing(c, viewer, proof);
+    return publishing(c, viewer, {});
   });
 
   /** Does one thing and shows the publishing page again, with the refusal if it was refused. */

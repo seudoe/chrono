@@ -13,6 +13,15 @@ import { DatabaseSync } from 'node:sqlite';
 import type { Config } from './config.js';
 import type { Session } from './data/devices.js';
 
+/**
+ * The only admin, for testing (decision N118). Made when the server starts, and only on a server
+ * that stays on this computer, because the password is no secret.
+ */
+export const ADMIN = { name: 'Admin', email: 'admin@gmail.com', password: 'password' } as const;
+
+/** The admin signs in with the password and no other way. */
+const isAdminEmail = (email: string): boolean => email.trim().toLowerCase() === ADMIN.email;
+
 export type Mailer = (email: string, code: string) => void;
 
 /** No mail service yet: the sign-in code is printed in the server's window. */
@@ -68,14 +77,37 @@ export async function createAccounts(config: Config, mail: Mailer) {
   await runMigrations();
   const auth = betterAuth(options);
 
+  if (config.localOnly) {
+    const context = await auth.$context;
+    const found = await context.internalAdapter.findUserByEmail(ADMIN.email, {
+      includeAccounts: true,
+    });
+    const id = found?.user.id ?? (await auth.api.signUpEmail({ body: ADMIN })).user.id;
+    await context.internalAdapter.updateUser(id, { emailVerified: true });
+    // Put back on every start, also over an account someone registered with this address earlier.
+    const hash = await context.password.hash(ADMIN.password);
+    if (found === null || found.accounts.some((a) => a.providerId === 'credential')) {
+      await context.internalAdapter.updatePassword(id, hash);
+    } else {
+      await context.internalAdapter.linkAccount({
+        userId: id,
+        providerId: 'credential',
+        accountId: id,
+        password: hash,
+      });
+    }
+  }
+
   return {
     auth,
     socialProviders: Object.keys(social),
     sendCode: async (email: string): Promise<void> => {
+      if (isAdminEmail(email)) return;
       await auth.api.sendVerificationOTP({ body: { email, type: 'sign-in' } });
     },
     /** The user id for a correct code; undefined for a wrong, used or expired one. */
     async verifyCode(email: string, otp: string): Promise<string | undefined> {
+      if (isAdminEmail(email)) return undefined;
       try {
         const result = await auth.api.signInEmailOTP({ body: { email, otp } });
         return result.user.id;
@@ -99,9 +131,11 @@ export async function createAccounts(config: Config, mail: Mailer) {
     },
     /** Says nothing about whether the address has an account. */
     sendResetCode: async (email: string): Promise<void> => {
+      if (isAdminEmail(email)) return;
       await auth.api.requestPasswordResetEmailOTP({ body: { email } });
     },
     async resetPassword(email: string, otp: string, password: string): Promise<boolean> {
+      if (isAdminEmail(email)) return false;
       try {
         await auth.api.resetPasswordEmailOTP({ body: { email, otp, password } });
         return true;

@@ -20,8 +20,6 @@ const EnvSchema = z.object({
   CHRONO_DATA_DIR: z.string().default('data'),
   CHRONO_PUBLIC_URL: optional,
   CHRONO_SECRET: optional,
-  /** Comma-separated. These people approve marketplace uploads once their address is verified. */
-  CHRONO_ADMIN_EMAILS: optional,
   GOOGLE_CLIENT_ID: optional,
   GOOGLE_CLIENT_SECRET: optional,
   GITHUB_CLIENT_ID: optional,
@@ -43,7 +41,8 @@ export type Config = Omit<z.infer<typeof EnvSchema>, 'CHRONO_DATA_DIR'> & {
   readonly dataDir: string;
   readonly publicUrl: string;
   readonly secret: string;
-  readonly adminEmails: readonly string[];
+  /** Neither listening to nor published for other computers. */
+  readonly localOnly: boolean;
 };
 
 /** A secret generated on first start, so a local server needs no setup. */
@@ -68,15 +67,15 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
   const firstListed = e.GROQ_API_KEYS?.split(',')[0]?.trim();
   const dataDir = resolve(e.CHRONO_DATA_DIR);
   mkdirSync(dataDir, { recursive: true });
+  const publicUrl = e.CHRONO_PUBLIC_URL ?? `http://127.0.0.1:${String(e.CHRONO_PORT)}`;
   return {
     ...e,
     GROQ_API_KEY: e.GROQ_API_KEY ?? (firstListed === '' ? undefined : firstListed),
     dataDir,
-    adminEmails: (e.CHRONO_ADMIN_EMAILS ?? '')
-      .split(',')
-      .map((a) => a.trim().toLowerCase())
-      .filter((a) => a !== ''),
-    publicUrl: e.CHRONO_PUBLIC_URL ?? `http://127.0.0.1:${String(e.CHRONO_PORT)}`,
+    publicUrl,
+    localOnly: [e.CHRONO_HOST, new URL(publicUrl).hostname].every((h) =>
+      ['127.0.0.1', 'localhost', '::1'].includes(h),
+    ),
     secret: e.CHRONO_SECRET ?? storedSecret(dataDir),
   };
 }

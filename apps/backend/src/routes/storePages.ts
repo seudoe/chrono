@@ -18,8 +18,6 @@ export interface Viewer {
   readonly userId: string;
   readonly email: string;
   readonly isAdmin: boolean;
-  /** Listed as an admin, but the address is not proved yet. */
-  readonly needsProof: boolean;
   /** Goes in every form, so only this site's pages can submit it. */
   readonly csrf: string;
 }

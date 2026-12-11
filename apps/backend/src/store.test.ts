@@ -1,10 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startServer } from '../test/harness.js';
+import { ADMIN } from './auth.js';
 import { extensionPackage } from '../test/packages.js';
 
 let s: Awaited<ReturnType<typeof startServer>>;
 beforeAll(async () => {
-  s = await startServer({ CHRONO_ADMIN_EMAILS: 'boss@example.com' });
+  s = await startServer();
 });
 afterAll(() => {
   s.stop();
@@ -16,7 +17,7 @@ const cookiesOf = (r: Response): Record<string, string> =>
   );
 
 /** Signs in on the website the way a person does: through the shared sign-in pages. */
-async function browser(email: string, how: 'code' | 'password' = 'code') {
+async function browser(email: string, how: 'code' | 'password' | 'admin' = 'code') {
   const start = await s.request('/store/signin');
   const state = cookiesOf(start).chrono_store_state ?? '';
   const flow = new URL(start.headers.get('location') ?? '').searchParams.get('flow') ?? '';
@@ -24,6 +25,8 @@ async function browser(email: string, how: 'code' | 'password' = 'code') {
   if (how === 'code') {
     await s.form('/v1/desktop/email', { flow, email });
     done = await s.form('/v1/desktop/verify', { flow, email, otp: s.codes.get(email) ?? '' });
+  } else if (how === 'admin') {
+    done = await s.form('/v1/desktop/password', { flow, email, password: ADMIN.password });
   } else {
     const password = 'correct horse';
     done = await s.form('/v1/desktop/register', { flow, email, password, name: 'Typed' });
@@ -65,7 +68,7 @@ describe('marketplace website', () => {
     expect(await (await dev.post('/store/publish/token')).text()).toContain('chrono login');
     expect((await dev.get('/store/admin')).status).toBe(403);
 
-    const boss = await browser('boss@example.com');
+    const boss = await browser(ADMIN.email, 'admin');
     const queue = await boss.text('/store/admin');
     expect(queue).toContain('acme.list');
     expect(queue).not.toContain('<script>');
@@ -92,17 +95,24 @@ describe('marketplace website', () => {
     expect((await s.request('/store/x/acme.list')).status).toBe(404);
   });
 
-  it('does not make an admin of someone who only typed the address', async () => {
-    const s2 = await startServer({ CHRONO_ADMIN_EMAILS: 'owner@example.com' });
-    const previous = s;
-    s = s2;
+  it('lets the one admin in with the password and no other way', async () => {
+    const start = await s.request('/store/signin');
+    const flow = new URL(start.headers.get('location') ?? '').searchParams.get('flow') ?? '';
+    const email = 'Admin@Gmail.com';
+    const again = { flow, email, name: 'Other', password: 'another password' };
+    expect((await s.form('/v1/desktop/register', again)).status).toBe(400);
+    await s.form('/v1/desktop/email', { flow, email });
+    await s.form('/v1/desktop/forgot', { flow, email });
+    expect([...s.codes.keys()].map((k) => k.toLowerCase())).not.toContain(ADMIN.email);
+    expect((await s.form('/v1/desktop/password', again)).status).toBe(401);
+  });
+
+  it('has no admin on a server that other computers can reach', async () => {
+    const open = await startServer({ CHRONO_PUBLIC_URL: 'https://chrono.example.com' });
     try {
-      const impostor = await browser('owner@example.com', 'password');
-      expect((await impostor.get('/store/admin')).status).toBe(403);
-      expect(await impostor.text('/store/publish')).toContain('Email me a code');
+      expect((await open.signIn(ADMIN.email, 'Laptop', ADMIN.password)).userId).toBeUndefined();
     } finally {
-      s = previous;
-      s2.stop();
+      open.stop();
     }
   });
 
