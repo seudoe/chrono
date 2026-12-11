@@ -40,6 +40,7 @@ Every other package builds on it.
 | 08  | Backend, accounts, sync, AI gateway             | Built to run locally; see its section            |
 | 09  | AI assistant and insights                       | Built, with gaps (see its section)               |
 | 10  | Capture                                         | Built, with gaps (see its section)               |
+| 11  | First-party extensions                          | Built; GitHub needs your client ID               |
 
 Checks currently green: `pnpm run ci` (typecheck, lint, test and build of every package via
 turbo, plus boundary rules, browser bundle and the `@security` tests), `pnpm check:published`
@@ -926,3 +927,32 @@ change.
 - No 60-fixture evaluation, no Playwright tests.
 
 **Left for later.** A small native screen grabber (Rust or similar) if the overlay delay bothers you.
+
+## Component 11: first-party extensions (built 2026-12-11)
+
+**Idea.** Three real extensions that use only the public SDK, to prove it is enough.
+
+**Built** (`extensions/*`, spec in `PROMPTS/11-first-party-extensions.md`)
+
+- Codeforces: upcoming contests, division switches, reminder (30 minutes), moves on reschedule.
+- Indian holidays: public holidays for this year and next; a switch adds observances.
+- GitHub: assigned issues and pull requests and review requests as tasks; closed ones are completed.
+- Mock host: `host.items.delete(id)`, so a developer can test "the person deleted it".
+
+**Errors met, and fixes**
+
+| Problem                                                                              | Fix                                                                           |
+| ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| `items.restore`, and `upsert` of a deleted item, always failed with "does not exist" | The host lets an extension restore only what it deleted itself                |
+| An extension cannot update or add reminders to its own items without full read       | All three ask for `items.read.full`; it covers only folders the person grants |
+| "Up to date" popups are rate limited and made the command fail                       | The popup is best effort                                                      |
+| Component 09 had an import cycle that `check:boundaries` rejects                     | The shared type moved                                                         |
+
+**Checked.** Unit tests on the mock host for all three. Codeforces and holidays ran in a throwaway app window against the real services (4 contests; 18 holidays).
+
+**Not done or not checked**
+
+- GitHub has never talked to real GitHub: it needs your OAuth client ID (`extensions/github/README.md`).
+- The `.chx` files were built but not installed through the Extensions screen.
+- Reminders firing, settings changed from the app's settings screen, and the weekly and 6-hour schedules were not watched in the real app.
+- Tray memory with all three installed was not measured.
