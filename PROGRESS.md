@@ -956,3 +956,47 @@ change.
 - The `.chx` files were built but not installed through the Extensions screen.
 - Reminders firing, settings changed from the app's settings screen, and the weekly and 6-hour schedules were not watched in the real app.
 - Tray memory with all three installed was not measured.
+
+## Component 13: web app (built 2026-12-11)
+
+**Idea.** One app, two shells: the browser runs the same screens, data rules and extension runtime as
+the desktop. The Chrono server serves it, so there is one address (user decisions: Google sign-in,
+calendar + assistant + extensions, on this PC).
+
+**Run it.** `pnpm start:local`, then <http://127.0.0.1:8787/>. Google setup and the differences from
+the desktop are in `apps/web/README.md`.
+
+**Built**
+
+- `packages/app`: screens, data service, controllers and the extension runtime, moved out of the
+  desktop app.
+- `apps/web`: SQLite (WebAssembly) in a worker, a bridge in place of the preload, sign-in by leaving
+  the page and coming back, and extensions in a sandboxed frame.
+- Server: serves the web app, a "Continue with Google" button when configured, and `/v1/ext/fetch`
+  for extension requests.
+- Desktop: "Sign in" says so when no server answers, instead of opening a dead page.
+
+**Errors met, and fixes**
+
+| Problem                                                                      | Fix                                                              |
+| ---------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| The screens crashed after sign-in: the stand-in for extensions missed fields | Typed with the real contract                                     |
+| An empty AI reply showed nothing at all                                      | The assistant says no answer came back (desktop too)             |
+| `timer.unref is not a function` when an extension started                    | Called only where it exists                                      |
+| Chrome refuses a module worker from a blob in a frame with no origin         | The worker starts from a `data:` address                         |
+| The user's running `vite build --watch` built the desktop page mid-move      | Touched the files so it built again                              |
+| `pnpm install` exits 1 after a lockfile change (`ERR_PNPM_PEER_DEP_ISSUES`)  | Not fixed: older than this work; a second run reports up to date |
+
+**Checked.** All typecheck, lint, test, boundary, browser-bundle, SDK and security checks. In headless
+Edge: email-code sign-in, a folder and event made and synced to a second browser, search after reload,
+one real assistant question, the holidays extension installed from its `.chx` and importing through
+the server. Hostile code in the extension frame could not reach the server, the internet, websockets,
+the app's storage or `eval`. Desktop "Sign in" ran end to end with the browser opening intercepted.
+
+**Left**
+
+- Google sign-in has never run with a real Google client.
+- Extension views are not shown in the browser.
+- Only Edge was tried; not Firefox or Safari.
+- Codeforces and GitHub were not tried in the browser; reminders and scheduled jobs were not watched.
+- No offline start: the page itself needs the server running.
