@@ -113,6 +113,21 @@ Publishing from the command line: on the store's Publish page make a token, then
 `chrono` is `node packages/cli/dist/bin.js`. Guides are in
 [`docs/dev`](docs/dev/getting-started.md).
 
+### Extension library (`packages/sdk`) and test tools (`packages/test`)
+
+`@chrono/sdk` is what extension code imports (types, `time`, `recurrence`, errors). `@chrono/test`
+holds the test tools.
+
+| Read                                               | For                                                    |
+| -------------------------------------------------- | ------------------------------------------------------ |
+| [`packages/sdk/README.md`](packages/sdk/README.md) | the imports and a worked example                       |
+| [`docs/dev/testing.md`](docs/dev/testing.md)       | the mock app, network mocks, tests in the real app     |
+| [`docs/dev/reference/`](docs/dev/reference/cli.md) | every capability, method, error, command and lint rule |
+| [`docs/dev/debugging.md`](docs/dev/debugging.md)   | the extension development window                       |
+
+In an extension project: `npm test` (mock app), `npm run test:app` (real app), `npm run validate`.
+In this repository: `pnpm --filter @chrono/sdk test` and `pnpm --filter @chrono/test test`.
+
 ### Component workshop (`packages/ui-kit`)
 
 ```sh

@@ -1,8 +1,13 @@
 # @chrono/test
 
-Mock extension context and test runner for extension authors.
+Test tools for extension authors.
 
-**Status:** scaffold only. Implemented by prompt 07 (`PROMPTS/`).
+| Import             | Use it for                                                                         |
+| ------------------ | ---------------------------------------------------------------------------------- |
+| `@chrono/test`     | `createMockContext`: the app's own rules, in memory, with a fake clock and network |
+| `@chrono/test/app` | `launchApp`: your extension in the real app, driven from a test                    |
+
+See [testing](../../docs/dev/testing.md) for both, and `chrono test` ([command line](../../docs/dev/reference/cli.md)) to run them.
 
 **Published** to npm. Never depends on a private `@chrono/*` package at install time (decision J2).
 
