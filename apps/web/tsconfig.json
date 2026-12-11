@@ -1,4 +1,6 @@
 {
+  "//": "Browser code. Node types are here only because the shared data rules are written for Node.",
   "extends": "../../packages/config/tsconfig/react.json",
-  "include": ["src", "test", "*.ts"]
+  "compilerOptions": { "types": ["node"] },
+  "include": ["src", "test", "*.ts", "../../packages/app/src/ui/*.d.ts"]
 }

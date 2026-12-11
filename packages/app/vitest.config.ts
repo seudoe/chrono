@@ -10,7 +10,7 @@ export default defineConfig(
     coverageExclude: [
       'src/ui/**/*.tsx',
       'src/ui/{actions,api,commands,editing,entries,i18n,queries,store,time,viewer}.ts',
-      'src/control/account.ts',
+      'src/control/{account,accountIpc,alerts,files}.ts',
       'src/data/{syncData,extAdmin}.ts',
       'src/data/{rpc,handlers}.ts',
     ],

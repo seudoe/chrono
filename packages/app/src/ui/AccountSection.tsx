@@ -49,7 +49,10 @@ function SignIn({ account }: { readonly account: AccountState }): ReactNode {
   return (
     <>
       <p style={quiet}>{t('account.intro')}</p>
-      <TextField label={t('account.server')} value={server} onChange={setServer} />
+      {/* The web app is served by its account server, so there is nothing to choose. */}
+      {api.platform !== 'web' && (
+        <TextField label={t('account.server')} value={server} onChange={setServer} />
+      )}
       <div style={row}>
         <Button
           variant="primary"

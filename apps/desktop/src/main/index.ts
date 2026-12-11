@@ -9,8 +9,10 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import type { IanaZone, Instant } from '@chrono/core';
 import { join } from 'node:path';
+import { writeFile } from 'node:fs/promises';
 import {
   app,
+  dialog,
   BrowserWindow,
   Menu,
   Tray,
@@ -25,7 +27,7 @@ import { hostname } from 'node:os';
 import { AccountController } from '@chrono/app/control/account';
 import { fileStore } from '@chrono/app/control/files';
 import { loopbackSignIn, sessionFile } from './signIn.js';
-import { handleAccountIpc } from './accountIpc.js';
+import { handleAccountIpc } from '@chrono/app/control/accountIpc';
 import { EXTENSION_SCHEME_PRIVILEGES } from '../extensions/register.js';
 import { EXT_SCHEME } from '@chrono/host/config';
 import { handleExtensionsIpc } from '../extensions/ipc.js';
@@ -274,6 +276,19 @@ function installMacMenu(): void {
   );
 }
 
+/** The system save dialog; false when the person cancels. */
+async function saveAs(name: string, content: string): Promise<boolean> {
+  const options = { defaultPath: name };
+  const window = getWindow();
+  const picked =
+    window === undefined
+      ? await dialog.showSaveDialog(options)
+      : await dialog.showSaveDialog(window, options);
+  if (picked.canceled || picked.filePath === '') return false;
+  await writeFile(picked.filePath, content, 'utf8');
+  return true;
+}
+
 /** Wires capture to the data service, the account and its windows. */
 function createCapture(
   dir: string,
@@ -460,7 +475,7 @@ if (!app.requestSingleInstanceLock()) {
         handleCaptureIpc(reader.shell, reader.controller, channel, params),
       assistant: (channel, params) => handleAssistantIpc(helper, aiData, zone, channel, params),
       account: (channel, params) =>
-        handleAccountIpc(controller, channel, params, getWindow, () =>
+        handleAccountIpc(controller, channel, params, saveAs, () =>
           runtime.manager
             .list()
             .filter((e) => !e.dev)

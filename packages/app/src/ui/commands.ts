@@ -34,7 +34,7 @@ const setView =
     ui().set({ view, activity: 'calendar' });
   };
 
-export const COMMANDS: readonly Command[] = [
+const ALL: readonly Command[] = [
   {
     id: 'assistant.open',
     label: t('cmd.askAssistant'),
@@ -233,6 +233,11 @@ export const COMMANDS: readonly Command[] = [
     },
   },
 ];
+
+/** A browser cannot capture the screen, so those commands exist only in the desktop app. */
+export const COMMANDS: readonly Command[] = ALL.filter(
+  (c) => api.platform !== 'web' || !c.id.startsWith('capture.'),
+);
 
 /** User overrides (command id → shortcut), applied over the defaults. */
 let overrides: Readonly<Record<string, string>> = {};

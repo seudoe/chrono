@@ -1,0 +1,192 @@
+/** Puts the web app together: database, account, assistant, reminders, then the screens. */
+import { AccountController } from '@chrono/app/control/account';
+import { handleAccountIpc } from '@chrono/app/control/accountIpc';
+import { startAlerts, type AlertsController } from '@chrono/app/control/alerts';
+import { AssistantController } from '@chrono/app/control/assistant';
+import { handleAssistantIpc } from '@chrono/app/control/assistantIpc';
+import { createBridge, type WebBridge } from './bridge.js';
+import { dataClient, type WorkerLike } from './dataClient.js';
+import { noExtensions } from './extensions.js';
+import { screen } from './screens.js';
+import { saveFile, shell } from './shell.js';
+import { redirectSignIn, returned } from './signIn.js';
+import { sessionStore, textStore } from './stores.js';
+
+const WELCOMED = 'chrono.welcomed';
+
+function browserName(agent: string): string {
+  if (agent.includes('Edg/')) return 'Edge';
+  if (agent.includes('Firefox/')) return 'Firefox';
+  if (agent.includes('Chrome/')) return 'Chrome';
+  return agent.includes('Safari/') ? 'Safari' : 'Browser';
+}
+
+/** One tab owns the database; a second one waits for it to close. */
+async function ownTheDatabase(root: HTMLElement): Promise<void> {
+  const hold = (options: LockOptions): Promise<boolean> =>
+    new Promise((resolve) => {
+      void navigator.locks.request('chrono', options, (lock) => {
+        resolve(lock !== null);
+        // Held until the tab closes.
+        return lock === null ? undefined : new Promise<never>(() => undefined);
+      });
+    });
+  if (await hold({ ifAvailable: true })) return;
+  screen(root, 'Chrono is open in another tab', 'Close that tab and this one will carry on.');
+  await hold({});
+}
+
+/** The first thing a new visitor sees, and where a failed sign-in lands. */
+function welcome(
+  root: HTMLElement,
+  controller: AccountController,
+  problem: string | undefined,
+): Promise<void> {
+  return new Promise<void>((resolve) => {
+    const skip = {
+      label: 'Continue without an account',
+      run: () => {
+        localStorage.setItem(WELCOMED, '1');
+        resolve();
+      },
+    };
+    const signIn = {
+      label: 'Sign in',
+      primary: true,
+      run: () => {
+        void controller.signIn(location.origin).catch((e: unknown) => {
+          screen(root, 'Could not sign in', e instanceof Error ? e.message : String(e), [skip]);
+        });
+      },
+    };
+    screen(
+      root,
+      'Welcome to Chrono',
+      problem ?? 'Sign in to see the same calendar here and in the desktop app.',
+      [signIn, skip],
+    );
+  });
+}
+
+export async function boot(root: HTMLElement, worker: WorkerLike): Promise<void> {
+  const zone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone;
+  await ownTheDatabase(root);
+  screen(root, 'Chrono', 'Opening your calendar…');
+
+  // Filled in below; the data worker and controllers can call before everything exists.
+  const late: { web?: WebBridge; account?: AccountController; alerts?: AlertsController } = {};
+  const data = dataClient(worker, (batch) => {
+    late.web?.changed(batch);
+    late.alerts?.onChange(batch);
+    late.account?.poke();
+  });
+  await data.start(zone());
+
+  const controller = new AccountController({
+    call: (channel, params) => data.call(channel, params),
+    session: sessionStore(localStorage),
+    authorize: redirectSignIn(sessionStorage, location.origin, (url) => {
+      location.assign(url);
+    }),
+    deviceName: `${browserName(navigator.userAgent)} (web)`,
+    platform: 'web',
+    defaultServer: location.origin,
+    onState: (state) => {
+      late.web?.emit({ type: 'account', payload: state });
+    },
+  });
+  late.account = controller;
+
+  const aiData = (op: string, args: Record<string, unknown>) => data.call('xhost.ai', { op, args });
+  const assistant = new AssistantController({
+    data: aiData,
+    api: () => controller.api(),
+    store: textStore(localStorage, 'chrono.assistant'),
+    zone,
+    emit: (event) => {
+      late.web?.emit({ type: 'assistant', payload: event });
+    },
+    notify: (title, body) => {
+      if (Notification.permission === 'granted') new Notification(title, { body });
+    },
+  });
+
+  const bridge = createBridge({
+    data: (channel, params) => data.call(channel, params),
+    domains: {
+      account: (channel, params) =>
+        handleAccountIpc(
+          controller,
+          channel,
+          // The web app's account server is the one that served it.
+          channel === 'account.signIn' ? { server: location.origin } : params,
+          saveFile,
+          () => [],
+        ),
+      assistant: (channel, params) => handleAssistantIpc(assistant, aiData, zone, channel, params),
+      shell,
+      window: () => Promise.resolve({ ok: true, value: {} }),
+      extensions: noExtensions,
+    },
+  });
+  late.web = bridge;
+  Object.assign(window, { chrono: bridge.bridge });
+
+  await controller.start();
+  const answer = returned(sessionStorage, new URL(location.href));
+  if (location.pathname === '/callback') history.replaceState(null, '', '/');
+  let problem: string | undefined;
+  if (answer !== undefined) {
+    localStorage.setItem(WELCOMED, '1');
+    const { server, ...body } = answer;
+    await controller.finishSignIn(server, body).catch((e: unknown) => {
+      problem = e instanceof Error ? e.message : 'Signing in did not work.';
+    });
+  }
+
+  const signedOut = controller.state().phase === 'signedOut';
+  if (problem !== undefined || (signedOut && localStorage.getItem(WELCOMED) === null)) {
+    await welcome(root, controller, problem);
+  }
+
+  const { start } = await import('@chrono/app/ui');
+  root.replaceChildren();
+  start(root);
+  // Joining an account with data already here needs an answer, which the account page asks for.
+  if (controller.state().phase === 'choose') {
+    setTimeout(() => {
+      bridge.emit({ type: 'navigate', payload: 'chrono://settings/account' });
+    }, 500);
+  }
+
+  const alerts = startAlerts({
+    data,
+    zone,
+    show: (title, body, itemId) => {
+      bridge.emit({ type: 'notification' });
+      if (Notification.permission !== 'granted') return;
+      new Notification(title, { body }).onclick = () => {
+        window.focus();
+        if (itemId !== null) bridge.emit({ type: 'open-item', payload: itemId });
+      };
+    },
+  });
+  // Browsers only ask when the person does something.
+  window.addEventListener(
+    'pointerdown',
+    () => {
+      if (Notification.permission === 'default') void Notification.requestPermission();
+    },
+    { once: true },
+  );
+  addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    alerts.recompute();
+    controller.poke(0);
+  });
+  late.alerts = alerts;
+  setInterval(() => {
+    // The next tick tries again; there is nothing for the person to do about a failure.
+    assistant.tick().catch(() => undefined);
+  }, 10 * 60_000);
+}

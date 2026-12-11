@@ -351,6 +351,10 @@ export class AssistantController {
           ...(mentioned.length > 0 ? { refs: mentioned } : {}),
         });
       }
+      // A model can send back nothing at all; silence would look like the app ignored them.
+      if (thread.entries.at(-1)?.type === 'user') {
+        thread.entries.push({ type: 'error', message: 'No answer came back. Ask again.' });
+      }
       this.info = undefined; // the quota moved
     } catch (e) {
       if (streamed !== '') thread.entries.push({ type: 'assistant', text: streamed });

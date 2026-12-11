@@ -1,13 +1,14 @@
-import { writeFile } from 'node:fs/promises';
-import { dialog, type BrowserWindow } from 'electron';
-import type { IpcResult } from '@chrono/app/ipc/define';
-import type { AccountController } from '@chrono/app/control/account';
+import type { IpcResult } from '../ipc/define.js';
+import type { AccountController } from './account.js';
+
+/** Offers a file to the person; false when they cancel. */
+export type SaveFile = (name: string, content: string) => Promise<boolean>;
 
 async function answer(
   account: AccountController,
   channel: string,
   params: never,
-  window: BrowserWindow | undefined,
+  saveFile: SaveFile,
   installed: () => Parameters<AccountController['otherExtensions']>[0],
 ): Promise<unknown> {
   const p = params as {
@@ -47,17 +48,8 @@ async function answer(
     case 'account.removeDevice':
       await account.removeDevice(p.id, p.wipe);
       return {};
-    case 'account.exportData': {
-      const content = await account.exportAccount();
-      const options = { defaultPath: 'chrono-account.json' };
-      const picked =
-        window === undefined
-          ? await dialog.showSaveDialog(options)
-          : await dialog.showSaveDialog(window, options);
-      if (picked.canceled || picked.filePath === '') return { saved: false };
-      await writeFile(picked.filePath, content, 'utf8');
-      return { saved: true };
-    }
+    case 'account.exportData':
+      return { saved: await saveFile('chrono-account.json', await account.exportAccount()) };
     case 'account.deleteAccount':
       await account.deleteAccount(p.confirmEmail);
       return {};
@@ -70,13 +62,13 @@ export async function handleAccountIpc(
   account: AccountController,
   channel: string,
   params: unknown,
-  getWindow: () => BrowserWindow | undefined,
+  saveFile: SaveFile,
   installed: () => Parameters<AccountController['otherExtensions']>[0],
 ): Promise<IpcResult<unknown>> {
   try {
     return {
       ok: true,
-      value: await answer(account, channel, params as never, getWindow(), installed),
+      value: await answer(account, channel, params as never, saveFile, installed),
     };
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);

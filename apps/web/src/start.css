@@ -1,0 +1,37 @@
+html,
+body,
+#root {
+  margin: 0;
+  block-size: 100%;
+}
+.start {
+  font:
+    16px/1.5 system-ui,
+    sans-serif;
+  max-width: 22rem;
+  margin: 0 auto;
+  padding: 18vh 1rem 0;
+}
+.start button {
+  display: block;
+  width: 100%;
+  font: inherit;
+  padding: 0.6rem;
+  margin-top: 0.5rem;
+  border: 1px solid #888;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.start button.primary {
+  background: #2f6feb;
+  border-color: #2f6feb;
+  color: #fff;
+}
+@media (prefers-color-scheme: dark) {
+  body {
+    background: #141414;
+    color: #eee;
+  }
+}
