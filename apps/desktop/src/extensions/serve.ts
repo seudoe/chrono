@@ -7,12 +7,9 @@ import { readFile, realpath } from 'node:fs/promises';
 import { extname, join, normalize, resolve as resolvePath, sep } from 'node:path';
 import { EXT_SCHEME, HOST_PREFIX } from '@chrono/host/config';
 
-export interface ServedPackage {
-  readonly id: string;
-  /** The version directory that holds `manifest.json`. */
-  readonly dir: string;
-}
-export type PackageResolver = (id: string) => ServedPackage | undefined;
+import type { PackageResolver } from '@chrono/app/extensions/manager';
+
+export type { PackageResolver, ServedPackage } from '@chrono/app/extensions/manager';
 
 const MIME: Readonly<Record<string, string>> = {
   '.js': 'text/javascript; charset=utf-8',

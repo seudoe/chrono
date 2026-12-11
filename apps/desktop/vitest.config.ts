@@ -12,7 +12,7 @@ export default defineConfig(
       'src/main/{alerts,captureShell,dataClient,icon,protocol,router}.ts',
       'src/data/entry.ts',
       // Electron-only; exercised for real by test/attack.test.ts and test/runtime.test.ts.
-      'src/extensions/{runtime,runtimeRunner,attackRunner,hostWindow,hostPreload,register,ipc}.ts',
+      'src/extensions/{runtime,runtimeRunner,attackRunner,hostWindow,hostPreload,register}.ts',
       'src/extensions/host/**',
     ],
   }),

@@ -23,7 +23,14 @@ import {
 } from './installer.js';
 import type { ExtState } from '@chrono/host/router';
 import type { HostSupervisor } from './supervisor.js';
-import type { PackageResolver } from './serve.js';
+
+/** The version folder of an installed package, for whoever serves or runs its files. */
+export interface ServedPackage {
+  readonly id: string;
+  /** The version directory that holds `manifest.json`. */
+  readonly dir: string;
+}
+export type PackageResolver = (id: string) => ServedPackage | undefined;
 
 export type Admin = (
   op: string,

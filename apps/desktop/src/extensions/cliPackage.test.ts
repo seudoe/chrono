@@ -1,6 +1,6 @@
 import { zip } from '@chrono/cli';
 import { describe, expect, it } from 'vitest';
-import { loadZip } from './installer.js';
+import { loadZip } from '@chrono/app/extensions/installer';
 
 describe('a package written by the CLI', () => {
   it('passes every check the app makes on install', () => {

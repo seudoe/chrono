@@ -19,7 +19,7 @@ import {
   loadZip,
   pruneVersions,
   writePackage,
-} from './installer.js';
+} from '@chrono/app/extensions/installer';
 
 const manifest = (over: Record<string, unknown> = {}): Record<string, unknown> => ({
   manifestVersion: 1,

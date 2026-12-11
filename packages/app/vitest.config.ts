@@ -13,6 +13,8 @@ export default defineConfig(
       'src/control/{account,accountIpc,alerts,files}.ts',
       'src/data/{syncData,extAdmin}.ts',
       'src/data/{rpc,handlers}.ts',
+      // Tested in apps/desktop (installer, manager, supervisor) and in real runs of both apps.
+      'src/extensions/**',
     ],
   }),
 );

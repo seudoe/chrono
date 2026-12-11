@@ -6,8 +6,8 @@ import { createSequentialIdGenerator, ok, err } from '@chrono/core';
 import { makeZip } from '../../test/zip.js';
 import { adminOp } from '@chrono/app/data/extAdmin';
 import { DataService } from '@chrono/app/data/service';
-import { ExtensionManager } from './manager.js';
-import { type HostSupervisor } from './supervisor.js';
+import { ExtensionManager } from '@chrono/app/extensions/manager';
+import { type HostSupervisor } from '@chrono/app/extensions/supervisor';
 
 let dir: string;
 let svc: DataService;

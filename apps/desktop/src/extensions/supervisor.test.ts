@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ok } from '@chrono/core';
 import { DEFAULT_LIMITS } from '@chrono/host/config';
 import { RpcRouter, type ExtState } from '@chrono/host/router';
-import { HostSupervisor, type HostLike } from './supervisor.js';
+import { HostSupervisor, type HostLike } from '@chrono/app/extensions/supervisor';
 
 class FakeHost implements HostLike {
   posted: unknown[] = [];
