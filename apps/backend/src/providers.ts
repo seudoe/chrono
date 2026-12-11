@@ -29,7 +29,13 @@ interface WireChunk {
   usage?: { prompt_tokens?: number; completion_tokens?: number } | null;
 }
 
-function body(model: string, r: ChatRequest, stream: boolean): unknown {
+/**
+ * Gemini refuses a history whose tool calls carry no "thought signature", which is every call made
+ * by another provider (and ours do not keep them). This is Google's value for skipping the check.
+ */
+const NO_SIGNATURE = { google: { thought_signature: 'skip_thought_signature_validator' } };
+
+function body(model: string, r: ChatRequest, stream: boolean, gemini: boolean): unknown {
   const messages = r.messages.map((m, i) => {
     if (m.role === 'tool') {
       return { role: 'tool', tool_call_id: m.toolCallId, content: m.content };
@@ -45,6 +51,7 @@ function body(model: string, r: ChatRequest, stream: boolean): unknown {
                 id: c.id,
                 type: 'function',
                 function: { name: c.name, arguments: c.arguments },
+                ...(gemini ? { extra_content: NO_SIGNATURE } : {}),
               })),
             }),
       };
@@ -155,6 +162,7 @@ export function openAiCompatible(options: {
   baseUrl: string;
   apiKey: string;
   fetch?: typeof fetch;
+  gemini?: boolean;
 }): AiProvider {
   const send = options.fetch ?? fetch;
   return {
@@ -170,7 +178,7 @@ export function openAiCompatible(options: {
           authorization: `Bearer ${options.apiKey}`,
           'content-type': 'application/json',
         },
-        body: JSON.stringify(body(options.model, request, stream)),
+        body: JSON.stringify(body(options.model, request, stream, options.gemini === true)),
         signal,
       });
       if (!response.ok) throw failure(response.status, response.headers.get('retry-after'));
@@ -227,6 +235,7 @@ export function configuredProviders(config: Config): AiProvider[] {
         vision: true,
         baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
         apiKey: key,
+        gemini: true,
       });
     list.push(gemini('gemini', config.GEMINI_MODEL));
     if (config.GEMINI_FALLBACK_MODEL !== config.GEMINI_MODEL) {

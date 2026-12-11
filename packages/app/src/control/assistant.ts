@@ -289,6 +289,7 @@ export class AssistantController {
     let taintedNow = false;
     const refs = new Map<string, string>();
     let streamed = '';
+    const earlier = new Set(Object.keys(thread.proposals));
     try {
       const context = await this.op<Record<string, unknown>>('context');
       const facts = {
@@ -359,8 +360,13 @@ export class AssistantController {
     } catch (e) {
       if (streamed !== '') thread.entries.push({ type: 'assistant', text: streamed });
       thread.entries.push({ type: 'error', message: messageFor(e) });
-      // The failed question is not left unanswered in the model's history.
-      while (thread.messages.at(-1)?.role === 'user') thread.messages.pop();
+      // The question stays in the model's history, or its next answer would ignore it.
+      if (thread.messages.at(-1)?.role === 'user') {
+        thread.messages.push({
+          role: 'assistant',
+          content: failedReply(thread, earlier, streamed),
+        });
+      }
     } finally {
       clearTimeout(timeout);
       thread.tainted = [...thread.tainted, taintedNow].slice(-3);
@@ -569,6 +575,20 @@ export class AssistantController {
       return plain;
     }
   }
+}
+
+/** What the model is told it said, when a turn broke off: including cards it had already made. */
+function failedReply(thread: Thread, earlier: ReadonlySet<string>, streamed: string): string {
+  const made = Object.entries(thread.proposals)
+    .filter(([id]) => !earlier.has(id))
+    .map(([, p]) => `"${p.proposal.title}" (${p.proposal.status})`);
+  return [
+    streamed,
+    '[This request failed before it finished.]',
+    made.length > 0 ? `[Cards already made for it: ${made.join(', ')}.]` : '',
+  ]
+    .filter((part) => part !== '')
+    .join(' ');
 }
 
 /** Remembers the titles of items a tool returned, to link them from the answer. */

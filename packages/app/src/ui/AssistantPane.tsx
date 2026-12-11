@@ -312,11 +312,16 @@ export function AssistantPane(): ReactNode {
   const log = useRef<HTMLDivElement>(null);
 
   const read = useCallback((id: string) => {
-    void attempt(async () => {
-      const next = await unwrap(api.assistant.thread({ id }));
-      setLoaded({ id, view: next });
-      setPartial({ id, text: '' });
-    });
+    unwrap(api.assistant.thread({ id })).then(
+      (next) => {
+        setLoaded({ id, view: next });
+        setPartial({ id, text: '' });
+      },
+      () => {
+        // The remembered conversation is gone: start from a new one, quietly.
+        useAssistant.setState({ threadId: null });
+      },
+    );
   }, []);
 
   useEffect(() => {
@@ -400,6 +405,15 @@ export function AssistantPane(): ReactNode {
             useAssistant.setState({ threadId: k === null || k === '' ? null : String(k) });
           }}
         />
+        {threadId !== null && (
+          <IconButton
+            label={t('ai.newThread')}
+            icon="plus"
+            onPress={() => {
+              useAssistant.setState({ threadId: null });
+            }}
+          />
+        )}
         {threadId !== null && (
           <IconButton
             label={t('ai.deleteThread')}

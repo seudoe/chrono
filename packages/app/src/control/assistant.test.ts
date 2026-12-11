@@ -214,8 +214,11 @@ describe('the assistant', () => {
     expect(t.entries.at(-1)).toMatchObject({ type: 'error' });
     expect(t.busy).toBe(false);
     await ask(a, 'again', t.id);
-    // The unanswered question is not sent a second time.
-    expect(asked.at(-1)?.messages).toHaveLength(1);
+    // The model still knows what was asked, and that it was not answered.
+    const sent = JSON.stringify(asked.at(-1)?.messages);
+    expect(asked.at(-1)?.messages).toHaveLength(3);
+    expect(sent).toContain('hello');
+    expect(sent).toContain('failed before it finished');
   });
 
   it('keeps conversations across restarts, and clears them', async () => {
