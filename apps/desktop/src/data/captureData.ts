@@ -95,7 +95,10 @@ export function review(svc: DataService, input: ReviewInput): Review {
     );
     return {
       ...base,
-      when: whenText(made.draft.temporal, input.zone),
+      when:
+        whenText(made.draft.temporal, input.zone) +
+        // Said in the words that were read, so a wrong reading is easy to spot.
+        (made.draft.recurrence === undefined ? '' : ` · repeats: ${c.recurrenceText ?? ''}`),
       notes: made.notes,
       draft: made.draft,
       directoryId: folder?.id ?? fallback,

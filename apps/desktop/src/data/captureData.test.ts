@@ -89,6 +89,13 @@ describe('captures against the calendar', () => {
     expect(bad).toMatchObject({ invalid: 'No date was found.', when: '' });
   });
 
+  it('says when something will repeat', () => {
+    const [weekly] = entries(
+      found({ title: 'Mentor hours', when: { date: '12-16' }, recurrenceText: 'every Wednesday' }),
+    );
+    expect(weekly?.when).toContain('repeats: every Wednesday');
+  });
+
   it('adds what was accepted, marked as a capture, and undoes it together', () => {
     folder('College');
     const [a, b] = entries(

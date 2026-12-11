@@ -218,16 +218,20 @@ export function configuredProviders(config: Config): AiProvider[] {
       }),
     );
   }
-  if (config.GEMINI_API_KEY !== undefined) {
-    list.push(
+  const key = config.GEMINI_API_KEY;
+  if (key !== undefined) {
+    const gemini = (id: string, model: string): AiProvider =>
       openAiCompatible({
-        id: 'gemini',
-        model: config.GEMINI_MODEL,
+        id,
+        model,
         vision: true,
         baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
-        apiKey: config.GEMINI_API_KEY,
-      }),
-    );
+        apiKey: key,
+      });
+    list.push(gemini('gemini', config.GEMINI_MODEL));
+    if (config.GEMINI_FALLBACK_MODEL !== config.GEMINI_MODEL) {
+      list.push(gemini('gemini-lite', config.GEMINI_FALLBACK_MODEL));
+    }
   }
   return list.length > 0 ? list : [fakeProvider];
 }

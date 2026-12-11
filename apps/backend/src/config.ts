@@ -29,6 +29,8 @@ const EnvSchema = z.object({
   GROQ_MODEL: z.string().default('openai/gpt-oss-120b'),
   GEMINI_API_KEY: singleKey,
   GEMINI_MODEL: z.string().default('gemini-3.8-flash'),
+  /** Tried when the model above is busy or limited. */
+  GEMINI_FALLBACK_MODEL: z.string().default('gemini-3.5-flash-lite'),
   AI_DAILY_ASSISTANT: count(50),
   AI_DAILY_CAPTURE: count(20),
   AI_DAILY_EXTENSION: count(20),

@@ -914,9 +914,11 @@ change.
 - Real Groq, pasted text: poster (2 items, right folder and priority), chat, shop policy (nothing found), injected instruction (ignored), Hinglish. 0.9 to 4.2 s each.
 - Throwaway window: file picture, drag, black-out, send; the signed-out card; one screen capture, cancelled; the results card with a stand-in AI (confirm on close, Add all, Undo).
 
+**Pictures with a real model (after the Gemini key was added).** A drawn poster gave all four entries correctly and ignored a planted instruction; a price list gave nothing. `gemini-3.8-flash` was often overloaded, so `gemini-3.5-flash-lite` is now tried next (`GEMINI_FALLBACK_MODEL`). About 11 s when the first model refuses, 3 s while it is being skipped.
+
 **Not done or not checked**
 
-- **Reading pictures has never run for real**: `.env.local` has only Groq keys, and Groq is set up without vision. It needs `GEMINI_API_KEY`.
+- Pictures were tried on two drawn posters only, not on real screenshots.
 - **Overlay speed misses the target**: 1.1 to 2.5 s from request to overlay (target 0.3 s). Most of it is Electron's `desktopCapturer`.
 - The global shortcut, tray entry, `--capture`, clipboard and the file chooser were not clicked through. Only one display was tried; no macOS or Linux.
 - No PDF, HEIC or WebP files, no drag-and-drop, no "Edit…" button, date and type cannot be changed on the card.

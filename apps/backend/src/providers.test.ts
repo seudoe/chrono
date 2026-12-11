@@ -166,6 +166,12 @@ describe('gateway', () => {
     const base = { CHRONO_DATA_DIR: process.env.TEMP ?? '.', CHRONO_SECRET: 's' };
     expect(configuredProviders(loadConfig(base)).map((p) => p.id)).toEqual(['fake']);
     const both = loadConfig({ ...base, GROQ_API_KEY: 'a', GEMINI_API_KEY: 'b' });
-    expect(configuredProviders(both).map((p) => p.id)).toEqual(['groq', 'gemini']);
+    expect(configuredProviders(both).map((p) => p.id)).toEqual(['groq', 'gemini', 'gemini-lite']);
+    const one = loadConfig({
+      ...base,
+      GEMINI_API_KEY: 'b',
+      GEMINI_FALLBACK_MODEL: 'gemini-3.8-flash',
+    });
+    expect(configuredProviders(one).map((p) => p.id)).toEqual(['gemini']);
   });
 });
