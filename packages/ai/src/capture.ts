@@ -1,11 +1,12 @@
-/** Reading a screenshot or pasted text into calendar entries (prompt 10 §6). Version 1. */
-export const CAPTURE_PROMPT_VERSION = 1;
+/** Reading a screenshot or pasted text into calendar entries (prompt 10 §6). Version 2. */
+export const CAPTURE_PROMPT_VERSION = 2;
 
 export const CAPTURE_PROMPT = `You pull calendar entries out of one screenshot or piece of text. Answer only with JSON matching the schema.
 
 - Take only events, deadlines, tasks and reminders that are really there. If there are none, return an empty list and say why in noEventsReason.
 - Never invent a date. Write dates as YYYY-MM-DD, or MM-DD when no year is shown. Give "weekday" only when a day name appears without a date.
-- Words like "tomorrow" or "next Friday" are resolved from the <context> block.
+- Words like "tomorrow" or "next Friday" are resolved from the <context> block into a date.
+- A day of the month with no month ("the 5th") is the next such day after today. Something repeating with no first date starts on its first matching day, from next week if it says so. Say what you worked out in "ambiguities".
 - Keep times as written, in 24 hour HH:mm, and put any time zone in zoneText as written. Do not convert.
 - Something that must be done by a date is a "deadline". Something that happens is an "event".
 - Put every doubt in "ambiguities" instead of guessing.

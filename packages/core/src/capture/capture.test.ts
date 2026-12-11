@@ -189,13 +189,17 @@ describe('repeat phrases', () => {
     ['every weekday', 'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR'],
     ['Mondays and Thursdays', 'FREQ=WEEKLY;BYDAY=MO,TH'],
     ['every Friday.', 'FREQ=WEEKLY;BYDAY=FR'],
+    ['every Tuesday and Thursday at 10:30 starting next week', 'FREQ=WEEKLY;BYDAY=TU,TH'],
   ])('reads %s', (phrase, rule) => {
     expect(parseRepeatText(phrase)).toBe(rule);
   });
 
-  it.each(['Tuesday', 'sometimes', 'every second Tuesday', ''])('leaves "%s" alone', (phrase) => {
-    expect(parseRepeatText(phrase)).toBeUndefined();
-  });
+  it.each(['Tuesday', 'sometimes', 'every second Tuesday', 'every week from May till June', ''])(
+    'leaves "%s" alone',
+    (phrase) => {
+      expect(parseRepeatText(phrase)).toBeUndefined();
+    },
+  );
 });
 
 describe('folders and duplicates', () => {

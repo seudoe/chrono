@@ -88,7 +88,9 @@ export function parseRepeatText(written: string): string | undefined {
     .toLowerCase()
     .replace(/[.,]+$/, '')
     .replace(/\s+/g, ' ')
-    .trim();
+    .trim()
+    // The time and first date are read separately. An end ("until") is not, so it stays.
+    .replace(/ (?:at|from|starting|beginning) (?!.*\b(?:until|till)\b).*$/, '');
   if (s === 'annually') return 'FREQ=YEARLY';
   if (s === 'fortnightly') return 'FREQ=WEEKLY;INTERVAL=2';
   if (s in ADVERB) return `FREQ=${ADVERB[s as keyof typeof ADVERB]}`;
