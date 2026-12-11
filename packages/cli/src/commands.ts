@@ -12,6 +12,7 @@ import { build, watch, type Watcher } from './build.js';
 import { CliError, kb, line, type Io } from './output.js';
 import { pack } from './pack.js';
 import { loadManifest, loadProject, requireManifest, type Project } from './project.js';
+import { DEFAULT_SERVER, login, publish } from './publish.js';
 import { exitCodeFor, formatDiagnostic, validate } from './validate.js';
 import { VERSION } from './version.js';
 
@@ -428,18 +429,39 @@ const installCommand: Command = {
   },
 };
 
-const notYet = (name: string, summary: string): Command => ({
-  name,
-  summary,
-  options: [],
+const loginCommand: Command = {
+  name: 'login',
+  summary: 'Save the publishing token you made on the store website.',
+  usage: 'login --token <token>',
+  options: [
+    { name: 'token', value: 'token', help: 'From the Publish page of the store.' },
+    { name: 'server', value: 'url', help: `The Chrono server (default ${DEFAULT_SERVER}).` },
+  ],
   run(ctx) {
-    line(
-      ctx.stdout,
-      "The Chrono Marketplace isn't available yet. Share the .chx file, or install it with 'chrono install'.",
-    );
+    const token = flag(ctx, 'token');
+    if (token === undefined) throw new CliError('Say which token: chrono login --token <token>');
+    const server = login(ctx.env, token, flag(ctx, 'server'));
+    line(ctx.stdout, `Saved. 'chrono publish' will upload to ${server}.`);
     return Promise.resolve(0);
   },
-});
+};
+
+const publishCommand: Command = {
+  name: 'publish',
+  summary: 'Upload a package to the marketplace, where it waits for approval.',
+  usage: 'publish [file.chx]',
+  options: [],
+  async run(ctx) {
+    const given = ctx.args.positional[0];
+    const path = given === undefined ? (await pack(project(ctx))).file : resolve(ctx.cwd, given);
+    const sent = await publish(ctx.env, path);
+    line(
+      ctx.stdout,
+      `Uploaded ${sent.id} ${sent.version}. It appears in the store once approved: ${sent.server}/store/publish`,
+    );
+    return 0;
+  },
+};
 
 export const COMMANDS: readonly Command[] = [
   devCommand,
@@ -450,6 +472,6 @@ export const COMMANDS: readonly Command[] = [
   doctorCommand,
   infoCommand,
   installCommand,
-  notYet('publish', 'Not available yet (there is no marketplace).'),
-  notYet('login', 'Not available yet (there is no marketplace).'),
+  publishCommand,
+  loginCommand,
 ];

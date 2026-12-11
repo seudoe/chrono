@@ -97,12 +97,17 @@ Open the app to install a .chx file, to try the packaged extension.
 
 ## publish
 
-Not available yet (there is no marketplace).
+Upload a package to the marketplace, where it waits for approval.
 
-`chrono publish`
+`chrono publish [file.chx]`
 
 ## login
 
-Not available yet (there is no marketplace).
+Save the publishing token you made on the store website.
 
-`chrono login`
+`chrono login --token <token>`
+
+| Option            | What it does                                       |
+| ----------------- | -------------------------------------------------- |
+| `--token <token>` | From the Publish page of the store.                |
+| `--server <url>`  | The Chrono server (default http://127.0.0.1:8787). |

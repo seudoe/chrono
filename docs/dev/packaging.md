@@ -8,5 +8,27 @@ licences are collected into a notices file.
 - `engines.api` is the extension API you were written for; the app refuses a different major.
 - While Chrono is unreleased the app's own version is `0.0.0`, so templates say
   `engines.chrono: ">=0.0.0"`.
-- Publishing to a marketplace is not built yet. Share the file; the user installs it from the
-  Extensions page and sees the permissions you ask for.
+- You can share the file, and the user installs it from the Extensions page, or publish it.
+
+## Publishing
+
+1. Open `<your server>/store/publish`, sign in and choose your publisher name. Your extension ids
+   start with it.
+2. Upload the `.chx` there, or make a publishing token and run `chrono login --token <token>` once,
+   then `chrono publish` from the project.
+3. An admin approves each version. Rejections say why on the same page.
+
+Installed copies update by themselves, unless a version adds a required permission or a website; then
+the user is asked first.
+
+## Shared data
+
+Public addresses that give everyone the same answer can be fetched once by the server:
+
+```json
+"sharedData": [{ "url": "https://example.com/api/list", "maxAgeMinutes": 60 }]
+```
+
+The address must be inside `network.origins`. Your code does not change: a plain
+`network.fetch` of that exact address, with no authorization or cookie header, gets the kept answer
+(at most 2 MB), and falls back to a direct request when the server cannot help.

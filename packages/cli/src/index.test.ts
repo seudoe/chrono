@@ -43,7 +43,7 @@ describe(PACKAGE_NAME, () => {
     expect((await run(cwd, 'nope')).code).toBe(1);
     expect((await run(cwd, 'build', '--nope')).err).toContain('Unknown option');
     expect((await run(cwd, 'dev', '--port')).err).toContain('needs a number');
-    expect((await run(cwd, 'publish')).out).toContain("isn't available yet");
+    expect((await run(cwd, 'login')).err).toContain('Say which token');
     expect((await run(join(cwd, 'src'), 'build')).err).toContain('no manifest.json');
   });
 
