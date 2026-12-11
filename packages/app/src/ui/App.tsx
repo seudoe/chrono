@@ -31,6 +31,7 @@ import { SettingsView } from './SettingsView.js';
 import { SearchView } from './SearchView.js';
 import { TrashView } from './TrashView.js';
 import { Explorer } from './Explorer.js';
+import { ExtensionsNav } from './ExtensionsNav.js';
 import { ExtensionsView } from './ExtensionsView.js';
 import {
   ExtensionPrompts,
@@ -396,6 +397,8 @@ export function App(): ReactNode {
           <>
             {ui.activity === 'settings' ? (
               <SettingsNav />
+            ) : ui.activity === 'extensions' ? (
+              <ExtensionsNav />
             ) : dirs === undefined || view?.location === 'sidebar' ? null : (
               <Explorer viewer={viewer} />
             )}

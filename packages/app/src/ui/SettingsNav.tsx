@@ -5,6 +5,7 @@
 import type { ReactNode } from 'react';
 import { create } from 'zustand';
 import { api } from './api.js';
+import { SidebarNav } from './SidebarNav.js';
 import { t, type AppMessageKey } from './i18n.js';
 
 export type SettingsGroup =
@@ -63,39 +64,11 @@ function show(group: SettingsGroup): void {
 export function SettingsNav(): ReactNode {
   const current = useSettingsGroup((s) => s.current);
   return (
-    <nav
-      aria-label={t('nav.settings')}
-      style={{ padding: 8, display: 'grid', alignContent: 'start', gap: 2 }}
-    >
-      <strong style={{ padding: '4px 8px', fontSize: 12, textTransform: 'uppercase' }}>
-        {t('nav.settings')}
-      </strong>
-      {settingsGroups(api.platform).map((group) => (
-        <button
-          key={group}
-          type="button"
-          aria-current={group === current ? 'true' : undefined}
-          onClick={() => {
-            show(group);
-          }}
-          style={{
-            font: 'inherit',
-            textAlign: 'start',
-            color: 'inherit',
-            border: 0,
-            borderRadius: 6,
-            padding: '6px 8px',
-            cursor: 'pointer',
-            fontWeight: group === current ? 600 : 400,
-            background:
-              group === current
-                ? 'color-mix(in srgb, currentColor 14%, transparent)'
-                : 'transparent',
-          }}
-        >
-          {t(TITLES[group])}
-        </button>
-      ))}
-    </nav>
+    <SidebarNav
+      title={t('nav.settings')}
+      entries={settingsGroups(api.platform).map((id) => ({ id, label: t(TITLES[id]) }))}
+      current={current}
+      onSelect={show}
+    />
   );
 }

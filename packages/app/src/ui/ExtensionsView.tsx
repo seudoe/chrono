@@ -1,7 +1,7 @@
 /** The Extensions page: install with consent, review permissions, turn off, uninstall. */
 import { useEffect, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { AlertDialog, Button, EmptyState } from '@chrono/ui-kit';
+import { AlertDialog, Button, EmptyState, InlineMessage } from '@chrono/ui-kit';
 import { CAPABILITY_INFO, type Capability } from '@chrono/protocol';
 import type { ExtensionInfoDto, PendingInstallDto } from '../ipc/index.js';
 import { api, unwrap } from './api.js';
@@ -9,6 +9,8 @@ import { attempt, notify } from './actions.js';
 import { t } from './i18n.js';
 import { installRequested } from './launch.js';
 import { queryClient } from './queries.js';
+import { ExploreView } from './ExploreView.js';
+import { useExtensionsTab } from './ExtensionsNav.js';
 import { ExtensionSettings } from './extensionUi.js';
 
 const KEY = ['extensions'] as const;
@@ -241,7 +243,19 @@ function Activity({ id }: { readonly id: string }): ReactNode {
   );
 }
 
-function Installed({ ext }: { readonly ext: ExtensionInfoDto }): ReactNode {
+function Installed({
+  ext,
+  waiting,
+  revoked,
+  onPending,
+}: {
+  readonly ext: ExtensionInfoDto;
+  /** A newer version that asks for more than was agreed. */
+  readonly waiting: string | undefined;
+  /** Why the store took this version back. */
+  readonly revoked: string | undefined;
+  readonly onPending: (pending: PendingInstallDto) => void;
+}): ReactNode {
   const [open, setOpen] = useState(false);
   const [removing, setRemoving] = useState(false);
   const [deleteItems, setDeleteItems] = useState(false);
@@ -322,6 +336,24 @@ function Installed({ ext }: { readonly ext: ExtensionInfoDto }): ReactNode {
         </span>
       </div>
       <span style={{ opacity: 0.7 }}>{ext.description}</span>
+      {revoked !== undefined && (
+        <InlineMessage tone="danger">{t('store.revoked', { reason: revoked })}</InlineMessage>
+      )}
+      {waiting !== undefined && (
+        <div style={row}>
+          <InlineMessage tone="warning">{t('store.waiting', { version: waiting })}</InlineMessage>
+          <Button
+            onPress={() => {
+              act(async () => {
+                const r = await unwrap(api.extensions.storeInstall({ id: ext.id }));
+                onPending(r.pending);
+              });
+            }}
+          >
+            {t('store.review')}
+          </Button>
+        </div>
+      )}
       {open && (
         <>
           <Permissions
@@ -390,6 +422,19 @@ export function ExtensionsView(): ReactNode {
     refetchInterval: 3000,
   });
   const [pending, setPending] = useState<PendingInstallDto>();
+  const tab = useExtensionsTab((s) => s.tab);
+  const store = useQuery({
+    queryKey: [...KEY, 'store-status'],
+    queryFn: () => unwrap(api.extensions.storeStatus({})),
+    refetchInterval: 5000,
+  });
+  const check = (): void => {
+    void attempt(async () => {
+      await unwrap(api.extensions.storeStatus({ check: true }));
+      refresh();
+      notify({ title: t('store.checked') });
+    }, t('ext.failed'));
+  };
   const pick = (kind: 'zip' | 'folder' | 'startup'): void => {
     void attempt(async () => {
       const r = await unwrap(api.extensions.pickPackage({ kind }));
@@ -422,8 +467,15 @@ export function ExtensionsView(): ReactNode {
       }}
     >
       <div style={{ ...row, justifyContent: 'space-between' }}>
-        <h1 style={{ margin: 0, fontSize: 18 }}>{t('ext.title')}</h1>
+        <h1 style={{ margin: 0, fontSize: 18 }}>
+          {tab === 'explore' ? t('ext.tabExplore') : t('ext.title')}
+        </h1>
         <span style={row}>
+          {tab === 'installed' && store.data?.signedIn === true && items.length > 0 && (
+            <Button variant="secondary" onPress={check}>
+              {t('store.check')}
+            </Button>
+          )}
           {items.some((e) => e.status === 'active') && (
             <Button variant="secondary" onPress={stopAll}>
               {t('ext.stopAll')}
@@ -458,14 +510,26 @@ export function ExtensionsView(): ReactNode {
           }}
         />
       )}
-      {items.length === 0 && pending === undefined && (
-        <EmptyState title={t('ext.none')}>{t('ext.noneHelp')}</EmptyState>
+      {tab === 'explore' ? (
+        <ExploreView installed={items} onPending={setPending} />
+      ) : (
+        <>
+          {items.length === 0 && pending === undefined && (
+            <EmptyState title={t('ext.none')}>{t('ext.noneHelp')}</EmptyState>
+          )}
+          <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 }}>
+            {items.map((e) => (
+              <Installed
+                key={e.id}
+                ext={e}
+                waiting={store.data?.waiting.find((w) => w.id === e.id)?.version}
+                revoked={store.data?.revoked.find((r) => r.id === e.id)?.reason}
+                onPending={setPending}
+              />
+            ))}
+          </ul>
+        </>
       )}
-      <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 }}>
-        {items.map((e) => (
-          <Installed key={e.id} ext={e} />
-        ))}
-      </ul>
     </div>
   );
 }
