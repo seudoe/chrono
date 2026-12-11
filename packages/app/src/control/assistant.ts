@@ -2,8 +2,6 @@
  * The assistant in the main process (prompt 09 §2, §5): it holds the conversations, talks to the
  * server, and decides what a tool call may do without a click. Chats stay on this device.
  */
-import { randomUUID } from 'node:crypto';
-import { readFile, rename, writeFile } from 'node:fs/promises';
 import {
   TOOL_DEFS,
   bulkWarning,
@@ -27,6 +25,7 @@ import type {
 } from '../ipc/assistant.js';
 import type { IpcResult } from '../ipc/define.js';
 import { quietUntil, type SchedulerSettings } from './scheduler.js';
+import type { TextStore } from './stores.js';
 
 const MAX_THREADS = 50;
 const MAX_ENTRIES = 400;
@@ -73,7 +72,7 @@ export interface AssistantDeps {
   readonly data: (op: string, args: Record<string, unknown>) => Promise<IpcResult<unknown>>;
   /** Undefined when signed out. */
   readonly api: () => Pick<ApiClient, 'aiInfo' | 'aiChat'> | undefined;
-  readonly file: string;
+  readonly store: TextStore;
   readonly zone: () => string;
   readonly emit: (event: AssistantEvent) => void;
   readonly notify: (title: string, body: string) => void;
@@ -118,7 +117,7 @@ export class AssistantController {
 
   private async load(): Promise<void> {
     try {
-      const saved = JSON.parse(await readFile(this.deps.file, 'utf8')) as Partial<Saved>;
+      const saved = JSON.parse((await this.deps.store.load()) ?? '{}') as Partial<Saved>;
       this.saved = {
         ...this.saved,
         ...saved,
@@ -129,14 +128,11 @@ export class AssistantController {
     }
   }
 
-  /** Written beside the file and moved over it, one write at a time. */
+  /** One write at a time. */
   private save(): Promise<void> {
     const text = JSON.stringify(this.saved);
     this.writing = this.writing
-      .then(async () => {
-        await writeFile(`${this.deps.file}.tmp`, text, 'utf8');
-        await rename(`${this.deps.file}.tmp`, this.deps.file);
-      })
+      .then(() => this.deps.store.save(text))
       .catch(() => {
         // The chat goes on in memory; the next change tries again.
       });
@@ -252,7 +248,7 @@ export class AssistantController {
       let thread = input.threadId === null ? undefined : this.find(input.threadId);
       if (thread === undefined) {
         thread = {
-          id: randomUUID(),
+          id: crypto.randomUUID(),
           title: input.text.replace(/\s+/g, ' ').trim().slice(0, 60),
           updatedAt: this.now(),
           messages: [],
@@ -307,7 +303,7 @@ export class AssistantController {
       };
       const history = [...trimHistory(thread.messages), asked];
       thread.messages.push({ role: 'user', content: input.text });
-      const turnId = randomUUID();
+      const turnId = crypto.randomUUID();
       const result = await runTurn(
         {
           model: (messages, withTools, signal) =>
@@ -397,7 +393,7 @@ export class AssistantController {
     }
 
     const preview = await this.op<Preview>('preview', { requests: request.requests });
-    const id = randomUUID();
+    const id = crypto.randomUUID();
     const first = preview.rows.find((r) => r.kind !== 'folder') ?? preview.rows[0];
     const title =
       request.title !== ''
@@ -559,7 +555,7 @@ export class AssistantController {
       let text = '';
       const messages: ChatMessage[] = [{ role: 'user', content: plain }];
       for await (const e of api.aiChat(
-        { turnId: randomUUID(), purpose: 'briefing', messages },
+        { turnId: crypto.randomUUID(), purpose: 'briefing', messages },
         AbortSignal.timeout(30_000),
       )) {
         if (e.type === 'text') text += e.text;

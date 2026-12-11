@@ -13,6 +13,7 @@ import { buildHandlers } from '@chrono/app/data/handlers';
 import { handleCall } from '@chrono/app/data/rpc';
 import { DataService } from '@chrono/app/data/service';
 import { AccountController, serverAddress } from '@chrono/app/control/account';
+import { loopbackSignIn, sessionFile } from './signIn.js';
 
 const SERVER = fileURLToPath(new URL('../../../backend/dist/server.js', import.meta.url));
 const dirs: string[] = [];
@@ -71,16 +72,15 @@ function device(name: string) {
   const account = new AccountController({
     call: (channel, params) =>
       Promise.resolve(handleCall(handlers, channel, structuredClone(params))),
-    file,
-    cipher: {
+    session: sessionFile(file, {
       available: () => Promise.resolve(true),
       encrypt: (s) => Promise.resolve(Buffer.from(`sealed:${s}`)),
       decrypt: (b) => Promise.resolve(b.toString().slice('sealed:'.length)),
-    },
-    openExternal: (u) => {
+    }),
+    authorize: loopbackSignIn((u) => {
       opened.push(u);
       return Promise.resolve();
-    },
+    }),
     deviceName: name,
     platform: 'test',
     defaultServer: url,

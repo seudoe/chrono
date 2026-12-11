@@ -23,6 +23,8 @@ import {
 } from 'electron';
 import { hostname } from 'node:os';
 import { AccountController } from '@chrono/app/control/account';
+import { fileStore } from '@chrono/app/control/files';
+import { loopbackSignIn, sessionFile } from './signIn.js';
 import { handleAccountIpc } from './accountIpc.js';
 import { EXTENSION_SCHEME_PRIVILEGES } from '../extensions/register.js';
 import { EXT_SCHEME } from '@chrono/host/config';
@@ -407,13 +409,12 @@ if (!app.requestSingleInstanceLock()) {
     session.defaultSession.protocol.handle(EXT_SCHEME, (request) => runtime.serveView(request.url));
     const controller = new AccountController({
       call: (channel, params) => client.call(channel, params),
-      file: join(dir, 'account.json'),
-      cipher: {
+      session: sessionFile(join(dir, 'account.json'), {
         available: () => safeStorage.isAsyncEncryptionAvailable(),
         encrypt: (s) => safeStorage.encryptStringAsync(s),
         decrypt: async (b) => (await safeStorage.decryptStringAsync(b)).result,
-      },
-      openExternal: (url) => shell.openExternal(url),
+      }),
+      authorize: loopbackSignIn((url) => shell.openExternal(url)),
       deviceName: hostname(),
       platform: process.platform,
       defaultServer: process.env.CHRONO_SERVER ?? 'http://127.0.0.1:8787',
@@ -430,7 +431,7 @@ if (!app.requestSingleInstanceLock()) {
     const helper = new AssistantController({
       data: aiData,
       api: () => controller.api(),
-      file: join(dir, 'assistant.json'),
+      store: fileStore(join(dir, 'assistant.json')),
       zone,
       emit: (event) => {
         send('chrono:event', { type: 'assistant', payload: event });

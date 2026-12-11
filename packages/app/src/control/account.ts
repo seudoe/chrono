@@ -3,37 +3,23 @@
  * data process holds the outbox and applies what comes back. Nothing here needs Electron, so the
  * whole flow runs in tests.
  */
-import { createHash, randomBytes } from 'node:crypto';
-import { readFile, rm, writeFile } from 'node:fs/promises';
-import { createServer } from 'node:http';
 import { ApiError, createApiClient, type ApiClient, type Tokens } from '@chrono/api-client';
 import { syncOnce, type LocalStore, type PullPage, type PushResult } from '@chrono/sync';
 import type { AccountDevices, AccountState, OtherExtension, SyncProblems } from '../ipc/account.js';
+import type { Session, SessionStore, SignInAttempt } from './stores.js';
 import type { IpcResult } from '../ipc/define.js';
 
 export interface AccountDeps {
   readonly call: (channel: string, params: unknown) => Promise<IpcResult<unknown>>;
-  /** Where the session is kept; the refresh token inside is encrypted. */
-  readonly file: string;
-  readonly cipher: {
-    available(): Promise<boolean>;
-    encrypt(plain: string): Promise<Buffer>;
-    decrypt(blob: Buffer): Promise<string>;
-  };
-  readonly openExternal: (url: string) => Promise<void>;
+  readonly session: SessionStore;
+  /** Sends the person to the sign-in page. The result stops waiting for them. */
+  readonly authorize: (attempt: SignInAttempt) => Promise<{ close: () => void }>;
   readonly deviceName: string;
   readonly platform: string;
   readonly defaultServer: string;
   readonly onState: (state: AccountState) => void;
   readonly now?: () => number;
   readonly fetch?: typeof fetch;
-}
-
-interface Saved {
-  readonly server: string;
-  readonly userId: string;
-  readonly email: string;
-  readonly refreshToken: string;
 }
 
 interface DataStatus {
@@ -59,8 +45,16 @@ export function serverAddress(input: string): string | undefined {
   return url.origin;
 }
 
+const base64url = (bytes: Uint8Array): string =>
+  btoa(String.fromCharCode(...bytes))
+    .replaceAll('+', '-')
+    .replaceAll('/', '_')
+    .replaceAll('=', '');
+const random = (length: number): string =>
+  base64url(crypto.getRandomValues(new Uint8Array(length)));
+
 export class AccountController {
-  private saved: Saved | undefined;
+  private saved: Session | undefined;
   private access: { token: string; until: number } | undefined;
   private refreshing: Promise<string | undefined> | undefined;
   private phase: AccountState['phase'] = 'signedOut';
@@ -121,13 +115,7 @@ export class AccountController {
 
   async start(): Promise<void> {
     await this.refreshStatus();
-    try {
-      const file = JSON.parse(await readFile(this.deps.file, 'utf8')) as Saved;
-      const refreshToken = await this.deps.cipher.decrypt(Buffer.from(file.refreshToken, 'base64'));
-      this.saved = { ...file, refreshToken };
-    } catch {
-      this.saved = undefined;
-    }
+    this.saved = await this.deps.session.load().catch(() => undefined);
     if (this.saved !== undefined) {
       this.server = this.saved.server;
       this.phase = this.data.userId === this.saved.userId ? 'signedIn' : 'choose';
@@ -144,14 +132,9 @@ export class AccountController {
     this.waiting?.close();
   }
 
-  private async save(saved: Saved): Promise<void> {
+  private async save(saved: Session): Promise<void> {
     this.saved = saved;
-    const blob = await this.deps.cipher.encrypt(saved.refreshToken);
-    await writeFile(
-      this.deps.file,
-      JSON.stringify({ ...saved, refreshToken: blob.toString('base64') }),
-      'utf8',
-    );
+    await this.deps.session.save(saved);
   }
 
   private async forget(): Promise<void> {
@@ -159,7 +142,7 @@ export class AccountController {
     this.saved = undefined;
     this.access = undefined;
     this.phase = 'signedOut';
-    await rm(this.deps.file, { force: true });
+    await this.deps.session.clear();
   }
 
   private client(server: string = this.saved?.server ?? this.server): ApiClient {
@@ -218,7 +201,6 @@ export class AccountController {
 
   // ---- signing in ---------------------------------------------------------------------------------
 
-  /** Opens the sign-in page in the system browser and waits on a loopback address (PKCE). */
   private async reachable(server: string): Promise<boolean> {
     try {
       const send = this.deps.fetch ?? fetch;
@@ -240,64 +222,56 @@ export class AccountController {
     this.waiting?.close();
     this.server = server;
     this.error = null;
-    const verifier = randomBytes(32).toString('base64url');
-    const challenge = createHash('sha256').update(verifier).digest('base64url');
-    const state = randomBytes(16).toString('base64url');
+    const codeVerifier = random(32);
+    const challenge = base64url(
+      new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(codeVerifier))),
+    );
+    const state = random(16);
 
-    const listener = createServer();
     const timeout = setTimeout(() => {
       this.cancelSignIn();
     }, SIGN_IN_TIMEOUT_MS);
-    this.waiting = {
-      close: () => {
+    const waiting = {
+      stop: (): void => undefined,
+      close: (): void => {
         clearTimeout(timeout);
-        listener.close();
-        listener.closeAllConnections();
+        waiting.stop();
         this.waiting = undefined;
       },
     };
-    await new Promise<void>((resolve, reject) => {
-      listener.once('error', reject);
-      listener.listen(0, '127.0.0.1', resolve);
-    });
-    const address = listener.address();
-    const port = typeof address === 'object' && address !== null ? address.port : 0;
-    const redirectUri = `http://127.0.0.1:${String(port)}/callback`;
-
-    listener.on('request', (req, res) => {
-      const url = new URL(req.url ?? '/', redirectUri);
-      const code = url.searchParams.get('code');
-      const page = (status: number, text: string) => {
-        res.writeHead(status, { 'content-type': 'text/plain; charset=utf-8', connection: 'close' });
-        res.end(text);
-      };
-      if (url.pathname !== '/callback' || url.searchParams.get('state') !== state || !code) {
-        page(400, 'This is not a sign-in Chrono asked for.');
-        return;
-      }
-      this.finishSignIn({ code, codeVerifier: verifier, redirectUri }).then(
-        () => {
-          page(200, 'You are signed in. You can close this tab and go back to Chrono.');
-          this.waiting?.close();
-        },
-        (e: unknown) => {
-          page(500, 'Signing in did not work. Go back to Chrono and try again.');
-          this.cancelSignIn(e instanceof Error ? e.message : String(e));
-        },
-      );
-    });
-
+    this.waiting = waiting;
     this.phase = 'signingIn';
     this.changed();
-    await this.deps.openExternal(
-      this.client(server).authorizeUrl({
-        challenge,
-        state,
-        redirectUri,
-        deviceName: this.deps.deviceName,
-        platform: this.deps.platform,
-      }),
-    );
+    const started = await this.deps.authorize({
+      server,
+      state,
+      codeVerifier,
+      url: (redirectUri) =>
+        this.client(server).authorizeUrl({
+          challenge,
+          state,
+          redirectUri,
+          deviceName: this.deps.deviceName,
+          platform: this.deps.platform,
+        }),
+      complete: async (code, redirectUri) => {
+        try {
+          await this.finishSignIn(server, { code, codeVerifier, redirectUri });
+          clearTimeout(timeout);
+          this.waiting = undefined;
+        } catch (e) {
+          // After the caller has answered the browser: cancelling closes its connection.
+          const message = e instanceof Error ? e.message : String(e);
+          setTimeout(() => {
+            this.cancelSignIn(message);
+          }, 0);
+          throw e;
+        }
+      },
+    });
+    if (this.waiting === waiting) waiting.stop = started.close;
+    // Cancelled while the page was opening.
+    else if (this.state().phase === 'signedOut') started.close();
   }
 
   cancelSignIn(error: string | null = null): void {
@@ -308,18 +282,19 @@ export class AccountController {
     this.changed();
   }
 
-  private async finishSignIn(body: {
-    code: string;
-    codeVerifier: string;
-    redirectUri: string;
-  }): Promise<void> {
-    if (!(await this.deps.cipher.available())) {
+  /** The browser came back: swap the one-time code for tokens. */
+  async finishSignIn(
+    server: string,
+    body: { code: string; codeVerifier: string; redirectUri: string },
+  ): Promise<void> {
+    this.server = server;
+    if (!(await this.deps.session.available())) {
       throw new Error('This computer has no secure storage, so Chrono cannot stay signed in.');
     }
-    const tokens = await this.client(this.server).exchange(body);
+    const tokens = await this.client(server).exchange(body);
     this.keepAccess(tokens);
     await this.save({
-      server: this.server,
+      server,
       userId: tokens.userId,
       email: tokens.email,
       refreshToken: tokens.refreshToken,
@@ -380,7 +355,11 @@ export class AccountController {
           // Offline: the timer still tries.
           await this.ended(e);
         }
-        await new Promise((resolve) => setTimeout(resolve, 15_000).unref());
+        await new Promise((resolve) => {
+          // A pause must not keep a Node process alive; a browser timer has no such thing.
+          const timer = setTimeout(resolve, 15_000) as unknown as { unref?: () => void };
+          timer.unref?.();
+        });
       }
     };
     void listen();

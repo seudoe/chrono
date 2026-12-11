@@ -9,6 +9,7 @@ import { assistantOp } from '../data/assistantOps.js';
 import { DataService } from '../data/service.js';
 import type { AssistantEvent, Proposal } from '../ipc/assistant.js';
 import { AssistantController, type AssistantDeps } from './assistant.js';
+import { fileStore } from './files.js';
 
 const ZONE = 'Asia/Kolkata' as IanaZone;
 let dir: string;
@@ -70,7 +71,7 @@ const make = (): AssistantController =>
   new AssistantController({
     data: (op, args) => Promise.resolve(assistantOp(svc, op, args)),
     api: () => (signedIn ? api : undefined),
-    file: join(dir, 'assistant.json'),
+    store: fileStore(join(dir, 'assistant.json')),
     zone: () => ZONE,
     emit: (e) => events.push(e),
     notify: (title) => notes.push(title),
