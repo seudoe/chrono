@@ -1142,4 +1142,7 @@ left today" is always shown. Desktop allows the microphone (not the camera) for 
 **Checked.** Typecheck, lint, tests, build, boundary and browser-bundle checks. In headless Edge with a
 recorded sentence as the microphone: shortcut, transcription by Groq, words in the box, sync message.
 
+The mic button sits beside the message box and is always shown: it was hidden whenever the running
+server was older than voice input, and now says so instead.
+
 **Left.** Voice input was not tried in the desktop window or with a real microphone.

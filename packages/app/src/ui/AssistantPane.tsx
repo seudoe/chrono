@@ -8,7 +8,7 @@ import type {
   ThreadEntry,
   ThreadView,
 } from '../ipc/assistant.js';
-import { attempt, reportError } from './actions.js';
+import { attempt, notify, reportError } from './actions.js';
 import { api, unwrap } from './api.js';
 import { activity, Answer, Entry, Insights } from './assistantEntries.js';
 import { useAssistant } from './assistantStore.js';
@@ -182,19 +182,24 @@ export function AssistantPane(): ReactNode {
     useAssistant.setState({ draft: before === '' ? words : `${before} ${words}` });
     box.current?.focus();
   });
-  const canSpeak = usable && state.voice;
+  const { toggle } = voice;
   const keys = (COMMANDS.find((c) => c.id === 'assistant.speak')?.shortcut ?? '').replace(
     'Mod',
     navigator.platform.startsWith('Mac') ? '⌘' : 'Ctrl',
   );
 
+  const speakNow = useCallback(() => {
+    if (state?.voice === false) {
+      notify({ title: t('ai.voiceFailed'), description: t('ai.voiceMissing'), tone: 'danger' });
+    } else toggle();
+  }, [state?.voice, toggle]);
+
   // The shortcut may have opened this tab, so it waits until the state is known.
-  const { toggle } = voice;
   useEffect(() => {
     if (!speak || state === undefined) return;
     useAssistant.setState({ speak: false });
-    if (canSpeak) toggle();
-  }, [speak, state, canSpeak, toggle]);
+    if (usable) speakNow();
+  }, [speak, state, usable, speakNow]);
 
   // Messages from other devices arrive while the tab is open.
   useEffect(() => {
@@ -382,52 +387,56 @@ export function AssistantPane(): ReactNode {
             />
           </div>
         )}
-        <div className="chrono-chat-box">
-          <textarea
-            ref={box}
-            rows={1}
-            aria-label={t('ai.message')}
-            placeholder={t('ai.placeholder')}
-            value={draft}
-            maxLength={4000}
-            disabled={!usable}
-            onChange={(e) => {
-              useAssistant.setState({ draft: e.target.value });
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-                e.preventDefault();
-                send(draft);
-              }
-            }}
+        <div className="chrono-chat-entry">
+          <div className="chrono-chat-box">
+            <textarea
+              ref={box}
+              rows={1}
+              aria-label={t('ai.message')}
+              placeholder={t('ai.placeholder')}
+              value={draft}
+              maxLength={4000}
+              disabled={!usable}
+              onChange={(e) => {
+                useAssistant.setState({ draft: e.target.value });
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  send(draft);
+                }
+              }}
+            />
+            {busy ? (
+              <IconButton
+                label={t('ai.stop')}
+                icon="stop"
+                onPress={() => {
+                  void attempt(() => unwrap(api.assistant.stop({})));
+                }}
+              />
+            ) : (
+              <IconButton
+                label={t('ai.send')}
+                icon="send"
+                isDisabled={!usable || draft.trim() === ''}
+                onPress={() => {
+                  send(draft);
+                }}
+              />
+            )}
+          </div>
+          <IconButton
+            label={t(voice.phase === 'recording' ? 'ai.stopSpeaking' : 'ai.speak', { keys })}
+            icon={voice.phase === 'recording' ? 'stop' : 'mic'}
+            className={
+              voice.phase === 'recording'
+                ? 'chrono-chat-mic chrono-chat-recording'
+                : 'chrono-chat-mic'
+            }
+            isDisabled={!usable || voice.phase === 'writing'}
+            onPress={speakNow}
           />
-          {canSpeak && (
-            <IconButton
-              label={t(voice.phase === 'recording' ? 'ai.stopSpeaking' : 'ai.speak', { keys })}
-              icon={voice.phase === 'recording' ? 'stop' : 'mic'}
-              className={voice.phase === 'recording' ? 'chrono-chat-recording' : undefined}
-              isDisabled={voice.phase === 'writing'}
-              onPress={voice.toggle}
-            />
-          )}
-          {busy ? (
-            <IconButton
-              label={t('ai.stop')}
-              icon="stop"
-              onPress={() => {
-                void attempt(() => unwrap(api.assistant.stop({})));
-              }}
-            />
-          ) : (
-            <IconButton
-              label={t('ai.send')}
-              icon="send"
-              isDisabled={!usable || draft.trim() === ''}
-              onPress={() => {
-                send(draft);
-              }}
-            />
-          )}
         </div>
         {voice.phase !== 'idle' && (
           <span role="status" className="chrono-chat-quiet">

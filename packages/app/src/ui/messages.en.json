@@ -366,6 +366,7 @@
   "ai.stopSpeaking": "Stop recording ({keys})",
   "ai.listening": "Listening… {seconds}s. Press {keys} to stop, Escape to cancel.",
   "ai.writing": "Writing down what you said…",
+  "ai.voiceMissing": "The server you are signed in to does not offer voice input yet. Restart it, then try again in a minute.",
   "ai.noMic": "The microphone could not be used. Allow it for Chrono in your system or browser settings.",
   "ai.heardNothing": "No speech was heard.",
   "ai.voiceFailed": "Voice input failed",

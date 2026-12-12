@@ -142,7 +142,22 @@
   gap: 4px;
   padding: 6px 8px 8px;
 }
+.chrono-chat-entry {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+}
+.chrono-chat-entry .chrono-chat-mic {
+  flex: none;
+  inline-size: 40px;
+  block-size: 40px;
+  border: 1px solid var(--control-border);
+  border-radius: 50%;
+  background: var(--field-bg);
+}
 .chrono-chat-box {
+  flex: 1;
+  min-inline-size: 0;
   display: flex;
   align-items: flex-end;
   gap: 4px;
