@@ -38,6 +38,17 @@ export function useDragged(): Dragged | null {
   );
 }
 
+/** Where over an element the pointer is: its two edges mean "beside it", the middle "into it". */
+export type DropZone = 'before' | 'join' | 'after';
+
+const EDGE = 0.25;
+
+export function zoneAt(e: DragEvent, axis: 'x' | 'y'): DropZone {
+  const box = e.currentTarget.getBoundingClientRect();
+  const at = axis === 'x' ? (e.clientX - box.left) / box.width : (e.clientY - box.top) / box.height;
+  return at < EDGE ? 'before' : at > 1 - EDGE ? 'after' : 'join';
+}
+
 export interface DropTarget {
   readonly props: {
     readonly onDragOver: (e: DragEvent) => void;
@@ -46,34 +57,43 @@ export interface DropTarget {
   };
   /** A drag that would be accepted is over the element. */
   readonly over: boolean;
+  /** The part of the element it is over, when the target tells them apart. */
+  readonly zone: DropZone | undefined;
 }
 
 /** Makes an element accept a dragged view or container; `accepts` filters what counts. */
 export function useDropTarget(
-  onDrop: (dragged: Dragged) => void,
+  onDrop: (dragged: Dragged, zone: DropZone) => void,
   accepts: (dragged: Dragged) => boolean = () => true,
+  /** Given, a dragged container has zones along this axis; a view is always taken "into". */
+  axis?: 'x' | 'y',
 ): DropTarget {
-  const [over, setOver] = useState(false);
+  const [zone, setZone] = useState<DropZone>();
+  const where = (e: DragEvent): DropZone =>
+    axis === undefined || current?.kind !== 'container' ? 'join' : zoneAt(e, axis);
   return {
-    over,
+    over: zone !== undefined,
+    zone,
     props: {
       onDragOver: (e) => {
         if (current === null || !accepts(current)) return;
         e.preventDefault();
         e.dataTransfer.dropEffect = 'move';
-        setOver(true);
+        setZone(where(e));
       },
       onDragLeave: (e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false);
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setZone(undefined);
       },
       onDrop: (e) => {
-        setOver(false);
+        setZone(undefined);
         const dragged = current;
         if (dragged === null || !accepts(dragged)) return;
         e.preventDefault();
         e.stopPropagation();
+        // Read before the drag is cleared: the zone depends on what is being dragged.
+        const dropped = where(e);
         publish(null);
-        onDrop(dragged);
+        onDrop(dragged, dropped);
       },
     },
   };

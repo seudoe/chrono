@@ -736,6 +736,30 @@ button.statusItem[data-hovered] {
   overflow: auto;
 }
 
+/* A frame would swallow the drag: while one is on, the pointer passes through to the body. */
+.containerBody[data-dragging] iframe {
+  pointer-events: none;
+}
+
+.activitySlot[data-drop-target='after']::after {
+  inset-block: auto 0;
+}
+
+.activitySlot[data-drop-target='join']::after,
+.panelTabSlot[data-drop-target='join']::after {
+  display: none;
+}
+
+.activitySlot[data-drop-target='join'],
+.panelTabSlot[data-drop-target='join'] {
+  outline: 2px solid var(--drop-target-border);
+  outline-offset: -2px;
+}
+
+.panelTabSlot[data-drop-target='after']::after {
+  inset-inline: auto 0;
+}
+
 .containerBody[data-drop-target] {
   outline: 2px solid var(--drop-target-border);
   outline-offset: -2px;

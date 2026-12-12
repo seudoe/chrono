@@ -3,7 +3,14 @@ import { useI18n } from '../i18n/I18nProvider.js';
 import { IconButton } from '../forms/Button.js';
 import { useContextMenu } from '../menus/ContextMenu.js';
 import type { MenuEntry } from '../menus/Menu.js';
-import { beginDrag, type Dragged, endDrag, useDragged, useDropTarget } from './dnd.js';
+import {
+  beginDrag,
+  type Dragged,
+  type DropZone,
+  endDrag,
+  useDragged,
+  useDropTarget,
+} from './dnd.js';
 import styles from './shell.module.css';
 
 /** One container of the panel: the title bar shows the title of its top view. */
@@ -16,7 +23,7 @@ export interface PanelBarProps {
   readonly tabs: readonly PanelTab[];
   readonly activeId: string | null;
   readonly onSelect: (id: string) => void;
-  /** A view or a container was dropped on a tab (join it / take its place) or on the empty part. */
+  /** Something was dropped into a tab (join it), on its edge or on the empty part (move there). */
   readonly onDropOn: (dragged: Dragged, target: { container: string } | { index: number }) => void;
   readonly onNudge: (id: string, by: -1 | 1) => void;
   readonly onMoveToSidebar: (id: string) => void;
@@ -40,18 +47,18 @@ function PanelTabButton({
   readonly active: boolean;
   readonly focusable: boolean;
   readonly onSelect: (id: string) => void;
-  readonly onDropOn: (d: Dragged) => void;
+  readonly onDropOn: (d: Dragged, zone: DropZone) => void;
   readonly onMenuFor: (id: string) => void;
   readonly context: ReturnType<typeof useContextMenu>['targetProps'];
 }): ReactNode {
-  const drop = useDropTarget(onDropOn, (d) => !(d.kind === 'container' && d.id === tab.id));
+  const drop = useDropTarget(onDropOn, (d) => !(d.kind === 'container' && d.id === tab.id), 'x');
   return (
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- drag source/target; keyboard path is the context menu
     <span
       className={styles.panelTabSlot}
       draggable
       data-container={tab.id}
-      data-drop-target={drop.over || undefined}
+      data-drop-target={drop.zone}
       onDragStart={(e) => {
         beginDrag(e, { kind: 'container', id: tab.id });
       }}
@@ -159,8 +166,12 @@ export function PanelBar({
             active={tab.id === active}
             focusable={tab.id === active}
             onSelect={onSelect}
-            onDropOn={(d) => {
-              onDropOn(d, d.kind === 'view' ? { container: tab.id } : { index: tabs.indexOf(tab) });
+            onDropOn={(d, zone) => {
+              const at = tabs.indexOf(tab);
+              onDropOn(
+                d,
+                zone === 'join' ? { container: tab.id } : { index: zone === 'after' ? at + 1 : at },
+              );
             }}
             onMenuFor={setMenuFor}
             context={context.targetProps}

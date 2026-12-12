@@ -24,7 +24,7 @@ export interface Dragged {
   readonly id: string;
 }
 
-/** A view or a container dropped on a container (join, or take its place) or on an empty part. */
+/** A view or a whole container dropped into a container (join) or at a spot in a place. */
 export function applyDrop(
   layout: Layout,
   dragged: Dragged,
@@ -36,7 +36,20 @@ export function applyDrop(
       ? moveView(layout, dragged.id, { container: target.container })
       : moveView(layout, dragged.id, { place, index: target.index });
   }
-  return 'index' in target ? moveContainer(layout, dragged.id, place, target.index) : layout;
+  if ('index' in target) return moveContainer(layout, dragged.id, place, target.index);
+  return joinContainers(layout, dragged.id, target.container);
+}
+
+/** Every view of one container goes to the end of another, keeping its order. */
+function joinContainers(layout: Layout, from: string, into: string): Layout {
+  const source = findContainer(layout, from);
+  if (source === undefined || from === into || findContainer(layout, into) === undefined) {
+    return layout;
+  }
+  return source.container.views.reduce(
+    (next, view) => moveView(next, view, { container: into }),
+    layout,
+  );
 }
 
 /** A view dropped on another view's header lands before it, in that view's container. */

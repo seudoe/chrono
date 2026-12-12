@@ -1075,11 +1075,12 @@ tab can be moved, and the places are the same on desktop and web.
 
 **Errors and fixes**
 
-| Error                                                   | Fix                                   |
-| ------------------------------------------------------- | ------------------------------------- |
-| Import cycle between the tab hosts and the tab contents | The tab box moved to `viewBox.tsx`    |
-| ui-kit coverage fell under its threshold                | A story that drags and uses the menus |
-| Details showed a close button with nothing selected     | Shown only while something is open    |
+| Error                                                         | Fix                                                           |
+| ------------------------------------------------------------- | ------------------------------------------------------------- |
+| Import cycle between the tab hosts and the tab contents       | The tab box moved to `viewBox.tsx`                            |
+| ui-kit coverage fell under its threshold                      | A story that drags and uses the menus                         |
+| Whole tabs could not be dragged into each other (user report) | Drop on a tab's middle or content combines; its edge reorders |
+| Details showed a close button with nothing selected           | Shown only while something is open                            |
 
 **Checked.** Typecheck, lint, tests, build, boundary, browser-bundle, SDK and security checks. In headless
 Edge: drag a tab to another icon and to the empty part, reload, open Details from Create, close and
@@ -1091,6 +1092,4 @@ move the panel, `< Calendar` and the button back, and the layout saved to a sign
 - Dragging with a real mouse was not tried; the browser checks sent drag events from a script.
 - A second device picking up the layout was only tested in code.
 - No installed extension with its own icon or panel view was tried in the running app.
-- A tab that is alone in the panel has no header to drag onto another tab: dragging its title moves
-  it, and stacking it needs "Move to…" from the side bar side.
 - A closed panel has no drop zone.

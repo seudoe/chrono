@@ -33,7 +33,13 @@ describe('dropping', () => {
     const moved = applyDrop(layout, { kind: 'container', id: 'b' }, 'panel', { index: 0 });
     expect(moved.panel.map((c) => c.id)).toEqual(['b', 'p']);
     expect(moved.sidebar.map((c) => c.id)).toEqual(['a']);
-    expect(applyDrop(layout, { kind: 'container', id: 'b' }, 'panel', { container: 'p' })).toBe(
+  });
+
+  it('a whole tab dropped into another brings its views along', () => {
+    const joined = applyDrop(layout, { kind: 'container', id: 'a' }, 'panel', { container: 'p' });
+    expect(joined.sidebar.map((c) => c.id)).toEqual(['b']);
+    expect(joined.panel).toEqual([{ id: 'p', views: ['p1', 'a1', 'a2', 'a3'] }]);
+    expect(applyDrop(layout, { kind: 'container', id: 'p' }, 'panel', { container: 'p' })).toBe(
       layout,
     );
   });

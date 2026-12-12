@@ -6,7 +6,7 @@ import { useContextMenu } from '../menus/ContextMenu.js';
 import type { MenuEntry } from '../menus/Menu.js';
 import { Tabs } from '../navigation/Tabs.js';
 import { cx } from '../utils/props.js';
-import { beginDrag, type Dragged, endDrag, useDropTarget } from './dnd.js';
+import { beginDrag, type Dragged, endDrag, useDragged, useDropTarget } from './dnd.js';
 import styles from './shell.module.css';
 
 /**
@@ -54,21 +54,27 @@ function useViewHandle(handle: ViewHandle | undefined): {
 }
 
 export interface ContainerBodyProps {
+  readonly containerId: string;
   readonly children: ReactNode;
-  /** A view was dropped on the container (it joins at the end). */
-  readonly onDropView: (viewId: string) => void;
+  /** A view or another whole container was dropped on the body (it joins at the end). */
+  readonly onDropInto: (dragged: Dragged) => void;
 }
 
 /** The body of a container: the place a dragged view is dropped to join it. */
-export function ContainerBody({ children, onDropView }: ContainerBodyProps): ReactNode {
-  const drop = useDropTarget(
-    (d) => {
-      onDropView(d.id);
-    },
-    (d) => d.kind === 'view',
-  );
+export function ContainerBody({
+  containerId,
+  children,
+  onDropInto,
+}: ContainerBodyProps): ReactNode {
+  const dragged = useDragged();
+  const drop = useDropTarget(onDropInto, (d) => !(d.kind === 'container' && d.id === containerId));
   return (
-    <div className={styles.containerBody} data-drop-target={drop.over || undefined} {...drop.props}>
+    <div
+      className={styles.containerBody}
+      data-dragging={dragged?.kind}
+      data-drop-target={drop.over || undefined}
+      {...drop.props}
+    >
       {children}
     </div>
   );

@@ -512,8 +512,9 @@ function MovableDemo(): React.ReactNode {
         }}
       />
       <ContainerBody
-        onDropView={(id) => {
-          note(`${id} joins`);
+        containerId="details"
+        onDropInto={(d) => {
+          note(`${d.id} joins`);
         }}
       >
         <SidebarSection title="Folders" handle={handle('folders')}>
@@ -577,6 +578,14 @@ export const MovableTabs: StoryObj = {
     await logged('folders on details');
     await drag(part('[data-container="assistant"]'), details);
     await logged('assistant on 0');
+    // Into the middle of another title joins the two.
+    const box = details.getBoundingClientRect();
+    const dataTransfer = new DataTransfer();
+    const at = { dataTransfer, clientX: box.x + box.width / 2, clientY: box.y + box.height / 2 };
+    await fireEvent.dragStart(part('[data-container="assistant"]'), { dataTransfer });
+    await fireEvent.dragOver(details, at);
+    await fireEvent.drop(details, at);
+    await logged('assistant on details');
     await drag(part('[data-view="views"]'), part('[data-view="folders"]'));
     await logged('views before folders');
     await drag(part('[data-view="search"]'), part('output').previousElementSibling as HTMLElement);

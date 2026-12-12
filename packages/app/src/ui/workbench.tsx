@@ -27,8 +27,9 @@ function ContainerView(props: {
     container.views.length > 1 ? 'stacked' : place === 'sidebar' ? 'single' : 'bare';
   return (
     <ContainerBody
-      onDropView={(id) => {
-        dropOn({ kind: 'view', id }, place, { container: container.id });
+      containerId={container.id}
+      onDropInto={(dragged) => {
+        dropOn(dragged, place, { container: container.id });
       }}
     >
       {container.views.map((id) => (

@@ -1,5 +1,5 @@
 /** Moving between pages and rearranging tabs: what the shell’s gestures call (prompt 15). */
-import type { Layout, Place } from '../layout/model.js';
+import { type Layout, type Place, findContainer } from '../layout/model.js';
 import {
   applyChoice,
   applyDrop,
@@ -59,8 +59,12 @@ function change(next: Layout, show?: string): void {
 export function dropOn(dragged: Dragged, place: Place, target: DropTarget): void {
   const s = state();
   const next = applyDrop(s.layout, dragged, place, target);
-  // A dropped view opens to where it landed; a dropped container keeps the place it was in.
-  change(next, dragged.kind === 'view' ? dragged.id : undefined);
+  // A dropped view opens to where it landed, and so do the views of a tab joined to another.
+  const joined =
+    dragged.kind === 'container' && 'container' in target
+      ? findContainer(s.layout, dragged.id)?.container.views[0]
+      : undefined;
+  change(next, dragged.kind === 'view' ? dragged.id : joined);
   if (dragged.kind === 'container') {
     const after = state();
     const lands = next[place].some((c) => c.id === dragged.id);

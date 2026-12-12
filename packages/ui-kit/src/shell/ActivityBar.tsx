@@ -5,7 +5,14 @@ import { Icon, type IconName } from '../icons/Icon.js';
 import { useContextMenu } from '../menus/ContextMenu.js';
 import type { MenuEntry } from '../menus/Menu.js';
 import { Tooltip } from '../overlays/Tooltip.js';
-import { beginDrag, type Dragged, endDrag, useDragged, useDropTarget } from './dnd.js';
+import {
+  beginDrag,
+  type Dragged,
+  type DropZone,
+  endDrag,
+  useDragged,
+  useDropTarget,
+} from './dnd.js';
 import { MaskIcon } from './MaskIcon.js';
 import styles from './shell.module.css';
 import { onToolbarHomeEndCapture } from './toolbar-keys.js';
@@ -47,8 +54,8 @@ function ActivityGlyph({ item }: { readonly item: ActivityItem }): ReactNode {
 
 /**
  * Vertical container switcher: an APG toolbar (one Tab stop, arrows move, Home/End). Each item has
- * a tooltip and an accessible name with its badge count. Drag an icon to reorder; drop a view on an
- * icon to join that container, or on the empty part to make a new one. The context menu
+ * a tooltip and an accessible name with its badge count. Drag an icon to the edge of another to reorder, or
+ * onto its middle to join them; drop a view on an icon to join that container, or on the empty part to make a new one. The context menu
  * (right-click, Shift+F10, menu key) is the keyboard path: Move up / Move down / Move to panel.
  */
 export function ActivityBar({
@@ -108,9 +115,14 @@ export function ActivityBar({
                 item={item}
                 active={activeId === item.id}
                 onActivate={onActivate}
-                onDropOn={(d) => {
-                  // A view joins the container; a container takes this container's place.
-                  onDropOn(d, d.kind === 'view' ? { container: item.id } : { index });
+                onDropOn={(d, zone) => {
+                  // Into the icon joins its container; a container dropped on an edge moves there.
+                  onDropOn(
+                    d,
+                    zone === 'join'
+                      ? { container: item.id }
+                      : { index: zone === 'after' ? index + 1 : index },
+                  );
                 }}
                 onMenuFor={setMenuFor}
                 context={context.targetProps}
@@ -184,12 +196,12 @@ function ActivitySlot({
   readonly item: ActivityItem;
   readonly active: boolean;
   readonly onActivate: (id: string) => void;
-  readonly onDropOn: (dragged: Dragged) => void;
+  readonly onDropOn: (dragged: Dragged, zone: DropZone) => void;
   readonly onMenuFor: (id: string) => void;
   readonly context: ReturnType<typeof useContextMenu>['targetProps'];
 }): ReactNode {
   // A container never lands on itself.
-  const drop = useDropTarget(onDropOn, (d) => !(d.kind === 'container' && d.id === item.id));
+  const drop = useDropTarget(onDropOn, (d) => !(d.kind === 'container' && d.id === item.id), 'y');
   // React Aria buttons drop `draggable` and drag handlers, so the slot around the button owns
   // drag and drop, and catches the bubbling contextmenu / Shift+F10 before the toolbar does.
   return (
@@ -198,7 +210,7 @@ function ActivitySlot({
       className={styles.activitySlot}
       draggable
       data-container={item.id}
-      data-drop-target={drop.over || undefined}
+      data-drop-target={drop.zone}
       onDragStart={(e) => {
         beginDrag(e, { kind: 'container', id: item.id });
       }}
