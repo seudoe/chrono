@@ -7,7 +7,9 @@ import { KeyboardShortcut } from '../feedback/KeyboardShortcut.js';
 import { ActivityBar, type ActivityItem } from './ActivityBar.js';
 import { AppShell, type SidebarState } from './AppShell.js';
 import { Panel, ScrollArea, Section, Toolbar } from './Layout.js';
-import { SidebarSection, SidebarTabs, SidebarView } from './Sidebar.js';
+import { PanelBar } from './PanelBar.js';
+import styles from './shell.module.css';
+import { ContainerBody, SidebarSection, SidebarView } from './Sidebar.js';
 import { SplitPane } from './SplitPane.js';
 import { StatusBar, type StatusItem } from './StatusBar.js';
 import { TitleBar } from './TitleBar.js';
@@ -53,31 +55,41 @@ function ActivityDemo() {
     'trackers',
     'extensions',
   ]);
-  const [hidden, setHidden] = useState<readonly string[]>([]);
   const [active, setActive] = useState<string | null>('explorer');
+  const items = [
+    ...order.flatMap((id) => ACTIVITY.filter((i) => i.id === id)),
+    ...ACTIVITY.filter((i) => i.group === 'bottom'),
+  ];
+  const move = (id: string, to: number): void => {
+    const rest = order.filter((x) => x !== id);
+    rest.splice(Math.max(0, Math.min(rest.length, to)), 0, id);
+    setOrder(rest);
+  };
   return (
     <div style={{ display: 'flex', blockSize: '24rem' }}>
       <nav aria-label="Views">
         <ActivityBar
-          items={ACTIVITY}
-          order={order}
-          hidden={hidden}
+          items={items}
           activeId={active}
           onActivate={setActive}
-          onOrderChange={setOrder}
-          onHiddenChange={setHidden}
+          onNudge={(id, by) => {
+            move(id, order.indexOf(id) + by);
+          }}
+          onDropOn={(d, target) => {
+            if (d.kind === 'container') {
+              move(d.id, 'index' in target ? target.index : order.indexOf(target.container));
+            }
+          }}
         />
       </nav>
-      <output style={{ padding: 'var(--space-5)' }}>
-        Order: {order.filter((id) => !hidden.includes(id)).join(', ')}
-      </output>
+      <output style={{ padding: 'var(--space-5)' }}>Order: {order.join(', ')}</output>
     </div>
   );
 }
 
 /**
  * One Tab stop with arrow-key navigation; `aria-pressed` marks the active view; badges are part
- * of the accessible name. The context menu (Shift+F10) moves and hides items.
+ * of the accessible name. The context menu (Shift+F10) moves items; icons can be dragged.
  */
 export const ActivityBarKeyboard: StoryObj = {
   render: () => <ActivityDemo />,
@@ -90,8 +102,7 @@ export const ActivityBarKeyboard: StoryObj = {
     await userEvent.tab();
     await expect(explorer).toHaveFocus();
     await userEvent.keyboard('{ArrowDown}');
-    const search = canvas.getByRole('button', { name: 'Search' });
-    await expect(search).toHaveFocus();
+    await expect(canvas.getByRole('button', { name: 'Search' })).toHaveFocus();
     await userEvent.keyboard('{End}');
     await expect(canvas.getByRole('button', { name: 'Settings' })).toHaveFocus();
     await userEvent.keyboard('{Home}');
@@ -108,22 +119,6 @@ export const ActivityBarKeyboard: StoryObj = {
     await expect(canvas.getByText('Order: search, explorer, trackers, extensions')).toBeVisible();
     await waitFor(() => expect(explorer).toHaveFocus());
 
-    // Hide Extensions via its context menu, then show it again from "Shown views".
-    const extensions = canvas.getByRole('button', { name: 'Extensions' });
-    await userEvent.pointer({ keys: '[MouseRight]', target: extensions });
-    await userEvent.click(
-      within(await screen.findByRole('menu')).getByRole('menuitem', {
-        name: 'Hide from activity bar',
-      }),
-    );
-    await expect(canvas.queryByRole('button', { name: 'Extensions' })).toBeNull();
-    await userEvent.pointer({ keys: '[MouseRight]', target: explorer });
-    const menu3 = await screen.findByRole('menu');
-    const show = within(menu3).getByRole('menuitemcheckbox', { name: 'Extensions' });
-    await expect(show).toHaveAttribute('aria-checked', 'false');
-    await userEvent.click(show);
-    await expect(canvas.getByRole('button', { name: 'Extensions' })).toBeVisible();
-
     // Pointer drag: drop Extensions onto Search (before it).
     const dt = new DataTransfer();
     const search2 = canvas.getByRole('button', { name: 'Search' });
@@ -138,10 +133,9 @@ export const ActivityBarKeyboard: StoryObj = {
 
 function ShellDemo() {
   const [sidebar, setSidebar] = useState<SidebarState>({ size: 260, collapsed: false });
-  const [secondary, setSecondary] = useState<SidebarState>({ size: 300, collapsed: false });
+  const [panel, setPanel] = useState<SidebarState>({ size: 300, collapsed: false });
+  const [position, setPosition] = useState<'right' | 'bottom'>('right');
   const [active, setActive] = useState<string | null>('explorer');
-  const [order, setOrder] = useState<readonly string[]>([]);
-  const [hidden, setHidden] = useState<readonly string[]>([]);
   const [focusMode, setFocusMode] = useState(false);
 
   const activate = (id: string): void => {
@@ -167,9 +161,9 @@ function ShellDemo() {
           trailing={
             <IconButton
               icon="panel-right"
-              label="Toggle secondary side bar"
+              label="Toggle panel"
               onPress={() => {
-                setSecondary({ ...secondary, collapsed: !secondary.collapsed });
+                setPanel({ ...panel, collapsed: !panel.collapsed });
               }}
             />
           }
@@ -178,12 +172,10 @@ function ShellDemo() {
       activityBar={
         <ActivityBar
           items={ACTIVITY}
-          order={order}
-          hidden={hidden}
           activeId={sidebar.collapsed ? null : active}
           onActivate={activate}
-          onOrderChange={setOrder}
-          onHiddenChange={setHidden}
+          onNudge={() => undefined}
+          onDropOn={() => undefined}
         />
       }
       sidebar={
@@ -202,28 +194,35 @@ function ShellDemo() {
       sidebarLabel="Explorer"
       sidebarState={sidebar}
       onSidebarStateChange={setSidebar}
-      secondarySidebar={
-        <SidebarTabs
-          label="Secondary side bar views"
-          tabs={[
-            {
-              id: 'details',
-              label: 'Details',
-              icon: 'info',
-              content: <p style={{ padding: 'var(--space-5)' }}>Dentist, 14:00–15:00</p>,
-            },
-            {
-              id: 'assistant',
-              label: 'Assistant',
-              icon: 'sparkles',
-              content: <p style={{ padding: 'var(--space-5)' }}>Ask about your schedule.</p>,
-            },
-          ]}
-        />
+      panel={
+        <>
+          <PanelBar
+            tabs={[
+              { id: 'details', title: 'Details' },
+              { id: 'assistant', title: 'Assistant' },
+            ]}
+            activeId="details"
+            onSelect={() => undefined}
+            onDropOn={() => undefined}
+            onNudge={() => undefined}
+            onMoveToSidebar={() => undefined}
+            position={position}
+            onTogglePosition={() => {
+              setPosition(position === 'right' ? 'bottom' : 'right');
+            }}
+            onClose={() => {
+              setPanel({ ...panel, collapsed: true });
+            }}
+          />
+          <div className={styles.panelBody}>
+            <p style={{ padding: 'var(--space-5)' }}>Dentist, 14:00–15:00</p>
+          </div>
+        </>
       }
-      secondaryLabel="Details"
-      secondaryState={secondary}
-      onSecondaryStateChange={setSecondary}
+      panelLabel="Details"
+      panelState={panel}
+      panelPosition={position}
+      onPanelStateChange={setPanel}
       statusBar={<StatusBar items={STATUS} liveMessage="" />}
       mainLabel="Calendar"
     >
@@ -254,7 +253,7 @@ export const FullShell: StoryObj = {
     await expect(canvas.getByRole('main', { name: 'Calendar' })).toBeVisible();
     await expect(canvas.getByRole('contentinfo')).toBeVisible();
 
-    // F6 cycles title → activity → sidebar → main → secondary → status → title.
+    // F6 cycles title → activity → sidebar → main → panel → status → title.
     const search = canvas.getByRole('button', { name: /Search items and commands/ });
     search.focus();
     await userEvent.keyboard('{F6}');
@@ -301,15 +300,23 @@ export const FullShell: StoryObj = {
     await expect(canvas.getByRole('complementary', { name: 'Explorer' })).toBeVisible();
     await expect(explorer).toHaveAttribute('aria-pressed', 'true');
 
-    // Secondary splitter: it sizes a pane at the end, so ArrowLeft grows it; Enter collapses.
-    const split2 = canvas.getByRole('separator', { name: 'Resize secondary side bar' });
+    // Panel splitter: it sizes a pane at the end, so ArrowLeft grows it; Enter collapses.
+    const split2 = canvas.getByRole('separator', { name: 'Resize panel' });
     split2.focus();
     await userEvent.keyboard('{ArrowLeft}');
     await expect(split2).toHaveAttribute('aria-valuenow', '308');
     await userEvent.keyboard('{Enter}');
     await expect(canvas.queryByRole('complementary', { name: 'Details' })).toBeNull();
-    await userEvent.click(canvas.getByRole('button', { name: 'Toggle secondary side bar' }));
+    await userEvent.click(canvas.getByRole('button', { name: 'Toggle panel' }));
     await expect(canvas.getByRole('complementary', { name: 'Details' })).toBeVisible();
+
+    // The X hides the whole panel, title bar included; the button moves it to the bottom.
+    await userEvent.click(canvas.getByRole('button', { name: 'Move panel to the bottom' }));
+    await expect(canvas.getByRole('button', { name: 'Move panel to the right' })).toBeVisible();
+    await userEvent.click(canvas.getByRole('button', { name: 'Close panel' }));
+    await expect(canvas.queryByRole('tablist', { name: 'Panel views' })).toBeNull();
+    await userEvent.click(canvas.getByRole('button', { name: 'Toggle panel' }));
+    await expect(canvas.getByRole('tab', { name: 'Details' })).toBeVisible();
 
     // Focus mode leaves only the title bar and main.
     await userEvent.click(canvas.getByRole('switch', { name: 'Focus mode' }));
@@ -457,5 +464,130 @@ export const SplitPaneRtl: StoryObj = {
     await expect(splitter).toHaveAttribute('aria-valuenow', '208');
     await userEvent.keyboard('{Shift>}{ArrowRight}{/Shift}');
     await expect(splitter).toHaveAttribute('aria-valuenow', '176');
+  },
+};
+
+function MovableDemo(): React.ReactNode {
+  const [log, setLog] = useState<readonly string[]>([]);
+  const note = (line: string): void => {
+    setLog((l) => [...l, line]);
+  };
+  const handle = (id: string) => ({
+    id,
+    menuLabel: `Options for ${id}`,
+    entries: [{ id: 'to-panel', label: 'Move to panel' }],
+    onAction: (entry: string) => {
+      note(`${id} ${entry}`);
+    },
+    onDropBefore: (d: { id: string }) => {
+      note(`${d.id} before ${id}`);
+    },
+  });
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', blockSize: '28rem' }}>
+      <PanelBar
+        tabs={[
+          { id: 'details', title: 'Details' },
+          { id: 'assistant', title: 'Assistant' },
+        ]}
+        activeId="details"
+        position="right"
+        onSelect={(id) => {
+          note(`select ${id}`);
+        }}
+        onDropOn={(d, target) => {
+          note(`${d.id} on ${'container' in target ? target.container : String(target.index)}`);
+        }}
+        onNudge={(id, by) => {
+          note(`nudge ${id} ${String(by)}`);
+        }}
+        onMoveToSidebar={(id) => {
+          note(`side ${id}`);
+        }}
+        onTogglePosition={() => {
+          note('position');
+        }}
+        onClose={() => {
+          note('close');
+        }}
+      />
+      <ContainerBody
+        onDropView={(id) => {
+          note(`${id} joins`);
+        }}
+      >
+        <SidebarSection title="Folders" handle={handle('folders')}>
+          Folder list
+        </SidebarSection>
+        <SidebarSection title="Views" handle={handle('views')}>
+          Saved views
+        </SidebarSection>
+        <SidebarView title="Search" handle={handle('search')}>
+          Results
+        </SidebarView>
+      </ContainerBody>
+      <output>{log.join('; ')}</output>
+    </div>
+  );
+}
+
+/** Tabs move by dragging, and by their context menus from the keyboard (decision N119). */
+export const MovableTabs: StoryObj = {
+  render: () => <MovableDemo />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const logged = (text: string): Promise<void> =>
+      expect(canvas.getByRole('status')).toHaveTextContent(text);
+    const part = (selector: string): HTMLElement => {
+      const found = canvasElement.querySelector<HTMLElement>(selector);
+      if (found === null) throw new Error(selector);
+      return found;
+    };
+    const drag = async (from: HTMLElement, to: HTMLElement): Promise<void> => {
+      const dataTransfer = new DataTransfer();
+      await fireEvent.dragStart(from, { dataTransfer });
+      await fireEvent.dragOver(to, { dataTransfer });
+      await fireEvent.dragLeave(to, { dataTransfer });
+      await fireEvent.dragOver(to, { dataTransfer });
+      await fireEvent.drop(to, { dataTransfer });
+      await fireEvent.dragEnd(from, { dataTransfer });
+    };
+
+    const details = canvas.getByRole('tab', { name: 'Details' });
+    const assistant = canvas.getByRole('tab', { name: 'Assistant' });
+    await userEvent.click(assistant);
+    await logged('select assistant');
+    details.focus();
+    await userEvent.keyboard('{ArrowRight}{End}{Home}{ArrowLeft}');
+
+    for (const [name, result] of [
+      ['Move right', 'nudge details 1'],
+      ['Move to side bar', 'side details'],
+    ] as const) {
+      details.focus();
+      await userEvent.keyboard('{Shift>}{F10}{/Shift}');
+      await userEvent.click(await screen.findByRole('menuitem', { name }));
+      await logged(result);
+    }
+    await fireEvent.contextMenu(assistant);
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Move left' }));
+    await logged('nudge assistant -1');
+
+    await drag(part('[data-view="folders"]'), details);
+    await logged('folders on details');
+    await drag(part('[data-container="assistant"]'), details);
+    await logged('assistant on 0');
+    await drag(part('[data-view="views"]'), part('[data-view="folders"]'));
+    await logged('views before folders');
+    await drag(part('[data-view="search"]'), part('output').previousElementSibling as HTMLElement);
+    await logged('search joins');
+
+    await fireEvent.contextMenu(part('[data-view="search"]'));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Move to panel' }));
+    await logged('search to-panel');
+
+    await userEvent.click(canvas.getByRole('button', { name: 'Move panel to the bottom' }));
+    await userEvent.click(canvas.getByRole('button', { name: 'Close panel' }));
+    await logged('close');
   },
 };

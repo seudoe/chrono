@@ -4,8 +4,6 @@ import {
   CounterStrip,
   IconButton,
   MiniCalendar,
-  SidebarSection,
-  SidebarView,
   Tree,
   visibleRange,
   type CounterKind,
@@ -32,6 +30,8 @@ import {
   useVirtualFolders,
 } from './queries.js';
 import { useUi } from './store.js';
+import { openPage, revealView } from './layoutActions.js';
+import { ViewBox } from './viewBox.js';
 import type { Viewer } from './viewer.js';
 import { runExtensionCommand, useExtensionUi } from './extensionUi.js';
 
@@ -109,34 +109,51 @@ const COUNTER_FILTERS: Record<CounterKind, string> = {
   today: 'on:today',
 };
 
-export function Explorer({ viewer }: { readonly viewer: Viewer }): ReactNode {
+/** What the search view shows when a counter or a virtual folder is picked. */
+function showSearch(text: string): void {
+  useUi.getState().set({ searchText: text });
+  revealView('search');
+}
+
+function Loading({ title }: { readonly title: string }): ReactNode {
+  return <ViewBox title={title}>{null}</ViewBox>;
+}
+
+export function OverviewView({ viewer }: { readonly viewer: Viewer }): ReactNode {
   const dirs = useDirectories().data;
-  const rows = useItemRows().data;
-  const views = useSavedViews().data;
-  const folders = useVirtualFolders().data;
-  const ui = useUi();
-  const sizing = (
-    id: string,
-  ): { height: number | undefined; onHeightChange: (h: number | undefined) => void } => ({
-    height: ui.sectionHeights[id],
-    onHeightChange: (h) => {
-      const rest = Object.fromEntries(Object.entries(ui.sectionHeights).filter(([k]) => k !== id));
-      ui.set({ sectionHeights: h === undefined ? rest : { ...rest, [id]: h } });
-    },
-  });
-  const checked = ui.checked;
+  const checked = useUi((s) => s.checked);
   const checkedIds = useMemo(() => (checked === null ? null : [...checked]), [checked]);
   const allChecked =
     dirs !== undefined && checked !== null && dirs.every((d) => checked.has(String(d.id)));
   const counters = useCounters(allChecked ? null : checkedIds, viewer.zone).data;
+  return (
+    <ViewBox title={t('explorer.overview')}>
+      <CounterStrip
+        counters={{
+          now: counters?.happeningNow ?? 0,
+          active: counters?.activeCommitments ?? 0,
+          upcoming: counters?.upcomingDeadlines ?? 0,
+          overdue: counters?.overdue ?? 0,
+          today: counters?.today ?? 0,
+        }}
+        onSelect={(kind) => {
+          showSearch(COUNTER_FILTERS[kind]);
+        }}
+      />
+    </ViewBox>
+  );
+}
+
+export function DirectoriesView({ viewer }: { readonly viewer: Viewer }): ReactNode {
+  const dirs = useDirectories().data;
+  const rows = useItemRows().data;
+  const ui = useUi();
+  const checked = ui.checked;
   const roots = useMemo(() => buildTree(dirs ?? [], rows ?? [], viewer), [dirs, rows, viewer]);
   const dirById = useMemo(
     () => new Map((dirs ?? []).map((d) => [String(d.id), d] as const)),
     [dirs],
   );
-
-  const range = visibleRange(ui.view, ui.date ?? viewer.today, viewer.weekStart, ui.nDays);
-
   const extensionMenus = useExtensionUi().menus;
 
   const menuFor = (ids: readonly string[]): MenuEntry[] => {
@@ -185,11 +202,8 @@ export function Explorer({ viewer }: { readonly viewer: Viewer }): ReactNode {
         void createDirectory(id, 'New directory');
         break;
       case 'new-item':
-        ui.set({
-          creating: { draft: { directoryId: id } },
-          secondary: { ...ui.secondary, collapsed: false },
-          secondaryTab: 'details',
-        });
+        ui.set({ creating: { draft: { directoryId: id } } });
+        revealView('details');
         break;
       case 'hide':
         void patchDirectory(id, { hidden: true });
@@ -208,13 +222,11 @@ export function Explorer({ viewer }: { readonly viewer: Viewer }): ReactNode {
     }
   };
 
-  if (dirs === undefined || checked === null) {
-    return <SidebarView title={t('explorer.title')}>{null}</SidebarView>;
-  }
+  if (dirs === undefined || checked === null) return <Loading title={t('explorer.directories')} />;
 
   return (
-    <SidebarView
-      title={t('explorer.title')}
+    <ViewBox
+      title={t('explorer.directories')}
       actions={
         <>
           <IconButton
@@ -228,143 +240,140 @@ export function Explorer({ viewer }: { readonly viewer: Viewer }): ReactNode {
             label={t('explorer.newItem')}
             icon="plus"
             onPress={() => {
-              ui.set({
-                creating: { draft: {} },
-                secondary: { ...ui.secondary, collapsed: false },
-                secondaryTab: 'details',
-              });
+              ui.set({ creating: { draft: {} } });
+              revealView('details');
             }}
           />
         </>
       }
     >
-      <SidebarSection title={t('explorer.overview')} {...sizing('overview')}>
-        <CounterStrip
-          counters={{
-            now: counters?.happeningNow ?? 0,
-            active: counters?.activeCommitments ?? 0,
-            upcoming: counters?.upcomingDeadlines ?? 0,
-            overdue: counters?.overdue ?? 0,
-            today: counters?.today ?? 0,
-          }}
-          onSelect={(kind) => {
-            ui.set({ activity: 'search', searchView: 'search', searchText: COUNTER_FILTERS[kind] });
-          }}
-        />
-      </SidebarSection>
-      <SidebarSection title={t('explorer.directories')} {...sizing('directories')}>
-        {/* Dragged taller: the tree fills the section. Otherwise it sizes to its rows. */}
-        <div
-          style={{
-            blockSize:
-              ui.sectionHeights.directories !== undefined
-                ? '100%'
-                : Math.min(420, Math.max(96, 26 * (roots.length + 4))),
-          }}
-        >
-          <Tree
-            label={t('explorer.directoriesLabel')}
-            roots={roots}
-            expanded={ui.expanded}
-            onExpandedChange={(next) => {
-              ui.set({ expanded: next });
-            }}
-            selected={ui.explorerSelection}
-            onSelectionChange={(next) => {
-              ui.set({ explorerSelection: next });
-              const only = next.size === 1 ? [...next][0] : undefined;
-              if (only !== undefined && !dirById.has(only)) ui.select(only);
-            }}
-            checked={checked}
-            onCheckedChange={(next) => {
-              ui.set({ checked: next });
-            }}
-            onAction={(id) => {
-              if (!dirById.has(id)) ui.select(id);
-            }}
-            onRename={(id, name) => {
-              void renameDirectory(id, name);
-              return null;
-            }}
-            canDrop={(ids, target) => dirById.has(target) && !ids.includes(target)}
-            onMove={(ids, target) => {
-              const dirsMoved = ids.filter((i) => dirById.has(i));
-              const itemsMoved = ids.filter((i) => !dirById.has(i));
-              for (const d of dirsMoved) void moveDirectory(d, target);
-              if (itemsMoved.length > 0) void moveItems(itemsMoved, target);
-            }}
-            contextMenu={menuFor}
-            onMenuAction={onMenuAction}
-          />
-        </div>
-      </SidebarSection>
-      <SidebarSection
-        title={t('explorer.virtualFolders')}
-        defaultExpanded={false}
-        {...sizing('folders')}
+      {/* Dragged taller: the tree fills the section. Otherwise it sizes to its rows. */}
+      <div
+        style={{
+          blockSize:
+            ui.sectionHeights['explorer.directories'] !== undefined
+              ? '100%'
+              : Math.min(420, Math.max(96, 26 * (roots.length + 4))),
+        }}
       >
-        <ul style={{ margin: 0, padding: '0 12px', listStyle: 'none', fontSize: 13 }}>
-          <li>
+        <Tree
+          label={t('explorer.directoriesLabel')}
+          roots={roots}
+          expanded={ui.expanded}
+          onExpandedChange={(next) => {
+            ui.set({ expanded: next });
+          }}
+          selected={ui.explorerSelection}
+          onSelectionChange={(next) => {
+            ui.set({ explorerSelection: next });
+            const only = next.size === 1 ? [...next][0] : undefined;
+            if (only !== undefined && !dirById.has(only)) ui.select(only);
+          }}
+          checked={checked}
+          onCheckedChange={(next) => {
+            ui.set({ checked: next });
+          }}
+          onAction={(id) => {
+            if (!dirById.has(id)) ui.select(id);
+          }}
+          onRename={(id, name) => {
+            void renameDirectory(id, name);
+            return null;
+          }}
+          canDrop={(ids, target) => dirById.has(target) && !ids.includes(target)}
+          onMove={(ids, target) => {
+            const dirsMoved = ids.filter((i) => dirById.has(i));
+            const itemsMoved = ids.filter((i) => !dirById.has(i));
+            for (const d of dirsMoved) void moveDirectory(d, target);
+            if (itemsMoved.length > 0) void moveItems(itemsMoved, target);
+          }}
+          contextMenu={menuFor}
+          onMenuAction={onMenuAction}
+        />
+      </div>
+    </ViewBox>
+  );
+}
+
+export function FoldersView(): ReactNode {
+  const folders = useVirtualFolders().data;
+  return (
+    <ViewBox title={t('explorer.virtualFolders')}>
+      <ul style={{ margin: 0, padding: '0 12px', listStyle: 'none', fontSize: 13 }}>
+        <li>
+          <button
+            type="button"
+            style={{ all: 'unset', cursor: 'pointer', padding: '4px 0' }}
+            onClick={() => {
+              openPage('trash');
+            }}
+          >
+            {t('explorer.trash')}
+          </button>
+        </li>
+        {(folders ?? []).map((f) => (
+          <li key={f.id}>
             <button
               type="button"
               style={{ all: 'unset', cursor: 'pointer', padding: '4px 0' }}
               onClick={() => {
-                ui.set({ activity: 'search', searchView: 'trash' });
+                showSearch(f.query);
               }}
             >
-              {t('explorer.trash')}
+              {f.name}
             </button>
           </li>
-          {(folders ?? []).map((f) => (
-            <li key={f.id}>
-              <button
-                type="button"
-                style={{ all: 'unset', cursor: 'pointer', padding: '4px 0' }}
-                onClick={() => {
-                  ui.set({ activity: 'search', searchView: 'search', searchText: f.query });
-                }}
-              >
-                {f.name}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </SidebarSection>
-      <SidebarSection title={t('explorer.savedViews')} defaultExpanded={false} {...sizing('views')}>
-        <ul style={{ margin: 0, padding: '0 12px', listStyle: 'none', fontSize: 13 }}>
-          {(views ?? []).length === 0 && <li style={{ opacity: 0.7 }}>{t('explorer.noViews')}</li>}
-          {(views ?? []).map((v) => (
-            <li key={v.id}>
-              <button
-                type="button"
-                style={{ all: 'unset', cursor: 'pointer', padding: '4px 0' }}
-                onClick={() => {
-                  ui.set({
-                    view: v.view,
-                    nDays: v.nDays,
-                    checked:
-                      v.directoryIds === null
-                        ? new Set(dirs.map((d) => String(d.id)))
-                        : new Set(v.directoryIds),
-                  });
-                }}
-              >
-                {v.name}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </SidebarSection>
-      <SidebarSection title={t('explorer.title')} {...sizing('calendar')}>
-        <MiniCalendar
-          label={t('explorer.miniCalendar')}
-          value={ui.date ?? viewer.today}
-          onChange={(d: PlainDate) => {
-            ui.set({ date: d });
-          }}
-          highlight={range}
-        />
-      </SidebarSection>
-    </SidebarView>
+        ))}
+      </ul>
+    </ViewBox>
+  );
+}
+
+export function SavedViewsView(): ReactNode {
+  const dirs = useDirectories().data;
+  const views = useSavedViews().data;
+  return (
+    <ViewBox title={t('explorer.savedViews')}>
+      <ul style={{ margin: 0, padding: '0 12px', listStyle: 'none', fontSize: 13 }}>
+        {(views ?? []).length === 0 && <li style={{ opacity: 0.7 }}>{t('explorer.noViews')}</li>}
+        {(views ?? []).map((v) => (
+          <li key={v.id}>
+            <button
+              type="button"
+              style={{ all: 'unset', cursor: 'pointer', padding: '4px 0' }}
+              onClick={() => {
+                useUi.getState().set({
+                  view: v.view,
+                  nDays: v.nDays,
+                  checked:
+                    v.directoryIds === null
+                      ? new Set((dirs ?? []).map((d) => String(d.id)))
+                      : new Set(v.directoryIds),
+                });
+              }}
+            >
+              {v.name}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </ViewBox>
+  );
+}
+
+export function MiniCalendarView({ viewer }: { readonly viewer: Viewer }): ReactNode {
+  const ui = useUi();
+  const range = visibleRange(ui.view, ui.date ?? viewer.today, viewer.weekStart, ui.nDays);
+  return (
+    <ViewBox title={t('nav.calendar')}>
+      <MiniCalendar
+        label={t('explorer.miniCalendar')}
+        value={ui.date ?? viewer.today}
+        onChange={(d: PlainDate) => {
+          ui.set({ date: d });
+        }}
+        highlight={range}
+      />
+    </ViewBox>
   );
 }

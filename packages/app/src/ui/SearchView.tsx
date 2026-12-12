@@ -51,7 +51,6 @@ export function SearchView({ viewer }: { readonly viewer: Viewer }): ReactNode {
   }, [text, viewer.zone]);
 
   const open = (id: string): void => {
-    useUi.getState().set({ activity: 'calendar' });
     useUi.getState().select(id);
   };
 

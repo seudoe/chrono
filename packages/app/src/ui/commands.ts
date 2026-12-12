@@ -6,6 +6,7 @@ import { openAssistant } from './assistantStore.js';
 import { startEditingSelected } from './editing.js';
 import { t } from './i18n.js';
 import { useUi } from './store.js';
+import { revealView, toggleSidebar, togglePanel } from './layoutActions.js';
 import { todayIn } from './time.js';
 
 export interface Command {
@@ -31,7 +32,7 @@ const ui = (): ReturnType<typeof useUi.getState> => useUi.getState();
 const setView =
   (view: 'day' | 'week' | 'month' | 'year' | 'schedule' | 'nday'): (() => void) =>
   (): void => {
-    ui().set({ view, activity: 'calendar' });
+    ui().set({ view, page: 'calendar' });
   };
 
 const ALL: readonly Command[] = [
@@ -108,7 +109,8 @@ const ALL: readonly Command[] = [
     category: t('cmd.catItem'),
     shortcut: 'Mod+N',
     run: (): void => {
-      ui().set({ creating: { draft: {} }, secondary: { ...ui().secondary, collapsed: false } });
+      ui().set({ creating: { draft: {} } });
+      revealView('details');
     },
   },
   {
@@ -211,16 +213,16 @@ const ALL: readonly Command[] = [
     category: t('cmd.catView'),
     shortcut: 'Mod+B',
     run: (): void => {
-      ui().set({ sidebar: { ...ui().sidebar, collapsed: !ui().sidebar.collapsed } });
+      toggleSidebar();
     },
   },
   {
-    id: 'view.details',
-    label: t('cmd.toggleDetails'),
+    id: 'view.panel',
+    label: t('cmd.togglePanel'),
     category: t('cmd.catView'),
-    shortcut: 'Mod+Alt+B',
+    shortcut: 'Mod+J',
     run: (): void => {
-      ui().set({ secondary: { ...ui().secondary, collapsed: !ui().secondary.collapsed } });
+      togglePanel();
     },
   },
   {

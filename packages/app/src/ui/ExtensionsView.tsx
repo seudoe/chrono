@@ -1,20 +1,19 @@
-/** The Extensions page: install with consent, review permissions, turn off, uninstall. */
-import { useEffect, useState, type ReactNode } from 'react';
+/** The cards of an installed extension: permissions, turn off, uninstall; and the install consent. */
+import { useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { AlertDialog, Button, EmptyState, InlineMessage } from '@chrono/ui-kit';
+import { AlertDialog, Button, InlineMessage } from '@chrono/ui-kit';
 import { CAPABILITY_INFO, type Capability } from '@chrono/protocol';
 import type { ExtensionInfoDto, PendingInstallDto } from '../ipc/index.js';
 import { api, unwrap } from './api.js';
 import { attempt, notify } from './actions.js';
 import { t } from './i18n.js';
-import { installRequested } from './launch.js';
+import { useInstall } from './installFlow.js';
+import { openPage } from './layoutActions.js';
 import { queryClient } from './queries.js';
-import { ExploreView } from './ExploreView.js';
-import { useExtensionsTab } from './ExtensionsNav.js';
 import { ExtensionSettings } from './extensionUi.js';
 
-const KEY = ['extensions'] as const;
-const refresh = (): void => void queryClient.invalidateQueries({ queryKey: KEY });
+export const KEY = ['extensions'] as const;
+export const refresh = (): void => void queryClient.invalidateQueries({ queryKey: KEY });
 
 const newTag = (): string => ` (${t('ext.new')})`;
 const joined = (a: string, b: string): string => `${a} — ${b}`;
@@ -243,7 +242,7 @@ function Activity({ id }: { readonly id: string }): ReactNode {
   );
 }
 
-function Installed({
+export function Installed({
   ext,
   waiting,
   revoked,
@@ -415,121 +414,25 @@ function Installed({
   );
 }
 
-export function ExtensionsView(): ReactNode {
+/** The install page: the consent for the package that was picked or fetched. */
+export function InstallPage(): ReactNode {
+  const pending = useInstall((s) => s.pending);
   const list = useQuery({
     queryKey: KEY,
     queryFn: () => unwrap(api.extensions.list({})),
-    refetchInterval: 3000,
   });
-  const [pending, setPending] = useState<PendingInstallDto>();
-  const tab = useExtensionsTab((s) => s.tab);
-  const store = useQuery({
-    queryKey: [...KEY, 'store-status'],
-    queryFn: () => unwrap(api.extensions.storeStatus({})),
-    refetchInterval: 5000,
-  });
-  const check = (): void => {
-    void attempt(async () => {
-      await unwrap(api.extensions.storeStatus({ check: true }));
-      refresh();
-      notify({ title: t('store.checked') });
-    }, t('ext.failed'));
-  };
-  const pick = (kind: 'zip' | 'folder' | 'startup'): void => {
-    void attempt(async () => {
-      const r = await unwrap(api.extensions.pickPackage({ kind }));
-      if (r.pending !== null) setPending(r.pending);
-    }, t('ext.failed'));
-  };
-  useEffect(() => {
-    // Main hands the file over once; the consent dialog is the same as for a picked one.
-    if (installRequested) pick('startup');
-  }, []);
-  const items = list.data ?? [];
-  // Emergency stop: every extension off at once; each can be turned on again by itself.
-  const stopAll = (): void => {
-    void attempt(async () => {
-      for (const e of items.filter((x) => x.status === 'active')) {
-        await unwrap(api.extensions.setEnabled({ id: e.id, enabled: false }));
-      }
-      await list.refetch();
-    }, t('ext.failed'));
-  };
+  if (pending === undefined) return null;
   return (
-    <div
-      style={{
-        padding: 16,
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 12,
-        blockSize: '100%',
-        overflow: 'auto',
-      }}
-    >
-      <div style={{ ...row, justifyContent: 'space-between' }}>
-        <h1 style={{ margin: 0, fontSize: 18 }}>
-          {tab === 'explore' ? t('ext.tabExplore') : t('ext.title')}
-        </h1>
-        <span style={row}>
-          {tab === 'installed' && store.data?.signedIn === true && items.length > 0 && (
-            <Button variant="secondary" onPress={check}>
-              {t('store.check')}
-            </Button>
-          )}
-          {items.some((e) => e.status === 'active') && (
-            <Button variant="secondary" onPress={stopAll}>
-              {t('ext.stopAll')}
-            </Button>
-          )}
-          <Button
-            onPress={() => {
-              pick('zip');
-            }}
-          >
-            {t('ext.installZip')}
-          </Button>
-          {api.platform !== 'web' && (
-            <Button
-              variant="secondary"
-              onPress={() => {
-                pick('folder');
-              }}
-            >
-              {t('ext.installFolder')}
-            </Button>
-          )}
-        </span>
-      </div>
-      {pending !== undefined && (
-        <Consent
-          key={pending.token}
-          pending={pending}
-          current={items.find((e) => e.id === pending.id)}
-          onDone={() => {
-            setPending(undefined);
-          }}
-        />
-      )}
-      {tab === 'explore' ? (
-        <ExploreView installed={items} onPending={setPending} />
-      ) : (
-        <>
-          {items.length === 0 && pending === undefined && (
-            <EmptyState title={t('ext.none')}>{t('ext.noneHelp')}</EmptyState>
-          )}
-          <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 }}>
-            {items.map((e) => (
-              <Installed
-                key={e.id}
-                ext={e}
-                waiting={store.data?.waiting.find((w) => w.id === e.id)?.version}
-                revoked={store.data?.revoked.find((r) => r.id === e.id)?.reason}
-                onPending={setPending}
-              />
-            ))}
-          </ul>
-        </>
-      )}
+    <div style={{ padding: 16, display: 'grid', gap: 12, alignContent: 'start' }}>
+      <Consent
+        key={pending.token}
+        pending={pending}
+        current={(list.data ?? []).find((e) => e.id === pending.id)}
+        onDone={() => {
+          useInstall.setState({ pending: undefined });
+          openPage(`extension:${pending.id}`);
+        }}
+      />
     </div>
   );
 }

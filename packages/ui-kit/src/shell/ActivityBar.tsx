@@ -1,209 +1,95 @@
-import { type DragEvent, type ReactNode, useRef, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { ToggleButton, Toolbar } from 'react-aria-components';
 import { useI18n } from '../i18n/I18nProvider.js';
 import { Icon, type IconName } from '../icons/Icon.js';
 import { useContextMenu } from '../menus/ContextMenu.js';
 import type { MenuEntry } from '../menus/Menu.js';
 import { Tooltip } from '../overlays/Tooltip.js';
+import { beginDrag, type Dragged, endDrag, useDragged, useDropTarget } from './dnd.js';
+import { MaskIcon } from './MaskIcon.js';
 import styles from './shell.module.css';
 import { onToolbarHomeEndCapture } from './toolbar-keys.js';
 
+/** One container in the activity bar: it shows the icon of its top view. */
 export interface ActivityItem {
   readonly id: string;
   readonly label: string;
-  readonly icon: IconName;
+  readonly icon?: IconName | undefined;
+  /** An SVG address, for an extension's own icon; wins over `icon`. */
+  readonly iconUrl?: string | undefined;
   /** Count shown as a badge (0 or undefined: none). */
   readonly badge?: number | undefined;
-  /** `bottom`: Account and Settings, fixed at the end, not reorderable or hideable. */
+  /** `bottom`: Settings, fixed at the end, not movable and not a drop target. */
   readonly group?: 'top' | 'bottom' | undefined;
 }
 
+/** Where a drop landed: onto a container's icon, or between/after icons (a new container). */
+export type ActivityDrop = { readonly container: string } | { readonly index: number };
+
 export interface ActivityBarProps {
+  /** The containers, in display order. */
   readonly items: readonly ActivityItem[];
-  /** Order of the top-group ids (unknown ids are ignored; missing ones go last). */
-  readonly order: readonly string[];
-  readonly hidden: readonly string[];
   readonly activeId: string | null;
   /** Pressing the active item again is the app's cue to collapse the side bar (VS Code). */
   readonly onActivate: (id: string) => void;
-  readonly onOrderChange: (order: readonly string[]) => void;
-  readonly onHiddenChange: (hidden: readonly string[]) => void;
+  /** A view or a whole container was dropped (the app changes the layout). */
+  readonly onDropOn: (dragged: Dragged, target: ActivityDrop) => void;
+  /** Move one step up (`-1`) or down (`1`): the keyboard path of reordering. */
+  readonly onNudge: (id: string, by: -1 | 1) => void;
+  /** Move the container to the panel (the keyboard path of dragging it there). */
+  readonly onMoveToPanel?: ((id: string) => void) | undefined;
 }
 
-/** Top-group ids in display order. */
-export function orderedTopIds(items: readonly ActivityItem[], order: readonly string[]): string[] {
-  const top = items.filter((i) => i.group !== 'bottom').map((i) => i.id);
-  const known = order.filter((id) => top.includes(id));
-  return [...known, ...top.filter((id) => !known.includes(id))];
+function ActivityGlyph({ item }: { readonly item: ActivityItem }): ReactNode {
+  if (item.iconUrl !== undefined) return <MaskIcon url={item.iconUrl} />;
+  return <Icon name={item.icon ?? 'puzzle'} size="lg" />;
 }
-
-/** Move `id` one step (`-1` up, `+1` down) or to `toIndex`. */
-export function moveId(order: readonly string[], id: string, toIndex: number): string[] {
-  const from = order.indexOf(id);
-  if (from < 0) return [...order];
-  const next = order.filter((x) => x !== id);
-  next.splice(Math.max(0, Math.min(next.length, toIndex)), 0, id);
-  return next;
-}
-
-const DRAG_TYPE = 'application/x-chrono-activity';
 
 /**
- * Vertical view switcher: an APG toolbar (one Tab stop, arrows move, Home/End). Each item has a
- * tooltip and an accessible name with its badge count. Reorder by drag, or with the context menu
- * (right-click, Shift+F10, menu key): Move up / Move down / Hide.
+ * Vertical container switcher: an APG toolbar (one Tab stop, arrows move, Home/End). Each item has
+ * a tooltip and an accessible name with its badge count. Drag an icon to reorder; drop a view on an
+ * icon to join that container, or on the empty part to make a new one. The context menu
+ * (right-click, Shift+F10, menu key) is the keyboard path: Move up / Move down / Move to panel.
  */
 export function ActivityBar({
   items,
-  order,
-  hidden,
   activeId,
   onActivate,
-  onOrderChange,
-  onHiddenChange,
+  onDropOn,
+  onNudge,
+  onMoveToPanel,
 }: ActivityBarProps): ReactNode {
   const { t } = useI18n();
-  const [dropTarget, setDropTarget] = useState<string | null>(null);
   const [menuFor, setMenuFor] = useState<string | null>(null);
-  const dragging = useRef<string | null>(null);
-  const top = orderedTopIds(items, order);
-  const byId = new Map(items.map((i) => [i.id, i]));
-  const visibleTop = top.filter((id) => !hidden.includes(id));
+  const dragged = useDragged();
+  const top = items.filter((i) => i.group !== 'bottom');
   const bottom = items.filter((i) => i.group === 'bottom');
+  const menuIndex = menuFor === null ? -1 : top.findIndex((i) => i.id === menuFor);
 
-  const showPrefix = 'show:';
-  const shownSection: MenuEntry = {
-    kind: 'section',
-    id: 'views',
-    title: t('activity.shownViews'),
-    selectionMode: 'multiple',
-    selectedKeys: visibleTop.map((x) => showPrefix + x),
-    onSelectionChange: (keys) => {
-      const shownIds = keys.map((k) => k.slice(showPrefix.length));
-      onHiddenChange(top.filter((x) => !shownIds.includes(x)));
+  const entries: MenuEntry[] = [
+    { id: 'move-up', label: t('activity.moveUp'), isDisabled: menuIndex <= 0 },
+    {
+      id: 'move-down',
+      label: t('activity.moveDown'),
+      isDisabled: menuIndex < 0 || menuIndex === top.length - 1,
     },
-    items: top.map((x) => ({ id: showPrefix + x, label: byId.get(x)?.label ?? x })),
-  };
-  const menuIndex = menuFor === null ? -1 : visibleTop.indexOf(menuFor);
-  const entries: MenuEntry[] =
-    menuIndex < 0
-      ? [shownSection]
-      : [
-          { id: 'move-up', label: t('activity.moveUp'), isDisabled: menuIndex === 0 },
-          {
-            id: 'move-down',
-            label: t('activity.moveDown'),
-            isDisabled: menuIndex === visibleTop.length - 1,
-          },
-          { id: 'hide', label: t('activity.hide') },
-          { kind: 'separator', id: 'sep' },
-          shownSection,
-        ];
-
+    ...(onMoveToPanel ? [{ id: 'to-panel', label: t('activity.moveToPanel') }] : []),
+  ];
   const runAction = (action: string): void => {
     if (menuFor === null) return;
-    if (action === 'move-up' || action === 'move-down') {
-      const neighbour = visibleTop[action === 'move-up' ? menuIndex - 1 : menuIndex + 1];
-      if (neighbour !== undefined) onOrderChange(moveId(top, menuFor, top.indexOf(neighbour)));
-    } else if (action === 'hide') {
-      onHiddenChange([...hidden, menuFor]);
-    }
+    if (action === 'move-up') onNudge(menuFor, -1);
+    else if (action === 'move-down') onNudge(menuFor, 1);
+    else if (action === 'to-panel') onMoveToPanel?.(menuFor);
   };
-
   const menuLabel =
     menuFor === null
       ? t('shell.activityBar')
-      : t('activity.options', { label: byId.get(menuFor)?.label ?? '' });
+      : t('activity.options', { label: items.find((i) => i.id === menuFor)?.label ?? '' });
   const context = useContextMenu(entries, menuLabel, runAction);
 
-  // The dragged id lives in a ref: drag data is unreadable during dragover in browsers, and the
-  // reorder never leaves this window. setData is still needed for the drag to start everywhere.
-  const onDragStart = (e: DragEvent, id: string): void => {
-    dragging.current = id;
-    e.dataTransfer.setData(DRAG_TYPE, id);
-    e.dataTransfer.effectAllowed = 'move';
-  };
-  const onDragOver = (e: DragEvent, id: string): void => {
-    if (dragging.current === null) return;
-    e.preventDefault();
-    e.dataTransfer.dropEffect = 'move';
-    setDropTarget(id);
-  };
-  const onDrop = (e: DragEvent, id: string): void => {
-    const dragged = dragging.current;
-    dragging.current = null;
-    setDropTarget(null);
-    if (dragged === null || dragged === id) return;
-    e.preventDefault();
-    onOrderChange(moveId(top, dragged, top.indexOf(id)));
-  };
-  const onDragEnd = (): void => {
-    dragging.current = null;
-    setDropTarget(null);
-  };
-
-  const button = (item: ActivityItem, reorderable: boolean): ReactNode => {
-    const name =
-      item.badge !== undefined && item.badge > 0
-        ? t('activity.badge', { label: item.label, count: item.badge })
-        : item.label;
-    const toggle = (
-      <Tooltip content={item.label} placement="end">
-        <ToggleButton
-          id={`activity-${item.id}`}
-          aria-label={name}
-          isSelected={activeId === item.id}
-          onChange={() => {
-            onActivate(item.id);
-          }}
-          className={styles.activityItem}
-        >
-          <Icon name={item.icon} size="lg" />
-          {item.badge !== undefined && item.badge > 0 && (
-            <span className={styles.badge} aria-hidden>
-              {item.badge > 99 ? '99+' : item.badge}
-            </span>
-          )}
-        </ToggleButton>
-      </Tooltip>
-    );
-    if (!reorderable) return <div key={item.id}>{toggle}</div>;
-    // React Aria buttons drop `draggable` and drag handlers, so the slot around the button owns
-    // drag and drop, and catches the bubbling contextmenu / Shift+F10 before the toolbar does.
-    // Drag is the pointer path only: the context menu is the keyboard and single-pointer path.
-    return (
-      // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- drag source/target; keyboard path is the context menu
-      <div
-        key={item.id}
-        className={styles.activitySlot}
-        draggable
-        data-drop-target={dropTarget === item.id || undefined}
-        onDragStart={(e) => {
-          onDragStart(e, item.id);
-        }}
-        onDragOver={(e) => {
-          onDragOver(e, item.id);
-        }}
-        onDragLeave={() => {
-          setDropTarget(null);
-        }}
-        onDrop={(e) => {
-          onDrop(e, item.id);
-        }}
-        onDragEnd={onDragEnd}
-        onContextMenu={(e) => {
-          setMenuFor(item.id);
-          context.targetProps.onContextMenu(e);
-        }}
-        onKeyDown={(e) => {
-          setMenuFor(item.id);
-          context.targetProps.onKeyDown(e);
-        }}
-      >
-        {toggle}
-      </div>
-    );
-  };
+  const rest = useDropTarget((d) => {
+    onDropOn(d, { index: top.length });
+  });
 
   return (
     <>
@@ -213,17 +99,121 @@ export function ActivityBar({
           aria-label={t('shell.activityBar')}
           orientation="vertical"
           className={styles.activityBar}
+          data-dragging={dragged?.kind}
         >
           <div className={styles.activityGroup}>
-            {visibleTop.flatMap((id) => {
-              const item = byId.get(id);
-              return item ? [button(item, true)] : [];
-            })}
+            {top.map((item, index) => (
+              <ActivitySlot
+                key={item.id}
+                item={item}
+                active={activeId === item.id}
+                onActivate={onActivate}
+                onDropOn={(d) => {
+                  // A view joins the container; a container takes this container's place.
+                  onDropOn(d, d.kind === 'view' ? { container: item.id } : { index });
+                }}
+                onMenuFor={setMenuFor}
+                context={context.targetProps}
+              />
+            ))}
           </div>
-          <div className={styles.activityGroup}>{bottom.map((item) => button(item, false))}</div>
+          {/* The empty part: a view dropped here becomes a container of its own. */}
+          <div
+            className={styles.activityRest}
+            data-drop-target={rest.over || undefined}
+            {...rest.props}
+          />
+          <div className={styles.activityGroup}>
+            {bottom.map((item) => (
+              <div key={item.id}>
+                <ActivityButton item={item} active={activeId === item.id} onActivate={onActivate} />
+              </div>
+            ))}
+          </div>
         </Toolbar>
       </div>
       {context.menu}
     </>
+  );
+}
+
+function ActivityButton({
+  item,
+  active,
+  onActivate,
+}: {
+  readonly item: ActivityItem;
+  readonly active: boolean;
+  readonly onActivate: (id: string) => void;
+}): ReactNode {
+  const { t } = useI18n();
+  const name =
+    item.badge !== undefined && item.badge > 0
+      ? t('activity.badge', { label: item.label, count: item.badge })
+      : item.label;
+  return (
+    <Tooltip content={item.label} placement="end">
+      <ToggleButton
+        id={`activity-${item.id}`}
+        aria-label={name}
+        isSelected={active}
+        onChange={() => {
+          onActivate(item.id);
+        }}
+        className={styles.activityItem}
+      >
+        <ActivityGlyph item={item} />
+        {item.badge !== undefined && item.badge > 0 && (
+          <span className={styles.badge} aria-hidden>
+            {item.badge > 99 ? '99+' : item.badge}
+          </span>
+        )}
+      </ToggleButton>
+    </Tooltip>
+  );
+}
+
+function ActivitySlot({
+  item,
+  active,
+  onActivate,
+  onDropOn,
+  onMenuFor,
+  context,
+}: {
+  readonly item: ActivityItem;
+  readonly active: boolean;
+  readonly onActivate: (id: string) => void;
+  readonly onDropOn: (dragged: Dragged) => void;
+  readonly onMenuFor: (id: string) => void;
+  readonly context: ReturnType<typeof useContextMenu>['targetProps'];
+}): ReactNode {
+  // A container never lands on itself.
+  const drop = useDropTarget(onDropOn, (d) => !(d.kind === 'container' && d.id === item.id));
+  // React Aria buttons drop `draggable` and drag handlers, so the slot around the button owns
+  // drag and drop, and catches the bubbling contextmenu / Shift+F10 before the toolbar does.
+  return (
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- drag source/target; keyboard path is the context menu
+    <div
+      className={styles.activitySlot}
+      draggable
+      data-container={item.id}
+      data-drop-target={drop.over || undefined}
+      onDragStart={(e) => {
+        beginDrag(e, { kind: 'container', id: item.id });
+      }}
+      onDragEnd={endDrag}
+      {...drop.props}
+      onContextMenu={(e) => {
+        onMenuFor(item.id);
+        context.onContextMenu(e);
+      }}
+      onKeyDown={(e) => {
+        onMenuFor(item.id);
+        context.onKeyDown(e);
+      }}
+    >
+      <ActivityButton item={item} active={active} onActivate={onActivate} />
+    </div>
   );
 }

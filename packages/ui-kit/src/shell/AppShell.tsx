@@ -17,25 +17,32 @@ export interface SidebarLimits {
 }
 
 export const PRIMARY_SIDEBAR_LIMITS: SidebarLimits = { min: 170, max: 640, defaultSize: 260 };
-export const SECONDARY_SIDEBAR_LIMITS: SidebarLimits = { min: 220, max: 720, defaultSize: 320 };
+export type PanelPosition = 'right' | 'bottom';
+
+/** The panel width when it sits on the right, its height when it sits at the bottom. */
+export const PANEL_LIMITS: Record<PanelPosition, SidebarLimits> = {
+  right: { min: 220, max: 720, defaultSize: 320 },
+  bottom: { min: 120, max: 640, defaultSize: 260 },
+};
 
 export interface AppShellProps {
   readonly titleBar: ReactNode;
   readonly activityBar?: ReactNode;
   readonly sidebar?: ReactNode;
-  readonly secondarySidebar?: ReactNode;
+  /** The panel (title bar and body): beside the main region or under it. */
+  readonly panel?: ReactNode;
   readonly statusBar?: ReactNode;
   /** The main region (calendar, dashboard, editors). */
   readonly children: ReactNode;
   readonly sidebarState?: SidebarState | undefined;
   readonly onSidebarStateChange?: ((state: SidebarState) => void) | undefined;
-  readonly secondaryState?: SidebarState | undefined;
-  readonly onSecondaryStateChange?: ((state: SidebarState) => void) | undefined;
+  readonly panelState?: SidebarState | undefined;
+  readonly onPanelStateChange?: ((state: SidebarState) => void) | undefined;
+  readonly panelPosition?: PanelPosition | undefined;
   readonly sidebarLimits?: SidebarLimits | undefined;
-  readonly secondaryLimits?: SidebarLimits | undefined;
-  /** Landmark names; default to the generic "Primary side bar" / "Secondary side bar". */
+  /** Landmark names; default to the generic "Primary side bar" / "Panel". */
   readonly sidebarLabel?: string | undefined;
-  readonly secondaryLabel?: string | undefined;
+  readonly panelLabel?: string | undefined;
   /** Focus mode (chat §5.3): only the title bar and the main region stay. */
   readonly focusMode?: boolean | undefined;
   readonly mainLabel?: string | undefined;
@@ -52,17 +59,17 @@ export function AppShell({
   titleBar,
   activityBar,
   sidebar,
-  secondarySidebar,
+  panel,
   statusBar,
   children,
   sidebarState = COLLAPSED,
   onSidebarStateChange,
-  secondaryState = COLLAPSED,
-  onSecondaryStateChange,
+  panelState = COLLAPSED,
+  onPanelStateChange,
+  panelPosition = 'right',
   sidebarLimits = PRIMARY_SIDEBAR_LIMITS,
-  secondaryLimits = SECONDARY_SIDEBAR_LIMITS,
   sidebarLabel,
-  secondaryLabel,
+  panelLabel,
   focusMode = false,
   mainLabel,
 }: AppShellProps): ReactNode {
@@ -70,7 +77,9 @@ export function AppShell({
   const root = useRef<HTMLDivElement>(null);
   const lastFocus = useRef(new WeakMap<Element, HTMLElement>());
   const showSidebar = sidebar !== undefined && !sidebarState.collapsed && !focusMode;
-  const showSecondary = secondarySidebar !== undefined && !secondaryState.collapsed && !focusMode;
+  const showPanel = panel !== undefined && !panelState.collapsed && !focusMode;
+  const panelLimits = PANEL_LIMITS[panelPosition];
+  const panelPx = showPanel ? `${String(panelState.size)}px` : '0';
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>): void => {
     if (e.key !== 'F6' || e.ctrlKey || e.altKey || e.metaKey || !root.current) return;
@@ -90,6 +99,7 @@ export function AppShell({
       ref={root}
       className={styles.shell}
       data-focus-mode={focusMode || undefined}
+      data-panel-position={panelPosition}
       // Capture: React Aria widgets (toolbars, menus) stop keydown propagation.
       onKeyDownCapture={onKeyDown}
       onFocus={onFocus}
@@ -99,9 +109,10 @@ export function AppShell({
           showSidebar ? `${String(sidebarState.size)}px` : '0',
           '0',
           'minmax(0, 1fr)',
-          '0',
-          showSecondary ? `${String(secondaryState.size)}px` : '0',
+          ...(panelPosition === 'right' ? ['0', panelPx] : []),
         ].join(' '),
+        gridTemplateRows:
+          panelPosition === 'right' ? undefined : `auto minmax(0, 1fr) ${panelPx} auto`,
       }}
     >
       <header className={styles.titleArea} data-region="title">
@@ -154,34 +165,35 @@ export function AppShell({
       >
         {children}
       </main>
-      {showSecondary && onSecondaryStateChange && (
+      {showPanel && onPanelStateChange && (
         <div className={styles.split2}>
           <Splitter
-            label={t('shell.resizeSecondary')}
-            controls="chrono-secondary-sidebar"
+            label={t('shell.resizePanel')}
+            controls="chrono-panel"
             paneSide="end"
-            size={secondaryState.size}
-            min={secondaryLimits.min}
-            max={secondaryLimits.max}
-            defaultSize={secondaryLimits.defaultSize}
+            orientation={panelPosition === 'right' ? 'vertical' : 'horizontal'}
+            size={panelState.size}
+            min={panelLimits.min}
+            max={panelLimits.max}
+            defaultSize={panelLimits.defaultSize}
             onSizeChange={(size) => {
-              onSecondaryStateChange({ size, collapsed: false });
+              onPanelStateChange({ size, collapsed: false });
             }}
             onCollapsedChange={(collapsed) => {
-              onSecondaryStateChange({ ...secondaryState, collapsed });
+              onPanelStateChange({ ...panelState, collapsed });
             }}
           />
         </div>
       )}
-      {secondarySidebar !== undefined && (
+      {panel !== undefined && (
         <aside
-          id="chrono-secondary-sidebar"
-          className={styles.secondaryArea}
-          aria-label={secondaryLabel ?? t('shell.secondarySidebar')}
-          data-region="secondary"
-          hidden={!showSecondary}
+          id="chrono-panel"
+          className={styles.panelArea}
+          aria-label={panelLabel ?? t('shell.panel')}
+          data-region="panel"
+          hidden={!showPanel}
         >
-          {secondarySidebar}
+          {panel}
         </aside>
       )}
       {statusBar !== undefined && (

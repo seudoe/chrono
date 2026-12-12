@@ -1,10 +1,22 @@
 import { create } from 'zustand';
 import type { CalendarView } from '@chrono/ui-kit';
 import type { PlainDate } from '@chrono/core';
+import type { Layout, Place } from '../layout/model.js';
+import { reveal, SETTINGS, settle, type Open } from '../layout/workbench.js';
 
-export type ActivityId =
-  'calendar' | 'search' | 'extensions' | 'devtools' | 'settings' | `view:${string}`;
-export type SecondaryTab = 'details' | 'assistant';
+/** What the main view shows (prompt 15 §7). */
+export type MainPage =
+  | 'calendar'
+  | 'settings'
+  | 'trash'
+  /** The install consent for a package that was picked or fetched. */
+  | 'install'
+  | `extension:${string}`
+  /** A main-view page of an extension: `view:<extension id>:<view id>`. */
+  | `view:${string}`;
+
+/** The starting layout is built from the views the app knows; this is the empty one before that. */
+export const NO_LAYOUT: Layout = { sidebar: [], panel: [] };
 
 export interface Selection {
   readonly itemId: string | null;
@@ -13,10 +25,20 @@ export interface Selection {
 
 export interface UiState {
   // layout
-  activity: ActivityId;
+  /** The main view. */
+  page: MainPage;
+  /** Where `< Calendar` came from; the calendar offers a button back to it. */
+  returnPage: MainPage | null;
+  /** Which tabs are in which container, in order: the part that follows the person's account. */
+  layout: Layout;
+  /** The container each place shows now. */
+  open: Open;
   sidebar: { size: number; collapsed: boolean };
-  secondary: { size: number; collapsed: boolean };
-  secondaryTab: SecondaryTab;
+  /** Collapsed means closed: the X hides the panel and its title bar. */
+  panel: { size: number; collapsed: boolean };
+  panelPosition: 'right' | 'bottom';
+  /** Tabs whose section is folded up inside a container that shows several. */
+  collapsedViews: ReadonlySet<string>;
   focusMode: boolean;
   // calendar
   view: CalendarView;
@@ -50,10 +72,14 @@ export interface UiActions {
 }
 
 export const useUi = create<UiState & UiActions>((set) => ({
-  activity: 'calendar',
+  page: 'calendar',
+  returnPage: null,
+  layout: NO_LAYOUT,
+  open: { sidebar: null, panel: null },
   sidebar: { size: 300, collapsed: false },
-  secondary: { size: 360, collapsed: true },
-  secondaryTab: 'details',
+  panel: { size: 360, collapsed: true },
+  panelPosition: 'right',
+  collapsedViews: new Set(),
   focusMode: false,
   view: 'week',
   date: null,
@@ -81,17 +107,51 @@ export const useUi = create<UiState & UiActions>((set) => ({
       selection: { itemId, seriesRecurrenceId },
       editing: false,
       creating: null,
-      secondary: itemId === null ? s.secondary : { ...s.secondary, collapsed: false },
-      secondaryTab: itemId === null ? s.secondaryTab : 'details',
+      // Opening an item shows its details, wherever the person keeps that tab.
+      ...(itemId === null ? {} : revealPatch(s, 'details')),
     }));
   },
 }));
 
+/**
+ * What it takes to show a tab: its container becomes the open one of its place, the place opens
+ * (the sidebar, or the panel with its title bar) and the tab's section unfolds.
+ */
+export function revealPatch(
+  s: Pick<UiState, 'layout' | 'open' | 'sidebar' | 'panel' | 'collapsedViews'>,
+  viewId: string,
+): Partial<UiState> {
+  const shown = reveal(s.layout, s.open, viewId);
+  if (shown === undefined) return {};
+  const place: Place = shown.place;
+  const unfolded = new Set(s.collapsedViews);
+  unfolded.delete(viewId);
+  return {
+    open: shown.open,
+    collapsedViews: unfolded,
+    ...(place === 'sidebar'
+      ? { sidebar: { ...s.sidebar, collapsed: false } }
+      : { panel: { ...s.panel, collapsed: false } }),
+  };
+}
+
+/** A new layout, with `open` kept pointing at containers that exist. */
+export function layoutPatch(
+  s: Pick<UiState, 'open'>,
+  layout: Layout,
+): Pick<UiState, 'layout' | 'open'> {
+  return { layout, open: settle(layout, s.open) };
+}
+
+export { SETTINGS };
+
 /** The part of UI state that survives restarts (prompt 04 §3), stored through settings. */
 export interface PersistedUi {
-  activity: ActivityId;
+  open?: UiState['open'];
   sidebar: UiState['sidebar'];
-  secondary: UiState['secondary'];
+  panel?: UiState['panel'];
+  panelPosition?: UiState['panelPosition'];
+  collapsedViews?: string[];
   view: CalendarView;
   nDays: number;
   /** Directories the viewer switched off; new directories start visible. */
@@ -102,9 +162,11 @@ export interface PersistedUi {
 
 export function persistable(s: UiState, allDirectoryIds: readonly string[]): PersistedUi {
   return {
-    activity: s.activity,
+    open: s.open,
     sidebar: s.sidebar,
-    secondary: s.secondary,
+    panel: s.panel,
+    panelPosition: s.panelPosition,
+    collapsedViews: [...s.collapsedViews],
     view: s.view,
     nDays: s.nDays,
     unchecked: s.checked === null ? [] : allDirectoryIds.filter((id) => !s.checked?.has(id)),

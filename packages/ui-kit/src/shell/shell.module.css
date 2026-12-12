@@ -5,7 +5,7 @@
   grid-template-rows: auto minmax(0, 1fr) auto;
   grid-template-areas:
     'title title title title title title'
-    'activity sidebar split1 main split2 secondary'
+    'activity sidebar split1 main split2 panel'
     'status status status status status status';
   block-size: 100dvh;
   overflow: clip;
@@ -31,8 +31,9 @@
   border-inline-end: var(--border-width) solid var(--divider-subtle);
 }
 
-.secondaryArea {
-  grid-area: secondary;
+.panelArea {
+  grid-area: panel;
+  flex-direction: column;
   min-inline-size: 0;
   display: flex;
   overflow: hidden;
@@ -41,7 +42,7 @@
 }
 
 .sidebarArea[hidden],
-.secondaryArea[hidden] {
+.panelArea[hidden] {
   display: none;
 }
 
@@ -73,7 +74,7 @@
 
 .shell[data-focus-mode] .activityArea,
 .shell[data-focus-mode] .sidebarArea,
-.shell[data-focus-mode] .secondaryArea,
+.shell[data-focus-mode] .panelArea,
 .shell[data-focus-mode] .split1,
 .shell[data-focus-mode] .split2,
 .shell[data-focus-mode] .statusArea {
@@ -582,4 +583,165 @@ button.statusItem[data-hovered] {
   .sectionActions {
     opacity: 1;
   }
+}
+
+/* ---- Panel: beside the main region, or under it ---------------------------------------------- */
+.shell[data-panel-position='bottom'] {
+  grid-template-columns: auto auto 0 minmax(0, 1fr);
+  grid-template-areas:
+    'title title title title'
+    'activity sidebar split1 main'
+    'activity sidebar split1 panel'
+    'status status status status';
+}
+
+.shell[data-panel-position='bottom'] .panelArea {
+  border-inline-start: 0;
+  border-block-start: var(--border-width) solid var(--divider-subtle);
+}
+
+/* The splitter shares the panel cell, on its top edge. */
+.shell[data-panel-position='bottom'] .split2 {
+  grid-area: panel;
+  align-self: start;
+  block-size: 0;
+}
+
+.panelBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-block-size: var(--title-bar-height);
+  padding-inline: var(--space-3) var(--space-2);
+  border-block-end: var(--border-width) solid var(--divider-subtle);
+}
+
+.panelTabs {
+  display: flex;
+  flex: 1;
+  align-items: stretch;
+  align-self: stretch;
+  min-inline-size: 0;
+  overflow: hidden;
+}
+
+.panelTabSlot {
+  display: flex;
+  position: relative;
+  min-inline-size: 0;
+}
+
+.panelTab {
+  min-inline-size: 0;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-block-end: 2px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font: var(--font-section);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: default;
+}
+
+.panelTab[aria-selected='true'] {
+  color: var(--text);
+  border-block-end-color: var(--activity-bar-indicator);
+}
+
+.panelTab:hover {
+  color: var(--text);
+}
+
+.panelTab:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: calc(-1 * var(--focus-width));
+}
+
+.panelRest {
+  position: relative;
+  flex: 1;
+  min-inline-size: var(--space-6);
+}
+
+.panelActions {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.panelBody {
+  flex: 1;
+  min-block-size: 0;
+  overflow: auto;
+}
+
+.panelTabSlot[data-drop-target]::after,
+.panelRest[data-drop-target]::after {
+  content: '';
+  position: absolute;
+  inset-block: var(--space-2);
+  inset-inline-start: 0;
+  inline-size: 2px;
+  background: var(--drop-target-border);
+}
+
+/* The empty part of the activity bar takes the leftover height and is a drop target. */
+.activityRest {
+  position: relative;
+  flex: 1;
+  min-block-size: var(--space-6);
+}
+
+.activityRest[data-drop-target] {
+  background: color-mix(in oklab, var(--drop-target-border) 25%, transparent);
+}
+
+.maskIcon {
+  display: block;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  background: currentColor;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  -webkit-mask-size: contain;
+}
+
+/* A view title: draggable, and a drop target (the dropped view lands before it). */
+.viewHandle {
+  cursor: grab;
+}
+
+.viewHandle[data-drop-target] {
+  box-shadow: inset 0 2px 0 var(--drop-target-border);
+}
+
+.dropBody[data-drop-target] {
+  outline: 2px solid var(--drop-target-border);
+  outline-offset: -2px;
+}
+
+.containerBody {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: auto;
+}
+
+.containerBody[data-drop-target] {
+  outline: 2px solid var(--drop-target-border);
+  outline-offset: -2px;
+}
+
+.containerBody > .sidebarView {
+  flex: 1;
+  min-block-size: 0;
 }

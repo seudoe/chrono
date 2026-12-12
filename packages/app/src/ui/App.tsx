@@ -1,13 +1,12 @@
 import { CaptureTextDialog } from './CaptureTextDialog.js';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import {
-  ActivityBar,
   CommandPalette,
   AppShell,
+  Button,
   StatusBar,
   TitleBar,
   ToastRegion,
-  type ActivityItem,
   type StatusItem,
 } from '@chrono/ui-kit';
 import { t } from './i18n.js';
@@ -22,27 +21,27 @@ import {
   COMMANDS,
   paletteCommands,
 } from './commands.js';
-import { SecondaryPane } from './SecondaryPane.js';
 import { NotificationCentre } from './NotificationCentre.js';
 import { FirstRun } from './FirstRun.js';
 import { QuickAdd } from './QuickAdd.js';
-import { SettingsNav } from './SettingsNav.js';
 import { SettingsView } from './SettingsView.js';
-import { SearchView } from './SearchView.js';
 import { TrashView } from './TrashView.js';
-import { Explorer } from './Explorer.js';
-import { ExtensionsNav } from './ExtensionsNav.js';
-import { ExtensionsView } from './ExtensionsView.js';
+import { ExtensionPage } from './ExtensionPage.js';
+import { InstallPage } from './ExtensionsView.js';
+import { pickPackage } from './installFlow.js';
+import { goCalendar, openSettings, revealView, togglePanel } from './layoutActions.js';
+import { useLayout } from './layoutSync.js';
+import { usePageTitle } from './pageTitle.js';
+import { ActivityHost, PanelHost, SidebarHost } from './workbench.js';
 import {
   ExtensionPrompts,
   runExtensionCommand,
   useExtensionEvents,
   useExtensionUi,
 } from './extensionUi.js';
-import { ExtensionViews, viewKey } from './ExtensionViews.js';
-import { persistable, useUi, type ActivityId, type PersistedUi, type UiState } from './store.js';
+import { ExtensionViewHost } from './ExtensionViews.js';
+import { persistable, useUi, type PersistedUi, type UiState } from './store.js';
 import { devHostProfile, installRequested } from './launch.js';
-import DevPanel from './DevPanel.js';
 import {
   keys,
   queryClient,
@@ -59,16 +58,6 @@ function cssToHex(css: string, fallback: string): string {
   if (m === null) return fallback;
   return `#${[m[1], m[2], m[3]].map((x) => Number(x).toString(16).padStart(2, '0')).join('')}`;
 }
-
-const ACTIVITIES: readonly ActivityItem[] = [
-  { id: 'calendar', label: t('nav.calendar'), icon: 'calendar-days' },
-  { id: 'search', label: t('nav.search'), icon: 'search' },
-  { id: 'extensions', label: t('nav.extensions'), icon: 'puzzle' },
-  ...(devHostProfile === null
-    ? []
-    : [{ id: 'devtools', label: t('nav.devtools'), icon: 'keyboard' } as const]),
-  { id: 'settings', label: t('nav.settings'), icon: 'settings', group: 'bottom' },
-];
 
 /** Restores the saved layout once, then saves changes (debounced) back through `settings`. */
 /** Impossible to mistake for the real calendar. */
@@ -94,9 +83,11 @@ function usePersistedUi(): void {
       ...(saved === undefined
         ? {}
         : {
-            activity: saved.activity,
             sidebar: saved.sidebar,
-            secondary: saved.secondary,
+            ...(saved.panel === undefined ? {} : { panel: saved.panel }),
+            ...(saved.panelPosition === undefined ? {} : { panelPosition: saved.panelPosition }),
+            ...(saved.open === undefined ? {} : { open: saved.open }),
+            collapsedViews: new Set(saved.collapsedViews ?? []),
             view: saved.view,
             nDays: saved.nDays,
             expanded: new Set(saved.expanded),
@@ -104,8 +95,6 @@ function usePersistedUi(): void {
           }),
       checked,
       hydrated: true,
-      // `chrono install` opens straight on the installer.
-      ...(installRequested ? { activity: 'extensions' as const } : {}),
     });
   }, [hydrated, settings, dirs]);
 
@@ -115,9 +104,11 @@ function usePersistedUi(): void {
       useUi.subscribe((state, prev) => {
         if (!state.hydrated) return;
         const watched: (keyof UiState)[] = [
-          'activity',
+          'open',
           'sidebar',
-          'secondary',
+          'panel',
+          'panelPosition',
+          'collapsedViews',
           'view',
           'nDays',
           'checked',
@@ -164,18 +155,60 @@ function useAutoCheckNewDirectories(): void {
   }, [hydrated, dirs]);
 }
 
+/** The back bar of every page but the calendar: `< Calendar`, then what this page is. */
+function PageBar(): ReactNode {
+  const page = useUi((s) => s.page);
+  const title = usePageTitle(page);
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '6px 12px' }}>
+      <Button variant="secondary" icon="chevron-left" onPress={goCalendar}>
+        {t('nav.calendar')}
+      </Button>
+      <strong>{title}</strong>
+    </div>
+  );
+}
+
+function MainView({ viewer }: { readonly viewer: ReturnType<typeof useViewer> }): ReactNode {
+  const page = useUi((s) => s.page);
+  const views = useExtensionUi().views;
+  if (page === 'calendar') return <CalendarView viewer={viewer} />;
+  let body: ReactNode;
+  if (page === 'settings') body = <SettingsView />;
+  else if (page === 'trash') body = <TrashView />;
+  else if (page === 'install') body = <InstallPage />;
+  else if (page.startsWith('extension:'))
+    body = <ExtensionPage id={page.slice('extension:'.length)} />;
+  else {
+    const [, extensionId, viewId] = page.split(':');
+    const view = views.find((v) => v.extensionId === extensionId && v.id === viewId);
+    body = view === undefined ? null : <ExtensionViewHost view={view} />;
+  }
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', blockSize: '100%', minBlockSize: 0 }}>
+      <PageBar />
+      <div style={{ flex: 1, minBlockSize: 0, overflow: 'auto' }}>{body}</div>
+    </div>
+  );
+}
+
 export function App(): ReactNode {
   useChangeEvents();
   useExtensionEvents();
   const extensions = useExtensionUi();
   usePersistedUi();
+  useLayout();
   useAutoCheckNewDirectories();
+  useEffect(() => {
+    // `chrono install` opens straight on the installer.
+    if (!installRequested) return;
+    revealView('extensions');
+    pickPackage('startup');
+  }, []);
   const ui = useUi();
   const viewer = useViewer();
   const profile = useProfile().data;
   const dirs = useDirectories().data;
-  const [order, setOrder] = useState<readonly string[]>(ACTIVITIES.map((a) => a.id));
-  const [hidden, setHidden] = useState<readonly string[]>([]);
 
   useEffect(() => {
     const mac = api.platform === 'darwin';
@@ -217,12 +250,11 @@ export function App(): ReactNode {
         if (e.type === 'quick-add') useUi.getState().set({ quickAddOpen: true });
         if (e.type === 'new-item') useUi.getState().set({ creating: { draft: {} } });
         if (e.type === 'notification') useUi.getState().set({ centreOpen: true });
-        if (e.type === 'navigate' && e.payload === 'chrono://settings/account')
-          useUi.getState().set({ activity: 'settings' });
+        if (e.type === 'navigate' && e.payload === 'chrono://settings/account') openSettings();
         if (e.type === 'update-ready' && typeof e.payload === 'string')
           notify({ title: e.payload });
         if (e.type === 'open-item' && typeof e.payload === 'string') {
-          useUi.getState().set({ activity: 'calendar' });
+          useUi.getState().set({ page: 'calendar' });
           useUi.getState().select(e.payload);
         }
       }),
@@ -266,6 +298,15 @@ export function App(): ReactNode {
         tooltip: t('status.savedTip'),
       },
       { id: 'zone', text: viewer.zone, icon: 'clock', align: 'end', priority: 5 },
+      {
+        id: 'panel',
+        text: t('status.panel'),
+        icon: ui.panelPosition === 'bottom' ? 'panel-bottom' : 'panel-right',
+        align: 'end',
+        priority: 6,
+        tooltip: t('cmd.togglePanel'),
+        onPress: togglePanel,
+      },
       {
         id: 'bell',
         text: t('status.notifications'),
@@ -320,41 +361,16 @@ export function App(): ReactNode {
       });
     }
     return items;
-  }, [viewer.zone, profile?.safeMode, extensions.statusItems, extensions.progress]);
+  }, [
+    viewer.zone,
+    profile?.safeMode,
+    extensions.statusItems,
+    extensions.progress,
+    ui.panelPosition,
+  ]);
 
   const mac = api.platform === 'darwin';
-  const view = extensions.views.find((v) => viewKey(v) === ui.activity);
-  const activities: readonly ActivityItem[] = [
-    ...ACTIVITIES,
-    ...extensions.views.map((v) => ({
-      id: viewKey(v),
-      label: v.badge === null ? v.title : `${v.title} (${String(v.badge)})`,
-      icon: 'puzzle' as const,
-    })),
-  ];
-  const builtin: ReactNode =
-    // A sidebar view sits beside the calendar; so does a view that no longer exists.
-    ui.activity === 'calendar' || ui.activity.startsWith('view:') ? (
-      <CalendarView viewer={viewer} />
-    ) : ui.activity === 'search' ? (
-      ui.searchView === 'trash' ? (
-        <TrashView />
-      ) : (
-        <SearchView viewer={viewer} />
-      )
-    ) : ui.activity === 'devtools' ? (
-      <DevPanel />
-    ) : ui.activity === 'settings' ? (
-      <SettingsView />
-    ) : (
-      <ExtensionsView />
-    );
-  const main: ReactNode = (
-    <>
-      <div style={{ display: view?.location === 'main' ? 'none' : 'contents' }}>{builtin}</div>
-      <ExtensionViews active={ui.activity} location="main" />
-    </>
-  );
+  const main: ReactNode = <MainView viewer={viewer} />;
 
   return (
     <>
@@ -374,52 +390,18 @@ export function App(): ReactNode {
             insetEnd={mac ? 0 : 140}
           />
         }
-        activityBar={
-          <ActivityBar
-            items={activities}
-            order={[...order, ...activities.map((a) => a.id).filter((id) => !order.includes(id))]}
-            hidden={hidden}
-            onOrderChange={setOrder}
-            onHiddenChange={setHidden}
-            activeId={ui.activity}
-            onActivate={(id) => {
-              const next = id as ActivityId;
-              const own =
-                next === 'settings' ||
-                next === 'extensions' ||
-                next === 'devtools' ||
-                next.startsWith('view:');
-              useUi.getState().set({ activity: own ? next : 'calendar' });
-            }}
-          />
-        }
-        sidebar={
-          <>
-            {ui.activity === 'settings' ? (
-              <SettingsNav />
-            ) : ui.activity === 'extensions' ? (
-              <ExtensionsNav />
-            ) : dirs === undefined || view?.location === 'sidebar' ? null : (
-              <Explorer viewer={viewer} />
-            )}
-            <ExtensionViews active={ui.activity} location="sidebar" />
-          </>
-        }
-        secondarySidebar={
-          ui.activity === 'settings' ||
-          ui.activity === 'extensions' ||
-          ui.activity === 'devtools' ? null : (
-            <SecondaryPane viewer={viewer} />
-          )
-        }
+        activityBar={<ActivityHost />}
+        sidebar={dirs === undefined ? null : <SidebarHost viewer={viewer} />}
+        panel={<PanelHost viewer={viewer} />}
         statusBar={<StatusBar items={status} />}
         sidebarState={ui.sidebar}
         onSidebarStateChange={(s) => {
           useUi.getState().set({ sidebar: s });
         }}
-        secondaryState={ui.secondary}
-        onSecondaryStateChange={(s) => {
-          useUi.getState().set({ secondary: s });
+        panelState={ui.panel}
+        panelPosition={ui.panelPosition}
+        onPanelStateChange={(s) => {
+          useUi.getState().set({ panel: s });
         }}
         focusMode={ui.focusMode}
         mainLabel={t('nav.calendar')}

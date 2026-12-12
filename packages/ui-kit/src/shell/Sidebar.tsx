@@ -2,23 +2,98 @@ import { type KeyboardEvent, type PointerEvent, type ReactNode, useId, useRef } 
 import { Button, Disclosure, DisclosurePanel, Heading } from 'react-aria-components';
 import { useI18n } from '../i18n/I18nProvider.js';
 import { Icon, type IconName } from '../icons/Icon.js';
+import { useContextMenu } from '../menus/ContextMenu.js';
+import type { MenuEntry } from '../menus/Menu.js';
 import { Tabs } from '../navigation/Tabs.js';
 import { cx } from '../utils/props.js';
+import { beginDrag, type Dragged, endDrag, useDropTarget } from './dnd.js';
 import styles from './shell.module.css';
+
+/**
+ * What makes a view movable: its header is dragged, a dropped view lands before it, and its
+ * context menu (right-click, Shift+F10) offers the keyboard path (Move to…).
+ */
+export interface ViewHandle {
+  readonly id: string;
+  readonly menuLabel: string;
+  readonly entries: readonly MenuEntry[];
+  readonly onAction: (entryId: string) => void;
+  /** A view was dropped on this view's header. */
+  readonly onDropBefore: (dragged: Dragged) => void;
+}
+
+function useViewHandle(handle: ViewHandle | undefined): {
+  readonly props: Record<string, unknown>;
+  readonly menu: ReactNode;
+} {
+  const menu = useContextMenu(handle?.entries ?? [], handle?.menuLabel ?? '', (id) => {
+    handle?.onAction(id);
+  });
+  const drop = useDropTarget(
+    (d) => {
+      handle?.onDropBefore(d);
+    },
+    (d) => d.kind === 'view' && d.id !== handle?.id,
+  );
+  if (handle === undefined) return { props: {}, menu: null };
+  return {
+    menu: menu.menu,
+    props: {
+      draggable: true,
+      'data-view': handle.id,
+      'data-drop-target': drop.over || undefined,
+      onDragStart: (e: React.DragEvent) => {
+        beginDrag(e, { kind: 'view', id: handle.id });
+      },
+      onDragEnd: endDrag,
+      ...drop.props,
+      onContextMenu: menu.targetProps.onContextMenu,
+      onKeyDown: menu.targetProps.onKeyDown,
+    },
+  };
+}
+
+export interface ContainerBodyProps {
+  readonly children: ReactNode;
+  /** A view was dropped on the container (it joins at the end). */
+  readonly onDropView: (viewId: string) => void;
+}
+
+/** The body of a container: the place a dragged view is dropped to join it. */
+export function ContainerBody({ children, onDropView }: ContainerBodyProps): ReactNode {
+  const drop = useDropTarget(
+    (d) => {
+      onDropView(d.id);
+    },
+    (d) => d.kind === 'view',
+  );
+  return (
+    <div className={styles.containerBody} data-drop-target={drop.over || undefined} {...drop.props}>
+      {children}
+    </div>
+  );
+}
 
 export interface SidebarViewProps {
   readonly title: string;
   /** Header actions (IconButtons, a MenuButton). */
   readonly actions?: ReactNode;
+  readonly handle?: ViewHandle | undefined;
   readonly children: ReactNode;
 }
 
 /** A side-bar view: a header with title and actions, then stacked sections or content. */
-export function SidebarView({ title, actions, children }: SidebarViewProps): ReactNode {
+export function SidebarView({ title, actions, handle, children }: SidebarViewProps): ReactNode {
   const id = useId();
+  const grip = useViewHandle(handle);
   return (
     <section className={styles.sidebarView} aria-labelledby={id}>
-      <div className={styles.viewHeader}>
+      {grip.menu}
+      {}
+      <div
+        className={cx(styles.viewHeader, handle !== undefined && styles.viewHandle)}
+        {...grip.props}
+      >
         <h2 id={id} className={styles.viewTitle}>
           {title}
         </h2>
@@ -37,6 +112,7 @@ export interface SidebarSectionProps {
   readonly onExpandedChange?: ((expanded: boolean) => void) | undefined;
   /** Fixed height of the open section in px; `undefined` sizes it to its content. */
   readonly height?: number | undefined;
+  readonly handle?: ViewHandle | undefined;
   /** Gives the section a resize handle; called with `undefined` to restore the automatic height. */
   readonly onHeightChange?: ((height: number | undefined) => void) | undefined;
   readonly children: ReactNode;
@@ -58,10 +134,12 @@ export function SidebarSection({
   defaultExpanded = true,
   onExpandedChange,
   height,
+  handle,
   onHeightChange,
   children,
 }: SidebarSectionProps): ReactNode {
   const { t } = useI18n();
+  const grip = useViewHandle(handle);
   const panel = useRef<HTMLDivElement>(null);
   const drag = useRef<{ y: number; h: number } | null>(null);
   const current = (): number => height ?? panel.current?.offsetHeight ?? MIN_SECTION;
@@ -87,7 +165,12 @@ export function SidebarSection({
       {...(isExpanded !== undefined && { isExpanded })}
       {...(onExpandedChange && { onExpandedChange })}
     >
-      <div className={styles.sectionHeader}>
+      {grip.menu}
+      {}
+      <div
+        className={cx(styles.sectionHeader, handle !== undefined && styles.viewHandle)}
+        {...grip.props}
+      >
         <Heading level={3} style={{ display: 'contents' }}>
           <Button slot="trigger" className={styles.sectionToggle}>
             <Icon name="chevron-right" size="sm" className={styles.twisty} />

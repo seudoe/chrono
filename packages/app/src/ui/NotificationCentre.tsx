@@ -75,7 +75,7 @@ export function NotificationCentre(): ReactNode {
                   <Button
                     variant="secondary"
                     onPress={() => {
-                      useUi.getState().set({ activity: 'calendar', centreOpen: false });
+                      useUi.getState().set({ page: 'calendar', centreOpen: false });
                       if (e.itemId !== null) useUi.getState().select(e.itemId);
                     }}
                   >

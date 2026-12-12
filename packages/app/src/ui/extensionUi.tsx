@@ -10,7 +10,9 @@ import type { ExtensionPromptDto, ExtensionUiDto, ExtensionUiEvent } from '../ip
 import { api, unwrap } from './api.js';
 import { attempt, notify } from './actions.js';
 import { t } from './i18n.js';
+import { openPage, revealView } from './layoutActions.js';
 import { queryClient } from './queries.js';
+import { extViewId } from './views.js';
 
 const KEY = ['ext-ui'] as const;
 const EMPTY: ExtensionUiDto = {
@@ -29,6 +31,16 @@ export function useExtensionUi(): ExtensionUiDto {
   return q.data ?? EMPTY;
 }
 
+/** `views.reveal`: a main-view page opens, a tab shows wherever the person keeps it. */
+function revealExtensionView(extensionId: string, viewId: string): void {
+  const view = queryClient
+    .getQueryData<ExtensionUiDto>(KEY)
+    ?.views.find((v) => v.extensionId === extensionId && v.id === viewId);
+  if (view === undefined) return;
+  if (view.location === 'main') openPage(`view:${extensionId}:${viewId}`);
+  else revealView(extViewId(view));
+}
+
 /** Keeps the snapshot fresh and shows messages the main process forwards. */
 export function useExtensionEvents(): void {
   useEffect(
@@ -37,6 +49,7 @@ export function useExtensionEvents(): void {
         if (e.type !== 'ext-ui') return;
         const event = e.payload as ExtensionUiEvent;
         if (event.type === 'changed') void queryClient.invalidateQueries({ queryKey: KEY });
+        if (event.type === 'reveal') revealExtensionView(event.extensionId, event.viewId);
         if (event.type === 'message') {
           notify({
             title: event.text,
@@ -255,4 +268,9 @@ export function ExtensionSettings({ id }: { readonly id: string }): ReactNode {
       />
     </>
   );
+}
+
+/** True once the first snapshot of what extensions contribute has arrived. */
+export function useExtensionUiReady(): boolean {
+  return useQuery({ queryKey: KEY, queryFn: () => unwrap(api.extensions.ui({})) }).isSuccess;
 }

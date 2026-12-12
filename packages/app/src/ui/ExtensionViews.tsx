@@ -9,13 +9,11 @@ import publicTokens from '@chrono/ui-kit/public-tokens.json';
 import type { ExtensionUiDto, ExtensionUiEvent } from '../ipc/index.js';
 import { api } from './api.js';
 import { t } from './i18n.js';
-import { ExtensionMenu, useExtensionUi } from './extensionUi.js';
+import { ExtensionMenu } from './extensionUi.js';
 
 export type ViewInfo = ExtensionUiDto['views'][number];
 export const viewKey = (v: { extensionId: string; id: string }): string =>
   `view:${v.extensionId}:${v.id}`;
-
-const UNLOAD_HIDDEN_MS = 2 * 60_000;
 
 /** The public view tokens (03 §9) for the theme the app is showing now. */
 function tokens(): Record<string, string> {
@@ -146,44 +144,11 @@ function Frame({ view }: { readonly view: ViewInfo }): ReactNode {
   );
 }
 
-/**
- * Keeps a view alive while it is shown and for two minutes after, then unloads it. `active` is the
- * `viewKey` of the view to show in this slot, if any.
- */
-export function ExtensionViews(props: {
-  readonly active: string | null;
-  readonly location: ViewInfo['location'];
-}): ReactNode {
-  const views = useExtensionUi().views.filter((v) => v.location === props.location);
-  const [mounted, setMounted] = useState<readonly string[]>([]);
-  const active = views.some((v) => viewKey(v) === props.active) ? props.active : null;
-  if (active !== null && !mounted.includes(active)) setMounted([...mounted, active]);
-
-  useEffect(() => {
-    const timers = mounted
-      .filter((k) => k !== active)
-      .map((k) =>
-        window.setTimeout(() => {
-          setMounted((m) => m.filter((x) => x !== k));
-        }, UNLOAD_HIDDEN_MS),
-      );
-    return () => {
-      for (const x of timers) window.clearTimeout(x);
-    };
-  }, [mounted, active]);
-
+/** One extension view in a sidebar, the panel or the main view; it unloads when it is closed. */
+export function ExtensionViewHost({ view }: { readonly view: ViewInfo }): ReactNode {
   return (
-    <>
-      {views
-        .filter((v) => mounted.includes(viewKey(v)))
-        .map((v) => (
-          <div
-            key={viewKey(v)}
-            style={{ display: viewKey(v) === active ? 'block' : 'none', blockSize: '100%' }}
-          >
-            <Frame view={v} />
-          </div>
-        ))}
-    </>
+    <div style={{ blockSize: '100%', flex: 1, minBlockSize: 0 }}>
+      <Frame view={view} />
+    </div>
   );
 }

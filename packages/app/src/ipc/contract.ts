@@ -340,6 +340,12 @@ export const contract = {
       result: z.object({}),
       errors: ['NOT_FOUND', 'VALIDATION_FAILED'],
     }),
+    /** The icon of a view as a data address, or null when it has none or it is not a plain svg. */
+    viewIcon: method({
+      params: z.object({ id, path: z.string().min(1).max(200) }),
+      result: z.object({ dataUrl: z.string().nullable() }),
+      errors: [],
+    }),
     openView: method({
       params: z.object({ id, viewId: z.string().max(100) }),
       result: z.object({ opened: z.boolean() }),

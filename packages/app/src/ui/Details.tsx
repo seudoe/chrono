@@ -15,7 +15,6 @@ import {
   IconButton,
   InlineMessage,
   RecurrenceScopeDialog,
-  SidebarView,
   type EditScope,
 } from '@chrono/ui-kit';
 import { ExtensionFields, ExtensionMenu } from './extensionUi.js';
@@ -25,6 +24,7 @@ import { editorProblems, ItemEditor, type EditorValue } from './ItemEditor.js';
 import { t } from './i18n.js';
 import { queryClient, useDirectories, useItem, useSettings } from './queries.js';
 import { useUi } from './store.js';
+import { ViewBox } from './viewBox.js';
 import type { Viewer } from './viewer.js';
 
 /** Drafts live in memory and in settings (`drafts.<id|new>`) so they survive restarts. */
@@ -467,11 +467,15 @@ export function Details({ viewer }: { readonly viewer: Viewer }): ReactNode {
   }
 
   return (
-    <SidebarView
+    <ViewBox
       title={title}
-      actions={<IconButton label={t('details.close')} icon="x" onPress={close} />}
+      actions={
+        key === null && creating === null ? undefined : (
+          <IconButton label={t('details.close')} icon="x" onPress={close} />
+        )
+      }
     >
       {body}
-    </SidebarView>
+    </ViewBox>
   );
 }

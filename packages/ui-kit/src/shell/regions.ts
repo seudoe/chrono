@@ -1,12 +1,5 @@
 /** `data-region` values that F6 / Shift+F6 cycle through, in visual order (VS Code parts). */
-export const SHELL_REGIONS = [
-  'title',
-  'activity',
-  'sidebar',
-  'main',
-  'secondary',
-  'status',
-] as const;
+export const SHELL_REGIONS = ['title', 'activity', 'sidebar', 'main', 'panel', 'status'] as const;
 export type ShellRegion = (typeof SHELL_REGIONS)[number];
 
 const FOCUSABLE =

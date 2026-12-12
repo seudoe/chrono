@@ -168,28 +168,34 @@ export {
 export {
   AppShell,
   PRIMARY_SIDEBAR_LIMITS,
-  SECONDARY_SIDEBAR_LIMITS,
+  PANEL_LIMITS,
   type AppShellProps,
+  type PanelPosition,
   type SidebarLimits,
   type SidebarState,
 } from './shell/AppShell.js';
 export { TitleBar, type TitleBarProps } from './shell/TitleBar.js';
 export {
   ActivityBar,
-  moveId,
-  orderedTopIds,
   type ActivityBarProps,
+  type ActivityDrop,
   type ActivityItem,
 } from './shell/ActivityBar.js';
 export {
+  ContainerBody,
   SidebarSection,
   SidebarTabs,
   SidebarView,
+  type ContainerBodyProps,
   type SidebarSectionProps,
+  type ViewHandle,
   type SidebarTab,
   type SidebarTabsProps,
   type SidebarViewProps,
 } from './shell/Sidebar.js';
+export { PanelBar, type PanelBarProps, type PanelTab } from './shell/PanelBar.js';
+export { MaskIcon } from './shell/MaskIcon.js';
+export { type Dragged } from './shell/dnd.js';
 export { StatusBar, type StatusBarProps, type StatusItem } from './shell/StatusBar.js';
 export {
   Splitter,

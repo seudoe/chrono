@@ -4,16 +4,14 @@
  */
 import { useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Button, EmptyState, InlineMessage, TextField } from '@chrono/ui-kit';
+import { Button, InlineMessage, TextField } from '@chrono/ui-kit';
 import type { ExtensionInfoDto, PendingInstallDto } from '../ipc/index.js';
 import { api, unwrap } from './api.js';
 import { attempt } from './actions.js';
 import { t } from './i18n.js';
 import { queryClient } from './queries.js';
 
-const KEY = ['store'] as const;
-const SORTS = ['relevance', 'installs', 'rating', 'newest'] as const;
-type Sort = (typeof SORTS)[number];
+export const KEY = ['store'] as const;
 
 const card = {
   border: '1px solid var(--chrono-color-border, #8884)',
@@ -26,7 +24,7 @@ const row = { display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' } 
 const faint = { opacity: 0.7, fontSize: 13 } as const;
 const text = { whiteSpace: 'pre-wrap', margin: 0, overflowWrap: 'anywhere' } as const;
 
-const facts = (x: {
+export const facts = (x: {
   publisher: string;
   version: string;
   installs: number;
@@ -105,7 +103,9 @@ function ReviewForm(props: {
   );
 }
 
-function Detail(props: Props & { readonly id: string; readonly onBack: () => void }): ReactNode {
+export function StoreDetail(
+  props: Props & { readonly id: string; readonly quiet?: boolean },
+): ReactNode {
   const detail = useQuery({
     queryKey: [...KEY, props.id],
     queryFn: () => unwrap(api.extensions.storeDetail({ id: props.id })),
@@ -122,12 +122,9 @@ function Detail(props: Props & { readonly id: string; readonly onBack: () => voi
   };
   return (
     <section style={{ display: 'grid', gap: 10 }}>
-      <div style={row}>
-        <Button variant="secondary" onPress={props.onBack}>
-          {t('store.back')}
-        </Button>
-      </div>
-      {detail.error !== null && <InlineMessage tone="danger">{detail.error.message}</InlineMessage>}
+      {detail.error !== null && props.quiet !== true && (
+        <InlineMessage tone="danger">{detail.error.message}</InlineMessage>
+      )}
       {x !== undefined && (
         <>
           <div style={{ ...row, justifyContent: 'space-between' }}>
@@ -164,94 +161,6 @@ function Detail(props: Props & { readonly id: string; readonly onBack: () => voi
           ))}
         </>
       )}
-    </section>
-  );
-}
-
-export function ExploreView(props: Props): ReactNode {
-  const [q, setQ] = useState('');
-  const [category, setCategory] = useState('');
-  const [sort, setSort] = useState<Sort>('relevance');
-  const [open, setOpen] = useState<string>();
-  const found = useQuery({
-    queryKey: [...KEY, 'search', q, category, sort],
-    queryFn: () => unwrap(api.extensions.storeSearch({ q, category, sort })),
-    retry: false,
-    placeholderData: (previous) => previous,
-  });
-
-  if (open !== undefined) {
-    return (
-      <Detail
-        {...props}
-        id={open}
-        onBack={() => {
-          setOpen(undefined);
-        }}
-      />
-    );
-  }
-  const list = found.data?.extensions ?? [];
-  return (
-    <section style={{ display: 'grid', gap: 10 }}>
-      <div style={{ ...row, alignItems: 'end' }}>
-        <TextField label={t('store.search')} value={q} onChange={setQ} maxLength={100} />
-        <label style={row}>
-          {t('store.category')}
-          <select
-            value={category}
-            onChange={(e) => {
-              setCategory(e.target.value);
-            }}
-          >
-            <option value="">{t('store.all')}</option>
-            {(found.data?.categories ?? []).map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label style={row}>
-          {t('store.sort')}
-          <select
-            value={sort}
-            onChange={(e) => {
-              setSort(e.target.value as Sort);
-            }}
-          >
-            {SORTS.map((s) => (
-              <option key={s} value={s}>
-                {t(`store.sort.${s}`)}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      {found.error !== null && <InlineMessage tone="warning">{found.error.message}</InlineMessage>}
-      {found.error === null && found.isSuccess && list.length === 0 && (
-        <EmptyState title={t('store.none')}>{t('store.noneHelp')}</EmptyState>
-      )}
-      <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 }}>
-        {found.error === null &&
-          list.map((x) => (
-            <li key={x.id} style={card}>
-              <div style={{ ...row, justifyContent: 'space-between' }}>
-                <strong>{x.name}</strong>
-                <Button
-                  variant="secondary"
-                  onPress={() => {
-                    setOpen(x.id);
-                  }}
-                >
-                  {t('store.view')}
-                </Button>
-              </div>
-              <span style={faint}>{facts(x)}</span>
-              <span>{x.description}</span>
-            </li>
-          ))}
-      </ul>
     </section>
   );
 }

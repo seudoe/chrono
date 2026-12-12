@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { moveId, orderedTopIds } from './ActivityBar.js';
 import { fitByPriority } from './fit.js';
 
 describe('fitByPriority', () => {
@@ -27,25 +26,5 @@ describe('fitByPriority', () => {
     ];
     expect([...fitByPriority(tie, 110, 10)]).toEqual(['x', 'y']);
     expect([...fitByPriority(tie, 60, 10)]).toEqual(['y', 'z']);
-  });
-});
-
-describe('activity order', () => {
-  const items = [
-    { id: 'a', label: 'A', icon: 'folder' as const },
-    { id: 'b', label: 'B', icon: 'folder' as const },
-    { id: 'c', label: 'C', icon: 'folder' as const },
-    { id: 's', label: 'S', icon: 'settings' as const, group: 'bottom' as const },
-  ];
-
-  it('orders known ids first, appends new ones, ignores unknown and bottom ids', () => {
-    expect(orderedTopIds(items, ['c', 'zzz', 's', 'a'])).toEqual(['c', 'a', 'b']);
-  });
-
-  it('moves an id to an index, clamped', () => {
-    expect(moveId(['a', 'b', 'c'], 'a', 1)).toEqual(['b', 'a', 'c']);
-    expect(moveId(['a', 'b', 'c'], 'c', 0)).toEqual(['c', 'a', 'b']);
-    expect(moveId(['a', 'b', 'c'], 'a', 99)).toEqual(['b', 'c', 'a']);
-    expect(moveId(['a', 'b', 'c'], 'q', 0)).toEqual(['a', 'b', 'c']);
   });
 });

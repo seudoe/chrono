@@ -94,6 +94,7 @@ export async function handleExtensionsIpc(
     value: unknown;
     key: string;
     viewId: string;
+    path: string;
     message: unknown;
   };
   switch (channel) {
@@ -150,6 +151,8 @@ export async function handleExtensionsIpc(
       return reply(await runtime.settings(p.id));
     case 'extensions.setSetting':
       return reply(await runtime.setSetting(p.id, p.key, p.value));
+    case 'extensions.viewIcon':
+      return { ok: true, value: { dataUrl: await runtime.viewIcon(p.id, p.path) } };
     case 'extensions.openView':
       return { ok: true, value: { opened: runtime.openView(p.id, p.viewId) } };
     case 'extensions.closeView':

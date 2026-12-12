@@ -593,6 +593,25 @@ export abstract class ExtensionRuntime {
     );
   }
 
+  /**
+   * A view\'s icon as a `data:` address. Only a small, plain svg is passed on: no scripts, no
+   * outside references; it is drawn as a mask, never run as a page.
+   */
+  async viewIcon(id: string, path: string): Promise<string | null> {
+    const manifest = this.manager.manifestOf(id);
+    if (manifest?.contributes.views.some((v) => v.icon === path) !== true) {
+      return null;
+    }
+    const file = await this.manager.readPackageFile(id, path);
+    if (file === undefined || file.byteLength > 8 * 1024) return null;
+    const text = file.toString('utf8');
+    if (!/^\s*(<\?xml[^>]*>\s*)?<svg[\s>]/i.test(text)) return null;
+    if (/<script|<foreignObject|<image|\son\w+\s*=|href\s*=|url\(\s*['"]?(?!#)/i.test(text)) {
+      return null;
+    }
+    return `data:image/svg+xml;base64,${file.toString('base64')}`;
+  }
+
   openView(id: string, viewId: string): boolean {
     if (!this.hasView(id, viewId)) return false;
     this.openViews.add(`${id}/${viewId}`);

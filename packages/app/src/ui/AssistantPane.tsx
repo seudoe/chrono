@@ -15,6 +15,7 @@ import { useAssistant } from './assistantStore.js';
 import { t, type AppMessageKey } from './i18n.js';
 import { useItem } from './queries.js';
 import { useUi } from './store.js';
+import { openPage } from './layoutActions.js';
 
 const row = { display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' } as const;
 const quiet = { margin: 0, fontSize: 12, opacity: 0.75 } as const;
@@ -197,7 +198,7 @@ function Insights({
     if (action === undefined) return;
     void attempt(async () => {
       if (action.kind === 'open_day') {
-        useUi.getState().set({ activity: 'calendar', view: 'day', date: action.date });
+        useUi.getState().set({ page: 'calendar', view: 'day', date: action.date });
       } else if (action.kind === 'complete') {
         const changes = { status: 'completed' };
         await unwrap<unknown>(
@@ -435,7 +436,7 @@ export function AssistantPane(): ReactNode {
       {state.status === 'signedOut' && (
         <Button
           onPress={() => {
-            useUi.getState().set({ activity: 'settings' });
+            openPage('settings');
           }}
         >
           {t('ai.openAccount')}
