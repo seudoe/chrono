@@ -1103,3 +1103,25 @@ move the panel, `< Calendar` and the button back, and the layout saved to a sign
 **Fixed after (user report): the whole window scrolled.** The Year view's hidden screen-reader labels were positioned against the page and stretched it; the shell and the scrolling boxes now contain them, and the calendar has its own scroller under its toolbar. Checked in headless Edge at 1100x520: all five views leave the page still.
 
 **Added (user request): tabs glide when their sizes change** (180 ms; off with reduced motion). Done by animating from the old to the new height, since CSS cannot transition between a content height and a flex share.
+
+**Changed after (user request): the Assistant tab.** Header with a conversations button; a list with
+rename, pin, copy and delete per conversation; only the conversation scrolls and the message box stays
+put; answers are drawn as Markdown (links written out, never clickable); a greeting gets a reply.
+Conversations are saved to the account (`assistant_threads` on the server) with a copy on the device.
+Tools and limits are listed in `packages/ai/README.md`.
+
+**Errors and fixes**
+
+| Error                                                 | Fix                                                                                                                                                   |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Every message failed with "The provider answered 400" | Gemini sends two tool calls without numbers; they were glued into one broken call. Kept apart by id, and broken arguments in old history are replaced |
+| Status codes shown to the person                      | Plain sentences; the code goes to the server's window                                                                                                 |
+| Copy would have been refused on desktop               | The app origin may write (not read) the clipboard                                                                                                     |
+
+**Checked.** Typecheck, lint, tests, build, boundary and browser-bundle checks. In headless Edge against
+a local server with the real providers: Hi, two lookups in one turn, adding an event, rename, pin, copy,
+delete, and a device with no local copy getting the conversation back.
+
+**Left.** The desktop window was not tried by hand; the Assistant was tried in the panel, not in the
+sidebar. Undo on a card made on another device can be refused. `@chrono/desktop` extension runtime
+tests failed here while the development watcher was running.
