@@ -1125,3 +1125,21 @@ delete, and a device with no local copy getting the conversation back.
 **Left.** The desktop window was not tried by hand; the Assistant was tried in the panel, not in the
 sidebar. Undo on a card made on another device can be refused. `@chrono/desktop` extension runtime
 tests failed here while the development watcher was running.
+
+### Voice input, sync button, question counter
+
+**Built.** A microphone button in the Assistant (`Ctrl/⌘+Shift+S`, Escape cancels) that records, has
+the server write it down, and puts the words in the message box. "Sync now" in the conversations menu,
+which says whether it worked; the open Assistant also syncs every 30 seconds and on focus. "N questions
+left today" is always shown. Desktop allows the microphone (not the camera) for the app only.
+
+| Problem                                  | Fix                                                                |
+| ---------------------------------------- | ------------------------------------------------------------------ |
+| The counter only appeared under 11 left  | Always shown                                                       |
+| A failed sync was silent                 | "Sync now" reports signed out, offline or refused                  |
+| Ctrl+Shift+Space only pressed the button | A focused button takes the Space key; the shortcut is Ctrl+Shift+S |
+
+**Checked.** Typecheck, lint, tests, build, boundary and browser-bundle checks. In headless Edge with a
+recorded sentence as the microphone: shortcut, transcription by Groq, words in the box, sync message.
+
+**Left.** Voice input was not tried in the desktop window or with a real microphone.

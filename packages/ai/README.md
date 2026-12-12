@@ -55,6 +55,12 @@ Change permissions, install or enable extensions, export data, sign in or out, r
 keys, open attached files, or send anything anywhere. Folders can be hidden from it, or limited to
 "see only" or "only when busy", in Settings under Assistant.
 
+## Voice input
+
+The microphone button (or `Ctrl/⌘+Shift+S`) records up to 90 seconds; Escape cancels. The server has
+it written down by Groq `whisper-large-v3-turbo`, so it needs `GROQ_API_KEY`. The words go into the
+message box and are sent only when you press send. Audio is not stored. Limit: `AI_DAILY_VOICE` (100).
+
 ## Limits
 
 12 tool calls and 60 seconds per question, and 50 questions per person per day
