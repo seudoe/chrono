@@ -1057,3 +1057,40 @@ go back, and a review on the website.
 **Changed after (user request): one test admin.** `admin@gmail.com` / `password`, created in the
 database when the server starts, password sign-in only, and only on a server limited to this
 computer. `CHRONO_ADMIN_EMAILS` is gone. Replace this before going online.
+
+## Workbench layout (prompt 15)
+
+**Idea.** A window like VS Code: a main view, a side bar with an activity bar, and a panel. Every
+tab can be moved, and the places are the same on desktop and web.
+
+**Built.**
+
+- Containers that hold one or more tabs, moved by dragging or with "Move to…".
+- The panel (Details, Assistant), on the right or at the bottom, closed with its X, reopened from the
+  status bar or Ctrl+J.
+- Extensions: a searchable list in the side bar, one page per extension in the main view.
+- `< Calendar` on every page that replaces the calendar, and a button back from the calendar.
+- Tab places saved to the account; sizes and collapsed state stay on the device.
+- Extension manifest: `location: sidebar | panel | main` and `icon`; `api.views.reveal`.
+
+**Errors and fixes**
+
+| Error                                                   | Fix                                   |
+| ------------------------------------------------------- | ------------------------------------- |
+| Import cycle between the tab hosts and the tab contents | The tab box moved to `viewBox.tsx`    |
+| ui-kit coverage fell under its threshold                | A story that drags and uses the menus |
+| Details showed a close button with nothing selected     | Shown only while something is open    |
+
+**Checked.** Typecheck, lint, tests, build, boundary, browser-bundle, SDK and security checks. In headless
+Edge: drag a tab to another icon and to the empty part, reload, open Details from Create, close and
+move the panel, `< Calendar` and the button back, and the layout saved to a signed-in account.
+
+**Left**
+
+- The desktop window was not tried by hand.
+- Dragging with a real mouse was not tried; the browser checks sent drag events from a script.
+- A second device picking up the layout was only tested in code.
+- No installed extension with its own icon or panel view was tried in the running app.
+- A tab that is alone in the panel has no header to drag onto another tab: dragging its title moves
+  it, and stacking it needs "Move to…" from the side bar side.
+- A closed panel has no drop zone.

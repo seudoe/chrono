@@ -41,6 +41,13 @@ If a port or build is "already in use", an earlier copy is still running. Close 
   limited to this computer. Replace it before putting the server online.
 - **Google and GitHub sign-in:** off. They appear only if their keys are set.
 
+## The window
+
+Like VS Code: the main view (calendar, settings, an extension's page), the side bar with its
+activity bar, and the panel (Details and Assistant). Drag a tab, or right-click it and use "Move
+to…". Ctrl+J opens and closes the panel. Signed in, the places of your tabs follow you between
+desktop and web.
+
 ## The parts
 
 ### Server (`apps/backend`)
