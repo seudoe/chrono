@@ -43,10 +43,18 @@ export function isSafeExternalUrl(url: string): boolean {
 
 /**
  * Permissions the renderer may hold, for the app origin only: notifications, and putting text on
- * the clipboard ("Copy" in the assistant). Reading the clipboard stays refused.
+ * the clipboard ("Copy" in the assistant), and the microphone for voice input. Reading the
+ * clipboard and the camera stay refused.
  */
-export function permissionAllowed(permission: string, requestingUrl: string): boolean {
-  const allowed = permission === 'notifications' || permission === 'clipboard-sanitized-write';
+export function permissionAllowed(
+  permission: string,
+  requestingUrl: string,
+  media: readonly string[] = [],
+): boolean {
+  const microphone =
+    permission === 'media' && media.length > 0 && media.every((m) => m === 'audio');
+  const allowed =
+    microphone || permission === 'notifications' || permission === 'clipboard-sanitized-write';
   return allowed && isAppUrl(requestingUrl);
 }
 

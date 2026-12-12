@@ -52,6 +52,11 @@ describe('@security hardening rules', () => {
     expect(permissionAllowed('clipboard-read', 'chrono-app://app/index.html')).toBe(false);
     expect(permissionAllowed('notifications', 'chrono-app://app/index.html')).toBe(true);
     expect(permissionAllowed('media', 'chrono-app://app/index.html')).toBe(false);
+    expect(permissionAllowed('media', 'chrono-app://app/index.html', ['audio'])).toBe(true);
+    expect(permissionAllowed('media', 'chrono-app://app/index.html', ['video', 'audio'])).toBe(
+      false,
+    );
+    expect(permissionAllowed('media', 'https://evil.example', ['audio'])).toBe(false);
     expect(permissionAllowed('notifications', 'https://evil.example')).toBe(false);
   });
 });

@@ -111,10 +111,17 @@ function lockDownContents(contents: WebContents): void {
 
 function hardenSession(): void {
   const ses = session.defaultSession;
-  ses.setPermissionRequestHandler((wc, permission, callback) => {
-    callback(permissionAllowed(permission, wc.getURL()));
+  ses.setPermissionRequestHandler((wc, permission, callback, details) => {
+    const media = 'mediaTypes' in details ? (details.mediaTypes ?? []) : [];
+    callback(permissionAllowed(permission, wc.getURL(), media));
   });
-  ses.setPermissionCheckHandler((_wc, permission, origin) => permissionAllowed(permission, origin));
+  ses.setPermissionCheckHandler((_wc, permission, origin, details) =>
+    permissionAllowed(
+      permission,
+      origin,
+      details.mediaType === undefined ? [] : [details.mediaType],
+    ),
+  );
   ses.setDisplayMediaRequestHandler((_request, callback) => {
     callback({});
   });
