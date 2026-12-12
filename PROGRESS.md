@@ -1167,3 +1167,23 @@ sidebar date returning to Calendar.
 
 **Left:** the ten-minute unload is covered by a unit test only; the middle click, the right-click
 menu and the web app were not tried by hand; tabs cannot be dragged to reorder.
+
+## Extension views on web (N135–N136)
+
+**Idea:** an extension installed in the web app gets its activity bar icon, sidebar, panel and main
+view tab, as on desktop.
+
+**Built:** `apps/web/src/viewDocument.ts` (one self-contained page per view), `ext-view.html` and its
+policy in the server, `api.viewDocument` in the shared view frame, and the view bootstrap moved to
+`packages/app` so both apps use one copy.
+
+**Errors and fixes:**
+
+- Writing the view into its frame loads the frame a second time, which was read as the view
+  navigating away. The web frame now expects two loads.
+- After a reload the Extensions list was empty: the screens asked before the installed list was read.
+
+**Checked:** Event Studio in a headless browser: install from file, sidebar, Kanban tab, editor
+panel, saving an event, Ctrl+K from inside a view, reload. The desktop app still shows its views.
+
+**Left:** other browsers not tried; a running server must be restarted to send the new page's policy.
