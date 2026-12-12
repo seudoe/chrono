@@ -1101,3 +1101,5 @@ move the panel, `< Calendar` and the button back, and the layout saved to a sign
 **Changed after (user request): the sidebar and panel fit the window.** Open tabs split the column height and give way when another opens; each scrolls inside itself only if it must. Overview, the month and the short lists take their content height and the tree gets the rest. Only a window too short for every minimum scrolls the column. Checked in headless Edge at 1300x850 with the five explorer tabs.
 
 **Fixed after (user report): the whole window scrolled.** The Year view's hidden screen-reader labels were positioned against the page and stretched it; the shell and the scrolling boxes now contain them, and the calendar has its own scroller under its toolbar. Checked in headless Edge at 1100x520: all five views leave the page still.
+
+**Added (user request): tabs glide when their sizes change** (180 ms; off with reduced motion). Done by animating from the old to the new height, since CSS cannot transition between a content height and a flex share.

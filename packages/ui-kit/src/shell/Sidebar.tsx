@@ -14,6 +14,7 @@ import type { MenuEntry } from '../menus/Menu.js';
 import { Tabs } from '../navigation/Tabs.js';
 import { cx } from '../utils/props.js';
 import { beginDrag, type Dragged, endDrag, useDragged, useDropTarget } from './dnd.js';
+import { useSectionMotion } from './sectionMotion.js';
 import styles from './shell.module.css';
 
 /**
@@ -74,9 +75,12 @@ export function ContainerBody({
   onDropInto,
 }: ContainerBodyProps): ReactNode {
   const dragged = useDragged();
+  const column = useRef<HTMLDivElement>(null);
+  useSectionMotion(column);
   const drop = useDropTarget(onDropInto, (d) => !(d.kind === 'container' && d.id === containerId));
   return (
     <div
+      ref={column}
       className={styles.containerBody}
       data-dragging={dragged?.kind}
       data-drop-target={drop.over || undefined}
@@ -180,6 +184,7 @@ export function SidebarSection({
   return (
     <Disclosure
       className={styles.section}
+      data-section
       data-fit={fit || undefined}
       data-sized={height !== undefined || undefined}
       {...(height !== undefined && {

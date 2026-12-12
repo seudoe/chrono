@@ -387,6 +387,13 @@
   overflow: auto;
 }
 
+/* Closed means no height at once, not when the body is hidden a moment later. */
+.section:not([data-expanded]) > .sectionPanel {
+  flex: none;
+  block-size: 0;
+  overflow: hidden;
+}
+
 /* Drag the bottom edge to resize; double-click restores the automatic height. */
 .sectionGrip {
   position: absolute;
