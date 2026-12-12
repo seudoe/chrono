@@ -1,0 +1,253 @@
+/* The assistant tab: a header, a conversation that scrolls, and a message box that stays put. */
+.chrono-chat {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  block-size: 100%;
+  min-block-size: 220px;
+  overflow: clip;
+}
+.chrono-chat-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border-block-end: 1px solid var(--divider-subtle);
+}
+.chrono-chat-title {
+  flex: 1;
+  min-inline-size: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chrono-chat-log {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-block-size: 0;
+  padding: 12px 10px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+.chrono-chat-log > * {
+  flex: none;
+}
+.chrono-chat-user {
+  align-self: flex-end;
+  max-inline-size: 88%;
+  padding: 7px 11px;
+  border-radius: 14px 14px 4px;
+  background: color-mix(in oklab, var(--accent) 18%, transparent);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.chrono-chat-answer {
+  display: grid;
+  gap: 4px;
+  min-inline-size: 0;
+}
+.chrono-chat-answer p,
+.chrono-chat-answer ul,
+.chrono-chat-answer ol,
+.chrono-chat-answer pre,
+.chrono-chat-answer blockquote,
+.chrono-chat-answer h2,
+.chrono-chat-answer h3,
+.chrono-chat-answer h4 {
+  margin: 0 0 6px;
+}
+.chrono-chat-answer ul,
+.chrono-chat-answer ol {
+  padding-inline-start: 18px;
+}
+.chrono-chat-answer h2,
+.chrono-chat-answer h3,
+.chrono-chat-answer h4 {
+  font-size: 13px;
+}
+.chrono-chat-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.chrono-chat-quiet {
+  margin: 0;
+  font-size: 12px;
+  opacity: 0.7;
+}
+.chrono-chat-card {
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--divider-subtle);
+  border-radius: 10px;
+  background: var(--surface-raised);
+}
+.chrono-chat-hello {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 16px 8px 4px;
+  text-align: center;
+}
+.chrono-chat-hello strong {
+  font-size: 15px;
+}
+.chrono-chat-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+.chrono-chat-dots {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px 0;
+}
+.chrono-chat-dots i {
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  background: currentcolor;
+  animation: chrono-chat-blink 1.2s infinite ease-in-out both;
+}
+.chrono-chat-dots i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.chrono-chat-dots i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes chrono-chat-blink {
+  0%,
+  80%,
+  100% {
+    opacity: 0.2;
+  }
+  40% {
+    opacity: 0.8;
+  }
+}
+
+.chrono-chat-foot {
+  display: grid;
+  flex: none;
+  gap: 4px;
+  padding: 6px 8px 8px;
+}
+.chrono-chat-box {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  padding: 4px 4px 4px 10px;
+  border: 1px solid var(--control-border);
+  border-radius: 14px;
+  background: var(--field-bg);
+}
+.chrono-chat-box:focus-within {
+  border-color: var(--focus);
+}
+.chrono-chat-box textarea {
+  flex: 1;
+  min-inline-size: 0;
+  max-block-size: 120px;
+  padding: 5px 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 1.45;
+  resize: none;
+  field-sizing: content;
+}
+
+/* The list of conversations slides over the chat from the side. */
+.chrono-chat-shade {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border: 0;
+  background: rgb(0 0 0 / 0.28);
+}
+.chrono-chat-drawer {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  inline-size: min(300px, 88%);
+  border-inline-end: 1px solid var(--divider-subtle);
+  background: var(--surface);
+  box-shadow: 4px 0 16px rgb(0 0 0 / 0.18);
+  animation: chrono-chat-slide var(--motion-fast) var(--ease-standard);
+}
+@keyframes chrono-chat-slide {
+  from {
+    transform: translateX(-100%);
+  }
+}
+.chrono-chat-list {
+  flex: 1;
+  min-block-size: 0;
+  margin: 0;
+  padding: 4px;
+  overflow: hidden auto;
+  list-style: none;
+}
+.chrono-chat-group {
+  padding: 8px 8px 2px;
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.65;
+  text-transform: uppercase;
+}
+.chrono-chat-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 6px;
+}
+.chrono-chat-row:hover,
+.chrono-chat-row[data-current] {
+  background: var(--control-bg-hover);
+}
+.chrono-chat-pick {
+  flex: 1;
+  min-inline-size: 0;
+  padding: 6px 8px;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.chrono-chat-row input {
+  flex: 1;
+  min-inline-size: 0;
+  margin: 2px 4px;
+  padding: 3px 6px;
+  border: 1px solid var(--focus);
+  border-radius: 4px;
+  background: var(--field-bg);
+  color: inherit;
+  font: inherit;
+}
+@media (prefers-reduced-motion: reduce) {
+  .chrono-chat-drawer,
+  .chrono-chat-dots i {
+    animation: none;
+  }
+}

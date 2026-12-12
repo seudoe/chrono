@@ -84,10 +84,29 @@ function block(b: Block, i: number): ReactNode {
   }
 }
 
-export function Markdown({ source }: { readonly source: string }): ReactNode {
+/** Where a link may not be followed, it is written out with its address instead. */
+const unlinked = (blocks: readonly Block[]): Block[] =>
+  JSON.parse(
+    JSON.stringify(blocks, (_key, v: unknown) => {
+      const span = v as Span | null;
+      return typeof span === 'object' && span?.kind === 'link'
+        ? { kind: 'text', text: `${span.text} (${span.href})` }
+        : v;
+    }),
+  ) as Block[];
+
+export function Markdown({
+  source,
+  plainLinks = false,
+}: {
+  readonly source: string;
+  /** For text whose author should not be able to send the reader anywhere with one click. */
+  readonly plainLinks?: boolean;
+}): ReactNode {
+  const blocks = parseMarkdown(source);
   return (
     <div style={{ overflowWrap: 'anywhere', lineHeight: 1.55 }}>
-      {parseMarkdown(source).map(block)}
+      {(plainLinks ? unlinked(blocks) : blocks).map(block)}
     </div>
   );
 }
