@@ -130,6 +130,7 @@ export function OverviewView({ viewer }: { readonly viewer: Viewer }): ReactNode
   return (
     <ViewBox title={t('explorer.overview')}>
       <CounterStrip
+        stacked
         counters={{
           now: counters?.happeningNow ?? 0,
           active: counters?.activeCommitments ?? 0,

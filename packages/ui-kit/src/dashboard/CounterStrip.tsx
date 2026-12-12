@@ -19,6 +19,8 @@ export interface CounterStripProps {
   readonly onSelect: (kind: CounterKind) => void;
   /** Icon and number only (status bar). The full label stays the accessible name. */
   readonly condensed?: boolean | undefined;
+  /** One full-width row per counter, for a narrow column. */
+  readonly stacked?: boolean | undefined;
 }
 
 /**
@@ -29,12 +31,14 @@ export function CounterStrip({
   counters,
   onSelect,
   condensed = false,
+  stacked = false,
 }: CounterStripProps): ReactNode {
   const { t } = useI18n();
   return (
     <ul
       className={styles.counters}
       data-condensed={condensed || undefined}
+      data-stacked={stacked || undefined}
       aria-label={t('dashboard.counters.label')}
     >
       {COUNTER_KINDS.map((kind) => {

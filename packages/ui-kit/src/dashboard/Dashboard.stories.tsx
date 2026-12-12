@@ -42,6 +42,10 @@ export const CountersCondensed: Story = {
   render: () => <CounterStrip counters={COUNTERS} onSelect={fn()} condensed />,
 };
 
+export const CountersStacked: Story = {
+  render: () => <CounterStrip counters={COUNTERS} onSelect={fn()} stacked />,
+};
+
 export const Tracker: Story = {
   render: () => (
     <TrackerCard title="JEE Main 2027" status="in_progress" items={ITEMS} onOpenItem={fn()} />
