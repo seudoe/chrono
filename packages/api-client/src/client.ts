@@ -342,6 +342,39 @@ export function createApiClient(options: ClientOptions) {
         jobId,
         intervalSec,
       }),
+    /** Saved assistant conversations; a deleted one is listed until it ages out. */
+    chatList: () =>
+      json(
+        z.object({
+          threads: z.array(
+            z.object({ id: z.string(), changedAt: z.number(), deleted: z.boolean() }),
+          ),
+        }),
+        'GET',
+        '/v1/assistant/threads',
+      ),
+    chatGet: (id: string) =>
+      json(
+        z.object({ changedAt: z.number(), data: z.unknown() }),
+        'GET',
+        `/v1/assistant/threads/${encodeURIComponent(id)}`,
+      ),
+    chatPut: (id: string, changedAt: number, data: object) =>
+      json(
+        z.object({ saved: z.boolean() }),
+        'PUT',
+        `/v1/assistant/threads/${encodeURIComponent(id)}`,
+        {
+          changedAt,
+          data,
+        },
+      ),
+    chatDelete: (id: string, at: number) =>
+      json(
+        z.object({ deleted: z.boolean() }),
+        'DELETE',
+        `/v1/assistant/threads/${encodeURIComponent(id)}?at=${String(at)}`,
+      ),
     aiInfo: () => json(AiInfo, 'GET', '/v1/ai/info'),
     /** One model call, streamed. Throws `ApiError` before or during the answer. */
     aiChat: async function* (body: AiChatBody, signal: AbortSignal): AsyncGenerator<AiEvent> {

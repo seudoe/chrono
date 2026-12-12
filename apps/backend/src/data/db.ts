@@ -114,6 +114,10 @@ CREATE TABLE IF NOT EXISTS market_sessions (
 CREATE TABLE IF NOT EXISTS user_layout (
   user_id TEXT PRIMARY KEY, json TEXT NOT NULL, rev INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS assistant_threads (
+  user_id TEXT NOT NULL, id TEXT NOT NULL, changed_at INTEGER NOT NULL, json TEXT,
+  PRIMARY KEY (user_id, id)
+);
 CREATE TABLE IF NOT EXISTS ai_turns (
   user_id TEXT NOT NULL, turn_id TEXT NOT NULL, calls INTEGER NOT NULL, started_at INTEGER NOT NULL,
   PRIMARY KEY (user_id, turn_id)

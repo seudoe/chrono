@@ -162,4 +162,19 @@ describe('the AI stream', () => {
       code: 'AI_BAD_ANSWER',
     });
   });
+
+  it('saves, lists and deletes conversations', async () => {
+    const { api, calls } = client((url, init) => {
+      if (url.endsWith('/assistant/threads')) return reply({ threads: [] });
+      if (init.method === 'PUT') return reply({ saved: true });
+      if (init.method === 'DELETE') return reply({ deleted: true });
+      return reply({ changedAt: 2, data: { title: 'A' } });
+    }, 'token');
+    await expect(api.chatList()).resolves.toEqual({ threads: [] });
+    await expect(api.chatPut('a/b', 2, { title: 'A' })).resolves.toEqual({ saved: true });
+    await expect(api.chatGet('a/b')).resolves.toMatchObject({ changedAt: 2 });
+    await expect(api.chatDelete('a/b', 3)).resolves.toEqual({ deleted: true });
+    expect(calls[1]?.url).toBe('http://127.0.0.1:8787/v1/assistant/threads/a%2Fb');
+    expect(calls[3]?.url).toContain('a%2Fb?at=3');
+  });
 });

@@ -69,6 +69,37 @@ export function apiRoutes(deps: Deps): Hono<Env> {
     const b = await jsonBody(c, z.object({ layout: Layout }));
     return c.json({ rev: c.var.user.saveLayout(b.layout) });
   });
+  // Assistant conversations, so they are on every device. The apps own their shape; the server
+  // never reads them. A change older than the stored one is ignored.
+  const ChatId = z.string().min(1).max(100);
+  const Chat = z.object({
+    changedAt: z.number().int().min(0),
+    data: z.looseObject({
+      title: z.string().max(200),
+      messages: z.array(z.unknown()).max(500),
+      entries: z.array(z.unknown()).max(500),
+    }),
+  });
+  app.get('/assistant/threads', (c) => c.json({ threads: c.var.user.chats() }));
+  app.get('/assistant/threads/:id', (c) => {
+    const chat = c.var.user.chat(c.req.param('id'));
+    if (chat === undefined) throw new ApiError(404, 'NOT_FOUND', 'That conversation is gone.');
+    return c.json(chat);
+  });
+  app.put('/assistant/threads/:id', maxBody(4 * 1024 * 1024), async (c) => {
+    const b = await jsonBody(c, Chat);
+    c.var.user.saveChat(ChatId.parse(c.req.param('id')), b.changedAt, b.data);
+    return c.json({ saved: true });
+  });
+  app.delete('/assistant/threads/:id', (c) => {
+    const changedAt = Number(c.req.query('at') ?? now());
+    c.var.user.saveChat(
+      ChatId.parse(c.req.param('id')),
+      Number.isSafeInteger(changedAt) ? changedAt : now(),
+      null,
+    );
+    return c.json({ deleted: true });
+  });
   app.post('/auth/signout', (c) => {
     c.var.user.revokeDevice(c.var.session.deviceId, false, now());
     return c.json({ signedOut: true });

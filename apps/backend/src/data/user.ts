@@ -31,6 +31,9 @@ const SCHEMAS: Record<EntityType, z.ZodType> = {
 export const isValidEntity = (type: EntityType, entity: object): boolean =>
   SCHEMAS[type].safeParse(entity).success;
 
+/** Conversations and the marks of deleted ones; the oldest go first. */
+const MAX_CHAT_ROWS = 400;
+
 const parsed = (r: Row): object => JSON.parse(String(r.json)) as object;
 
 export interface DeviceInfo {
@@ -374,6 +377,9 @@ export function forUser(db: Db, userId: string) {
         conflicts: this.conflictsBetween(0, state().seq),
         installations: this.installations(),
         devices: this.devices(),
+        conversations: all(
+          'SELECT json FROM assistant_threads WHERE user_id = ? AND json IS NOT NULL ORDER BY changed_at',
+        ).map((r) => JSON.parse(String(r.json)) as unknown),
         files: all('SELECT sha256, size, mime FROM files WHERE user_id = ?'),
       };
     },
@@ -393,6 +399,45 @@ export function forUser(db: Db, userId: string) {
       );
       return rev;
     },
+    /**
+     * Assistant conversations, one document each. A deleted one stays as an empty row, so the
+     * person's other devices learn to drop it instead of sending it back.
+     */
+    chats(): { id: string; changedAt: number; deleted: boolean }[] {
+      return all(
+        'SELECT id, changed_at, json IS NULL AS gone FROM assistant_threads WHERE user_id = ? ORDER BY changed_at DESC',
+      ).map((r) => ({
+        id: String(r.id),
+        changedAt: Number(r.changed_at),
+        deleted: Number(r.gone) === 1,
+      }));
+    },
+    chat(id: string): { changedAt: number; data: unknown } | undefined {
+      const row = get(
+        'SELECT changed_at, json FROM assistant_threads WHERE user_id = ? AND id = ? AND json IS NOT NULL',
+        id,
+      );
+      return row === undefined
+        ? undefined
+        : { changedAt: Number(row.changed_at), data: JSON.parse(String(row.json)) as unknown };
+    },
+    /** Stores a conversation (`null` deletes it) unless a newer change is already there. */
+    saveChat(id: string, changedAt: number, data: unknown): void {
+      run(
+        `INSERT INTO assistant_threads(user_id, id, changed_at, json) VALUES (?, ?, ?, ?)
+         ON CONFLICT(user_id, id) DO UPDATE SET changed_at = excluded.changed_at, json = excluded.json
+         WHERE excluded.changed_at >= assistant_threads.changed_at`,
+        id,
+        changedAt,
+        data === null ? null : JSON.stringify(data),
+      );
+      run(
+        `DELETE FROM assistant_threads WHERE user_id = ? AND id IN (
+           SELECT id FROM assistant_threads WHERE user_id = ? ORDER BY changed_at DESC
+           LIMIT -1 OFFSET ${String(MAX_CHAT_ROWS)})`,
+        userId,
+      );
+    },
     deleteEverything(): void {
       db.transaction(() => {
         for (const table of [
@@ -410,6 +455,7 @@ export function forUser(db: Db, userId: string) {
           'ai_usage',
           'ai_turns',
           'user_layout',
+          'assistant_threads',
         ]) {
           run(`DELETE FROM ${table} WHERE user_id = ?`);
         }

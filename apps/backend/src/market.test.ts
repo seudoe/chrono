@@ -248,3 +248,30 @@ describe('the saved layout', () => {
     );
   });
 });
+
+describe('saved assistant conversations', () => {
+  const data = { title: 'Exams', messages: [], entries: [] };
+  it('keeps the newest change, per person, and remembers deletions', async () => {
+    const dev = await s.signIn('chats@example.com');
+    const other = await s.signIn('other-chats@example.com');
+    await dev.call('PUT', '/v1/assistant/threads/a', { changedAt: 5, data });
+    await dev.call('PUT', '/v1/assistant/threads/a', {
+      changedAt: 3,
+      data: { ...data, title: 'Older' },
+    });
+    expect((await dev.call('GET', '/v1/assistant/threads/a')).body).toEqual({ changedAt: 5, data });
+    expect((await other.call('GET', '/v1/assistant/threads/a')).status).toBe(404);
+    expect((await other.call('GET', '/v1/assistant/threads')).body).toEqual({ threads: [] });
+    expect((await dev.call('GET', '/v1/account/export')).body).toMatchObject({
+      conversations: [data],
+    });
+    await dev.call('DELETE', '/v1/assistant/threads/a?at=9');
+    expect((await dev.call('GET', '/v1/assistant/threads')).body).toEqual({
+      threads: [{ id: 'a', changedAt: 9, deleted: true }],
+    });
+    expect((await dev.call('GET', '/v1/assistant/threads/a')).status).toBe(404);
+    expect(
+      (await dev.call('PUT', '/v1/assistant/threads/b', { changedAt: 1, data: {} })).status,
+    ).toBe(400);
+  });
+});
