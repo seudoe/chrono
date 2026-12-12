@@ -1146,3 +1146,24 @@ The mic button sits beside the message box and is always shown: it was hidden wh
 server was older than voice input, and now says so instead.
 
 **Left.** Voice input was not tried in the desktop window or with a real microphone.
+
+### Main view tabs (N132–N134)
+
+**Idea:** every page of the main view is a tab in the title bar, like VS Code, so moving between
+extension views takes one click. Calendar is always first; the command box sits before it.
+
+**Built:** `layout/tabs.ts` (open, close, pin, which tabs stay loaded), `ui/MainTabs.tsx` (title
+bar and bodies), ui-kit `EditorTabs`, a visible command box (the palette existed on Ctrl+K but
+nothing on screen showed it), Settings with its groups inside the page, tab commands.
+
+**Errors and fixes:**
+
+- A narrow window squeezed the tabs to a few pixels: the strip now has a minimum width.
+- Moving a loaded iframe in the page reloads it, so bodies keep the order they were loaded in and
+  only the title bar reorders when a tab is pinned.
+
+**Checked:** in a desktop test copy: opening, pinning, Ctrl+W, a narrow window, a restart, and a
+sidebar date returning to Calendar.
+
+**Left:** the ten-minute unload is covered by a unit test only; the middle click, the right-click
+menu and the web app were not tried by hand; tabs cannot be dragged to reorder.
