@@ -316,7 +316,8 @@ export function CalendarView({ viewer }: { readonly viewer: Viewer }): ReactNode
           }, t('views.failed'));
         }}
       />
-      <div style={{ flex: 1, minBlockSize: 0 }}>{body}</div>
+      {/* The only part of the window that scrolls for the calendar: the toolbar stays put. */}
+      <div style={{ flex: 1, minBlockSize: 0, overflow: 'auto' }}>{body}</div>
       <span aria-live="polite" style={{ position: 'absolute', insetInlineStart: -9999 }}>
         {moveHint === null ? '' : `Move ${moveHint}: use the details panel to set a new time.`}
       </span>

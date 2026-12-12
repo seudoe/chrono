@@ -1,5 +1,7 @@
 /* ---- AppShell: VS Code region grid ---------------------------------------------------------- */
 .shell {
+  /* Clips anything absolutely positioned inside, so the window itself never scrolls. */
+  position: relative;
   display: grid;
   grid-template-columns: auto auto 0 minmax(0, 1fr) 0 auto;
   grid-template-rows: auto minmax(0, 1fr) auto;
@@ -47,6 +49,8 @@
 }
 
 .mainArea {
+  position: relative;
+  overflow: clip;
   grid-area: main;
   min-inline-size: 0;
   min-block-size: 0;
@@ -314,6 +318,7 @@
 }
 
 .viewBody {
+  position: relative;
   flex: 1;
   min-block-size: 0;
   overflow: auto;
@@ -375,6 +380,7 @@
 }
 
 .sectionPanel {
+  position: relative;
   display: flow-root;
   flex: 1 1 auto;
   min-block-size: 0;
@@ -763,6 +769,7 @@ button.statusItem[data-hovered] {
 }
 
 .containerBody {
+  position: relative;
   display: flex;
   flex-direction: column;
   flex: 1;

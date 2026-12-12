@@ -1,4 +1,6 @@
 .year {
+  /* Holds the hidden day labels, so they scroll with the months instead of stretching the page. */
+  position: relative;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
   gap: var(--space-5) var(--space-6);
