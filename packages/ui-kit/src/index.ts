@@ -194,6 +194,7 @@ export {
   type SidebarViewProps,
 } from './shell/Sidebar.js';
 export { PanelBar, type PanelBarProps, type PanelTab } from './shell/PanelBar.js';
+export { EditorTabs, type EditorTab, type EditorTabsProps } from './shell/EditorTabs.js';
 export { MaskIcon } from './shell/MaskIcon.js';
 export { type Dragged } from './shell/dnd.js';
 export { StatusBar, type StatusBarProps, type StatusItem } from './shell/StatusBar.js';

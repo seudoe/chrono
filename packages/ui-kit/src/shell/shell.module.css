@@ -207,6 +207,146 @@
   gap: var(--space-2);
 }
 
+.titleBar[data-tabbed] {
+  display: flex;
+  gap: var(--space-3);
+  padding-inline: calc(var(--space-4) + var(--inset-start, 0px))
+    calc(var(--space-4) + var(--inset-end, 0px));
+}
+
+.titleBar[data-tabbed] .titleLeading {
+  /* Keeps its size until the tabs are down to their minimum; then it gives way. */
+  flex: 0 1 auto;
+  overflow: hidden;
+}
+
+.titleBar[data-tabbed] .titleTrailing {
+  /* Never covered by tabs: where the window is dragged from when many are open. */
+  flex: 1 0 var(--space-7, 3rem);
+}
+
+.titleBar[data-tabbed] .titleLeading button {
+  min-block-size: 0;
+  block-size: calc(var(--title-bar-height) - 0.5rem);
+}
+
+.titleTabs {
+  display: flex;
+  flex: 0 0 auto;
+  flex-shrink: 1;
+  align-self: stretch;
+  min-inline-size: min(22rem, 45%);
+}
+
+/* ---- EditorTabs ---------------------------------------------------------------------------- */
+.editorTabs {
+  display: flex;
+  align-items: stretch;
+  min-inline-size: 0;
+  font: var(--font-ui);
+}
+
+.editorStrip {
+  display: flex;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: auto hidden;
+  /* Wheel events do not reach a window drag region. */
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
+
+/* A sliver, so a full strip shows that it scrolls without taking the tabs’ height. */
+.editorStrip::-webkit-scrollbar {
+  block-size: 3px;
+}
+
+.editorStrip::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, currentColor 40%, transparent);
+}
+
+.editorTab {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  inline-size: 14rem;
+  min-inline-size: 8rem;
+  padding-inline-end: var(--space-1, 0.25rem);
+  border-block-start: 2px solid transparent;
+  border-inline-end: var(--border-width) solid var(--divider-subtle);
+  color: var(--text-muted);
+}
+
+.editorTabs > .editorTab {
+  flex: none;
+  inline-size: auto;
+  min-inline-size: 0;
+}
+
+.editorTab[data-active] {
+  border-block-start-color: var(--activity-bar-indicator);
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  color: var(--text);
+}
+
+.editorTab[data-asleep] .editorTabName {
+  font-style: italic;
+  opacity: 0.6;
+}
+
+.editorTabName,
+.editorTabAction {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.editorTabName {
+  flex: 1;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  padding: 0 var(--space-3);
+}
+
+.editorTabTitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.editorTabAction {
+  flex: none;
+  align-self: center;
+  padding: 3px;
+  border-radius: 4px;
+}
+
+.editorTabAction:hover {
+  background: color-mix(in srgb, currentColor 18%, transparent);
+}
+
+.editorTabName:focus-visible,
+.editorTabAction:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: calc(-1 * var(--focus-width));
+}
+
+/* The pin of an unpinned tab only shows when the tab is pointed at or focused. */
+.editorTab:not([data-pinned], [data-active], :hover, :focus-within) .editorTabPin {
+  opacity: 0;
+}
+
+.editorTab[data-pinned] .editorTabPin {
+  color: var(--activity-bar-indicator);
+}
+
 /* ---- ActivityBar ---------------------------------------------------------------------------- */
 .activityBar {
   display: flex;

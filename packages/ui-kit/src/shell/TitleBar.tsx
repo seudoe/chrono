@@ -6,6 +6,11 @@ export interface TitleBarProps {
   readonly leading?: ReactNode;
   /** The central search / command box. */
   readonly center?: ReactNode;
+  /**
+   * Tabs, taking all the room after `leading` instead of a centred box. The bar then keeps a strip
+   * free at the end so the window can still be dragged.
+   */
+  readonly tabs?: ReactNode;
   readonly trailing?: ReactNode;
   /**
    * Space kept free for the OS window controls, in CSS px, from the desktop shell (prompt 04):
@@ -22,6 +27,7 @@ export interface TitleBarProps {
 export function TitleBar({
   leading,
   center,
+  tabs,
   trailing,
   insetStart = 0,
   insetEnd = 0,
@@ -31,9 +37,13 @@ export function TitleBar({
     '--inset-end': `${String(insetEnd)}px`,
   } as CSSProperties;
   return (
-    <div className={styles.titleBar} style={style}>
+    <div className={styles.titleBar} data-tabbed={tabs !== undefined || undefined} style={style}>
       <div className={styles.titleLeading}>{leading}</div>
-      <div className={styles.titleCenter}>{center}</div>
+      {tabs === undefined ? (
+        <div className={styles.titleCenter}>{center}</div>
+      ) : (
+        <div className={styles.titleTabs}>{tabs}</div>
+      )}
       <div className={styles.titleTrailing}>{trailing}</div>
     </div>
   );

@@ -12,6 +12,13 @@ declare const styles: {
   readonly contentSectionTitle: string;
   readonly contents: string;
   readonly dropBody: string;
+  readonly editorStrip: string;
+  readonly editorTab: string;
+  readonly editorTabAction: string;
+  readonly editorTabName: string;
+  readonly editorTabPin: string;
+  readonly editorTabTitle: string;
+  readonly editorTabs: string;
   readonly mainArea: string;
   readonly maskIcon: string;
   readonly measure: string;
@@ -53,6 +60,7 @@ declare const styles: {
   readonly titleBar: string;
   readonly titleCenter: string;
   readonly titleLeading: string;
+  readonly titleTabs: string;
   readonly titleTrailing: string;
   readonly toolbar: string;
   readonly twisty: string;
