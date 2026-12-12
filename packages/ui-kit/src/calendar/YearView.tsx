@@ -4,6 +4,7 @@ import { makeDate, yearOf } from './dates.js';
 import { MiniMonth } from './MiniMonth.js';
 import { useCalendarSettings } from './settings.js';
 import { useDateFocus } from './useDateFocus.js';
+import { useDayClicks } from './useDayClicks.js';
 import { useNow } from './useNow.js';
 import styles from './year.module.css';
 
@@ -16,6 +17,8 @@ export interface YearViewProps {
   readonly now?: number | undefined;
   /** A day was chosen: e.g. switch to that day's view. */
   readonly onOpenDay: (date: PlainDate) => void;
+  /** With it, a click adds on that date and a double click opens it. */
+  readonly onCreate?: ((date: PlainDate) => void) | undefined;
   /** Keyboard focus moved into another year: show it. */
   readonly onNavigate?: ((date: PlainDate) => void) | undefined;
 }
@@ -31,8 +34,10 @@ export function YearView({
   label,
   now: nowProp,
   onOpenDay,
+  onCreate,
   onNavigate,
 }: YearViewProps): ReactNode {
+  const clicks = useDayClicks(onCreate, onOpenDay);
   const settings = useCalendarSettings();
   const now = useNow(nowProp);
   const today = dateInZone(instantFromEpochMs(now), settings.zone);
@@ -64,10 +69,11 @@ export function YearView({
             counts={counts}
             marker="heat"
             showHeading
-            onSelect={(d) => {
+            onSelect={(d, detail) => {
               focus.setFocused(d);
-              onOpenDay(d);
+              clicks.click(d, detail);
             }}
+            onDoubleSelect={clicks.doubleClick}
           />
         );
       })}

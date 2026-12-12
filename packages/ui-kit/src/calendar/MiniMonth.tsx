@@ -28,7 +28,8 @@ export interface MiniMonthProps {
   readonly highlight?: { readonly start: PlainDate; readonly days: number } | undefined;
   /** Visible month heading (the year view shows it; the mini calendar has its own). */
   readonly showHeading?: boolean | undefined;
-  readonly onSelect: (date: PlainDate) => void;
+  readonly onSelect: (date: PlainDate, clickCount: number) => void;
+  readonly onDoubleSelect?: ((date: PlainDate) => void) | undefined;
 }
 
 /** Heat level for a count: shape (dot size, ring) as well as colour. */
@@ -61,6 +62,7 @@ export const MiniMonth = memo(function MiniMonth({
   highlight,
   showHeading = false,
   onSelect,
+  onDoubleSelect,
 }: MiniMonthProps): ReactNode {
   const { t, locale } = useI18n();
   const headingId = useId();
@@ -128,8 +130,11 @@ export const MiniMonth = memo(function MiniMonth({
                     aria-selected={d === selectedDate}
                     aria-current={d === today ? 'date' : undefined}
                     tabIndex={d === focusedDate ? 0 : -1}
-                    onClick={() => {
-                      onSelect(d);
+                    onClick={(e) => {
+                      onSelect(d, e.detail);
+                    }}
+                    onDoubleClick={() => {
+                      onDoubleSelect?.(d);
                     }}
                   >
                     <span aria-hidden className={styles.number}>

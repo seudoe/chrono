@@ -22,6 +22,7 @@ import { api, ApiError, unwrap } from './api.js';
 import { attempt, deleteItems, notify } from './actions.js';
 import { editorProblems, ItemEditor, type EditorValue } from './ItemEditor.js';
 import { t } from './i18n.js';
+import { markApplied, requestKey, startingValue } from './newDraft.js';
 import { queryClient, useDirectories, useItem, useSettings } from './queries.js';
 import { useUi } from './store.js';
 import { ViewBox } from './viewBox.js';
@@ -377,10 +378,17 @@ export function Details({ viewer }: { readonly viewer: Viewer }): ReactNode {
 
   const savedDraft =
     creating === null && key !== null ? draftFor(draftKey(key), settings) : undefined;
-  const sessionKey = creating !== null ? 'new' : key;
+  const sessionKey = creating !== null ? requestKey(creating) : key;
+  useEffect(() => {
+    if (creating !== null) markApplied(creating);
+  }, [creating]);
   let initial: EditorValue | undefined;
   if (creating !== null)
-    initial = draftFor(draftKey(null), settings) ?? defaultValue(viewer, creating.draft);
+    initial = startingValue(
+      creating,
+      defaultValue(viewer, creating.draft),
+      draftFor(draftKey(null), settings),
+    );
   else if (detail !== undefined && (editing || savedDraft !== undefined)) {
     initial = savedDraft ?? valueOf(base ?? detail.item, detail.alerts);
   }

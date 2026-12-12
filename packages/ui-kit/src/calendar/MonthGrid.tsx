@@ -1,3 +1,4 @@
+import { useDayClicks, type DayClicks } from './useDayClicks.js';
 import { dateInZone, instantFromEpochMs, type PlainDate } from '@chrono/core';
 import {
   type CSSProperties,
@@ -166,6 +167,7 @@ export function MonthGrid({
     if (!inRange(next) || !sameMonth(next, date)) onNavigate?.(next);
   };
 
+  const clicks = useDayClicks(onCreate, onOpenDay);
   const ctx = { locale, zone: settings.zone };
   const short = dateFormat(ctx, WEEKDAY_SHORT, 'UTC');
   const long = dateFormat(ctx, WEEKDAY_LONG, 'UTC');
@@ -239,6 +241,7 @@ export function MonthGrid({
                   selectedId={selectedId}
                   onOpenEntry={onOpenEntry}
                   onOpenDay={onOpenDay}
+                  clicks={clicks}
                 />
               );
             })}
@@ -262,7 +265,12 @@ interface DayCellProps {
   readonly selectedId: string | undefined;
   readonly onOpenEntry: ((entry: CalendarEntry) => void) | undefined;
   readonly onOpenDay: ((date: PlainDate) => void) | undefined;
+  readonly clicks: DayClicks;
 }
+
+/** True for the day itself and its number, false for what is drawn in it. */
+const onTheDay = (target: EventTarget): boolean =>
+  (target as Element).closest('button:not([data-number]), a, [role="button"]') === null;
 
 /** One day: its number (opens the day), bars starting here, and "+N more". Memoised. */
 const DayCell = memo(function DayCell({
@@ -278,6 +286,7 @@ const DayCell = memo(function DayCell({
   selectedId,
   onOpenEntry,
   onOpenDay,
+  clicks,
 }: DayCellProps): ReactNode {
   const hidden = lane?.hidden[column] ?? [];
   // A bar continuing from the previous week starts in this week's first column.
@@ -289,14 +298,16 @@ const DayCell = memo(function DayCell({
     </>
   );
   return (
-    // The whole cell opens the day, like its number. Keyboard users have the grid's own keys and the
-    // number button; clicks that land on an entry, a bar or "+N more" keep their own action.
+    // A click on the cell or its number adds an all-day item, a double click opens the day. Keyboard
+    // users have the grid's own keys; an entry, a bar or "+N more" keeps its own action.
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events -- keys are handled by the grid
     <div
       role="gridcell"
       onClick={(e) => {
-        if (onOpenDay && !(e.target as Element).closest('button, a, [role="button"]'))
-          onOpenDay(date);
+        if (onTheDay(e.target)) clicks.click(date, e.detail);
+      }}
+      onDoubleClick={(e) => {
+        if (onTheDay(e.target)) clicks.doubleClick(date);
       }}
       className={styles.day}
       data-date={date}
@@ -306,15 +317,7 @@ const DayCell = memo(function DayCell({
       tabIndex={isFocusStop ? 0 : -1}
     >
       {onOpenDay ? (
-        <button
-          type="button"
-          className={styles.number}
-          data-number=""
-          tabIndex={-1}
-          onClick={() => {
-            onOpenDay(date);
-          }}
-        >
+        <button type="button" className={styles.number} data-number="" tabIndex={-1}>
           {number}
         </button>
       ) : (

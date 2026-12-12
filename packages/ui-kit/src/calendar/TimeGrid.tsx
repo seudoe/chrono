@@ -1,4 +1,5 @@
 import type { IanaZone, PlainDate } from '@chrono/core';
+import { useDayClicks } from './useDayClicks.js';
 import {
   type CSSProperties,
   type KeyboardEvent,
@@ -58,6 +59,8 @@ export interface TimeGridProps {
   readonly onOpenEntry?: ((entry: CalendarEntry) => void) | undefined;
   readonly onCreate?: ((range: TimeRange) => void) | undefined;
   readonly onCreateAllDay?: ((date: PlainDate) => void) | undefined;
+  /** A double click on a day's header or all-day cell; a click adds there. */
+  readonly onOpenDay?: ((date: PlainDate) => void) | undefined;
   readonly onMove?: ((entry: CalendarEntry, range: TimeRange) => void) | undefined;
   readonly onResize?: ((entry: CalendarEntry, range: TimeRange) => void) | undefined;
   /** `M` on a focused entry: open the move editor (date/time fields). */
@@ -101,6 +104,7 @@ export function TimeGrid({
   onOpenEntry,
   onCreate,
   onCreateAllDay,
+  onOpenDay,
   onMove,
   onResize,
   onRequestMove,
@@ -298,6 +302,9 @@ export function TimeGrid({
     setFocusRequest((n) => n + 1);
   };
 
+  const clicks = useDayClicks(onCreateAllDay, onOpenDay);
+  const emptyPart = (target: EventTarget): boolean =>
+    (target as Element).closest('button, a, [role="button"]') === null;
   const gutters = settings.secondZone === undefined ? 1 : 2;
   const gridStyle = { '--days': days, '--tg-gutters': gutters } as CSSProperties;
   const weekdayFmt = dateFormat(ctx, WEEKDAY, 'UTC');
@@ -343,9 +350,17 @@ export function TimeGrid({
               </div>
             )}
             {dates.map((date, i) => (
+              // The all-day cell below is the keyboard way to add on this date.
+              // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/interactive-supports-focus -- as above
               <div
                 key={date}
                 role="columnheader"
+                onClick={(e) => {
+                  clicks.click(date, e.detail);
+                }}
+                onDoubleClick={() => {
+                  clicks.doubleClick(date);
+                }}
                 className={styles.dayHeader}
                 data-weekend={isWeekend(date) || undefined}
                 aria-current={i === todayIndex ? 'date' : undefined}
@@ -385,9 +400,17 @@ export function TimeGrid({
               const key = `a:${String(d)}`;
               const hidden = lane.hidden[d] ?? [];
               return (
+                // Enter on the focused cell adds too; the grid handles its keys.
+                // eslint-disable-next-line jsx-a11y/click-events-have-key-events -- as above
                 <div
                   key={date}
                   role="gridcell"
+                  onClick={(e) => {
+                    if (emptyPart(e.target)) clicks.click(date, e.detail);
+                  }}
+                  onDoubleClick={(e) => {
+                    if (emptyPart(e.target)) clicks.doubleClick(date);
+                  }}
                   className={styles.laneCell}
                   data-key={key}
                   tabIndex={activeKey === key ? 0 : -1}

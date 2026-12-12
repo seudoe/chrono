@@ -101,6 +101,20 @@ export function CalendarView({ viewer }: { readonly viewer: Viewer }): ReactNode
     revealView('details');
   };
 
+  const createAllDay = (d: PlainDate): void => {
+    create({
+      temporal: {
+        shape: 'calendar_period',
+        startDate: d,
+        endDate: addDays(d, 1),
+        granularity: 'day',
+      },
+    });
+  };
+  const openDay = (d: PlainDate): void => {
+    ui.set({ date: d, view: 'day' });
+  };
+
   const commit = (entry: CalendarEntry, startMs: number, endMs: number): void => {
     const { itemId, recurrenceId } = parseEntryId(entry.id);
     if (recurrenceId !== undefined) {
@@ -162,19 +176,8 @@ export function CalendarView({ viewer }: { readonly viewer: Viewer }): ReactNode
             label={label}
             selectedId={selectedId}
             onOpenEntry={open}
-            onOpenDay={(d) => {
-              ui.set({ date: d, view: 'day' });
-            }}
-            onCreate={(d) => {
-              create({
-                temporal: {
-                  shape: 'calendar_period',
-                  startDate: d,
-                  endDate: addDays(d, 1),
-                  granularity: 'day',
-                },
-              });
-            }}
+            onOpenDay={openDay}
+            onCreate={createAllDay}
             onNavigate={(d) => {
               ui.set({ date: d });
             }}
@@ -186,9 +189,8 @@ export function CalendarView({ viewer }: { readonly viewer: Viewer }): ReactNode
             date={date}
             counts={counts}
             label={label}
-            onOpenDay={(d) => {
-              ui.set({ date: d, view: 'day' });
-            }}
+            onOpenDay={openDay}
+            onCreate={createAllDay}
             onNavigate={(d) => {
               ui.set({ date: d });
             }}
@@ -228,16 +230,8 @@ export function CalendarView({ viewer }: { readonly viewer: Viewer }): ReactNode
                 },
               });
             }}
-            onCreateAllDay={(d) => {
-              create({
-                temporal: {
-                  shape: 'calendar_period',
-                  startDate: d,
-                  endDate: addDays(d, 1),
-                  granularity: 'day',
-                },
-              });
-            }}
+            onCreateAllDay={createAllDay}
+            onOpenDay={openDay}
             onMove={(e, r) => {
               commit(e, r.startMs, r.endMs);
             }}
