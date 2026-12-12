@@ -1093,3 +1093,5 @@ move the panel, `< Calendar` and the button back, and the layout saved to a sign
 - A second device picking up the layout was only tested in code.
 - No installed extension with its own icon or panel view was tried in the running app.
 - A closed panel has no drop zone.
+
+**Changed after (user request): extension page like VS Code.** Header with all actions; tabs Details, Features, Changelog, Permissions; read me rendered without publisher HTML. **The download count and the 0 rating are placeholders** (`packages/app/src/ui/placeholders.ts`): replace them with the real listing numbers before going online. Not built: publisher icons (a letter is shown), images in read mes, auto-update switch. Checked in headless Edge with a published sample: the store page, install, and each tab. Not tried in the desktop window.

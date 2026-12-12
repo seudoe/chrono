@@ -95,3 +95,4 @@ export {
   type RateClass,
 } from './methods.js';
 export { EVENTS, isEventName, type EventName } from './events.js';
+export { aboutOf, type ExtensionAbout } from './about.js';

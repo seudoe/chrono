@@ -1,3 +1,4 @@
+import type { ExtensionAbout } from '@chrono/protocol';
 import type { MarketDetail, MarketListing } from '@chrono/api-client';
 import type {
   Alert,
@@ -174,6 +175,8 @@ export interface ChangeBatchDto {
 /** What the Extensions page shows for one installed extension. */
 export interface ExtensionInfoDto {
   readonly id: string;
+  /** What its manifest says, for the extension's page. */
+  readonly about: ExtensionAbout;
   readonly name: string;
   readonly version: string;
   readonly description: string;

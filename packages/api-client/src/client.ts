@@ -87,6 +87,10 @@ export type MarketListing = z.infer<typeof Listing>;
 const MarketDetail = Listing.extend({
   sha256: z.string(),
   signature: z.string(),
+  /** As published; read it with the protocol's manifest schema before trusting its shape. */
+  manifest: z.unknown().optional(),
+  size: z.number().optional(),
+  publishedAt: z.number().optional(),
   readme: z.string(),
   changelog: z.string(),
   versions: z.array(z.string()),

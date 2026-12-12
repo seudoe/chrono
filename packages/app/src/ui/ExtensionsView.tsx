@@ -1,7 +1,7 @@
-/** The cards of an installed extension: permissions, turn off, uninstall; and the install consent. */
+/** Permissions, uninstall and the install consent of extensions. */
 import { useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { AlertDialog, Button, InlineMessage } from '@chrono/ui-kit';
+import { AlertDialog, Button } from '@chrono/ui-kit';
 import { CAPABILITY_INFO, type Capability } from '@chrono/protocol';
 import type { ExtensionInfoDto, PendingInstallDto } from '../ipc/index.js';
 import { api, unwrap } from './api.js';
@@ -10,14 +10,12 @@ import { t } from './i18n.js';
 import { useInstall } from './installFlow.js';
 import { openPage } from './layoutActions.js';
 import { queryClient } from './queries.js';
-import { ExtensionSettings } from './extensionUi.js';
 
 export const KEY = ['extensions'] as const;
 export const refresh = (): void => void queryClient.invalidateQueries({ queryKey: KEY });
 
 const newTag = (): string => ` (${t('ext.new')})`;
 const joined = (a: string, b: string): string => `${a} — ${b}`;
-const summary = (e: ExtensionInfoDto): string => ` ${e.version} · ${t(`ext.status.${e.status}`)}`;
 
 const card = {
   border: '1px solid var(--chrono-color-border, #8884)',
@@ -200,25 +198,6 @@ function Consent(props: {
   );
 }
 
-function Docs({ id }: { readonly id: string }): ReactNode {
-  const docs = useQuery({
-    queryKey: [...KEY, id, 'docs'],
-    queryFn: () => unwrap(api.extensions.docs({ id })),
-  });
-  const parts = [
-    [t('ext.readme'), docs.data?.readme],
-    [t('ext.changelog'), docs.data?.changelog],
-  ] as const;
-  return parts.map(([title, text]) =>
-    text === undefined || text === '' ? null : (
-      <details key={title}>
-        <summary>{title}</summary>
-        <pre style={{ whiteSpace: 'pre-wrap', maxBlockSize: 240, overflow: 'auto' }}>{text}</pre>
-      </details>
-    ),
-  );
-}
-
 function Activity({ id }: { readonly id: string }): ReactNode {
   const audit = useQuery({
     queryKey: [...KEY, id, 'audit'],
@@ -242,153 +221,55 @@ function Activity({ id }: { readonly id: string }): ReactNode {
   );
 }
 
-export function Installed({
-  ext,
-  waiting,
-  revoked,
-  onPending,
-}: {
-  readonly ext: ExtensionInfoDto;
-  /** A newer version that asks for more than was agreed. */
-  readonly waiting: string | undefined;
-  /** Why the store took this version back. */
-  readonly revoked: string | undefined;
-  readonly onPending: (pending: PendingInstallDto) => void;
-}): ReactNode {
-  const [open, setOpen] = useState(false);
-  const [removing, setRemoving] = useState(false);
-  const [deleteItems, setDeleteItems] = useState(false);
+/** What an installed extension may do, editable, and what it has done. */
+export function PermissionsPanel({ ext }: { readonly ext: ExtensionInfoDto }): ReactNode {
   const [edit, setEdit] = useState<Choice>();
   const choice = edit ?? {
     capabilities: new Set(ext.approved),
     origins: new Set(ext.approvedOrigins),
     manageOwnItems: ext.manageOwnItems,
   };
-  const act = (run: () => Promise<unknown>): void => {
-    void attempt(async () => {
-      await run();
-      refresh();
-    }, t('ext.failed'));
-  };
-  const on = ext.status === 'active';
   return (
-    <li style={card}>
-      <div style={{ ...row, justifyContent: 'space-between' }}>
-        <span>
-          <strong>{ext.name}</strong>
-          {summary(ext)}
-          {ext.runtime === 'running' && ` · ${t('ext.running')}`}
-          {ext.dev && ` · ${t('ext.dev')}`}
-        </span>
-        <span style={row}>
-          {on &&
-            ext.contributes.commands.map((c) => (
-              <Button
-                key={c.id}
-                variant="secondary"
-                onPress={() => {
-                  act(async () => {
-                    const r = await unwrap(
-                      api.extensions.runCommand({ id: ext.id, command: c.id }),
-                    );
-                    if (!r.ran) notify({ title: t('ext.notRun') });
-                  });
-                }}
-              >
-                {t('ext.run', { title: c.title })}
-              </Button>
-            ))}
-          <Button
-            variant="secondary"
-            onPress={() => {
-              setOpen(!open);
-            }}
-          >
-            {t('ext.permissions')}
-          </Button>
-          <Button
-            variant="secondary"
-            onPress={() => {
-              act(() => unwrap(api.extensions.setEnabled({ id: ext.id, enabled: !on })));
-            }}
-          >
-            {on ? t('ext.disable') : t('ext.enable')}
-          </Button>
-          {ext.previousVersion !== null && (
-            <Button
-              variant="secondary"
-              onPress={() => {
-                act(() => unwrap(api.extensions.rollback({ id: ext.id })));
-              }}
-            >
-              {t('ext.rollback', { version: ext.previousVersion })}
-            </Button>
-          )}
-          <Button
-            variant="secondary"
-            onPress={() => {
-              setRemoving(true);
-            }}
-          >
-            {t('ext.uninstall')}
-          </Button>
-        </span>
-      </div>
-      <span style={{ opacity: 0.7 }}>{ext.description}</span>
-      {revoked !== undefined && (
-        <InlineMessage tone="danger">{t('store.revoked', { reason: revoked })}</InlineMessage>
-      )}
-      {waiting !== undefined && (
-        <div style={row}>
-          <InlineMessage tone="warning">{t('store.waiting', { version: waiting })}</InlineMessage>
-          <Button
-            onPress={() => {
-              act(async () => {
-                const r = await unwrap(api.extensions.storeInstall({ id: ext.id }));
-                onPending(r.pending);
-              });
-            }}
-          >
-            {t('store.review')}
-          </Button>
-        </div>
-      )}
-      {open && (
-        <>
-          <Permissions
-            required={ext.required}
-            optional={ext.optional}
-            origins={ext.origins}
-            choice={choice}
-            onChange={setEdit}
-          />
-          <div style={row}>
-            <Button
-              isDisabled={edit === undefined}
-              onPress={() => {
-                act(async () => {
-                  await unwrap(api.extensions.setApproval({ id: ext.id, ...approvalOf(choice) }));
-                  setEdit(undefined);
-                  notify({ title: t('ext.saved') });
-                });
-              }}
-            >
-              {t('ext.save')}
-            </Button>
-          </div>
-          <ExtensionSettings id={ext.id} />
-          <span style={{ opacity: 0.7 }}>
-            {t('ext.stats', {
-              memory: ext.stats.memoryMb ?? 0,
-              busy: ext.stats.inFlight,
-              crashes: ext.stats.crashes,
-            })}
-          </span>
-          <Docs id={ext.id} />
-          <strong>{t('ext.activity')}</strong>
-          <Activity id={ext.id} />
-        </>
-      )}
+    <div style={{ display: 'grid', gap: 12, justifyItems: 'start' }}>
+      <Permissions
+        required={ext.required}
+        optional={ext.optional}
+        origins={ext.origins}
+        choice={choice}
+        onChange={setEdit}
+      />
+      <Button
+        isDisabled={edit === undefined}
+        onPress={() => {
+          void attempt(async () => {
+            await unwrap(api.extensions.setApproval({ id: ext.id, ...approvalOf(choice) }));
+            setEdit(undefined);
+            notify({ title: t('ext.saved') });
+            refresh();
+          }, t('ext.failed'));
+        }}
+      >
+        {t('ext.save')}
+      </Button>
+      <strong>{t('ext.activity')}</strong>
+      <Activity id={ext.id} />
+    </div>
+  );
+}
+
+export function UninstallButton({ ext }: { readonly ext: ExtensionInfoDto }): ReactNode {
+  const [removing, setRemoving] = useState(false);
+  const [deleteItems, setDeleteItems] = useState(false);
+  return (
+    <>
+      <Button
+        variant="secondary"
+        onPress={() => {
+          setRemoving(true);
+        }}
+      >
+        {t('ext.uninstall')}
+      </Button>
       <AlertDialog
         title={t('ext.uninstallTitle', { name: ext.name })}
         isOpen={removing}
@@ -397,7 +278,10 @@ export function Installed({
         tone="danger"
         onConfirm={() => {
           setRemoving(false);
-          act(() => unwrap(api.extensions.uninstall({ id: ext.id, deleteItems })));
+          void attempt(async () => {
+            await unwrap(api.extensions.uninstall({ id: ext.id, deleteItems }));
+            refresh();
+          }, t('ext.failed'));
         }}
       >
         {t('ext.uninstallBody')}
@@ -410,7 +294,7 @@ export function Installed({
           {t('ext.deleteItems')}
         </Check>
       </AlertDialog>
-    </li>
+    </>
   );
 }
 

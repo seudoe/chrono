@@ -349,6 +349,10 @@ export function marketStore(db: Db, dataDir: string, now: () => number) {
         sha256: v.sha256,
         signature: v.signature ?? '',
         manifest: v.manifest,
+        size: v.size,
+        publishedAt: Math.min(
+          ...all.filter((x) => x.status === 'approved').map((x) => x.uploadedAt),
+        ),
         readme: (docs?.readme ?? '') as string,
         changelog: (docs?.changelog ?? '') as string,
         versions: all.filter((x) => x.status === 'approved').map((x) => x.version),

@@ -4,6 +4,7 @@
  * `admin`. A synchronous registry mirrors the installations so the router's checks stay cheap;
  * every mutation updates the registry first (so a revoke is effective at once) and then persists.
  */
+import { aboutOf } from '@chrono/protocol';
 import { randomBytes } from 'node:crypto';
 import { readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -496,6 +497,7 @@ export class ExtensionManager {
       name: m.displayName,
       version: r.version,
       description: m.description,
+      about: aboutOf(m),
       status: r.status,
       dev: r.dev,
       runtime: rt ?? (r.status === 'quarantined' ? 'quarantined' : 'stopped'),
