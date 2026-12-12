@@ -8,6 +8,7 @@
   "exports": {
     "./capture": "./src/capture.ts",
     "./control/*": "./src/control/*.ts",
+    "./view-bootstrap": "./src/extensions/view-bootstrap.js",
     "./extensions/*": "./src/extensions/*.ts",
     "./data/*": "./src/data/*.ts",
     "./ipc": "./src/ipc/index.ts",
