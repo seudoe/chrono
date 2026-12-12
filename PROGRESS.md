@@ -1095,3 +1095,5 @@ move the panel, `< Calendar` and the button back, and the layout saved to a sign
 - A closed panel has no drop zone.
 
 **Changed after (user request): extension page like VS Code.** Header with all actions; tabs Details, Features, Changelog, Permissions; read me rendered without publisher HTML. **The download count and the 0 rating are placeholders** (`packages/app/src/ui/placeholders.ts`): replace them with the real listing numbers before going online. Not built: publisher icons (a letter is shown), images in read mes, auto-update switch. Checked in headless Edge with a published sample: the store page, install, and each tab. Not tried in the desktop window.
+
+**Fixed after (user report): nothing could be dragged out of a directory.** Drops only counted on a directory, so "no directory" had no target. The space below the tree's rows and any top-level item now mean the top level. Also added Refresh and Collapse all to the Directories header. Checked with a real mouse in headless Edge (directory in and out); items are covered by the tree's component test.

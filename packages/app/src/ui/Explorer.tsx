@@ -16,6 +16,7 @@ import {
   deleteDirectory,
   deleteItems,
   moveDirectory,
+  refreshAll,
   moveItems,
   patchDirectory,
   renameDirectory,
@@ -242,6 +243,21 @@ export function DirectoriesView({ viewer }: { readonly viewer: Viewer }): ReactN
             onPress={() => {
               ui.set({ creating: { draft: {} } });
               revealView('details');
+            }}
+          />
+          <IconButton
+            label={t('explorer.refresh')}
+            icon="refresh"
+            onPress={() => {
+              void refreshAll();
+            }}
+          />
+          <IconButton
+            label={t('explorer.collapseAll')}
+            icon="collapse-all"
+            isDisabled={ui.expanded.size === 0}
+            onPress={() => {
+              ui.set({ expanded: new Set() });
             }}
           />
         </>

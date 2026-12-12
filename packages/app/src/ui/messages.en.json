@@ -31,6 +31,8 @@
   "explorer.miniCalendar": "Mini calendar",
   "explorer.trash": "Trash",
   "explorer.noViews": "None yet. Use “Save view” in the toolbar.",
+  "explorer.refresh": "Refresh",
+  "explorer.collapseAll": "Collapse all folders",
   "explorer.newDirectory": "New directory",
   "explorer.newItem": "New item",
   "explorer.newItemHere": "New item here",
