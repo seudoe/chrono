@@ -13,7 +13,7 @@ export default meta;
 interface DemoProps {
   readonly roots?: readonly TreeNode[];
   readonly initialExpanded?: readonly string[];
-  readonly onMove?: (ids: readonly string[], target: string) => void;
+  readonly onMove?: (ids: readonly string[], target: string | null) => void;
   readonly onMenuAction?: (action: string, ids: readonly string[]) => void;
   readonly onAction?: (id: string) => void;
   readonly height?: string;
@@ -259,7 +259,7 @@ export const DragAndDrop: StoryObj = {
   render: (args) => (
     <TreeDemo
       initialExpanded={['work', 'health']}
-      onMove={(args as { onMove: (ids: readonly string[], t: string) => void }).onMove}
+      onMove={(args as { onMove: (ids: readonly string[], t: string | null) => void }).onMove}
     />
   ),
   play: async ({ args }) => {
@@ -279,7 +279,12 @@ export const DragAndDrop: StoryObj = {
     onMove.mockClear();
     await drag(row(/Vitamins/), row(/^GitHub/));
     await drag(row(/^Work/), row(/^Courses/));
+    // Already at the top level: nothing to move out of.
+    await drag(row(/^Work/), screen.getByRole('tree'));
     await expect(onMove).not.toHaveBeenCalled();
+    // Out of its directory: onto the empty space below the rows.
+    await drag(row(/Dentist/), screen.getByRole('tree'));
+    await expect(onMove).toHaveBeenLastCalledWith(['dentist'], null);
   },
 };
 

@@ -52,8 +52,11 @@ export interface TreeProps {
   readonly onRename?: ((id: string, name: string) => string | null) | undefined;
   /** Extra drop rules beyond "not into itself" and "not into a read-only directory". */
   readonly canDrop?: ((ids: readonly string[], targetId: string) => boolean) | undefined;
-  /** Drag and drop result. The keyboard path is a "Move to…" command in `contextMenu`. */
-  readonly onMove?: ((ids: readonly string[], targetId: string) => void) | undefined;
+  /**
+   * Drag and drop result; a null target is the top level. The keyboard path is a "Move to…"
+   * command in `contextMenu`.
+   */
+  readonly onMove?: ((ids: readonly string[], targetId: string | null) => void) | undefined;
   /** Context-menu entries for the rows it opens on (the selection). */
   readonly contextMenu?: ((ids: readonly string[]) => readonly MenuEntry[]) | undefined;
   readonly onMenuAction?: ((action: string, ids: readonly string[]) => void) | undefined;
@@ -83,7 +86,8 @@ const isToggleModifier = (e: { ctrlKey: boolean; metaKey: boolean }): boolean =>
  *   Ctrl/⌘+Space toggles; Ctrl/⌘+A selects all. Clicks work the same way.
  * - Visibility: directories carry `aria-checked` (tri-state); Space toggles it, as does the box.
  * - Enter activates, F2 renames inline, Shift+F10 / menu key open the context menu.
- * - Drag and drop moves rows onto directories, with auto-expand and auto-scroll.
+ * - Drag and drop moves rows onto directories, with auto-expand and auto-scroll. Dropping on the
+ *   space below the rows, or on a top-level item, moves them out to the top level.
  *
  * Data, expansion, selection and visibility are controlled props.
  */
@@ -131,6 +135,7 @@ export function Tree({
   const [focusRequest, setFocusRequest] = useState(0);
   const typeahead = useRef({ query: '', at: 0 });
   const dragging = useRef<readonly string[] | null>(null);
+  const [rootTarget, setRootTarget] = useState(false);
   const expandTimer = useRef<{ id: string; timer: number } | null>(null);
 
   // The focused row, or the nearest visible ancestor when its directory collapsed, or the first.
@@ -355,11 +360,19 @@ export function Tree({
 
   // ---- Drag and drop ---------------------------------------------------------------------------
 
-  /** The directory a row stands for as a drop target: itself, or an item's parent directory. */
+  /**
+   * The directory a row stands for as a drop target: itself, or an item's parent directory (null
+   * for a top-level item, meaning the top level).
+   */
   const dropDirectoryOf = (row: TreeRow): string | null =>
     row.node.kind === 'directory' ? row.node.id : row.parentId;
 
-  const allowsDrop = (ids: readonly string[], target: string): boolean => {
+  /** Those of the dragged rows that are inside a directory, so can move out to the top level. */
+  const nested = (ids: readonly string[]): string[] =>
+    ids.filter((id) => (index.parentOf.get(id) ?? null) !== null);
+
+  const allowsDrop = (ids: readonly string[], target: string | null): boolean => {
+    if (target === null) return nested(ids).length > 0;
     const dir = index.byId.get(target);
     if (dir?.kind !== 'directory' || dir.isReadOnly) return false;
     if (ids.some((id) => isWithin(target, id, index.parentOf))) return false;
@@ -382,13 +395,15 @@ export function Tree({
   const onRowDragOver = (e: DragEvent<HTMLDivElement>, row: TreeRow): void => {
     const ids = dragging.current;
     const target = dropDirectoryOf(row);
-    if (!ids || target === null || !allowsDrop(ids, target)) {
+    if (!ids || !allowsDrop(ids, target)) {
       setDropTarget(null);
+      setRootTarget(false);
       return;
     }
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
     setDropTarget(target);
+    setRootTarget(target === null);
     // Hovering a collapsed directory opens it after a pause.
     if (row.node.kind === 'directory' && !row.expanded && row.node.children.length > 0) {
       if (expandTimer.current?.id !== row.node.id) {
@@ -407,17 +422,28 @@ export function Tree({
   const onRowDrop = (e: DragEvent<HTMLDivElement>, row: TreeRow): void => {
     const ids = dragging.current;
     const target = dropDirectoryOf(row);
-    dragging.current = null;
-    setDropTarget(null);
-    clearExpandTimer();
-    if (!ids || target === null || !allowsDrop(ids, target)) return;
-    e.preventDefault();
-    onMove?.(ids, target);
+    dropOn(e, ids, target);
   };
+
+  const dropOn = (
+    e: DragEvent<HTMLDivElement>,
+    ids: readonly string[] | null,
+    target: string | null,
+  ): void => {
+    onDragEnd();
+    if (!ids || !allowsDrop(ids, target)) return;
+    e.preventDefault();
+    onMove?.(target === null ? nested(ids) : ids, target);
+  };
+
+  /** Whether a drag event happened on the empty part of the tree rather than on a row. */
+  const offRows = (e: DragEvent<HTMLDivElement>): boolean =>
+    (e.target as Element).closest('[role="treeitem"]') === null;
 
   const onDragEnd = (): void => {
     dragging.current = null;
     setDropTarget(null);
+    setRootTarget(false);
     clearExpandTimer();
   };
 
@@ -428,6 +454,16 @@ export function Tree({
     const r = el.getBoundingClientRect();
     if (e.clientY < r.top + AUTO_SCROLL_EDGE) el.scrollTop -= AUTO_SCROLL_STEP;
     else if (e.clientY > r.bottom - AUTO_SCROLL_EDGE) el.scrollTop += AUTO_SCROLL_STEP;
+
+    if (!offRows(e)) return;
+    clearExpandTimer();
+    setDropTarget(null);
+    const allowed = allowsDrop(dragging.current, null);
+    setRootTarget(allowed);
+    if (allowed) {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+    }
   };
 
   // ---- Rendering --------------------------------------------------------------------------------
@@ -465,6 +501,7 @@ export function Tree({
       dragOver: onRowDragOver,
       dragLeave: () => {
         setDropTarget(null);
+        setRootTarget(false);
       },
       drop: onRowDrop,
       dragEnd: onDragEnd,
@@ -493,10 +530,23 @@ export function Tree({
         aria-multiselectable
         className={cx(styles.tree, className)}
         onKeyDown={onKeyDown}
+        data-drop-root={rootTarget || undefined}
         onDragOver={onContainerDragOver}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setRootTarget(false);
+        }}
+        onDrop={(e) => {
+          if (offRows(e)) dropOn(e, dragging.current, null);
+        }}
       >
         <div ref={probeRef} className={styles.probe} aria-hidden />
-        <div role="none" className={styles.sizer} style={{ blockSize: virtualizer.getTotalSize() }}>
+        <div
+          role="none"
+          className={styles.sizer}
+          style={{
+            blockSize: virtualizer.getTotalSize() + (onMove === undefined ? 0 : rowHeight),
+          }}
+        >
           {virtualizer.getVirtualItems().map((v) => {
             const row = rows[v.index];
             if (!row) return null;

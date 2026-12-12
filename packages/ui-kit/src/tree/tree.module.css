@@ -8,6 +8,12 @@
   scrollbar-color: var(--control-border) transparent;
 }
 
+.tree[data-drop-root] {
+  background: var(--drop-target);
+  outline: 1px dashed var(--drop-target-border);
+  outline-offset: -1px;
+}
+
 .probe {
   position: absolute;
   inline-size: 0;
