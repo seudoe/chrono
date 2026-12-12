@@ -712,9 +712,17 @@ export const contract = {
       result: z.object({}),
       errors: ['NOT_FOUND', 'VALIDATION_FAILED'],
     }),
+    transcribe: method({
+      params: z.object({
+        audio: z.string().min(1).max(3_000_000),
+        mime: z.enum(['audio/webm', 'audio/ogg', 'audio/mp4', 'audio/wav']),
+      }),
+      result: z.object({ text: z.string() }),
+      errors: ['VALIDATION_FAILED'],
+    }),
     manage: method({
       params: z.object({
-        action: z.enum(['delete', 'rename', 'pin', 'unpin', 'clear']),
+        action: z.enum(['delete', 'rename', 'pin', 'unpin', 'clear', 'sync']),
         id: id.optional(),
         title: z.string().max(200).optional(),
       }),

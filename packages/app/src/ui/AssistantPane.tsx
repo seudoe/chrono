@@ -12,6 +12,8 @@ import { attempt, reportError } from './actions.js';
 import { api, unwrap } from './api.js';
 import { activity, Answer, Entry, Insights } from './assistantEntries.js';
 import { useAssistant } from './assistantStore.js';
+import { useVoice } from './assistantVoice.js';
+import { COMMANDS } from './commands.js';
 import { ThreadDrawer, useThreadActions } from './assistantThreads.js';
 import { t, type AppMessageKey } from './i18n.js';
 import { useItem } from './queries.js';
@@ -105,7 +107,7 @@ export function useAssistantData(): {
 
 export function AssistantPane(): ReactNode {
   const { state, insights, reload } = useAssistantData();
-  const { threadId, draft } = useAssistant();
+  const { threadId, draft, speak } = useAssistant();
   // Kept with the thread they belong to, so switching conversations never shows the wrong one.
   const [loaded, setLoaded] = useState<{ id: string; view: ThreadView }>();
   const [partial, setPartial] = useState({ id: '', text: '' });
@@ -119,6 +121,7 @@ export function AssistantPane(): ReactNode {
   const item = useItem(selected).data?.item;
   const context = item !== undefined && item.id !== leftOut ? item : undefined;
   const log = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
   /** Whether the reader is at the end, so new words should keep it in view. */
   const following = useRef(true);
   const actions = useThreadActions(reload, (id) => {
@@ -174,6 +177,37 @@ export function AssistantPane(): ReactNode {
 
   const busy = view?.busy === true || sending;
   const usable = state?.status === 'ready' && !state.needsNotice;
+  const voice = useVoice((words) => {
+    const before = useAssistant.getState().draft.trimEnd();
+    useAssistant.setState({ draft: before === '' ? words : `${before} ${words}` });
+    box.current?.focus();
+  });
+  const canSpeak = usable && state.voice;
+  const keys = (COMMANDS.find((c) => c.id === 'assistant.speak')?.shortcut ?? '').replace(
+    'Mod',
+    navigator.platform.startsWith('Mac') ? '⌘' : 'Ctrl',
+  );
+
+  // The shortcut may have opened this tab, so it waits until the state is known.
+  const { toggle } = voice;
+  useEffect(() => {
+    if (!speak || state === undefined) return;
+    useAssistant.setState({ speak: false });
+    if (canSpeak) toggle();
+  }, [speak, state, canSpeak, toggle]);
+
+  // Messages from other devices arrive while the tab is open.
+  useEffect(() => {
+    const again = (): void => {
+      reload();
+    };
+    const timer = setInterval(again, 30_000);
+    window.addEventListener('focus', again);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('focus', again);
+    };
+  }, [reload]);
 
   const send = (value: string): void => {
     const asked = value.trim();
@@ -350,6 +384,7 @@ export function AssistantPane(): ReactNode {
         )}
         <div className="chrono-chat-box">
           <textarea
+            ref={box}
             rows={1}
             aria-label={t('ai.message')}
             placeholder={t('ai.placeholder')}
@@ -366,6 +401,15 @@ export function AssistantPane(): ReactNode {
               }
             }}
           />
+          {canSpeak && (
+            <IconButton
+              label={t(voice.phase === 'recording' ? 'ai.stopSpeaking' : 'ai.speak', { keys })}
+              icon={voice.phase === 'recording' ? 'stop' : 'mic'}
+              className={voice.phase === 'recording' ? 'chrono-chat-recording' : undefined}
+              isDisabled={voice.phase === 'writing'}
+              onPress={voice.toggle}
+            />
+          )}
           {busy ? (
             <IconButton
               label={t('ai.stop')}
@@ -385,7 +429,14 @@ export function AssistantPane(): ReactNode {
             />
           )}
         </div>
-        {state.quota !== null && state.quota.remaining <= 10 && (
+        {voice.phase !== 'idle' && (
+          <span role="status" className="chrono-chat-quiet">
+            {voice.phase === 'recording'
+              ? t('ai.listening', { seconds: voice.seconds, keys })
+              : t('ai.writing')}
+          </span>
+        )}
+        {state.quota !== null && (
           <span className="chrono-chat-quiet">
             {t('ai.left', { count: state.quota.remaining })}
           </span>
@@ -399,6 +450,7 @@ export function AssistantPane(): ReactNode {
           renaming={renaming}
           setRenaming={setRenaming}
           actions={actions}
+          onSynced={reload}
           onClose={() => {
             setListOpen(false);
             setRenaming(undefined);

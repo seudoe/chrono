@@ -33,7 +33,7 @@ const MAX_ENTRIES = 400;
 const TURN_TIMEOUT_MS = 90_000;
 const INFO_TTL_MS = 60_000;
 /** How often the account is asked for conversations changed elsewhere. */
-const PULL_TTL_MS = 30_000;
+const PULL_TTL_MS = 10_000;
 
 interface StoredProposal {
   readonly proposal: Proposal;
@@ -84,7 +84,10 @@ export interface AssistantDeps {
   readonly data: (op: string, args: Record<string, unknown>) => Promise<IpcResult<unknown>>;
   /** Undefined when signed out. */
   readonly api: () =>
-    | Pick<ApiClient, 'aiInfo' | 'aiChat' | 'chatList' | 'chatGet' | 'chatPut' | 'chatDelete'>
+    | Pick<
+        ApiClient,
+        'aiInfo' | 'aiChat' | 'aiTranscribe' | 'chatList' | 'chatGet' | 'chatPut' | 'chatDelete'
+      >
     | undefined;
   /** Who is signed in. */
   readonly account: () => string | undefined;
@@ -272,6 +275,7 @@ export class AssistantController {
       this.pulled = { at: this.now(), owner: me };
       this.trim();
     }
+    let refused: unknown;
     for (const thread of this.saved.threads) {
       if (thread.owner !== me || thread.synced === changed(thread)) continue;
       if (this.running?.threadId === thread.id) continue;
@@ -280,6 +284,7 @@ export class AssistantController {
         await api.chatPut(thread.id, at, shared(thread));
       } catch (e) {
         // One refused conversation must not hold back the others.
+        refused = e;
         if ((e as { code?: string }).code === 'OFFLINE') break;
         continue;
       }
@@ -287,6 +292,27 @@ export class AssistantController {
       dirty = true;
     }
     if (dirty) await this.save();
+    if (refused !== undefined) {
+      throw new Failed((refused as { code?: string }).code ?? 'INTERNAL', messageFor(refused));
+    }
+  }
+
+  /** Syncs because the person asked, and says so when it did not work. */
+  async refresh(): Promise<void> {
+    await this.ready;
+    if (this.deps.account() === undefined) {
+      throw new Failed('SIGNED_OUT', 'Sign in to sync your conversations.');
+    }
+    this.info = undefined;
+    const run = this.syncing.then(() => this.reconcile(true));
+    this.syncing = run.catch(() => {
+      // Reported to whoever asked, below.
+    });
+    try {
+      await run;
+    } catch (e) {
+      throw new Failed((e as { code?: string }).code ?? 'INTERNAL', messageFor(e));
+    }
   }
 
   private trim(): void {
@@ -347,6 +373,7 @@ export class AssistantController {
     return {
       status,
       provider: provider?.id ?? null,
+      voice: info?.voice === true,
       model: provider?.model ?? null,
       quota: info?.quotas.assistant ?? null,
       needsNotice: provider !== undefined && this.saved.accepted !== provider.id,
@@ -372,6 +399,22 @@ export class AssistantController {
   async thread(id: string): Promise<ThreadView> {
     await this.ready;
     return { entries: this.find(id).entries, busy: this.running?.threadId === id };
+  }
+
+  /** Writes down what was said. Nothing is sent before the data notice was accepted. */
+  async transcribe(audio: string, mime: string): Promise<{ text: string }> {
+    await this.ready;
+    try {
+      const api = this.deps.api();
+      if (api === undefined) throw new Failed('SIGNED_OUT', 'Sign in to use voice input.');
+      const provider = (await this.serverInfo()).providers[0]?.id ?? null;
+      if (this.saved.accepted !== provider) {
+        throw new Failed('NOTICE', 'Read the data notice first.');
+      }
+      return await api.aiTranscribe(audio, mime);
+    } catch (e) {
+      throw new Failed((e as { code?: string }).code ?? 'INTERNAL', messageFor(e));
+    }
   }
 
   async settings(patch: Partial<AssistantSettings> & { acceptNotice?: boolean }): Promise<void> {

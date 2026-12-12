@@ -245,7 +245,22 @@
   color: inherit;
   font: inherit;
 }
+.chrono-chat-recording {
+  color: var(--danger);
+  animation: chrono-chat-blink 1.4s infinite ease-in-out;
+}
+.chrono-chat-spinning svg {
+  animation: chrono-chat-spin 0.9s linear infinite;
+}
+@keyframes chrono-chat-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .chrono-chat-recording,
+  .chrono-chat-spinning svg,
   .chrono-chat-drawer,
   .chrono-chat-dots i {
     animation: none;

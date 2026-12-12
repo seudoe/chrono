@@ -59,6 +59,7 @@ const keep = (id: string, changedAt: number, data: object | null): void => {
 };
 
 const api: NonNullable<ReturnType<AssistantDeps['api']>> = {
+  aiTranscribe: (audio) => Promise.resolve({ text: `heard ${audio}` }),
   chatList: () =>
     Promise.resolve({
       threads: [...remote].map(([id, c]) => ({
@@ -295,6 +296,25 @@ describe('conversations on the account', () => {
     await here.sync();
     clock += 60_000;
     expect(await titlesOf(there)).toEqual(['Holidays']);
+  });
+
+  it('are fetched at once on request, which says when it cannot', async () => {
+    const here = await ready();
+    const there = make('there.json');
+    await there.state();
+    await ask(here, 'Exams');
+    await here.sync();
+    await there.refresh();
+    expect(await titlesOf(there)).toEqual(['Exams']);
+    signedIn = false;
+    await expect(there.refresh()).rejects.toThrow('Sign in to sync');
+  });
+
+  it('writes down speech only after the data notice', async () => {
+    const a = make();
+    await expect(a.transcribe('abc', 'audio/webm')).rejects.toThrow('data notice');
+    await a.settings({ acceptNotice: true });
+    await expect(a.transcribe('abc', 'audio/webm')).resolves.toEqual({ text: 'heard abc' });
   });
 
   it('stay with their own account', async () => {

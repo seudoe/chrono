@@ -46,6 +46,8 @@ export interface AssistantSettings {
 export interface AssistantState {
   readonly status: 'ready' | 'signedOut' | 'offline' | 'unavailable';
   readonly provider: string | null;
+  /** Whether speech can be turned into text. */
+  readonly voice: boolean;
   readonly model: string | null;
   readonly quota: { readonly limit: number; readonly remaining: number } | null;
   /** The data notice has to be read before the first question. */

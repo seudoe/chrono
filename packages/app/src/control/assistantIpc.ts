@@ -5,6 +5,8 @@ import type { AssistantController } from './assistant.js';
 
 interface Params {
   readonly id: string;
+  readonly audio: string;
+  readonly mime: string;
   readonly threadId: string | null;
   readonly text: string;
   readonly context?: { itemId: string; label: string };
@@ -45,7 +47,13 @@ export async function handleAssistantIpc(
           p.confirmed,
         );
         return value({});
+      case 'assistant.transcribe':
+        return value(await assistant.transcribe(p.audio, p.mime));
       case 'assistant.manage':
+        if ((p.action as string) === 'sync') {
+          await assistant.refresh();
+          return value({});
+        }
         await assistant.manage(
           p.action as 'delete' | 'rename' | 'pin' | 'unpin' | 'clear',
           p.id,

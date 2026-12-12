@@ -61,6 +61,7 @@ import {
   User,
   X,
   Menu,
+  Mic,
   Pin,
   Square,
 } from 'lucide-react';
@@ -114,6 +115,7 @@ const UI_ICONS = {
   keyboard: Keyboard,
   'layout-grid': LayoutGrid,
   menu: Menu,
+  mic: Mic,
   list: List,
   loader: LoaderCircle,
   lock: Lock,

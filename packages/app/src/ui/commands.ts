@@ -2,7 +2,7 @@
 import { stepDate, type PaletteCommand } from '@chrono/ui-kit';
 import { attempt, exportData, importData, redo, undo } from './actions.js';
 import { api, unwrap } from './api.js';
-import { openAssistant } from './assistantStore.js';
+import { openAssistant, useAssistant } from './assistantStore.js';
 import { startEditingSelected } from './editing.js';
 import { t } from './i18n.js';
 import { useUi } from './store.js';
@@ -43,6 +43,16 @@ const ALL: readonly Command[] = [
     shortcut: 'Mod+Shift+A',
     run: (): void => {
       openAssistant();
+    },
+  },
+  {
+    id: 'assistant.speak',
+    label: t('cmd.speak'),
+    category: t('cmd.catAssistant'),
+    shortcut: 'Mod+Shift+S',
+    run: (): void => {
+      openAssistant();
+      useAssistant.setState({ speak: true });
     },
   },
   {

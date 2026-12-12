@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AlertDialog, Button, IconButton, MenuButton, type MenuEntry } from '@chrono/ui-kit';
 import type { AssistantState } from '../ipc/assistant.js';
-import { attempt } from './actions.js';
+import { attempt, notify, reportError } from './actions.js';
 import { api, unwrap } from './api.js';
 import { activity, copyText } from './assistantEntries.js';
 import { useAssistant } from './assistantStore.js';
@@ -158,6 +158,7 @@ export function ThreadDrawer({
   setRenaming,
   actions,
   onClose,
+  onSynced,
 }: {
   readonly threads: readonly Conversation[];
   readonly current: string | null;
@@ -165,6 +166,7 @@ export function ThreadDrawer({
   readonly setRenaming: (id: string | undefined) => void;
   readonly actions: ThreadActions;
   readonly onClose: () => void;
+  readonly onSynced: () => void;
 }): ReactNode {
   const open = (id: string | null): void => {
     useAssistant.setState({ threadId: id });
@@ -180,6 +182,21 @@ export function ThreadDrawer({
       window.removeEventListener('keydown', escape);
     };
   }, [onClose]);
+  const [syncing, setSyncing] = useState(false);
+  const refresh = (): void => {
+    setSyncing(true);
+    void (async () => {
+      try {
+        await unwrap(api.assistant.manage({ action: 'sync' }));
+        notify({ title: t('ai.synced') });
+      } catch (e) {
+        reportError(e, t('ai.syncFailed'));
+      } finally {
+        setSyncing(false);
+        onSynced();
+      }
+    })();
+  };
   const today = new Date().toDateString();
   return (
     <>
@@ -194,6 +211,13 @@ export function ThreadDrawer({
         <div className="chrono-chat-head">
           <IconButton label={t('ai.closeList')} icon="x" onPress={onClose} />
           <h2 className="chrono-chat-title">{t('ai.conversations')}</h2>
+          <IconButton
+            label={t('ai.refresh')}
+            icon="refresh"
+            className={syncing ? 'chrono-chat-spinning' : undefined}
+            isDisabled={syncing}
+            onPress={refresh}
+          />
           <IconButton
             label={t('ai.newThread')}
             icon="plus"
