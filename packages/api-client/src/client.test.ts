@@ -163,6 +163,12 @@ describe('the AI stream', () => {
     });
   });
 
+  it('sends speech to be written down', async () => {
+    const { api, calls } = client(() => reply({ text: 'hi' }), 'token');
+    await expect(api.aiTranscribe('AAAA', 'audio/webm')).resolves.toEqual({ text: 'hi' });
+    expect(calls[0]?.url).toBe('http://127.0.0.1:8787/v1/ai/transcribe');
+  });
+
   it('saves, lists and deletes conversations', async () => {
     const { api, calls } = client((url, init) => {
       if (url.endsWith('/assistant/threads')) return reply({ threads: [] });

@@ -40,6 +40,14 @@ const ChatBody = z
   })
   .strict();
 
+const TranscribeBody = z
+  .object({
+    /** Base64. About two minutes of speech at most. */
+    audio: z.string().min(1).max(3_000_000),
+    mime: z.enum(['audio/webm', 'audio/ogg', 'audio/mp4', 'audio/wav']),
+  })
+  .strict();
+
 const schema = z.record(z.string(), z.unknown());
 const ExtractBody = z
   .object({
@@ -158,6 +166,21 @@ export function aiRoutes(deps: Deps): Hono<Env> {
     });
   });
 
+  app.post('/transcribe', async (c) => {
+    const b = await jsonBody(c, TranscribeBody);
+    if (deps.transcribe === undefined) {
+      throw new ApiError(503, 'AI_CAPABILITY_UNAVAILABLE', 'Voice input is not set up here.');
+    }
+    charge(c, 'voice', config.AI_DAILY_VOICE);
+    try {
+      const audio = new Uint8Array(Buffer.from(b.audio, 'base64'));
+      return c.json({ text: await deps.transcribe(audio, b.mime, c.req.raw.signal) });
+    } catch (error) {
+      c.var.user.aiRecord(today(), 'voice', -1, 0, 0);
+      throw providerError(error);
+    }
+  });
+
   app.post('/extract', async (c) => {
     const b = await jsonBody(c, ExtractBody);
     // Said before the day's allowance is touched.
@@ -201,6 +224,7 @@ export function aiRoutes(deps: Deps): Hono<Env> {
     return c.json({
       providers: gateway.providers.map((p) => ({ id: p.id, model: p.model, vision: p.vision })),
       paused: allUsersAiRequests(day) >= config.AI_DAILY_ALL_USERS,
+      voice: deps.transcribe !== undefined,
       quotas: {
         assistant: {
           limit: config.AI_DAILY_ASSISTANT,

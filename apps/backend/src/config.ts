@@ -33,6 +33,7 @@ const EnvSchema = z.object({
   GEMINI_FALLBACK_MODEL: z.string().default('gemini-3.5-flash-lite'),
   AI_DAILY_ASSISTANT: count(50),
   AI_DAILY_CAPTURE: count(20),
+  AI_DAILY_VOICE: count(100),
   AI_DAILY_EXTENSION: count(20),
   AI_DAILY_ALL_USERS: count(2000),
 });

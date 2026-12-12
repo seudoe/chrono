@@ -1,7 +1,7 @@
 import { ProviderError, type ChatEvent, type ChatRequest } from '@chrono/ai';
 import { describe, expect, it } from 'vitest';
 import { loadConfig } from './config.js';
-import { Gateway, configuredProviders, openAiCompatible } from './providers.js';
+import { Gateway, configuredProviders, openAiCompatible, transcriber } from './providers.js';
 
 const signal = new AbortController().signal;
 const request: ChatRequest = {
@@ -206,5 +206,29 @@ describe('gateway', () => {
       GEMINI_FALLBACK_MODEL: 'gemini-3.8-flash',
     });
     expect(configuredProviders(one).map((p) => p.id)).toEqual(['gemini']);
+  });
+});
+
+describe('speech to text', () => {
+  const config = (extra: Record<string, string>) => loadConfig(extra);
+
+  it('is offered only with a key for it', () => {
+    expect(transcriber(config({}))).toBeUndefined();
+  });
+
+  it('sends the audio and returns the words', async () => {
+    let asked = '';
+    const hear = transcriber(config({ GROQ_API_KEY: 'k' }), (url) => {
+      asked = url as string;
+      return Promise.resolve(Response.json({ text: ' add an exam ' }));
+    });
+    await expect(hear?.(new Uint8Array([1]), 'audio/webm', signal)).resolves.toBe('add an exam');
+    expect(asked).toContain('audio/transcriptions');
+    const down = transcriber(config({ GROQ_API_KEY: 'k' }), () =>
+      Promise.resolve(new Response('', { status: 500 })),
+    );
+    await expect(down?.(new Uint8Array([1]), 'audio/webm', signal)).rejects.toBeInstanceOf(
+      ProviderError,
+    );
   });
 });

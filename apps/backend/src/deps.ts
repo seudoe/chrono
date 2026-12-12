@@ -5,7 +5,7 @@ import type { DevicesStore } from './data/devices.js';
 import type { rateLimiter } from './http.js';
 import type { Market } from './market/market.js';
 import type { sharedCache } from './market/shared.js';
-import type { Gateway } from './providers.js';
+import type { Gateway, Transcriber } from './providers.js';
 
 /** Tells a user's other open devices that there is something to pull. */
 // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types -- the shape is the contract
@@ -33,6 +33,8 @@ export interface Deps {
   readonly devices: DevicesStore;
   readonly events: ReturnType<typeof eventHub>;
   readonly gateway: Gateway;
+  /** Undefined when no provider here turns speech into text. */
+  readonly transcribe: Transcriber | undefined;
   readonly market: Market;
   readonly shared: ReturnType<typeof sharedCache>;
   readonly limit: ReturnType<typeof rateLimiter>;

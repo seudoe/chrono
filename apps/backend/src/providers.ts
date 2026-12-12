@@ -268,6 +268,36 @@ export function configuredProviders(config: Config): AiProvider[] {
   return list.length > 0 ? list : [fakeProvider];
 }
 
+export type Transcriber = (
+  audio: Uint8Array<ArrayBuffer>,
+  mime: string,
+  signal: AbortSignal,
+) => Promise<string>;
+
+/** Speech to text, when a provider that offers it is set up. The audio is not kept. */
+export function transcriber(config: Config, send: typeof fetch = fetch): Transcriber | undefined {
+  const key = config.GROQ_API_KEY;
+  if (key === undefined) return undefined;
+  return async (audio, mime, signal) => {
+    const form = new FormData();
+    form.set('model', 'whisper-large-v3-turbo');
+    form.set('response_format', 'json');
+    form.set('file', new Blob([audio], { type: mime }), `speech.${mime.split('/')[1] ?? 'webm'}`);
+    const response = await send('https://api.groq.com/openai/v1/audio/transcriptions', {
+      method: 'POST',
+      headers: { authorization: `Bearer ${key}` },
+      body: form,
+      signal,
+    });
+    if (!response.ok) {
+      log(`Speech to text answered ${String(response.status)}.`);
+      throw failure(response.status, response.headers.get('retry-after'));
+    }
+    const body = (await response.json()) as { text?: unknown };
+    return typeof body.text === 'string' ? body.text.trim() : '';
+  };
+}
+
 /** The longest a request is held while a provider says how soon it will be free again. */
 const MAX_HOLD_MS = 20_000;
 const MAX_HOLDS = 2;

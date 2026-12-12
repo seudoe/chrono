@@ -12,7 +12,7 @@ import { devicesStore } from './data/devices.js';
 import { allUsers, forUser } from './data/user.js';
 import { eventHub, type Deps } from './deps.js';
 import { ApiError, rateLimiter, type Env } from './http.js';
-import { Gateway, configuredProviders } from './providers.js';
+import { Gateway, configuredProviders, transcriber, type Transcriber } from './providers.js';
 import { aiRoutes } from './routes/ai.js';
 import { apiRoutes } from './routes/api.js';
 import { extensionRoutes, internet } from './routes/extensions.js';
@@ -29,6 +29,7 @@ export interface Options {
   readonly mail?: Mailer;
   readonly now?: () => number;
   readonly providers?: readonly AiProvider[];
+  readonly transcribe?: Transcriber;
   /** How shared data is fetched. */
   readonly reach?: Reach;
   /** The built web app, when there is one. */
@@ -47,6 +48,7 @@ export async function createServer(config: Config, options: Options = {}) {
     devices: devicesStore(db),
     events: eventHub(),
     gateway: new Gateway(options.providers ?? configuredProviders(config), now),
+    transcribe: options.transcribe ?? transcriber(config),
     market: marketStore(db, config.dataDir, now),
     shared: sharedCache(options.reach ?? internet, now, EXT_COMPAT_VERSION),
     limit: rateLimiter(now),
