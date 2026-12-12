@@ -14,6 +14,7 @@ function server(): Hono<Env> {
   writeFileSync(join(dir, 'index.html'), '<title>Chrono</title>');
   writeFileSync(join(dir, 'assets', 'a.js'), 'export {}');
   writeFileSync(join(dir, 'ext-host.html'), '<script>go()</script>');
+  writeFileSync(join(dir, 'ext-view.html'), '<script>show()</script>');
   const app = new Hono<Env>();
   serveWeb(app, dir);
   return app;
@@ -38,6 +39,17 @@ describe('serving the web app', () => {
     expect(policy).not.toContain('allow-same-origin');
     expect(policy).toContain("connect-src 'none'");
     expect(policy).toMatch(/script-src 'sha256-[A-Za-z0-9+/=]+' data:;/);
+  });
+
+  it('locks down the page that shows an extension view', async () => {
+    const res = await server().request('/ext-view.html');
+    const policy = res.headers.get('content-security-policy') ?? '';
+    expect(policy).toContain('sandbox allow-scripts;');
+    expect(policy).not.toContain('allow-same-origin');
+    expect(policy).toContain("connect-src 'none'");
+    expect(policy).toContain("frame-src 'none'");
+    expect(policy).toContain('img-src data: blob:');
+    expect(policy).toMatch(/script-src 'sha256-[A-Za-z0-9+/=]+' data: 'wasm-unsafe-eval';/);
   });
 
   it('never serves anything outside its folder, or the API paths', async () => {

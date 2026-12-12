@@ -33,24 +33,60 @@ const POLICY = [
 /** The page that runs extension code. */
 const EXTENSION_HOST = 'ext-host.html';
 
+/** The policy source that allows the page's own inline script and nothing else inline. */
+function scriptHash(page: string): string {
+  const script = /<script>([\s\S]*?)<\/script>/.exec(page)?.[1] ?? '';
+  const hash = createHash('sha256').update(script.replaceAll('\r\n', '\n')).digest('base64');
+  return `'sha256-${hash}'`;
+}
+
 /**
  * No origin (so none of this site's storage), no network, and no script but its own one block and
  * the data address it starts as a worker, which
  * inherits this policy.
  */
 function extensionPolicy(page: string): string {
-  const script = /<script>([\s\S]*?)<\/script>/.exec(page)?.[1] ?? '';
-  const hash = createHash('sha256').update(script.replaceAll('\r\n', '\n')).digest('base64');
   return [
     'sandbox allow-scripts',
     "default-src 'none'",
-    `script-src 'sha256-${hash}' data:`,
+    `script-src ${scriptHash(page)} data:`,
     'worker-src data:',
     "connect-src 'none'",
     "base-uri 'none'",
     "form-action 'none'",
     "frame-ancestors 'self'",
   ].join('; ');
+}
+
+/** The page that shows an extension view. */
+const EXTENSION_VIEW = 'ext-view.html';
+
+/**
+ * As strict as the desktop's views: no origin, no network, and no script but the page's own one
+ * block and the data addresses the app puts the view's files in.
+ */
+function viewPolicy(page: string): string {
+  return [
+    'sandbox allow-scripts',
+    "default-src 'none'",
+    `script-src ${scriptHash(page)} data: 'wasm-unsafe-eval'`,
+    "style-src data: 'unsafe-inline'",
+    'img-src data: blob:',
+    'font-src data:',
+    'media-src data: blob:',
+    "connect-src 'none'",
+    "frame-src 'none'",
+    "child-src 'none'",
+    "form-action 'none'",
+    "base-uri 'none'",
+    "frame-ancestors 'self'",
+  ].join('; ');
+}
+
+function policyFor(name: string, body: Uint8Array): string {
+  if (name === EXTENSION_HOST) return extensionPolicy(new TextDecoder().decode(body));
+  if (name === EXTENSION_VIEW) return viewPolicy(new TextDecoder().decode(body));
+  return POLICY;
 }
 
 export function serveWeb(app: Hono<Env>, dir: string): void {
@@ -69,8 +105,9 @@ export function serveWeb(app: Hono<Env>, dir: string): void {
       'cache-control': name.startsWith('assets/')
         ? 'public, max-age=31536000, immutable'
         : 'no-cache',
-      'content-security-policy':
-        name === EXTENSION_HOST ? extensionPolicy(new TextDecoder().decode(body)) : POLICY,
+      'content-security-policy': policyFor(name, body),
+      // A view must not leak what it reads through name lookups.
+      'x-dns-prefetch-control': 'off',
       'x-content-type-options': 'nosniff',
       'referrer-policy': 'no-referrer',
     });
