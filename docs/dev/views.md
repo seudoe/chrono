@@ -20,3 +20,27 @@ In the worker: `api.views.onDidReceiveMessage(viewId, handler)` and
 - Style with the `--chrono-*` variables so both themes work. See [theming](theming.md).
 - A hidden view is unloaded after two minutes. Keep what it needs with `view.setState`.
 - Every control needs a label, and the page must work with the keyboard alone.
+
+## Where a view goes
+
+```json
+"views": [
+  { "id": "agenda", "title": "Agenda", "location": "sidebar", "entry": "ui/agenda.html", "icon": "ui/agenda.svg" }
+]
+```
+
+| `location` | What the person sees                                                                   |
+| ---------- | -------------------------------------------------------------------------------------- |
+| `sidebar`  | A tab that starts in the side bar.                                                     |
+| `panel`    | A tab that starts in the panel, whose title bar shows the view's title.                |
+| `main`     | A page that fills the main area, with a button back to the calendar. It does not move. |
+
+`sidebar` and `panel` only say where a tab starts. People can drag it elsewhere, or use its "Move
+to" menu, and Chrono remembers the choice on their account. Design for both a narrow tall space and
+a wide short one.
+
+`icon` is an `.svg` file in your package, at most 8 KB, with no scripts, images or outside links. It
+is drawn in one colour (as a mask), so use shapes, not colours. Without it the tab gets a default
+icon.
+
+`api.views.reveal(viewId)` brings your view forward, wherever the person has put it.

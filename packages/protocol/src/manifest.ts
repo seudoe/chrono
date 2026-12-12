@@ -85,8 +85,13 @@ const ViewSchema = z
   .object({
     id: localId,
     title: text(80),
-    location: z.enum(['sidebar', 'main']),
+    /** `sidebar` and `panel` are tabs the person can move; `main` is a page of its own. */
+    location: z.enum(['sidebar', 'panel', 'main']),
     entry: relPath,
+    /** A small `.svg` in the package, the tab\'s icon in the activity bar and the panel. */
+    icon: relPath
+      .refine((p) => p.toLowerCase().endsWith('.svg'), 'The icon must be an .svg file.')
+      .optional(),
   })
   .strict();
 const StatusSchema = z

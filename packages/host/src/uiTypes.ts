@@ -39,8 +39,10 @@ export interface ExtensionUiDto {
     dev: boolean;
     id: string;
     title: string;
-    location: 'sidebar' | 'main';
+    location: 'sidebar' | 'panel' | 'main';
     entry: string;
+    /** The icon file inside the package, if the view has one; the app reads it by `viewIcon`. */
+    icon: string | null;
     badge: number | null;
   }[];
   readonly keybindings: { extensionId: string; command: string; key: string }[];

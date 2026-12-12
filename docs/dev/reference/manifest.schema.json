@@ -245,8 +245,9 @@
             "properties": {
               "id": { "type": "string", "pattern": "^[a-zA-Z][\\w.-]{0,63}$" },
               "title": { "type": "string", "minLength": 1, "maxLength": 80 },
-              "location": { "type": "string", "enum": ["sidebar", "main"] },
-              "entry": { "type": "string", "minLength": 1, "maxLength": 256 }
+              "location": { "type": "string", "enum": ["sidebar", "panel", "main"] },
+              "entry": { "type": "string", "minLength": 1, "maxLength": 256 },
+              "icon": { "type": "string", "minLength": 1, "maxLength": 256 }
             },
             "required": ["id", "title", "location", "entry"],
             "additionalProperties": false

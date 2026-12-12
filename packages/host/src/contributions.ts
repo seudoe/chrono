@@ -159,6 +159,7 @@ export class ContributionRegistry {
           title: clean(live?.titles.get(view.id) ?? view.title),
           location: view.location,
           entry: view.entry,
+          icon: view.icon ?? null,
           badge: live?.badges.get(view.id) ?? null,
         });
       }
