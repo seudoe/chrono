@@ -35,6 +35,23 @@ export const DirectoryNameSchema = lineText(1, limits.directoryNameMaxLength).re
   'Directory names cannot contain "/"',
 );
 
+const ShadeSchema = z
+  .object({
+    color: HexColorSchema.optional(),
+    strength: z.enum(['full', 'pale', 'faint']).optional(),
+  })
+  .strict();
+
+/** How a directory draws its items by status, where the person changed the automatic look. */
+export const ShadesSchema = z
+  .object({
+    open: ShadeSchema.optional(),
+    done: ShadeSchema.optional(),
+    dropped: ShadeSchema.optional(),
+  })
+  .strict();
+export type Shades = z.infer<typeof ShadesSchema>;
+
 export const DirectorySchema = z
   .object({
     id: DirectoryIdSchema,
@@ -44,6 +61,7 @@ export const DirectorySchema = z
     mountInstallationId: InstallationIdSchema.optional(),
     sortKey: SortKeySchema,
     color: HexColorSchema.optional(),
+    shades: ShadesSchema.optional(),
     icon: lineText(1, limits.iconMaxLength).optional(),
     hidden: z.boolean(),
     ownerScope: OwnerScopeSchema,

@@ -25,6 +25,8 @@ export function useMeta(): (id: string) => ViewMeta {
  */
 export function ViewBox(props: {
   readonly title: string;
+  /** Always shown beside the title (actions show on hover). */
+  readonly titleExtra?: ReactNode;
   readonly actions?: ReactNode;
   /** In a column with other tabs, take only the height of the content. */
   readonly fit?: boolean | undefined;
@@ -69,7 +71,12 @@ export function ViewBox(props: {
   if (where === null) return <>{props.children}</>;
   if (where.mode === 'single') {
     return (
-      <SidebarView title={props.title} actions={props.actions} handle={handle}>
+      <SidebarView
+        title={props.title}
+        titleExtra={props.titleExtra}
+        actions={props.actions}
+        handle={handle}
+      >
         {props.children}
       </SidebarView>
     );
@@ -79,6 +86,7 @@ export function ViewBox(props: {
     return (
       <SidebarSection
         title={props.title}
+        titleExtra={props.titleExtra}
         actions={props.actions}
         handle={handle}
         isExpanded={!folded.has(where.viewId)}
@@ -107,6 +115,7 @@ export function ViewBox(props: {
     <div style={{ flex: 1, minBlockSize: 0, display: 'flex', flexDirection: 'column' }}>
       {props.actions !== undefined && (
         <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '4px 8px' }}>
+          <div style={{ marginInlineEnd: 'auto' }}>{props.titleExtra}</div>
           {props.actions}
         </div>
       )}

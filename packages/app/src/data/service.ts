@@ -276,15 +276,18 @@ export class DataService {
     id: string;
     hidden?: boolean | undefined;
     color?: string | null | undefined;
+    shades?: Directory['shades'] | null;
     icon?: string | null | undefined;
   }): IpcResult<Directory> {
     const d = this.directory(p.id);
     if (d === undefined)
       return this.fail(domainError('NOT_FOUND', 'The directory does not exist.'));
-    const { color: _c, icon: _i, ...rest } = d;
+    const { color: _c, icon: _i, shades: _s, ...rest } = d;
+    const shades = p.shades === undefined ? d.shades : (p.shades ?? undefined);
     const next: Directory = {
       ...rest,
       hidden: p.hidden ?? d.hidden,
+      ...(shades === undefined ? {} : { shades }),
       ...(p.color === undefined
         ? d.color === undefined
           ? {}
@@ -948,6 +951,9 @@ export class DataService {
         const parent = d.parentId === null ? null : (dirMap.get(d.parentId) ?? undefined);
         if (parent === undefined && pending.some((o) => o.id === d.parentId)) continue;
         let r = this.directoriesCreate({ parentId: parent ?? null, name: d.name, ...extras(d) });
+        if (r.ok && d.shades !== undefined) {
+          r = this.directoriesPatch({ id: r.value.id, shades: d.shades });
+        }
         // A sibling with the same name already exists: keep both, visibly.
         for (let n = 1; !r.ok && n <= 20; n++)
           r = this.directoriesCreate({

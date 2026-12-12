@@ -1187,3 +1187,26 @@ policy in the server, `api.viewDocument` in the shared view frame, and the view 
 panel, saving an event, Ctrl+K from inside a view, reload. The desktop app still shows its views.
 
 **Left:** other browsers not tried; a running server must be restarted to send the new page's policy.
+
+## Directory colours, date clicks, show all (N137–N140)
+
+**Idea:** colour a directory and let status change the shade; a click on a date adds an all-day
+item and a double click opens the day; a double click on an item in the tree goes to its date; one
+checkbox shows or hides every directory.
+
+**Built:** `Directory.shades` (only what the person changed), `ui/folderLook.ts` (inheritance and
+shades), the "Colour…" dialog, `useDayClicks` for month, week and year, a title slot in the sidebar
+section header.
+
+**Errors and fixes:**
+
+- The new-item form restored the last unsent draft, so a second click showed the old date and
+  directory. Each request now decides both and keeps typed text (`ui/newDraft.ts`).
+- The header checkbox moved when the section's buttons appeared. The title and checkbox are now
+  fixed and the buttons are smaller.
+
+**Checked:** web app in a headless browser: clicks in month and year, week header, double click in
+month and tree, show all, colour change, completed and missed looks, the shade editor.
+
+**Left:** desktop not tried by hand; a running server must be restarted before it accepts a
+directory with its own shades. A single click waits 0.3 s to see whether it is a double click.

@@ -10,7 +10,7 @@ import type {
   RecurrenceException,
 } from '@chrono/core';
 import type { ExtensionPromptDto, ExtensionUiDto, ExtensionUiEvent } from '@chrono/host/uiTypes';
-import { INSIGHT_KINDS } from '@chrono/core';
+import { INSIGHT_KINDS, ShadesSchema } from '@chrono/core';
 import { z } from 'zod';
 import type {
   AccessRow,
@@ -451,6 +451,7 @@ export const contract = {
         id,
         hidden: bool.optional(),
         color: z.string().nullable().optional(),
+        shades: ShadesSchema.nullable().optional(),
         icon: z.string().nullable().optional(),
       }),
       result: entity<Directory>(),

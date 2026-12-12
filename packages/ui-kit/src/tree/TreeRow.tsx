@@ -86,6 +86,17 @@ function Cues({ node, t }: { readonly node: TreeNode; readonly t: Translate }): 
         />,
       );
     }
+    if (node.missed) {
+      cues.push(
+        <Icon
+          key="missed"
+          name="triangle-alert"
+          size="sm"
+          label={t('state.missed')}
+          className={styles.cueDanger}
+        />,
+      );
+    }
     if (node.cancelled) {
       cues.push(
         <span key="cx" className="chrono-visually-hidden">

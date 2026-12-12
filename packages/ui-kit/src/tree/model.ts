@@ -39,6 +39,8 @@ export interface TreeItem extends TreeItemState {
   /** Compact date, already formatted by the app in the user's locale ("5 Dec"). */
   readonly date?: string | undefined;
   readonly color?: ItemColorId | undefined;
+  readonly shade?: 'pale' | 'faint' | undefined;
+  readonly missed?: boolean | undefined;
 }
 
 export type TreeNode = TreeDirectory | TreeItem;

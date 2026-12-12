@@ -2,6 +2,7 @@
  * User actions as plain async functions over the generated API. Commands, menus, drag handlers
  * and shortcuts all call these (prompt 04 §9: every action is a command).
  */
+import type { Directory } from '@chrono/core';
 import { createToastQueue, TOAST_TIMEOUT_MS, type ToastContentData } from '@chrono/ui-kit';
 import { api, ApiError, unwrap } from './api.js';
 import { t } from './i18n.js';
@@ -126,7 +127,12 @@ export async function restoreDirectory(id: string): Promise<void> {
 
 export async function patchDirectory(
   id: string,
-  patch: { hidden?: boolean; color?: string | null; icon?: string | null },
+  patch: {
+    hidden?: boolean;
+    color?: string | null;
+    shades?: Directory['shades'] | null;
+    icon?: string | null;
+  },
 ): Promise<void> {
   await attempt(
     () => unwrap(api.directories.patch({ id, ...patch })),

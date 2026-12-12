@@ -551,5 +551,22 @@
   "store.checked": "Checked for updates",
   "store.waiting": "Version {version} asks for more permissions.",
   "store.review": "Review update",
-  "store.revoked": "Turned off by the store: {reason}"
+  "store.revoked": "Turned off by the store: {reason}",
+  "explorer.color": "Colour…",
+  "explorer.showAll": "Show all directories",
+  "folderColor.title": "Colour of {name}",
+  "folderColor.color": "Colour",
+  "folderColor.strength": "Shade",
+  "folderColor.useAutomatic": "Use automatic colour",
+  "folderColor.editShades": "Edit shades",
+  "folderColor.resetShades": "Use automatic shades",
+  "folderColor.hint": "Finished items are drawn pale and cancelled ones faint. Directories inside this one follow it until given a colour of their own.",
+  "folderColor.same": "Directory colour",
+  "folderColor.automatic": "Automatic",
+  "folderColor.full": "Full",
+  "folderColor.pale": "Pale",
+  "folderColor.faint": "Faint",
+  "folderColor.group.open": "Open (planned, in progress, awaiting update)",
+  "folderColor.group.done": "Done",
+  "folderColor.group.dropped": "Dropped (cancelled, missed)"
 }

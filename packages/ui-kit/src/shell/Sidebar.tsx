@@ -95,12 +95,20 @@ export interface SidebarViewProps {
   readonly title: string;
   /** Header actions (IconButtons, a MenuButton). */
   readonly actions?: ReactNode;
+  /** A control that stays beside the title. */
+  readonly titleExtra?: ReactNode;
   readonly handle?: ViewHandle | undefined;
   readonly children: ReactNode;
 }
 
 /** A side-bar view: a header with title and actions, then stacked sections or content. */
-export function SidebarView({ title, actions, handle, children }: SidebarViewProps): ReactNode {
+export function SidebarView({
+  title,
+  titleExtra,
+  actions,
+  handle,
+  children,
+}: SidebarViewProps): ReactNode {
   const id = useId();
   const grip = useViewHandle(handle);
   return (
@@ -114,6 +122,7 @@ export function SidebarView({ title, actions, handle, children }: SidebarViewPro
         <h2 id={id} className={styles.viewTitle}>
           {title}
         </h2>
+        {titleExtra}
         {actions}
       </div>
       <div className={styles.viewBody}>{children}</div>
@@ -124,6 +133,8 @@ export function SidebarView({ title, actions, handle, children }: SidebarViewPro
 export interface SidebarSectionProps {
   readonly title: string;
   readonly actions?: ReactNode;
+  /** A control that stays beside the title. */
+  readonly titleExtra?: ReactNode;
   readonly isExpanded?: boolean | undefined;
   readonly defaultExpanded?: boolean | undefined;
   readonly onExpandedChange?: ((expanded: boolean) => void) | undefined;
@@ -151,6 +162,7 @@ const clampHeight = (h: number): number =>
  */
 export function SidebarSection({
   title,
+  titleExtra,
   actions,
   isExpanded,
   defaultExpanded = true,
@@ -201,11 +213,18 @@ export function SidebarSection({
         {...grip.props}
       >
         <Heading level={3} style={{ display: 'contents' }}>
-          <Button slot="trigger" className={styles.sectionToggle}>
+          <Button
+            slot="trigger"
+            className={cx(
+              styles.sectionToggle,
+              titleExtra !== undefined && styles.sectionToggleShort,
+            )}
+          >
             <Icon name="chevron-right" size="sm" className={styles.twisty} />
             {title}
           </Button>
         </Heading>
+        {titleExtra !== undefined && <div className={styles.sectionExtra}>{titleExtra}</div>}
         {actions !== undefined && (
           <div
             role="group"

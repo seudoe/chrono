@@ -14,6 +14,7 @@ import { useI18n } from '../i18n/I18nProvider.js';
 import { useContextMenu } from '../menus/ContextMenu.js';
 import type { MenuEntry } from '../menus/Menu.js';
 import { useAppearance } from '../theme/ChronoProvider.js';
+import { SHADE_PERCENT } from '../calendar/model.js';
 import { ITEM_COLOR_HEX } from '../tokens/tokens.generated.js';
 import { cx } from '../utils/props.js';
 import {
@@ -468,8 +469,13 @@ export function Tree({
 
   // ---- Rendering --------------------------------------------------------------------------------
 
-  const colorOf = (node: TreeNode): string | undefined =>
-    node.color === undefined ? undefined : ITEM_COLOR_HEX[theme][node.color].dot;
+  const colorOf = (node: TreeNode): string | undefined => {
+    if (node.color === undefined) return undefined;
+    const full = ITEM_COLOR_HEX[theme][node.color].dot;
+    return node.kind === 'item' && node.shade !== undefined
+      ? `color-mix(in oklab, ${full} ${String(SHADE_PERCENT[node.shade])}%, var(--surface))`
+      : full;
+  };
 
   // Rows are memoised; they reach the latest closures through this ref. It is refreshed after
   // every commit (not during render, which a discarded concurrent render could leave stale);

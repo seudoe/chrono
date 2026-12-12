@@ -12,6 +12,11 @@ import {
 import type { ItemColorId } from '../tokens/tokens.generated.js';
 import type { TreeItemState } from '../tree/model.js';
 
+export type Shade = 'pale' | 'faint';
+
+/** How much of the colour each shade keeps; the rest is the page behind it. */
+export const SHADE_PERCENT: Readonly<Record<Shade, number>> = { pale: 45, faint: 20 };
+
 /**
  * One occurrence as the calendar views draw it. The app builds these from expanded occurrences
  * (`core/recurrence.expand`), usually with `toCalendarEntry`; views never compute recurrence or
@@ -37,6 +42,9 @@ export interface CalendarEntry extends TreeItemState {
   /** A busy block of someone else's private item: shows "Busy" and no details (UI guide §25.8). */
   readonly isPrivate?: boolean | undefined;
   readonly isRecurring?: boolean | undefined;
+  /** Drawn weaker than its colour, for something finished or dropped. */
+  readonly shade?: Shade | undefined;
+  readonly missed?: boolean | undefined;
 }
 
 export interface EntryExtras extends TreeItemState {
@@ -44,6 +52,8 @@ export interface EntryExtras extends TreeItemState {
   readonly directory?: string | undefined;
   readonly color?: ItemColorId | undefined;
   readonly isPrivate?: boolean | undefined;
+  readonly shade?: Shade | undefined;
+  readonly missed?: boolean | undefined;
 }
 
 /**

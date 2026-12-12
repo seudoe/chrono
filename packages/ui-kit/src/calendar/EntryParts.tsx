@@ -3,16 +3,23 @@ import type { Translate } from '../i18n/translator.js';
 import { Icon, priorityGlyph, typeGlyph } from '../icons/Icon.js';
 import styles from './calendar.module.css';
 import { entryDetails } from './format.js';
-import type { CalendarEntry } from './model.js';
+import { SHADE_PERCENT, type CalendarEntry } from './model.js';
 
 /** CSS variables that colour an entry from its item colour (blue by default). */
 export function entryColorStyle(entry: CalendarEntry): CSSProperties {
   const c = entry.isPrivate ? 'graphite' : (entry.color ?? 'blue');
+  const part = (name: string): string => {
+    const full = `var(--item-${c}-${name})`;
+    return entry.shade === undefined
+      ? full
+      : `color-mix(in oklab, ${full} ${String(SHADE_PERCENT[entry.shade])}%, var(--surface))`;
+  };
   return {
-    '--entry-fill': `var(--item-${c}-fill)`,
-    '--entry-border': `var(--item-${c}-border)`,
+    '--entry-fill': part('fill'),
+    '--entry-border': part('border'),
+    // The words stay at full strength so they can still be read.
     '--entry-text': `var(--item-${c}-text)`,
-    '--entry-dot': `var(--item-${c}-dot)`,
+    '--entry-dot': part('dot'),
   } as CSSProperties;
 }
 
@@ -41,6 +48,7 @@ export function EntryGlyphs({ entry }: { readonly entry: CalendarEntry }): React
       {priority && <Icon name={priority} size="xs" className={styles.glyphDanger} />}
       {entry.tentative && <Icon name="availability-tentative" size="xs" />}
       {entry.completed && <Icon name="circle-check" size="xs" />}
+      {entry.missed && <Icon name="triangle-alert" size="xs" className={styles.glyphDanger} />}
       {entry.overdue && <Icon name="triangle-alert" size="xs" className={styles.glyphWarning} />}
       {entry.isRecurring && <Icon name="repeat" size="xs" />}
       {entry.pendingSync && <Icon name="refresh" size="xs" />}

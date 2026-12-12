@@ -1,19 +1,27 @@
 /** The order of items inside a directory: by date, then time, then name. */
+import type { PlainDate } from '@chrono/core';
 import type { ItemRow } from '../ipc/index.js';
 
 type Dated = Pick<ItemRow, 'title' | 'startMs' | 'startDate'>;
 
-/** Orders rows by the day the person sees them on, so all-day and timed items mix correctly. */
-export function byDate(zone: string): (a: Dated, b: Dated) => number {
+/** The day the person sees an item on. */
+export function dayOfRow(
+  row: Pick<ItemRow, 'startMs' | 'startDate'>,
+  zone: string,
+): PlainDate | undefined {
+  if (row.startMs === null) return (row.startDate ?? undefined) as PlainDate | undefined;
   // This locale writes dates as YYYY-MM-DD, which compares like the stored all-day dates.
-  const format = new Intl.DateTimeFormat('en-CA', {
+  return new Intl.DateTimeFormat('en-CA', {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
     timeZone: zone,
-  });
-  const day = (r: Dated): string =>
-    r.startMs === null ? (r.startDate ?? '9999-99-99') : format.format(r.startMs);
+  }).format(row.startMs) as PlainDate;
+}
+
+/** Orders rows by the day the person sees them on, so all-day and timed items mix correctly. */
+export function byDate(zone: string): (a: Dated, b: Dated) => number {
+  const day = (r: Dated): string => dayOfRow(r, zone) ?? '9999-99-99';
   return (a, b) =>
     day(a).localeCompare(day(b)) ||
     // Within a day, all-day items come before timed ones.

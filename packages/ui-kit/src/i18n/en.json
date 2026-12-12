@@ -88,6 +88,7 @@
   "state.cancelled": "Cancelled",
   "state.tentative": "Tentative",
   "state.completed": "Completed",
+  "state.missed": "Missed",
   "state.overdue": "Overdue",
   "state.pendingSync": "Waiting to sync",
   "state.failedSave": "Not saved",

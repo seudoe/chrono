@@ -1,6 +1,7 @@
-import { useMemo, type ReactNode } from 'react';
-import type { Directory, PlainDate } from '@chrono/core';
+import { useMemo, useState, type ReactNode } from 'react';
+import type { Directory, PlainDate, Status } from '@chrono/core';
 import {
+  Checkbox,
   CounterStrip,
   IconButton,
   MiniCalendar,
@@ -22,7 +23,8 @@ import {
   renameDirectory,
 } from './actions.js';
 import { t } from './i18n.js';
-import { fallbackColor, nearestColorId } from './time.js';
+import { folderLook, itemLook } from './folderLook.js';
+import { FolderColorDialog } from './FolderColorDialog.js';
 import {
   useCounters,
   useDirectories,
@@ -30,7 +32,7 @@ import {
   useSavedViews,
   useVirtualFolders,
 } from './queries.js';
-import { byDate } from './rowOrder.js';
+import { byDate, dayOfRow } from './rowOrder.js';
 import { useUi } from './store.js';
 import { goCalendar, openPage, revealView } from './layoutActions.js';
 import { ViewBox } from './viewBox.js';
@@ -73,10 +75,13 @@ export function buildTree(
     childrenBy.set(d.parentId, list);
   }
   const order = byDate(viewer.zone);
+  const byId = new Map(dirs.map((d) => [String(d.id), d] as const));
   const itemNodes = (parent: string | null): TreeNode[] =>
     [...(itemsBy.get(parent) ?? [])].sort(order).map((r): TreeNode => {
       const date = compactDate(r, viewer.zone, viewer.locale);
+      const look = itemLook(folderLook(byId, r.directoryId), r.status as Status);
       return {
+        ...look,
         kind: 'item',
         id: r.id,
         name: r.title,
@@ -95,7 +100,7 @@ export function buildTree(
         kind: 'directory' as const,
         id: d.id,
         name: d.name,
-        color: nearestColorId(d.color) ?? fallbackColor(d.id),
+        color: folderLook(byId, d.id).color,
         count: (itemsBy.get(d.id) ?? []).length,
         children: depth > 32 ? [] : build(d.id, depth + 1),
       }));
@@ -159,6 +164,10 @@ export function DirectoriesView({ viewer }: { readonly viewer: Viewer }): ReactN
     [dirs],
   );
   const extensionMenus = useExtensionUi().menus;
+  const [coloring, setColoring] = useState<string | null>(null);
+  const coloringDir = coloring === null ? undefined : dirById.get(coloring);
+  const allShown = dirs?.every((d) => checked?.has(String(d.id)) === true) === true;
+  const someShown = dirs?.some((d) => checked?.has(String(d.id)) === true) === true;
 
   const menuFor = (ids: readonly string[]): MenuEntry[] => {
     const onlyDir = ids.length === 1 && dirById.has(ids[0] ?? '');
@@ -168,6 +177,7 @@ export function DirectoriesView({ viewer }: { readonly viewer: Viewer }): ReactN
         { id: 'new-dir', label: t('explorer.newDirectory'), icon: 'folder' },
         { kind: 'separator', id: 's1' },
         { id: 'rename', label: t('explorer.rename'), icon: 'pencil' },
+        { id: 'color', label: t('explorer.color'), icon: 'palette' },
         { id: 'hide', label: t('explorer.hide'), icon: 'eye-off' },
         { kind: 'separator', id: 's2' },
         { id: 'delete-dir', label: t('explorer.trashAction'), icon: 'trash' },
@@ -209,6 +219,9 @@ export function DirectoriesView({ viewer }: { readonly viewer: Viewer }): ReactN
         ui.set({ creating: { draft: { directoryId: id } } });
         revealView('details');
         break;
+      case 'color':
+        setColoring(id);
+        break;
       case 'hide':
         void patchDirectory(id, { hidden: true });
         break;
@@ -231,6 +244,19 @@ export function DirectoriesView({ viewer }: { readonly viewer: Viewer }): ReactN
   return (
     <ViewBox
       title={t('explorer.directories')}
+      titleExtra={
+        <Checkbox
+          aria-label={t('explorer.showAll')}
+          isSelected={allShown}
+          isIndeterminate={!allShown && someShown}
+          onChange={() => {
+            ui.set({ checked: new Set(allShown ? [] : dirs.map((d) => String(d.id))) });
+            goCalendar();
+          }}
+        >
+          {null}
+        </Checkbox>
+      }
       actions={
         <>
           <IconButton
@@ -266,6 +292,16 @@ export function DirectoriesView({ viewer }: { readonly viewer: Viewer }): ReactN
         </>
       }
     >
+      {coloringDir !== undefined && (
+        <FolderColorDialog
+          key={coloringDir.id}
+          directory={coloringDir}
+          directories={dirById}
+          onClose={() => {
+            setColoring(null);
+          }}
+        />
+      )}
       <div style={{ blockSize: '100%' }}>
         <Tree
           label={t('explorer.directoriesLabel')}
@@ -287,7 +323,12 @@ export function DirectoriesView({ viewer }: { readonly viewer: Viewer }): ReactN
             goCalendar();
           }}
           onAction={(id) => {
-            if (!dirById.has(id)) ui.select(id);
+            if (!dirById.has(id)) {
+              ui.select(id);
+              const row = rows?.find((r) => r.id === id);
+              const day = row === undefined ? undefined : dayOfRow(row, viewer.zone);
+              if (day !== undefined) ui.set({ date: day });
+            }
             goCalendar();
           }}
           onRename={(id, name) => {

@@ -93,6 +93,7 @@ export function entryDetails(entry: CalendarEntry, t: Translate): string[] {
   if (entry.tentative) parts.push(t('state.tentative'));
   if (entry.cancelled) parts.push(t('state.cancelled'));
   if (entry.completed) parts.push(t('state.completed'));
+  if (entry.missed) parts.push(t('state.missed'));
   if (entry.overdue) parts.push(t('state.overdue'));
   if (entry.isRecurring) parts.push(t('calendar.recurring'));
   if (entry.pendingSync) parts.push(t('state.pendingSync'));

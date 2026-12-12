@@ -587,6 +587,24 @@
   outline: none;
 }
 
+/* With a control beside it, the title and the control never move when the actions show. */
+.sectionToggleShort {
+  flex: none;
+}
+
+.sectionExtra {
+  display: flex;
+  margin-inline-end: auto;
+}
+
+.sectionExtra + .sectionActions {
+  --icon-button-size: 1.75rem;
+
+  gap: 0;
+  min-inline-size: 0;
+  overflow: hidden;
+}
+
 .sectionToggle[data-focus-visible] {
   outline: var(--focus-width) solid var(--focus);
   outline-offset: calc(-1 * var(--focus-width));

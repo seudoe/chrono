@@ -34,6 +34,7 @@ export type ItemFields = Partial<Pick<Item, ItemField>>;
 
 export const PATCHABLE_DIRECTORY_FIELDS = [
   'color',
+  'shades',
   'icon',
   'hidden',
   'kind',

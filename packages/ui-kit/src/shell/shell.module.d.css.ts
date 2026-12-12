@@ -38,10 +38,12 @@ declare const styles: {
   readonly scrollArea: string;
   readonly section: string;
   readonly sectionActions: string;
+  readonly sectionExtra: string;
   readonly sectionGrip: string;
   readonly sectionHeader: string;
   readonly sectionPanel: string;
   readonly sectionToggle: string;
+  readonly sectionToggleShort: string;
   readonly shell: string;
   readonly sidebarArea: string;
   readonly sidebarTabs: string;
