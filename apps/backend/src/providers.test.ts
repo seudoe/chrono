@@ -51,6 +51,39 @@ const delta = (value: unknown, finish: string | null = null) => ({
 });
 
 describe('OpenAI-compatible adapter', () => {
+  it('keeps unnumbered tool calls apart (Gemini)', async () => {
+    const call = (id: string, name: string) => ({
+      tool_calls: [{ id, function: { name, arguments: '{}' } }],
+    });
+    const events = await collect(
+      provider(() =>
+        stream([delta(call('a', 'get_context')), delta(call('b', 'list_directories'), 'stop')]),
+      ).chat(request, signal),
+    );
+    expect(events.flatMap((e) => (e.type === 'tool_call' ? [e.call] : []))).toEqual([
+      { id: 'a', name: 'get_context', arguments: '{}' },
+      { id: 'b', name: 'list_directories', arguments: '{}' },
+    ]);
+  });
+
+  it('repairs broken arguments and says nothing about status codes', async () => {
+    let sent = '';
+    const broken: ChatRequest = {
+      ...request,
+      messages: [
+        { role: 'assistant', content: '', toolCalls: [{ id: '1', name: 'f', arguments: '{}{}' }] },
+      ],
+    };
+    const failed = collect(
+      provider((body) => {
+        sent = body;
+        return new Response('no', { status: 400 });
+      }).chat(broken, signal),
+    );
+    await expect(failed).rejects.toThrow(/^The AI could not answer that/);
+    expect(sent).toContain('"arguments":"{}"');
+  });
+
   it('joins streamed text and tool calls', async () => {
     let sent = '';
     const events = await collect(

@@ -10,6 +10,7 @@ import {
   type ToolCall,
 } from '@chrono/ai';
 import type { Config } from './config.js';
+import { log } from './log.js';
 
 interface WireChoice {
   delta?: WireMessage;
@@ -50,7 +51,7 @@ function body(model: string, r: ChatRequest, stream: boolean, gemini: boolean): 
               tool_calls: m.toolCalls.map((c) => ({
                 id: c.id,
                 type: 'function',
-                function: { name: c.name, arguments: c.arguments },
+                function: { name: c.name, arguments: validJson(c.arguments) },
                 ...(gemini ? { extra_content: NO_SIGNATURE } : {}),
               })),
             }),
@@ -87,6 +88,16 @@ function body(model: string, r: ChatRequest, stream: boolean, gemini: boolean): 
   };
 }
 
+/** A broken call from an earlier turn must not make every later request fail. */
+function validJson(text: string): string {
+  try {
+    JSON.parse(text);
+    return text;
+  } catch {
+    return '{}';
+  }
+}
+
 const REASONS: Record<string, 'stop' | 'tool_calls' | 'length' | 'filtered'> = {
   stop: 'stop',
   tool_calls: 'tool_calls',
@@ -96,7 +107,9 @@ const REASONS: Record<string, 'stop' | 'tool_calls' | 'length' | 'filtered'> = {
 
 /** Turns response chunks into events, joining tool calls that arrive in pieces. */
 async function* events(chunks: AsyncIterable<WireChunk>): AsyncIterable<ChatEvent> {
-  const calls = new Map<number, ToolCall>();
+  const calls: ToolCall[] = [];
+  /** Where each numbered piece goes; Gemini numbers none and tells calls apart by id only. */
+  const numbered = new Map<number, number>();
   // Groq repeats the totals in more than one chunk, so report only the last.
   let usage: ChatEvent | undefined;
   let reason: ChatEvent & { type: 'done' } = { type: 'done', reason: 'stop' };
@@ -106,14 +119,20 @@ async function* events(chunks: AsyncIterable<WireChunk>): AsyncIterable<ChatEven
     if (typeof message?.content === 'string' && message.content !== '') {
       yield { type: 'text', text: message.content };
     }
-    for (const [i, part] of (message?.tool_calls ?? []).entries()) {
-      const index = part.index ?? i;
-      const call = calls.get(index) ?? { id: '', name: '', arguments: '' };
-      calls.set(index, {
+    for (const part of message?.tool_calls ?? []) {
+      let at = part.index === undefined ? calls.length - 1 : (numbered.get(part.index) ?? -1);
+      const known = calls[at]?.id ?? '';
+      if (at < 0 || (part.id !== undefined && known !== '' && part.id !== known)) {
+        at = calls.length;
+        calls.push({ id: '', name: '', arguments: '' });
+      }
+      if (part.index !== undefined) numbered.set(part.index, at);
+      const call = calls[at] ?? { id: '', name: '', arguments: '' };
+      calls[at] = {
         id: part.id ?? call.id,
         name: part.function?.name ?? call.name,
         arguments: call.arguments + (part.function?.arguments ?? ''),
-      });
+      };
     }
     if (typeof choice?.finish_reason === 'string') {
       reason = { type: 'done', reason: REASONS[choice.finish_reason] ?? 'stop' };
@@ -127,7 +146,7 @@ async function* events(chunks: AsyncIterable<WireChunk>): AsyncIterable<ChatEven
     }
   }
   if (usage !== undefined) yield usage;
-  for (const call of calls.values()) yield { type: 'tool_call', call };
+  for (const call of calls) yield { type: 'tool_call', call };
   yield reason;
 }
 
@@ -152,7 +171,7 @@ function failure(status: number, retryAfter: string | null): ProviderError {
   if (status === 429) return new ProviderError('rate_limit', 'The provider is rate limited.', wait);
   if (status >= 500) return new ProviderError('overloaded', 'The provider is overloaded.', wait);
   if (status === 413) return new ProviderError('too_long', 'The request is too long.');
-  return new ProviderError('failed', `The provider answered ${String(status)}.`);
+  return new ProviderError('failed', 'The AI could not answer that. Try again in a moment.');
 }
 
 export function openAiCompatible(options: {
@@ -181,7 +200,11 @@ export function openAiCompatible(options: {
         body: JSON.stringify(body(options.model, request, stream, options.gemini === true)),
         signal,
       });
-      if (!response.ok) throw failure(response.status, response.headers.get('retry-after'));
+      if (!response.ok) {
+        // For whoever runs the server; the person asking is told nothing about codes.
+        log(`AI provider ${options.id} answered ${String(response.status)}.`);
+        throw failure(response.status, response.headers.get('retry-after'));
+      }
       if (stream && response.body !== null) {
         yield* events(sseChunks(response.body));
       } else {
