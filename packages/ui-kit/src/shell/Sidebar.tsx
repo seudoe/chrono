@@ -1,4 +1,11 @@
-import { type KeyboardEvent, type PointerEvent, type ReactNode, useId, useRef } from 'react';
+import {
+  type CSSProperties,
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
+  useId,
+  useRef,
+} from 'react';
 import { Button, Disclosure, DisclosurePanel, Heading } from 'react-aria-components';
 import { useI18n } from '../i18n/I18nProvider.js';
 import { Icon, type IconName } from '../icons/Icon.js';
@@ -116,8 +123,13 @@ export interface SidebarSectionProps {
   readonly isExpanded?: boolean | undefined;
   readonly defaultExpanded?: boolean | undefined;
   readonly onExpandedChange?: ((expanded: boolean) => void) | undefined;
-  /** Fixed height of the open section in px; `undefined` sizes it to its content. */
+  /**
+   * Height of the open section's body in px; `undefined` shares the column's free space. Either
+   * way the open sections of a column fit its height and give way to each other.
+   */
   readonly height?: number | undefined;
+  /** Take only the height of the content (counters, a month) instead of a share of the space. */
+  readonly fit?: boolean | undefined;
   readonly handle?: ViewHandle | undefined;
   /** Gives the section a resize handle; called with `undefined` to restore the automatic height. */
   readonly onHeightChange?: ((height: number | undefined) => void) | undefined;
@@ -140,6 +152,7 @@ export function SidebarSection({
   defaultExpanded = true,
   onExpandedChange,
   height,
+  fit = false,
   handle,
   onHeightChange,
   children,
@@ -167,6 +180,11 @@ export function SidebarSection({
   return (
     <Disclosure
       className={styles.section}
+      data-fit={fit || undefined}
+      data-sized={height !== undefined || undefined}
+      {...(height !== undefined && {
+        style: { '--section-size': `${String(height)}px` } as CSSProperties,
+      })}
       defaultExpanded={defaultExpanded}
       {...(isExpanded !== undefined && { isExpanded })}
       {...(onExpandedChange && { onExpandedChange })}
@@ -193,12 +211,7 @@ export function SidebarSection({
           </div>
         )}
       </div>
-      <DisclosurePanel
-        ref={panel}
-        className={styles.sectionPanel}
-        {...(height !== undefined && { style: { blockSize: height } })}
-        data-sized={height !== undefined ? '' : undefined}
-      >
+      <DisclosurePanel ref={panel} className={styles.sectionPanel}>
         {children}
       </DisclosurePanel>
       {onHeightChange !== undefined && (

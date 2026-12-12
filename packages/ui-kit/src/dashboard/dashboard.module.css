@@ -74,10 +74,12 @@
 .counters[data-stacked] {
   flex-direction: column;
   flex-wrap: nowrap;
+  gap: var(--space-1);
 }
 
 .counters[data-stacked] .counter {
   inline-size: 100%;
+  min-block-size: var(--row-height);
   gap: var(--space-2);
   border-radius: var(--radius-control);
 }

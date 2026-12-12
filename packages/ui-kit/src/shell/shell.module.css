@@ -319,8 +319,15 @@
   overflow: auto;
 }
 
+/*
+ * A column of sections never scrolls: closed ones are their header, open ones split what is left
+ * and scroll inside themselves. Only a column too short for the minimums scrolls as a whole.
+ */
 .section {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: none;
   background: var(--sidebar-bg);
 }
 
@@ -338,11 +345,39 @@
   box-shadow: var(--shadow-inset-highlight);
 }
 
-.sectionPanel {
-  display: flow-root;
+.section[data-expanded] {
+  flex: 1 1 0;
+  min-block-size: calc(var(--row-height) + 4rem);
 }
 
-.sectionPanel[data-sized] {
+.section[data-expanded][data-fit] {
+  flex: 0 1 auto;
+  min-block-size: calc(var(--row-height) + 1.75rem);
+}
+
+/* Nothing is below the last section to trade height with, and its handle would overflow. */
+.containerBody > .section:last-child .sectionGrip {
+  display: none;
+}
+
+.section[data-expanded][data-sized] {
+  flex: 0 1 calc(var(--row-height) + var(--section-size));
+}
+
+/* With nothing left to share the space, the last open section takes it. */
+.containerBody:not(:has(> .section[data-expanded]:not([data-fit], [data-sized])))
+  > .section[data-expanded]:not(:has(~ .section[data-expanded])) {
+  flex-grow: 1;
+}
+
+.sectionHeader {
+  flex: none;
+}
+
+.sectionPanel {
+  display: flow-root;
+  flex: 1 1 auto;
+  min-block-size: 0;
   overflow: auto;
 }
 

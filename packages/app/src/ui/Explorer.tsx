@@ -128,7 +128,7 @@ export function OverviewView({ viewer }: { readonly viewer: Viewer }): ReactNode
     dirs !== undefined && checked !== null && dirs.every((d) => checked.has(String(d.id)));
   const counters = useCounters(allChecked ? null : checkedIds, viewer.zone).data;
   return (
-    <ViewBox title={t('explorer.overview')}>
+    <ViewBox fit title={t('explorer.overview')}>
       <CounterStrip
         stacked
         counters={{
@@ -264,15 +264,7 @@ export function DirectoriesView({ viewer }: { readonly viewer: Viewer }): ReactN
         </>
       }
     >
-      {/* Dragged taller: the tree fills the section. Otherwise it sizes to its rows. */}
-      <div
-        style={{
-          blockSize:
-            ui.sectionHeights['explorer.directories'] !== undefined
-              ? '100%'
-              : Math.min(420, Math.max(96, 26 * (roots.length + 4))),
-        }}
-      >
+      <div style={{ blockSize: '100%' }}>
         <Tree
           label={t('explorer.directoriesLabel')}
           roots={roots}
@@ -315,7 +307,7 @@ export function DirectoriesView({ viewer }: { readonly viewer: Viewer }): ReactN
 export function FoldersView(): ReactNode {
   const folders = useVirtualFolders().data;
   return (
-    <ViewBox title={t('explorer.virtualFolders')}>
+    <ViewBox fit title={t('explorer.virtualFolders')}>
       <ul style={{ margin: 0, padding: '0 12px', listStyle: 'none', fontSize: 13 }}>
         <li>
           <button
@@ -350,7 +342,7 @@ export function SavedViewsView(): ReactNode {
   const dirs = useDirectories().data;
   const views = useSavedViews().data;
   return (
-    <ViewBox title={t('explorer.savedViews')}>
+    <ViewBox fit title={t('explorer.savedViews')}>
       <ul style={{ margin: 0, padding: '0 12px', listStyle: 'none', fontSize: 13 }}>
         {(views ?? []).length === 0 && <li style={{ opacity: 0.7 }}>{t('explorer.noViews')}</li>}
         {(views ?? []).map((v) => (
@@ -382,7 +374,7 @@ export function MiniCalendarView({ viewer }: { readonly viewer: Viewer }): React
   const ui = useUi();
   const range = visibleRange(ui.view, ui.date ?? viewer.today, viewer.weekStart, ui.nDays);
   return (
-    <ViewBox title={t('nav.calendar')}>
+    <ViewBox fit title={t('nav.calendar')}>
       <MiniCalendar
         label={t('explorer.miniCalendar')}
         value={ui.date ?? viewer.today}

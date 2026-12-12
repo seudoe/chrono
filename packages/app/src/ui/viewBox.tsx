@@ -26,6 +26,8 @@ export function useMeta(): (id: string) => ViewMeta {
 export function ViewBox(props: {
   readonly title: string;
   readonly actions?: ReactNode;
+  /** In a column with other tabs, take only the height of the content. */
+  readonly fit?: boolean | undefined;
   readonly children: ReactNode;
 }): ReactNode {
   const where = useContext(Where);
@@ -87,6 +89,7 @@ export function ViewBox(props: {
           useUi.getState().set({ collapsedViews: next });
         }}
         height={height}
+        fit={props.fit}
         onHeightChange={(h) => {
           const rest = Object.fromEntries(
             Object.entries(heights).filter(([k]) => k !== where.viewId),
@@ -107,7 +110,7 @@ export function ViewBox(props: {
           {props.actions}
         </div>
       )}
-      {props.children}
+      <div style={{ flex: 1, minBlockSize: 0, overflow: 'auto' }}>{props.children}</div>
     </div>
   );
 }
