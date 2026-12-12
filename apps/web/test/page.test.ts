@@ -71,6 +71,7 @@ describe('signing in by leaving the page', () => {
 describe('what the screens talk to', () => {
   const seen: string[] = [];
   const web = createBridge({
+    viewDocument: () => Promise.resolve(null),
     data: (channel) => {
       seen.push(channel);
       return Promise.resolve({ ok: true, value: [] });

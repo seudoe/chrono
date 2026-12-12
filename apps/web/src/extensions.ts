@@ -1,18 +1,20 @@
 /**
  * Extensions in the browser: the same runtime as the desktop, with a sandboxed frame instead of a
  * hidden window and the signed-in server making network requests. Packages install from a file.
- * Extension views are not shown here, and background jobs run only while a tab is open.
+ * Views are handed to a sandboxed frame as one document; background jobs run only while a tab is
+ * open.
  */
 import './platform/pageGlobals.js';
 import type { ApiClient } from '@chrono/api-client';
 import { ApiError } from '@chrono/api-client';
 import { handleExtensionsIpc } from '@chrono/app/extensions/ipc';
 import { ExtensionRuntime, type Platform, type RuntimeDeps } from '@chrono/app/extensions/runtime';
-import type { ExtensionUiDto, PendingInstallDto } from '@chrono/app/ipc/contract';
+import type { PendingInstallDto } from '@chrono/app/ipc/contract';
 import { err, ok, type Result } from '@chrono/core';
 import type { Transport } from '@chrono/host/network';
 import type { Handle } from './bridge.js';
 import { Buffer } from './platform/buffer.js';
+import { viewDocument } from './viewDocument.js';
 
 const MAX_PACKAGE_BYTES = 60 * 1024 * 1024;
 /**
@@ -102,16 +104,23 @@ export class WebRuntime extends ExtensionRuntime {
   }
 }
 
+/** The page of a declared view as one document, or null when it may not be shown. */
+export const viewPages =
+  (runtime: ExtensionRuntime, bootstrap: string) =>
+  async (extensionId: string, viewId: string): Promise<string | null> => {
+    const manifest = runtime.manager.manifestOf(extensionId);
+    const view = manifest?.contributes.views.find((v) => v.id === viewId);
+    if (view === undefined || !runtime.manager.isRunnable(extensionId)) return null;
+    const read = (path: string) => runtime.manager.readPackageFile(extensionId, path);
+    return viewDocument(view.entry, read, bootstrap);
+  };
+
 export function extensionsDomain(
   runtime: ExtensionRuntime,
   server: () => ApiClient | undefined,
 ): Handle {
   return async (channel, params) => {
     const result = await handleExtensionsIpc(runtime, channel, params);
-    if (channel === 'extensions.ui' && result.ok) {
-      // Views are served by the desktop's own protocol; a browser has nothing to load them from.
-      return { ok: true, value: { ...(result.value as ExtensionUiDto), views: [] } };
-    }
     if (channel === 'extensions.uninstall' && result.ok) {
       void server()
         ?.removeInstallation((params as { id: string }).id)

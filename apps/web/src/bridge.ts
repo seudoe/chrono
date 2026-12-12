@@ -13,6 +13,7 @@ export interface BridgeDeps {
   readonly data: Handle;
   /** One handler per desktop "main process" domain. */
   readonly domains: Readonly<Record<string, Handle>>;
+  readonly viewDocument: NonNullable<Bridge['viewDocument']>;
 }
 
 export interface WebBridge {
@@ -56,6 +57,7 @@ export function createBridge(deps: BridgeDeps): WebBridge {
   return {
     bridge: Object.assign(api, {
       platform: 'web',
+      viewDocument: deps.viewDocument,
       onChange: (cb: (batch: ChangeBatchDto) => void) => listen(changes, cb),
       onEvent: (cb: (event: AppEvent) => void) => listen(events, cb),
     }) as unknown as Bridge,

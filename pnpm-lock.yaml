@@ -696,6 +696,9 @@ importers:
       fake-indexeddb:
         specifier: 'catalog:'
         version: 6.2.5
+      jsdom:
+        specifier: 'catalog:'
+        version: 31.0.1(@noble/hashes@2.5.0)
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
@@ -6726,7 +6729,6 @@ snapshots:
   '@exodus/bytes@1.16.0(@noble/hashes@2.5.0)':
     optionalDependencies:
       '@noble/hashes': 2.5.0
-    optional: true
 
   '@formatjs/fast-memoize@3.1.8': {}
 
@@ -8178,7 +8180,6 @@ snapshots:
       whatwg-url: 17.3.0(@noble/hashes@2.5.0)
     transitivePeerDependencies:
       - '@noble/hashes'
-    optional: true
 
   data-view-buffer@1.0.2:
     dependencies:
@@ -8966,7 +8967,6 @@ snapshots:
       '@exodus/bytes': 1.16.0(@noble/hashes@2.5.0)
     transitivePeerDependencies:
       - '@noble/hashes'
-    optional: true
 
   http-cache-semantics@4.3.0: {}
 
@@ -9256,7 +9256,6 @@ snapshots:
       xml-name-validator: 5.0.0
     transitivePeerDependencies:
       - '@noble/hashes'
-    optional: true
 
   jsesc@3.1.0: {}
 
@@ -10696,7 +10695,6 @@ snapshots:
       webidl-conversions: 8.0.1
     transitivePeerDependencies:
       - '@noble/hashes'
-    optional: true
 
   which-boxed-primitive@1.1.1:
     dependencies:

@@ -12,6 +12,7 @@ import {
   extensionsDomain,
   installedList,
   relayTransport,
+  viewPages,
   webPlatform,
   WebRuntime,
 } from '../src/extensions.js';
@@ -97,6 +98,8 @@ describe('extensions in the browser', () => {
     expect(main).toBe('dist/extension.js');
     expect(await runtime.manager.readPackageFile(pending.id, main)).toBeDefined();
     expect((await call<{ views: unknown[] }>('extensions.ui', {})).views).toEqual([]);
+    // It declares no views, so none can be asked for.
+    expect(await viewPages(runtime, '')(pending.id, 'main')).toBeNull();
     expect(await call('extensions.pickPackage', { kind: 'folder' })).toEqual({ pending: null });
 
     await call('extensions.uninstall', { id: pending.id, deleteItems: true });

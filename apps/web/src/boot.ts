@@ -4,9 +4,16 @@ import { handleAccountIpc } from '@chrono/app/control/accountIpc';
 import { startAlerts, type AlertsController } from '@chrono/app/control/alerts';
 import { AssistantController } from '@chrono/app/control/assistant';
 import { handleAssistantIpc } from '@chrono/app/control/assistantIpc';
+import viewBootstrap from '@chrono/app/view-bootstrap?raw';
 import { createBridge, type WebBridge } from './bridge.js';
 import { dataClient, type WorkerLike } from './dataClient.js';
-import { extensionsDomain, installedList, webPlatform, WebRuntime } from './extensions.js';
+import {
+  extensionsDomain,
+  installedList,
+  viewPages,
+  webPlatform,
+  WebRuntime,
+} from './extensions.js';
 import { hostFrame } from './hostFrame.js';
 import { secretCipher, storedKey } from './platform/cipher.js';
 import { loadFiles } from './platform/files.js';
@@ -167,6 +174,7 @@ export async function boot(root: HTMLElement, worker: WorkerLike): Promise<void>
   );
 
   const bridge = createBridge({
+    viewDocument: viewPages(extensions, viewBootstrap),
     data: (channel, params) => data.call(channel, params),
     domains: {
       account: (channel, params) =>
@@ -203,6 +211,9 @@ export async function boot(root: HTMLElement, worker: WorkerLike): Promise<void>
   if (problem !== undefined || (signedOut && localStorage.getItem(WELCOMED) === null)) {
     await welcome(root, controller, problem);
   }
+
+  // The screens ask what is installed as soon as they open. Failing here must not stop them.
+  await extensions.manager.refresh().catch(() => undefined);
 
   const { start } = await import('@chrono/app/ui');
   root.replaceChildren();

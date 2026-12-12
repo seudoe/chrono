@@ -50,6 +50,24 @@ function Frame({ view }: { readonly view: ViewInfo }): ReactNode {
   const [generation, setGeneration] = useState(0);
   const [stopped, setStopped] = useState(false);
   const { extensionId: id, id: viewId } = view;
+  const local = api.viewDocument;
+  // Kept with the generation it was made for, so a reload never shows the one before.
+  const [made, setMade] = useState<{ generation: number; html: string } | null>(null);
+  const page = made?.generation === generation ? made.html : null;
+  const unlisten = useRef<() => void>(() => undefined);
+
+  useEffect(() => {
+    if (local === undefined) return;
+    let current = true;
+    void local(id, viewId).then((html) => {
+      if (!current) return;
+      if (html === null) setStopped(true);
+      else setMade({ generation, html });
+    });
+    return () => {
+      current = false;
+    };
+  }, [local, id, viewId, generation]);
 
   useEffect(() => {
     void api.extensions.openView({ id, viewId });
@@ -66,6 +84,7 @@ function Frame({ view }: { readonly view: ViewInfo }): ReactNode {
     });
     return () => {
       off();
+      unlisten.current();
       theme.disconnect();
       port.current?.close();
       port.current = null;
@@ -73,16 +92,7 @@ function Frame({ view }: { readonly view: ViewInfo }): ReactNode {
     };
   }, [id, viewId]);
 
-  const connect = (): void => {
-    loads.current += 1;
-    const target = frame.current?.contentWindow;
-    // A second load means the page navigated away from what we loaded: drop it.
-    if (loads.current > 1 || target === null || target === undefined) {
-      port.current?.close();
-      port.current = null;
-      setStopped(true);
-      return;
-    }
+  const handshake = (target: Window): void => {
     const channel = new MessageChannel();
     port.current = channel.port1;
     channel.port1.onmessage = (m: MessageEvent<unknown>) => {
@@ -109,6 +119,39 @@ function Frame({ view }: { readonly view: ViewInfo }): ReactNode {
     channel.port1.postMessage(event('view.init', init));
   };
 
+  const connect = (): void => {
+    loads.current += 1;
+    const target = frame.current?.contentWindow;
+    // A relay page loads a second time when the view is written into it. Any load beyond what was
+    // expected means the page navigated away from what we loaded: drop it.
+    const expected = page === null ? 1 : 2;
+    if (loads.current > expected || target === null || target === undefined) {
+      unlisten.current();
+      port.current?.close();
+      port.current = null;
+      setStopped(true);
+      return;
+    }
+    if (page === null) {
+      handshake(target);
+      return;
+    }
+    if (loads.current > 1) return;
+    // Our relay page is up: hand it the view, and connect once the view's own scripts have run.
+    const ready = (e: MessageEvent<unknown>): void => {
+      const type = (e.data as { type?: unknown } | null)?.type;
+      if (e.source !== target || type !== 'chrono-view-ready') return;
+      unlisten.current();
+      handshake(target);
+    };
+    unlisten.current();
+    window.addEventListener('message', ready);
+    unlisten.current = () => {
+      window.removeEventListener('message', ready);
+    };
+    target.postMessage({ type: 'chrono-view-document', html: page }, '*');
+  };
+
   return (
     <ExtensionViewFrame
       identity={{
@@ -127,7 +170,7 @@ function Frame({ view }: { readonly view: ViewInfo }): ReactNode {
       <ExtensionMenu location="view/title" extensionId={id} arg={viewId} />
       {stopped ? (
         <InlineMessage tone="warning">{t('ext.viewStopped')}</InlineMessage>
-      ) : (
+      ) : local !== undefined && page === null ? null : (
         <iframe
           key={generation}
           ref={frame}
@@ -135,7 +178,7 @@ function Frame({ view }: { readonly view: ViewInfo }): ReactNode {
           sandbox="allow-scripts"
           allow=""
           referrerPolicy="no-referrer"
-          src={`chrono-ext://${id}/${view.entry}`}
+          src={local === undefined ? `chrono-ext://${id}/${view.entry}` : '/ext-view.html'}
           onLoad={connect}
           style={{ display: 'block', inlineSize: '100%', blockSize: '100%', border: 0 }}
         />

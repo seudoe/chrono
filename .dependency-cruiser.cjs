@@ -267,7 +267,8 @@ forbidden.push(
       'Usually an import of a package that is not declared in this package.json (pnpm is strict). Declare it, if the §3 table allows it.',
     severity: 'error',
     from: {},
-    to: { couldNotResolve: true },
+    // Vite's `?raw` gives a file as text; the checker does not know the suffix.
+    to: { couldNotResolve: true, pathNot: '[?]raw$' },
   },
   {
     name: 'no circular dependencies',

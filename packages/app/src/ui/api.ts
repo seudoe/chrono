@@ -20,6 +20,11 @@ export type Bridge = ChronoApi & {
   readonly platform: string;
   onChange(cb: (batch: ChangeBatchDto) => void): () => void;
   onEvent(cb: (e: AppEvent) => void): () => void;
+  /**
+   * Set only where a view cannot be loaded from an address of its own (the web app): the page of a
+   * view as one self-contained document, to be handed to `/ext-view.html`.
+   */
+  readonly viewDocument?: (extensionId: string, viewId: string) => Promise<string | null>;
 };
 
 declare global {
