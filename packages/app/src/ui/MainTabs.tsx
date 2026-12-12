@@ -118,6 +118,7 @@ export function AppTitleBar({ devProfile }: { readonly devProfile: string | null
     <TitleBar
       leading={
         <>
+          <strong>{t('app.name')}</strong>
           {devProfile !== null && (
             <strong role="status" style={DEV_BANNER}>
               {t('app.devHost', { profile: devProfile })}
