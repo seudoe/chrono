@@ -45,7 +45,11 @@ describe('@security hardening rules', () => {
   ])('external URL: %s', (url, expected) => {
     expect(isSafeExternalUrl(url)).toBe(expected);
   });
-  it('only notifications for the app origin are permitted', () => {
+  it('only notifications and copying are permitted, for the app origin', () => {
+    expect(permissionAllowed('clipboard-sanitized-write', 'chrono-app://app/index.html')).toBe(
+      true,
+    );
+    expect(permissionAllowed('clipboard-read', 'chrono-app://app/index.html')).toBe(false);
     expect(permissionAllowed('notifications', 'chrono-app://app/index.html')).toBe(true);
     expect(permissionAllowed('media', 'chrono-app://app/index.html')).toBe(false);
     expect(permissionAllowed('notifications', 'https://evil.example')).toBe(false);

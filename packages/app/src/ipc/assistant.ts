@@ -50,7 +50,13 @@ export interface AssistantState {
   readonly quota: { readonly limit: number; readonly remaining: number } | null;
   /** The data notice has to be read before the first question. */
   readonly needsNotice: boolean;
-  readonly threads: readonly { readonly id: string; readonly title: string }[];
+  /** Pinned first, then the latest. */
+  readonly threads: readonly {
+    readonly id: string;
+    readonly title: string;
+    readonly pinned: boolean;
+    readonly updatedAt: number;
+  }[];
   readonly settings: AssistantSettings;
   /** Today's briefing, once its time has passed. */
   readonly briefing: string | null;

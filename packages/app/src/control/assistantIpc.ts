@@ -9,7 +9,7 @@ interface Params {
   readonly text: string;
   readonly context?: { itemId: string; label: string };
   readonly proposalId: string;
-  readonly action: 'apply' | 'discard' | 'undo' | 'delete' | 'rename' | 'clear';
+  readonly action: 'apply' | 'discard' | 'undo' | 'delete' | 'rename' | 'pin' | 'unpin' | 'clear';
   readonly confirmed?: boolean;
   readonly title?: string;
   readonly patch: Partial<AssistantSettings> & { acceptNotice?: boolean };
@@ -46,7 +46,11 @@ export async function handleAssistantIpc(
         );
         return value({});
       case 'assistant.manage':
-        await assistant.manage(p.action as 'delete' | 'rename' | 'clear', p.id, p.title);
+        await assistant.manage(
+          p.action as 'delete' | 'rename' | 'pin' | 'unpin' | 'clear',
+          p.id,
+          p.title,
+        );
         return value({});
       case 'assistant.settings':
         await assistant.settings(p.patch);

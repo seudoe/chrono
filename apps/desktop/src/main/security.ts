@@ -41,9 +41,13 @@ export function isSafeExternalUrl(url: string): boolean {
   }
 }
 
-/** Permissions the renderer may hold: notifications for the app origin only. */
+/**
+ * Permissions the renderer may hold, for the app origin only: notifications, and putting text on
+ * the clipboard ("Copy" in the assistant). Reading the clipboard stays refused.
+ */
 export function permissionAllowed(permission: string, requestingUrl: string): boolean {
-  return permission === 'notifications' && isAppUrl(requestingUrl);
+  const allowed = permission === 'notifications' || permission === 'clipboard-sanitized-write';
+  return allowed && isAppUrl(requestingUrl);
 }
 
 export const SECURITY_HEADERS: Readonly<Record<string, string>> = {

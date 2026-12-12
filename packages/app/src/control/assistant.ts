@@ -1,6 +1,7 @@
 /**
  * The assistant in the main process (prompt 09 §2, §5): it holds the conversations, talks to the
- * server, and decides what a tool call may do without a click. Chats stay on this device.
+ * server, and decides what a tool call may do without a click. Conversations are kept on this device
+ * and saved to the account, so the person's other devices have them.
  */
 import {
   TOOL_DEFS,
@@ -27,10 +28,12 @@ import type { IpcResult } from '../ipc/define.js';
 import { quietUntil, type SchedulerSettings } from './scheduler.js';
 import type { TextStore } from './stores.js';
 
-const MAX_THREADS = 50;
+const MAX_THREADS = 100;
 const MAX_ENTRIES = 400;
 const TURN_TIMEOUT_MS = 90_000;
 const INFO_TTL_MS = 60_000;
+/** How often the account is asked for conversations changed elsewhere. */
+const PULL_TTL_MS = 30_000;
 
 interface StoredProposal {
   readonly proposal: Proposal;
@@ -49,6 +52,13 @@ interface Thread {
   notes: string[];
   /** For the last few turns: whether the model read text the user did not write. */
   tainted: boolean[];
+  pinned?: boolean;
+  /** When anything in it last changed; `updatedAt` only moves with a new message. */
+  changedAt?: number;
+  /** The `changedAt` the account has. */
+  synced?: number;
+  /** The account it belongs to. */
+  owner?: string;
 }
 
 interface Saved {
@@ -58,6 +68,8 @@ interface Saved {
   accepted: string | null;
   briefing: { day: string; text: string } | null;
   notifiedDay: string | null;
+  /** Deletions the account has not heard of yet. */
+  deleted?: Record<string, { at: number; owner: string }>;
 }
 
 const DEFAULTS: AssistantSettings = {
@@ -71,7 +83,11 @@ export interface AssistantDeps {
   /** An `xhost.ai` operation in the data process. */
   readonly data: (op: string, args: Record<string, unknown>) => Promise<IpcResult<unknown>>;
   /** Undefined when signed out. */
-  readonly api: () => Pick<ApiClient, 'aiInfo' | 'aiChat'> | undefined;
+  readonly api: () =>
+    | Pick<ApiClient, 'aiInfo' | 'aiChat' | 'chatList' | 'chatGet' | 'chatPut' | 'chatDelete'>
+    | undefined;
+  /** Who is signed in. */
+  readonly account: () => string | undefined;
   readonly store: TextStore;
   readonly zone: () => string;
   readonly emit: (event: AssistantEvent) => void;
@@ -93,8 +109,55 @@ const messageFor = (error: unknown): string => {
   if (code === 'OFFLINE') return 'You seem to be offline, or the server is not running.';
   if (code === 'SESSION_ENDED') return 'Sign in again to use the assistant.';
   if (code === 'AI_QUOTA_EXCEEDED') return 'Today’s AI limit is used up. It resets tomorrow.';
-  return error instanceof Error ? error.message : 'Something went wrong.';
+  // Only errors with a code carry words written for people.
+  return error instanceof Error && code !== undefined
+    ? error.message
+    : 'Something went wrong. Try again.';
 };
+
+const changed = (thread: Thread): number => thread.changedAt ?? thread.updatedAt;
+
+/** What the account stores of a conversation. */
+const shared = (t: Thread): object => ({
+  title: t.title,
+  pinned: t.pinned === true,
+  updatedAt: t.updatedAt,
+  messages: t.messages,
+  entries: t.entries,
+  proposals: t.proposals,
+  notes: t.notes,
+  tainted: t.tainted,
+});
+
+function fromAccount(
+  id: string,
+  owner: string,
+  changedAt: number,
+  data: unknown,
+): Thread | undefined {
+  const d = data as Partial<Thread> | null;
+  if (typeof d?.title !== 'string' || !Array.isArray(d.entries) || !Array.isArray(d.messages)) {
+    return undefined;
+  }
+  return {
+    id,
+    title: d.title,
+    pinned: d.pinned === true,
+    updatedAt: typeof d.updatedAt === 'number' ? d.updatedAt : changedAt,
+    messages: d.messages,
+    entries: d.entries,
+    proposals: d.proposals ?? {},
+    notes: d.notes ?? [],
+    tainted: d.tainted ?? [],
+    changedAt,
+    synced: changedAt,
+    owner,
+  };
+}
+
+/** Pinned first, then the latest. */
+const order = (a: Thread, b: Thread): number =>
+  Number(b.pinned === true) - Number(a.pinned === true) || b.updatedAt - a.updatedAt;
 
 export class AssistantController {
   private saved: Saved = {
@@ -107,6 +170,8 @@ export class AssistantController {
   private running: { threadId: string; abort: AbortController } | undefined;
   private info: { at: number; value: AiInfo } | undefined;
   private writing: Promise<void> = Promise.resolve();
+  private syncing: Promise<void> = Promise.resolve();
+  private pulled: { at: number; owner: string } | undefined;
   private readonly ready: Promise<void>;
   private readonly now: () => number;
 
@@ -126,6 +191,14 @@ export class AssistantController {
     } catch {
       // No file yet, or a damaged one: start empty.
     }
+    // Errors saved by an earlier version showed status codes.
+    for (const thread of this.saved.threads) {
+      thread.entries = thread.entries.map((e) =>
+        e.type === 'error' && e.message.startsWith('The provider answered')
+          ? { type: 'error', message: 'The AI could not answer that. Ask again.' }
+          : e,
+      );
+    }
   }
 
   /** One write at a time. */
@@ -137,6 +210,95 @@ export class AssistantController {
         // The chat goes on in memory; the next change tries again.
       });
     return this.writing;
+  }
+
+  private touch(thread: Thread): void {
+    thread.changedAt = Math.max(this.now(), changed(thread) + 1);
+  }
+
+  /** Brings this device and the account together. One run at a time; failures wait for the next. */
+  sync(pull = false): Promise<void> {
+    this.syncing = this.syncing
+      .then(() => this.reconcile(pull))
+      .catch(() => {
+        // Offline or refused: what is left unsent goes with the next change.
+      });
+    return this.syncing;
+  }
+
+  private async reconcile(pull: boolean): Promise<void> {
+    const api = this.deps.api();
+    const me = this.deps.account();
+    if (api === undefined || me === undefined) return;
+    let dirty = false;
+    for (const thread of this.saved.threads) {
+      if (thread.owner === undefined) {
+        thread.owner = me;
+        dirty = true;
+      }
+    }
+    const deleted = this.saved.deleted ?? {};
+    for (const [id, { at, owner }] of Object.entries(deleted)) {
+      if (owner !== me) continue;
+      await api.chatDelete(id, at);
+      this.saved.deleted = Object.fromEntries(
+        Object.entries(this.saved.deleted ?? {}).filter(([k]) => k !== id),
+      );
+      dirty = true;
+    }
+    if (pull) {
+      const { threads } = await api.chatList();
+      for (const remote of threads) {
+        if (this.running?.threadId === remote.id || this.saved.deleted?.[remote.id]) continue;
+        const local = this.saved.threads.find((t) => t.id === remote.id);
+        if (local !== undefined && local.owner !== me) continue;
+        if (remote.deleted) {
+          if (local !== undefined && changed(local) <= remote.changedAt) {
+            this.saved.threads = this.saved.threads.filter((t) => t !== local);
+            dirty = true;
+          }
+          continue;
+        }
+        if (local !== undefined && remote.changedAt <= changed(local)) continue;
+        const got = await api.chatGet(remote.id);
+        const thread = fromAccount(remote.id, me, got.changedAt, got.data);
+        // Look again: a message may have been sent while this was loading.
+        const now = this.saved.threads.find((t) => t.id === remote.id);
+        if (thread === undefined || this.running?.threadId === remote.id) continue;
+        if (now !== undefined && changed(now) >= changed(thread)) continue;
+        this.saved.threads = [thread, ...this.saved.threads.filter((t) => t !== now)];
+        dirty = true;
+      }
+      this.pulled = { at: this.now(), owner: me };
+      this.trim();
+    }
+    for (const thread of this.saved.threads) {
+      if (thread.owner !== me || thread.synced === changed(thread)) continue;
+      if (this.running?.threadId === thread.id) continue;
+      const at = changed(thread);
+      try {
+        await api.chatPut(thread.id, at, shared(thread));
+      } catch (e) {
+        // One refused conversation must not hold back the others.
+        if ((e as { code?: string }).code === 'OFFLINE') break;
+        continue;
+      }
+      thread.synced = at;
+      dirty = true;
+    }
+    if (dirty) await this.save();
+  }
+
+  private trim(): void {
+    this.saved.threads = [...this.saved.threads].sort(order).slice(0, MAX_THREADS);
+  }
+
+  /** The conversations of whoever is signed in; signed out, all this device has. */
+  private visible(): Thread[] {
+    const me = this.deps.account();
+    return this.saved.threads.filter(
+      (t) => me === undefined || t.owner === undefined || t.owner === me,
+    );
   }
 
   private async op<T>(op: string, args: Record<string, unknown> = {}): Promise<T> {
@@ -174,20 +336,35 @@ export class AssistantController {
             : 'unavailable';
     }
     const provider = info?.providers[0];
+    const me = this.deps.account();
+    if (
+      me !== undefined &&
+      status !== 'offline' &&
+      (this.pulled?.owner !== me || this.now() - this.pulled.at > PULL_TTL_MS)
+    ) {
+      await this.sync(true);
+    }
     return {
       status,
       provider: provider?.id ?? null,
       model: provider?.model ?? null,
       quota: info?.quotas.assistant ?? null,
       needsNotice: provider !== undefined && this.saved.accepted !== provider.id,
-      threads: this.saved.threads.map((t) => ({ id: t.id, title: t.title })),
+      threads: this.visible()
+        .sort(order)
+        .map((t) => ({
+          id: t.id,
+          title: t.title,
+          pinned: t.pinned === true,
+          updatedAt: t.updatedAt,
+        })),
       settings: this.saved.settings,
       briefing: this.saved.briefing?.day === this.today() ? this.saved.briefing.text : null,
     };
   }
 
   private find(id: string): Thread {
-    const thread = this.saved.threads.find((t) => t.id === id);
+    const thread = this.visible().find((t) => t.id === id);
     if (thread === undefined) throw new Failed('NOT_FOUND', 'That conversation is gone.');
     return thread;
   }
@@ -207,20 +384,38 @@ export class AssistantController {
     await this.save();
   }
 
-  async manage(action: 'delete' | 'rename' | 'clear', id?: string, title?: string): Promise<void> {
+  async manage(
+    action: 'delete' | 'rename' | 'pin' | 'unpin' | 'clear',
+    id?: string,
+    title?: string,
+  ): Promise<void> {
     await this.ready;
-    if (action === 'clear') {
-      this.stop();
-      this.saved.threads = [];
-    } else {
+    if (action === 'clear') this.remove(this.visible());
+    else {
       const thread = this.find(id ?? '');
-      if (action === 'rename') thread.title = (title ?? '').trim().slice(0, 80) || thread.title;
+      if (action === 'delete') this.remove([thread]);
       else {
-        if (this.running?.threadId === thread.id) this.stop();
-        this.saved.threads = this.saved.threads.filter((t) => t !== thread);
+        if (action === 'rename') thread.title = (title ?? '').trim().slice(0, 80) || thread.title;
+        else thread.pinned = action === 'pin';
+        this.touch(thread);
       }
     }
     await this.save();
+    void this.sync();
+  }
+
+  private remove(threads: readonly Thread[]): void {
+    const gone = new Set(threads);
+    for (const thread of gone) {
+      if (this.running?.threadId === thread.id) this.stop();
+      if (thread.owner !== undefined) {
+        this.saved.deleted = {
+          ...this.saved.deleted,
+          [thread.id]: { at: Math.max(this.now(), changed(thread) + 1), owner: thread.owner },
+        };
+      }
+    }
+    this.saved.threads = this.saved.threads.filter((t) => !gone.has(t));
   }
 
   stop(): void {
@@ -257,7 +452,9 @@ export class AssistantController {
           notes: [],
           tainted: [],
         };
-        this.saved.threads = [thread, ...this.saved.threads].slice(0, MAX_THREADS);
+        const me = this.deps.account();
+        if (me !== undefined) thread.owner = me;
+        this.saved.threads = [thread, ...this.saved.threads];
       }
       this.running = { threadId: thread.id, abort };
       thread.entries.push({
@@ -266,6 +463,8 @@ export class AssistantController {
         ...(input.context === undefined ? {} : { context: input.context.label }),
       });
       thread.updatedAt = this.now();
+      this.touch(thread);
+      this.trim();
       this.deps.emit({ threadId: thread.id });
       const done = this.turn(thread, api, input, abort);
       return { threadId: thread.id, done };
@@ -373,8 +572,10 @@ export class AssistantController {
       thread.entries = thread.entries.slice(-MAX_ENTRIES);
       thread.messages = thread.messages.slice(-200);
       this.running = undefined;
+      this.touch(thread);
       await this.save();
       this.deps.emit({ threadId: thread.id });
+      void this.sync();
     }
   }
 
@@ -514,8 +715,10 @@ export class AssistantController {
         this.update(thread, proposalId, { error: messageFor(e) });
       }
     }
+    this.touch(thread);
     await this.save();
     this.deps.emit({ threadId });
+    void this.sync();
   }
 
   /** Called now and then: the morning briefing, and at most one insight notification a day. */

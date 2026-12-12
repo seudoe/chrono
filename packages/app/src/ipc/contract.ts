@@ -714,7 +714,7 @@ export const contract = {
     }),
     manage: method({
       params: z.object({
-        action: z.enum(['delete', 'rename', 'clear']),
+        action: z.enum(['delete', 'rename', 'pin', 'unpin', 'clear']),
         id: id.optional(),
         title: z.string().max(200).optional(),
       }),

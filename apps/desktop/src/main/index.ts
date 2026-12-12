@@ -446,6 +446,7 @@ if (!app.requestSingleInstanceLock()) {
     const helper = new AssistantController({
       data: aiData,
       api: () => controller.api(),
+      account: () => controller.userId(),
       store: fileStore(join(dir, 'assistant.json')),
       zone,
       emit: (event) => {

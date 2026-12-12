@@ -110,6 +110,7 @@ export async function boot(root: HTMLElement, worker: WorkerLike): Promise<void>
   const assistant = new AssistantController({
     data: aiData,
     api: () => controller.api(),
+    account: () => controller.userId(),
     store: textStore(localStorage, 'chrono.assistant'),
     zone,
     emit: (event) => {

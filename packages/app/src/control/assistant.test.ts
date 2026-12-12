@@ -23,6 +23,8 @@ let asked: AiChatBody[];
 let events: AssistantEvent[];
 let notes: string[];
 let signedIn: boolean;
+/** What the account holds, as the server would. */
+let remote: Map<string, { changedAt: number; data: object | null }>;
 
 beforeEach(() => {
   // 14:30 on Wednesday 9 December in Kolkata
@@ -41,6 +43,7 @@ beforeEach(() => {
   events = [];
   notes = [];
   signedIn = true;
+  remote = new Map();
 });
 afterEach(() => {
   svc.close();
@@ -51,7 +54,31 @@ afterEach(() => {
   }
 });
 
+const keep = (id: string, changedAt: number, data: object | null): void => {
+  if (changedAt >= (remote.get(id)?.changedAt ?? 0)) remote.set(id, { changedAt, data });
+};
+
 const api: NonNullable<ReturnType<AssistantDeps['api']>> = {
+  chatList: () =>
+    Promise.resolve({
+      threads: [...remote].map(([id, c]) => ({
+        id,
+        changedAt: c.changedAt,
+        deleted: c.data === null,
+      })),
+    }),
+  chatGet: (id) => {
+    const c = remote.get(id);
+    return Promise.resolve({ changedAt: c?.changedAt ?? 0, data: structuredClone(c?.data) });
+  },
+  chatPut: (id, changedAt, data) => {
+    keep(id, changedAt, structuredClone(data));
+    return Promise.resolve({ saved: true });
+  },
+  chatDelete: (id, at) => {
+    keep(id, at, null);
+    return Promise.resolve({ deleted: true });
+  },
   aiInfo: () =>
     Promise.resolve({
       providers: [{ id: 'fake', model: 'fake-1', vision: false }],
@@ -67,11 +94,12 @@ const api: NonNullable<ReturnType<AssistantDeps['api']>> = {
   },
 };
 
-const make = (): AssistantController =>
+const make = (file = 'assistant.json', who = 'me'): AssistantController =>
   new AssistantController({
+    account: () => (signedIn ? who : undefined),
     data: (op, args) => Promise.resolve(assistantOp(svc, op, args)),
     api: () => (signedIn ? api : undefined),
-    store: fileStore(join(dir, 'assistant.json')),
+    store: fileStore(join(dir, file)),
     zone: () => ZONE,
     emit: (e) => events.push(e),
     notify: (title) => notes.push(title),
@@ -241,5 +269,41 @@ describe('the assistant', () => {
     await a.tick();
     expect(notes).toEqual(['Your day']);
     expect((await a.state()).briefing).toBe('A quiet day.');
+  });
+});
+
+describe('conversations on the account', () => {
+  const titlesOf = async (a: AssistantController): Promise<string[]> =>
+    (await a.state()).threads.map((t) => t.title);
+
+  it('reach another device, with renames, pins and deletions', async () => {
+    const here = await ready();
+    const first = await ask(here, 'Exams');
+    await ask(here, 'Holidays');
+    await here.sync();
+    const there = make('there.json');
+    expect(await titlesOf(there)).toEqual(['Holidays', 'Exams']);
+    expect((await there.thread(first.id)).entries).toEqual(first.entries);
+
+    await there.manage('pin', first.id);
+    await there.manage('rename', first.id, 'Finals');
+    await there.sync();
+    clock += 60_000;
+    expect(await titlesOf(here)).toEqual(['Finals', 'Holidays']);
+
+    await here.manage('delete', first.id);
+    await here.sync();
+    clock += 60_000;
+    expect(await titlesOf(there)).toEqual(['Holidays']);
+  });
+
+  it('stay with their own account', async () => {
+    const mine = await ready();
+    await ask(mine, 'Private');
+    await mine.sync();
+    const theirs = make('assistant.json', 'someone-else');
+    remote.clear();
+    expect((await theirs.state()).threads).toEqual([]);
+    expect(remote.size).toBe(0);
   });
 });

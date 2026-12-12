@@ -478,6 +478,11 @@ export class AccountController {
       .map((i) => ({ id: i.id, name: i.data.name, version: i.data.version }));
   }
 
+  /** Whose data is being worked on; undefined when signed out. */
+  userId(): string | undefined {
+    return this.phase === 'signedIn' ? this.saved?.userId : undefined;
+  }
+
   /** For features that need the server (AI, job leases). Undefined when signed out. */
   api(): ApiClient | undefined {
     return this.phase === 'signedIn' ? this.client() : undefined;
