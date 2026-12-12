@@ -31,7 +31,7 @@ import {
   useVirtualFolders,
 } from './queries.js';
 import { useUi } from './store.js';
-import { openPage, revealView } from './layoutActions.js';
+import { goCalendar, openPage, revealView } from './layoutActions.js';
 import { ViewBox } from './viewBox.js';
 import type { Viewer } from './viewer.js';
 import { runExtensionCommand, useExtensionUi } from './extensionUi.js';
@@ -275,15 +275,18 @@ export function DirectoriesView({ viewer }: { readonly viewer: Viewer }): ReactN
           selected={ui.explorerSelection}
           onSelectionChange={(next) => {
             ui.set({ explorerSelection: next });
+            goCalendar();
             const only = next.size === 1 ? [...next][0] : undefined;
             if (only !== undefined && !dirById.has(only)) ui.select(only);
           }}
           checked={checked}
           onCheckedChange={(next) => {
             ui.set({ checked: next });
+            goCalendar();
           }}
           onAction={(id) => {
             if (!dirById.has(id)) ui.select(id);
+            goCalendar();
           }}
           onRename={(id, name) => {
             void renameDirectory(id, name);
@@ -351,6 +354,7 @@ export function SavedViewsView(): ReactNode {
               type="button"
               style={{ all: 'unset', cursor: 'pointer', padding: '4px 0' }}
               onClick={() => {
+                goCalendar();
                 useUi.getState().set({
                   view: v.view,
                   nDays: v.nDays,
@@ -380,6 +384,7 @@ export function MiniCalendarView({ viewer }: { readonly viewer: Viewer }): React
         value={ui.date ?? viewer.today}
         onChange={(d: PlainDate) => {
           ui.set({ date: d });
+          goCalendar();
         }}
         highlight={range}
       />

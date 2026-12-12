@@ -1,4 +1,11 @@
 {
+  "cmd.catTabs": "Tabs",
+  "cmd.closeTab": "Close tab",
+  "cmd.pinTab": "Pin or unpin tab",
+  "cmd.nextTab": "Next tab",
+  "cmd.previousTab": "Previous tab",
+  "titlebar.command": "Search or run a command",
+  "tabs.unavailable": "This view is not available right now.",
   "app.name": "Chrono",
   "nav.calendar": "Calendar",
   "nav.search": "Search",

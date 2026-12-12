@@ -4,6 +4,7 @@ import { api, unwrap } from './api.js';
 import { attempt, notify } from './actions.js';
 import { t } from './i18n.js';
 import { NameDialog } from './NameDialog.js';
+import { goCalendar } from './layoutActions.js';
 import { useUi } from './store.js';
 import type { Viewer } from './viewer.js';
 
@@ -52,6 +53,7 @@ export function SearchView({ viewer }: { readonly viewer: Viewer }): ReactNode {
 
   const open = (id: string): void => {
     useUi.getState().select(id);
+    goCalendar();
   };
 
   return (

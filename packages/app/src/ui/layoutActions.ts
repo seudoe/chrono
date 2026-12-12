@@ -1,4 +1,4 @@
-/** Moving between pages and rearranging tabs: what the shell’s gestures call (prompt 15). */
+/** Opening and closing the main view’s tabs, and rearranging the others: what the shell’s gestures call (prompt 15). */
 import { type Layout, type Place, findContainer } from '../layout/model.js';
 import {
   applyChoice,
@@ -10,37 +10,42 @@ import {
   type DropTarget,
   type MoveChoice,
 } from '../layout/workbench.js';
-import { SETTINGS } from '../layout/workbench.js';
+import { closeTab, openTab, togglePin } from '../layout/tabs.js';
 import { layoutPatch, revealPatch, useUi, type MainPage } from './store.js';
 
 const state = (): ReturnType<typeof useUi.getState> => useUi.getState();
 
-/** Opens a page in the main view; the way back to the previous one is forgotten. */
+/** Shows a page of the main view, giving it a tab if it has none. */
 export function openPage(page: MainPage): void {
-  state().set({ page, returnPage: null });
+  state().set({ page, tabs: openTab(state().tabs, page) });
 }
 
-/** `< Calendar`: back to the calendar, remembering where it came from. */
 export function goCalendar(): void {
-  const { page } = state();
-  state().set({ page: 'calendar', returnPage: page === 'calendar' ? state().returnPage : page });
+  state().set({ page: 'calendar' });
 }
 
-/** The button on the calendar that returns to the page `< Calendar` left. */
-export function goBackToPage(): void {
-  const { returnPage } = state();
-  if (returnPage !== null) state().set({ page: returnPage, returnPage: null });
-}
-
-/** The settings page, and the settings list in the sidebar. */
 export function openSettings(): void {
-  const s = state();
-  s.set({
-    page: 'settings',
-    returnPage: null,
-    open: { ...s.open, sidebar: SETTINGS },
-    sidebar: { ...s.sidebar, collapsed: false },
-  });
+  openPage('settings');
+}
+
+export function closePage(page: MainPage): void {
+  const { tabs, active } = closeTab(state().tabs, state().page, page);
+  state().set({ tabs, page: active });
+}
+
+export function closeOtherPages(keep: MainPage): void {
+  for (const { page } of state().tabs) if (page !== keep) closePage(page);
+}
+
+export function togglePagePin(page: MainPage): void {
+  state().set({ tabs: togglePin(state().tabs, page) });
+}
+
+/** One step along the tabs, the calendar included, wrapping round. */
+export function stepPage(by: -1 | 1): void {
+  const pages: MainPage[] = ['calendar', ...state().tabs.map((t) => t.page)];
+  const at = pages.indexOf(state().page);
+  openPage(pages[(at + by + pages.length) % pages.length] ?? 'calendar');
 }
 
 /** Shows a tab: opens its container and its place. */

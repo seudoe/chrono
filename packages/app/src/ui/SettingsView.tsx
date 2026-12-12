@@ -12,6 +12,7 @@ import { fromForm, settingsSchema, toForm, validZone } from './settingsModel.js'
 import {
   followScroll,
   groupId,
+  SettingsNav,
   settingsGroups,
   useSettingsGroup,
   type SettingsGroup,
@@ -137,35 +138,47 @@ export function SettingsView(): ReactNode {
   }, []);
 
   return (
-    <div
-      onScroll={(e) => {
-        followScroll(e.currentTarget);
-      }}
-      style={{
-        padding: 24,
-        // Room under the last group, so it too can be scrolled up to the top.
-        paddingBlockEnd: '60vh',
-        display: 'grid',
-        alignContent: 'start',
-        gap: 32,
-        // Hidden form inputs are positioned absolutely; without this they stretch the window.
-        position: 'relative',
-        overflow: 'auto',
-        inlineSize: '100%',
-        blockSize: '100%',
-        boxSizing: 'border-box',
-      }}
-    >
-      <h1 style={{ fontSize: 18, margin: 0 }}>{t('nav.settings')}</h1>
-      {settingsGroups(api.platform).map((group) => (
-        <div
-          key={group}
-          id={groupId(group)}
-          style={{ display: 'grid', gap: 8, maxInlineSize: 592 }}
-        >
-          {groups[group]()}
-        </div>
-      ))}
+    <div style={{ display: 'flex', blockSize: '100%', minBlockSize: 0 }}>
+      <div
+        style={{
+          flex: '0 0 200px',
+          overflow: 'auto',
+          borderInlineEnd: '1px solid color-mix(in srgb, currentColor 12%, transparent)',
+        }}
+      >
+        <SettingsNav />
+      </div>
+      <div
+        onScroll={(e) => {
+          followScroll(e.currentTarget);
+        }}
+        style={{
+          padding: 24,
+          // Room under the last group, so it too can be scrolled up to the top.
+          paddingBlockEnd: '60vh',
+          display: 'grid',
+          alignContent: 'start',
+          gap: 32,
+          // Hidden form inputs are positioned absolutely; without this they stretch the window.
+          position: 'relative',
+          overflow: 'auto',
+          flex: 1,
+          minInlineSize: 0,
+          blockSize: '100%',
+          boxSizing: 'border-box',
+        }}
+      >
+        <h1 style={{ fontSize: 18, margin: 0 }}>{t('nav.settings')}</h1>
+        {settingsGroups(api.platform).map((group) => (
+          <div
+            key={group}
+            id={groupId(group)}
+            style={{ display: 'grid', gap: 8, maxInlineSize: 592 }}
+          >
+            {groups[group]()}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

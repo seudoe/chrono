@@ -8,7 +8,7 @@ import { api, unwrap } from './api.js';
 import { attempt, notify } from './actions.js';
 import { t } from './i18n.js';
 import { useInstall } from './installFlow.js';
-import { openPage } from './layoutActions.js';
+import { closePage, openPage } from './layoutActions.js';
 import { queryClient } from './queries.js';
 
 export const KEY = ['extensions'] as const;
@@ -124,7 +124,7 @@ function Permissions(props: {
 function Consent(props: {
   readonly pending: PendingInstallDto;
   readonly current: ExtensionInfoDto | undefined;
-  readonly onDone: () => void;
+  readonly onDone: (installed: boolean) => void;
 }): ReactNode {
   const p = props.pending;
   // Least privilege: only what is required, plus what an earlier version already had.
@@ -178,7 +178,7 @@ function Consent(props: {
               );
               notify({ title: t('ext.installed', { name: info.name }) });
               refresh();
-              props.onDone();
+              props.onDone(true);
             }, t('ext.failed'));
           }}
         >
@@ -188,7 +188,7 @@ function Consent(props: {
           variant="secondary"
           onPress={() => {
             void api.extensions.cancelPending({ token: p.token });
-            props.onDone();
+            props.onDone(false);
           }}
         >
           {t('ext.cancel')}
@@ -312,9 +312,11 @@ export function InstallPage(): ReactNode {
         key={pending.token}
         pending={pending}
         current={(list.data ?? []).find((e) => e.id === pending.id)}
-        onDone={() => {
+        onDone={(installed) => {
+          const updated = (list.data ?? []).some((e) => e.id === pending.id);
           useInstall.setState({ pending: undefined });
-          openPage(`extension:${pending.id}`);
+          closePage('install');
+          if (installed || updated) openPage(`extension:${pending.id}`);
         }}
       />
     </div>

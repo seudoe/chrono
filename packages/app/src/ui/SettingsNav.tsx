@@ -1,6 +1,6 @@
 /**
- * The groups of the settings screen. The sidebar lists them, the screen shows them one after
- * another: choosing a name scrolls there, and scrolling marks the name you are reading.
+ * The groups of the settings screen. A column beside the screen lists them; the screen shows them
+ * one after another: choosing a name scrolls there, and scrolling marks the name you are reading.
  */
 import type { ReactNode } from 'react';
 import { create } from 'zustand';

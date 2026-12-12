@@ -20,8 +20,7 @@ import { attempt, notify } from './actions.js';
 import { parseEntryId, toEntries } from './entries.js';
 import { useDirectories, useWindow } from './queries.js';
 import { useUi } from './store.js';
-import { goBackToPage, revealView } from './layoutActions.js';
-import { usePageTitle } from './pageTitle.js';
+import { revealView } from './layoutActions.js';
 import { windowOf } from './time.js';
 import type { Viewer } from './viewer.js';
 
@@ -51,7 +50,6 @@ export function CalendarView({ viewer }: { readonly viewer: Viewer }): ReactNode
   const [moveHint, setMoveHint] = useState<string | null>(null);
   const [savingView, setSavingView] = useState(false);
   const date = ui.date ?? viewer.today;
-  const returnTitle = usePageTitle(ui.returnPage);
   const range = visibleRange(ui.view, date, viewer.weekStart, ui.nDays);
   // Month and year views fetch around the visible range; schedule fetches a month at a time.
   const win = useMemo(
@@ -275,11 +273,6 @@ export function CalendarView({ viewer }: { readonly viewer: Viewer }): ReactNode
         }}
         savedViews={
           <>
-            {ui.returnPage !== null && (
-              <Button variant="secondary" icon="arrow-right" onPress={goBackToPage}>
-                {t('page.backTo', { title: returnTitle })}
-              </Button>
-            )}
             <Button
               variant="secondary"
               onPress={() => {

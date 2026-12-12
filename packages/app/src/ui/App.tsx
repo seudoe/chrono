@@ -1,18 +1,9 @@
 import { CaptureTextDialog } from './CaptureTextDialog.js';
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
-import {
-  CommandPalette,
-  AppShell,
-  Button,
-  StatusBar,
-  TitleBar,
-  ToastRegion,
-  type StatusItem,
-} from '@chrono/ui-kit';
+import { CommandPalette, AppShell, StatusBar, ToastRegion, type StatusItem } from '@chrono/ui-kit';
 import { t } from './i18n.js';
 import { api } from './api.js';
 import { notify, toasts, undo } from './actions.js';
-import { CalendarView } from './CalendarView.js';
 import {
   pressed,
   setShortcutOverrides,
@@ -24,14 +15,9 @@ import {
 import { NotificationCentre } from './NotificationCentre.js';
 import { FirstRun } from './FirstRun.js';
 import { QuickAdd } from './QuickAdd.js';
-import { SettingsView } from './SettingsView.js';
-import { TrashView } from './TrashView.js';
-import { ExtensionPage } from './ExtensionPage.js';
-import { InstallPage } from './ExtensionsView.js';
 import { pickPackage } from './installFlow.js';
 import { goCalendar, openSettings, revealView, togglePanel } from './layoutActions.js';
 import { useLayout } from './layoutSync.js';
-import { usePageTitle } from './pageTitle.js';
 import { ActivityHost, PanelHost, SidebarHost } from './workbench.js';
 import {
   ExtensionPrompts,
@@ -39,7 +25,7 @@ import {
   useExtensionEvents,
   useExtensionUi,
 } from './extensionUi.js';
-import { ExtensionViewHost } from './ExtensionViews.js';
+import { AppTitleBar, MainView, useMainTitle, useTabUpkeep } from './MainTabs.js';
 import { persistable, useUi, type PersistedUi, type UiState } from './store.js';
 import { devHostProfile, installRequested } from './launch.js';
 import {
@@ -60,14 +46,15 @@ function cssToHex(css: string, fallback: string): string {
 }
 
 /** Restores the saved layout once, then saves changes (debounced) back through `settings`. */
-/** Impossible to mistake for the real calendar. */
-const DEV_BANNER = {
-  background: '#a2490b',
-  color: '#ffffff',
-  borderRadius: 4,
-  padding: '2px 10px',
-  whiteSpace: 'nowrap',
-} as const;
+/** The saved tabs, plus any opened before the settings arrived (an install, a notification). */
+function restoredTabs(saved: PersistedUi | undefined): Partial<UiState> {
+  const { tabs, page } = useUi.getState();
+  const kept = saved?.tabs ?? [];
+  return {
+    tabs: [...kept, ...tabs.filter((x) => !kept.some((k) => k.page === x.page))],
+    page: page === 'calendar' ? (saved?.page ?? page) : page,
+  };
+}
 
 function usePersistedUi(): void {
   const settings = useSettings().data;
@@ -93,6 +80,7 @@ function usePersistedUi(): void {
             expanded: new Set(saved.expanded),
             sectionHeights: saved.sectionHeights ?? {},
           }),
+      ...restoredTabs(saved),
       checked,
       hydrated: true,
     });
@@ -104,6 +92,8 @@ function usePersistedUi(): void {
       useUi.subscribe((state, prev) => {
         if (!state.hydrated) return;
         const watched: (keyof UiState)[] = [
+          'page',
+          'tabs',
           'open',
           'sidebar',
           'panel',
@@ -155,47 +145,12 @@ function useAutoCheckNewDirectories(): void {
   }, [hydrated, dirs]);
 }
 
-/** The back bar of every page but the calendar: `< Calendar`, then what this page is. */
-function PageBar(): ReactNode {
-  const page = useUi((s) => s.page);
-  const title = usePageTitle(page);
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '6px 12px' }}>
-      <Button variant="secondary" icon="chevron-left" onPress={goCalendar}>
-        {t('nav.calendar')}
-      </Button>
-      <strong>{title}</strong>
-    </div>
-  );
-}
-
-function MainView({ viewer }: { readonly viewer: ReturnType<typeof useViewer> }): ReactNode {
-  const page = useUi((s) => s.page);
-  const views = useExtensionUi().views;
-  if (page === 'calendar') return <CalendarView viewer={viewer} />;
-  let body: ReactNode;
-  if (page === 'settings') body = <SettingsView />;
-  else if (page === 'trash') body = <TrashView />;
-  else if (page === 'install') body = <InstallPage />;
-  else if (page.startsWith('extension:'))
-    body = <ExtensionPage id={page.slice('extension:'.length)} />;
-  else {
-    const [, extensionId, viewId] = page.split(':');
-    const view = views.find((v) => v.extensionId === extensionId && v.id === viewId);
-    body = view === undefined ? null : <ExtensionViewHost view={view} />;
-  }
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', blockSize: '100%', minBlockSize: 0 }}>
-      <PageBar />
-      <div style={{ flex: 1, minBlockSize: 0, overflow: 'auto' }}>{body}</div>
-    </div>
-  );
-}
-
 export function App(): ReactNode {
   useChangeEvents();
   useExtensionEvents();
   const extensions = useExtensionUi();
+  useTabUpkeep();
+  const mainTitle = useMainTitle();
   usePersistedUi();
   useLayout();
   useAutoCheckNewDirectories();
@@ -254,7 +209,7 @@ export function App(): ReactNode {
         if (e.type === 'update-ready' && typeof e.payload === 'string')
           notify({ title: e.payload });
         if (e.type === 'open-item' && typeof e.payload === 'string') {
-          useUi.getState().set({ page: 'calendar' });
+          goCalendar();
           useUi.getState().select(e.payload);
         }
       }),
@@ -369,27 +324,10 @@ export function App(): ReactNode {
     ui.panelPosition,
   ]);
 
-  const mac = api.platform === 'darwin';
-  const main: ReactNode = <MainView viewer={viewer} />;
-
   return (
     <>
       <AppShell
-        titleBar={
-          <TitleBar
-            leading={
-              devHostProfile === null ? (
-                t('app.name')
-              ) : (
-                <strong role="status" style={DEV_BANNER}>
-                  {t('app.devHost', { profile: devHostProfile })}
-                </strong>
-              )
-            }
-            insetStart={mac ? 78 : 0}
-            insetEnd={mac ? 0 : 140}
-          />
-        }
+        titleBar={<AppTitleBar devProfile={devHostProfile} />}
         activityBar={<ActivityHost />}
         sidebar={dirs === undefined ? null : <SidebarHost viewer={viewer} />}
         panel={<PanelHost viewer={viewer} />}
@@ -404,9 +342,9 @@ export function App(): ReactNode {
           useUi.getState().set({ panel: s });
         }}
         focusMode={ui.focusMode}
-        mainLabel={t('nav.calendar')}
+        mainLabel={mainTitle}
       >
-        {main}
+        <MainView viewer={viewer} />
       </AppShell>
       <QuickAdd viewer={viewer} />
       <NotificationCentre />

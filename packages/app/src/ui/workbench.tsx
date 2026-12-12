@@ -2,7 +2,6 @@
 import type { ReactNode } from 'react';
 import { ActivityBar, ContainerBody, PanelBar, type ActivityItem } from '@chrono/ui-kit';
 import type { Container, Place } from '../layout/model.js';
-import { SETTINGS } from '../layout/workbench.js';
 import { t } from './i18n.js';
 import {
   dropOn,
@@ -11,7 +10,6 @@ import {
   openSettings,
   togglePanel,
 } from './layoutActions.js';
-import { SettingsNav } from './SettingsNav.js';
 import { useUi } from './store.js';
 import { ViewContent } from './ViewContent.js';
 import { useMeta, Where, type Mode } from './viewBox.js';
@@ -44,7 +42,6 @@ function ContainerView(props: {
 export function SidebarHost({ viewer }: { readonly viewer: Viewer }): ReactNode {
   const layout = useUi((s) => s.layout);
   const open = useUi((s) => s.open.sidebar);
-  if (open === SETTINGS) return <SettingsNav />;
   const container = layout.sidebar.find((c) => c.id === open);
   return container === undefined ? null : (
     <ContainerView place="sidebar" container={container} viewer={viewer} />
@@ -87,6 +84,9 @@ export function PanelHost({ viewer }: { readonly viewer: Viewer }): ReactNode {
   );
 }
 
+/** Not a sidebar container: its icon opens the settings tab. */
+const SETTINGS = 'settings';
+
 /** The activity bar: one icon per sidebar container, then Settings. */
 export function ActivityHost(): ReactNode {
   const layout = useUi((s) => s.layout);
@@ -112,17 +112,18 @@ export function ActivityHost(): ReactNode {
       activeId={collapsed ? null : open}
       onActivate={(id) => {
         const ui = useUi.getState();
+        if (id === SETTINGS) {
+          openSettings();
+          return;
+        }
         if (id === open && !collapsed) {
           ui.set({ sidebar: { ...ui.sidebar, collapsed: true } });
           return;
         }
-        if (id === SETTINGS) openSettings();
-        else {
-          ui.set({
-            open: { ...ui.open, sidebar: id },
-            sidebar: { ...ui.sidebar, collapsed: false },
-          });
-        }
+        ui.set({
+          open: { ...ui.open, sidebar: id },
+          sidebar: { ...ui.sidebar, collapsed: false },
+        });
       }}
       onDropOn={(d, target) => {
         dropOn(d, 'sidebar', target);

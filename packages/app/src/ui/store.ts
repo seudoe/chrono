@@ -2,7 +2,8 @@ import { create } from 'zustand';
 import type { CalendarView } from '@chrono/ui-kit';
 import type { PlainDate } from '@chrono/core';
 import type { Layout, Place } from '../layout/model.js';
-import { reveal, SETTINGS, settle, type Open } from '../layout/workbench.js';
+import type { Loaded, Tab } from '../layout/tabs.js';
+import { reveal, settle, type Open } from '../layout/workbench.js';
 
 /** What the main view shows (prompt 15 §7). */
 export type MainPage =
@@ -27,8 +28,10 @@ export interface UiState {
   // layout
   /** The main view. */
   page: MainPage;
-  /** Where `< Calendar` came from; the calendar offers a button back to it. */
-  returnPage: MainPage | null;
+  /** The tabs of the main view besides the calendar, pinned ones first. */
+  tabs: readonly Tab<MainPage>[];
+  /** The tabs whose content is loaded, with when each was last on screen. */
+  loaded: Loaded;
   /** Which tabs are in which container, in order: the part that follows the person's account. */
   layout: Layout;
   /** The container each place shows now. */
@@ -73,7 +76,8 @@ export interface UiActions {
 
 export const useUi = create<UiState & UiActions>((set) => ({
   page: 'calendar',
-  returnPage: null,
+  tabs: [],
+  loaded: {},
   layout: NO_LAYOUT,
   open: { sidebar: null, panel: null },
   sidebar: { size: 300, collapsed: false },
@@ -143,10 +147,11 @@ export function layoutPatch(
   return { layout, open: settle(layout, s.open) };
 }
 
-export { SETTINGS };
-
 /** The part of UI state that survives restarts (prompt 04 §3), stored through settings. */
 export interface PersistedUi {
+  /** The main view’s tabs and which was showing; they stay on this device. */
+  page?: MainPage;
+  tabs?: Tab<MainPage>[];
   open?: UiState['open'];
   sidebar: UiState['sidebar'];
   panel?: UiState['panel'];
@@ -161,7 +166,11 @@ export interface PersistedUi {
 }
 
 export function persistable(s: UiState, allDirectoryIds: readonly string[]): PersistedUi {
+  // The install consent lives only in memory, so its tab cannot be restored.
+  const tabs = s.tabs.filter((t) => t.page !== 'install');
   return {
+    page: s.page === 'install' ? 'calendar' : s.page,
+    tabs,
     open: s.open,
     sidebar: s.sidebar,
     panel: s.panel,

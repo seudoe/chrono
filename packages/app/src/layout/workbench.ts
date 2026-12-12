@@ -10,7 +10,6 @@ import {
 } from './model.js';
 
 /** The settings page owns a spot in the sidebar that is not part of the layout. */
-export const SETTINGS = 'settings';
 
 /** Which container each place shows now (`null`: none). */
 export interface Open {
@@ -72,7 +71,6 @@ export function nudgeContainer(layout: Layout, containerId: string, by: -1 | 1):
 export function settle(layout: Layout, open: Open): Open {
   const pick = (place: Place): string | null => {
     const current = open[place];
-    if (place === 'sidebar' && current === SETTINGS) return current;
     const list = containersOf(layout, place);
     if (current !== null && list.some((c) => c.id === current)) return current;
     return list[0]?.id ?? null;

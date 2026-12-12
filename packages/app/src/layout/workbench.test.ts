@@ -61,11 +61,10 @@ describe('dropping', () => {
 });
 
 describe('what is open', () => {
-  it('falls back to the first container, keeps settings, and empties with the place', () => {
+  it('falls back to the first container and empties with the place', () => {
     expect(settle(layout, { sidebar: 'gone', panel: null })).toEqual({ sidebar: 'a', panel: 'p' });
     const same = { sidebar: 'b', panel: 'p' };
     expect(settle(layout, same)).toBe(same);
-    expect(settle(layout, { sidebar: 'settings', panel: 'p' }).sidebar).toBe('settings');
     expect(settle({ sidebar: [], panel: [] }, same)).toEqual({ sidebar: null, panel: null });
   });
 

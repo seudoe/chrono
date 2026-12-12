@@ -6,7 +6,14 @@ import { openAssistant, useAssistant } from './assistantStore.js';
 import { startEditingSelected } from './editing.js';
 import { t } from './i18n.js';
 import { useUi } from './store.js';
-import { revealView, toggleSidebar, togglePanel } from './layoutActions.js';
+import {
+  closePage,
+  revealView,
+  stepPage,
+  togglePagePin,
+  toggleSidebar,
+  togglePanel,
+} from './layoutActions.js';
 import { todayIn } from './time.js';
 
 export interface Command {
@@ -36,6 +43,41 @@ const setView =
   };
 
 const ALL: readonly Command[] = [
+  {
+    id: 'tab.close',
+    label: t('cmd.closeTab'),
+    category: t('cmd.catTabs'),
+    shortcut: 'Mod+W',
+    run: (): void => {
+      closePage(ui().page);
+    },
+  },
+  {
+    id: 'tab.pin',
+    label: t('cmd.pinTab'),
+    category: t('cmd.catTabs'),
+    run: (): void => {
+      togglePagePin(ui().page);
+    },
+  },
+  {
+    id: 'tab.next',
+    label: t('cmd.nextTab'),
+    category: t('cmd.catTabs'),
+    shortcut: 'Mod+PageDown',
+    run: (): void => {
+      stepPage(1);
+    },
+  },
+  {
+    id: 'tab.previous',
+    label: t('cmd.previousTab'),
+    category: t('cmd.catTabs'),
+    shortcut: 'Mod+PageUp',
+    run: (): void => {
+      stepPage(-1);
+    },
+  },
   {
     id: 'assistant.open',
     label: t('cmd.askAssistant'),
