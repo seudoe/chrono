@@ -30,6 +30,7 @@ import {
   useSavedViews,
   useVirtualFolders,
 } from './queries.js';
+import { byDate } from './rowOrder.js';
 import { useUi } from './store.js';
 import { goCalendar, openPage, revealView } from './layoutActions.js';
 import { ViewBox } from './viewBox.js';
@@ -71,8 +72,9 @@ export function buildTree(
     list.push(d);
     childrenBy.set(d.parentId, list);
   }
+  const order = byDate(viewer.zone);
   const itemNodes = (parent: string | null): TreeNode[] =>
-    (itemsBy.get(parent) ?? []).map((r): TreeNode => {
+    [...(itemsBy.get(parent) ?? [])].sort(order).map((r): TreeNode => {
       const date = compactDate(r, viewer.zone, viewer.locale);
       return {
         kind: 'item',
