@@ -33,6 +33,30 @@ import styles from './tree.module.css';
 import { type TreeRowHandlers, TreeRowView } from './TreeRow.js';
 import { useMeasuredSize } from '../utils/useMeasuredSize.js';
 
+export interface TreeCreating {
+  readonly parentId: string | null;
+  /** Returns why the name is refused, or null when it was accepted. */
+  readonly onCommit: (name: string) => string | null;
+  readonly onCancel: () => void;
+}
+
+/** The row that holds the name field of a directory not made yet. */
+const NEW_ID = 'chrono:new-directory';
+
+/** The roots with that row first among the directories of its parent. */
+function withNewRow(roots: readonly TreeNode[], parentId: string | null): readonly TreeNode[] {
+  const row: TreeNode = { kind: 'directory', id: NEW_ID, name: '', children: [] };
+  if (parentId === null) return [row, ...roots];
+  return roots.map((n) =>
+    n.kind !== 'directory'
+      ? n
+      : {
+          ...n,
+          children: n.id === parentId ? [row, ...n.children] : withNewRow(n.children, parentId),
+        },
+  );
+}
+
 export interface TreeProps {
   /** Accessible name of the tree ("Directories"). */
   readonly label: string;
@@ -51,6 +75,11 @@ export interface TreeProps {
    * (from `core/tree` codes, already translated), or null when accepted.
    */
   readonly onRename?: ((id: string, name: string) => string | null) | undefined;
+  /**
+   * A directory being made: a name field shows under `parentId` (null is the top level), which the
+   * caller keeps expanded. Enter or leaving the field commits; Escape or no name cancels.
+   */
+  readonly creating?: TreeCreating | undefined;
   /** Extra drop rules beyond "not into itself" and "not into a read-only directory". */
   readonly canDrop?: ((ids: readonly string[], targetId: string) => boolean) | undefined;
   /**
@@ -94,7 +123,7 @@ const isToggleModifier = (e: { ctrlKey: boolean; metaKey: boolean }): boolean =>
  */
 export function Tree({
   label,
-  roots,
+  roots: given,
   expanded,
   onExpandedChange,
   selected,
@@ -103,6 +132,7 @@ export function Tree({
   onCheckedChange,
   onAction,
   onRename,
+  creating,
   canDrop,
   onMove,
   contextMenu,
@@ -117,9 +147,14 @@ export function Tree({
   const probeRef = useRef<HTMLDivElement>(null);
   const rowHeight = useMeasuredSize(probeRef, 24);
 
+  const newParent = creating?.parentId;
+  const roots = useMemo(
+    () => (newParent === undefined ? given : withNewRow(given, newParent)),
+    [given, newParent],
+  );
   const rows = useMemo(() => flattenTree(roots, expanded), [roots, expanded]);
   const index = useMemo(() => indexTree(roots), [roots]);
-  const visibility = useMemo(() => visibilityStates(roots, checked), [roots, checked]);
+  const visibility = useMemo(() => visibilityStates(given, checked), [given, checked]);
   const rowIndex = useMemo(() => new Map(rows.map((r, i) => [r.node.id, i])), [rows]);
   const collator = useMemo(() => new Intl.Collator(locale, { sensitivity: 'base' }), [locale]);
 
@@ -148,6 +183,15 @@ export function Tree({
     return rows.length > 0 ? 0 : -1;
   }, [focusId, rowIndex, index, rows.length]);
 
+  // A new name field opens as soon as it is asked for.
+  const [shownNew, setShownNew] = useState<TreeCreating['parentId'] | undefined>(undefined);
+  if (shownNew !== newParent) {
+    setShownNew(newParent);
+    if (newParent !== undefined) setRenaming({ id: NEW_ID, value: '', error: null });
+    else if (renaming?.id === NEW_ID) setRenaming(null);
+  }
+  const renameIndex = renaming === null ? undefined : rowIndex.get(renaming.id);
+
   // TanStack Virtual returns fresh functions each render, so React Compiler skips this component;
   // the expensive values above are memoised by hand.
   // eslint-disable-next-line react-hooks/incompatible-library -- known, see comment above
@@ -159,10 +203,16 @@ export function Tree({
     // Keep the focused row mounted so focus never drops to <body> while scrolling.
     rangeExtractor: (range) => {
       const ids = defaultRangeExtractor(range);
-      if (focusIndex >= 0 && !ids.includes(focusIndex)) ids.push(focusIndex);
+      for (const i of [focusIndex, renameIndex ?? -1]) {
+        if (i >= 0 && !ids.includes(i)) ids.push(i);
+      }
       return ids.sort((a, b) => a - b);
     },
   });
+
+  useEffect(() => {
+    if (renameIndex !== undefined) virtualizer.scrollToIndex(renameIndex, { align: 'auto' });
+  }, [renameIndex, virtualizer]);
 
   useEffect(() => {
     virtualizer.measure();
@@ -183,8 +233,22 @@ export function Tree({
   }, [focusRequest, focusIndex, rows, virtualizer]);
 
   const menuEntries = contextMenu?.(menuIds) ?? [];
+  // "rename" is the tree's own: it starts once the closing menu has given the focus back.
+  const renameTimer = useRef<number | undefined>(undefined);
+  useEffect(
+    () => () => {
+      window.clearTimeout(renameTimer.current);
+    },
+    [],
+  );
   const context = useContextMenu(menuEntries, label, (action) => {
-    onMenuAction?.(action, menuIds);
+    const id = menuIds[0];
+    const row = id === undefined ? undefined : rows[rowIndex.get(id) ?? -1];
+    if (action === 'rename' && menuIds.length === 1 && row !== undefined) {
+      renameTimer.current = window.setTimeout(() => {
+        startRename(row);
+      }, 100);
+    } else onMenuAction?.(action, menuIds);
   });
 
   const focusRow = (i: number): void => {
@@ -246,6 +310,17 @@ export function Tree({
   const endRename = (commit: boolean): void => {
     if (!renaming) return;
     const value = renaming.value.trim();
+    if (renaming.id === NEW_ID) {
+      if (commit && value !== '') {
+        const refused = creating?.onCommit(value) ?? null;
+        if (refused !== null) setRenaming({ ...renaming, error: refused });
+        else setRenaming(null);
+      } else {
+        setRenaming(null);
+        creating?.onCancel();
+      }
+      return;
+    }
     const original = index.byId.get(renaming.id)?.name;
     if (commit && value !== original && onRename) {
       const error = onRename(renaming.id, value);
@@ -520,7 +595,7 @@ export function Tree({
       renameBlur: () => {
         // Blur keeps a valid name and drops an invalid one (no error left dangling).
         if (renaming?.error === null) endRename(true);
-        else setRenaming(null);
+        else endRename(false);
       },
     };
   });
@@ -536,6 +611,10 @@ export function Tree({
         aria-multiselectable
         className={cx(styles.tree, className)}
         onKeyDown={onKeyDown}
+        onClick={(e) => {
+          if ((e.target as Element).closest('[role="treeitem"]') === null && selected.size > 0)
+            onSelectionChange(new Set());
+        }}
         data-drop-root={rootTarget || undefined}
         onDragOver={onContainerDragOver}
         onDragLeave={(e) => {
@@ -568,7 +647,11 @@ export function Tree({
                 isFocusStop={v.index === focusIndex}
                 isSelected={selected.has(node.id)}
                 isDropTarget={isDir && dropTarget === node.id}
-                visibility={isDir ? (visibility.get(node.id) ?? 'unchecked') : undefined}
+                visibility={
+                  isDir
+                    ? (visibility.get(node.id) ?? (node.id === NEW_ID ? 'checked' : 'unchecked'))
+                    : undefined
+                }
                 rename={renaming?.id === node.id ? renaming : null}
                 color={colorOf(node)}
                 draggable={

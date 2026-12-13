@@ -53,6 +53,8 @@ export interface UiState {
   /** Heights the viewer dragged sidebar sections to (px), by section id. */
   sectionHeights: Readonly<Record<string, number>>;
   explorerSelection: ReadonlySet<string>;
+  /** The directory that is selected, or holds the selected item: new things go there. */
+  folder: string | null;
   // selection and editing
   selection: Selection;
   editing: boolean;
@@ -92,6 +94,7 @@ export const useUi = create<UiState & UiActions>((set) => ({
   expanded: new Set(),
   sectionHeights: {},
   explorerSelection: new Set(),
+  folder: null,
   selection: { itemId: null },
   editing: false,
   creating: null,

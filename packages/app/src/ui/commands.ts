@@ -6,14 +6,8 @@ import { openAssistant, useAssistant } from './assistantStore.js';
 import { startEditingSelected } from './editing.js';
 import { t } from './i18n.js';
 import { useUi } from './store.js';
-import {
-  closePage,
-  revealView,
-  stepPage,
-  togglePagePin,
-  toggleSidebar,
-  togglePanel,
-} from './layoutActions.js';
+import { requestNewItem } from './newItem.js';
+import { closePage, stepPage, togglePagePin, toggleSidebar, togglePanel } from './layoutActions.js';
 import { todayIn } from './time.js';
 
 export interface Command {
@@ -161,8 +155,7 @@ const ALL: readonly Command[] = [
     category: t('cmd.catItem'),
     shortcut: 'Mod+N',
     run: (): void => {
-      ui().set({ creating: { draft: {} } });
-      revealView('details');
+      requestNewItem();
     },
   },
   {

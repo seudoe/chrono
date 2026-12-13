@@ -21,6 +21,7 @@ import {
   moveItems,
   patchDirectory,
   renameDirectory,
+  renameItem,
 } from './actions.js';
 import { t } from './i18n.js';
 import { folderLook, itemLook } from './folderLook.js';
@@ -34,6 +35,7 @@ import {
 } from './queries.js';
 import { byDate, dayOfRow } from './rowOrder.js';
 import { useUi } from './store.js';
+import { requestNewItem } from './newItem.js';
 import { goCalendar, openPage, revealView } from './layoutActions.js';
 import { ViewBox } from './viewBox.js';
 import type { Viewer } from './viewer.js';
@@ -109,6 +111,17 @@ export function buildTree(
   return build(null, 0);
 }
 
+/** Whether a directory beside it has the name already, however it is capitalised. */
+const nameTaken = (
+  dirs: readonly Directory[] | undefined,
+  parentId: string | null,
+  name: string,
+  self?: string,
+): boolean =>
+  dirs?.some(
+    (d) => d.parentId === parentId && d.id !== self && d.name.toLowerCase() === name.toLowerCase(),
+  ) === true;
+
 const COUNTER_FILTERS: Record<CounterKind, string> = {
   now: 'is:ongoing',
   active: 'is:pending',
@@ -169,6 +182,13 @@ export function DirectoriesView({ viewer }: { readonly viewer: Viewer }): ReactN
   const allShown = dirs?.every((d) => checked?.has(String(d.id)) === true) === true;
   const someShown = dirs?.some((d) => checked?.has(String(d.id)) === true) === true;
 
+  const [naming, setNaming] = useState<{ parentId: string | null } | null>(null);
+  /** A name field appears in the tree; the directory is made once it has a name. */
+  const startDirectory = (parentId: string | null): void => {
+    if (parentId !== null) ui.set({ expanded: new Set([...ui.expanded, parentId]) });
+    setNaming({ parentId });
+  };
+
   const menuFor = (ids: readonly string[]): MenuEntry[] => {
     const onlyDir = ids.length === 1 && dirById.has(ids[0] ?? '');
     if (onlyDir) {
@@ -200,6 +220,9 @@ export function DirectoriesView({ viewer }: { readonly viewer: Viewer }): ReactN
             : t('explorer.trashAction'),
         icon: 'trash',
       },
+      ...(ids.length === 1
+        ? [{ id: 'rename', label: t('explorer.rename'), icon: 'pencil' as const }]
+        : []),
     ];
   };
 
@@ -213,11 +236,10 @@ export function DirectoriesView({ viewer }: { readonly viewer: Viewer }): ReactN
     }
     switch (action) {
       case 'new-dir':
-        void createDirectory(id, 'New directory');
+        startDirectory(id);
         break;
       case 'new-item':
-        ui.set({ creating: { draft: { directoryId: id } } });
-        revealView('details');
+        requestNewItem({ directoryId: id });
         break;
       case 'color':
         setColoring(id);
@@ -226,6 +248,7 @@ export function DirectoriesView({ viewer }: { readonly viewer: Viewer }): ReactN
         void patchDirectory(id, { hidden: true });
         break;
       case 'delete-dir':
+        ui.set({ explorerSelection: new Set(), folder: null });
         void deleteDirectory(id);
         break;
       case 'delete-items':
@@ -263,15 +286,14 @@ export function DirectoriesView({ viewer }: { readonly viewer: Viewer }): ReactN
             label={t('explorer.newDirectory')}
             icon="folder"
             onPress={() => {
-              void createDirectory(null, 'New directory');
+              startDirectory(ui.folder);
             }}
           />
           <IconButton
             label={t('explorer.newItem')}
             icon="plus"
             onPress={() => {
-              ui.set({ creating: { draft: {} } });
-              revealView('details');
+              requestNewItem();
             }}
           />
           <IconButton
@@ -312,9 +334,15 @@ export function DirectoriesView({ viewer }: { readonly viewer: Viewer }): ReactN
           }}
           selected={ui.explorerSelection}
           onSelectionChange={(next) => {
-            ui.set({ explorerSelection: next });
-            goCalendar();
             const only = next.size === 1 ? [...next][0] : undefined;
+            const folder =
+              only === undefined
+                ? null
+                : dirById.has(only)
+                  ? only
+                  : (rows?.find((r) => r.id === only)?.directoryId ?? null);
+            ui.set({ explorerSelection: next, folder });
+            goCalendar();
             if (only !== undefined && !dirById.has(only)) ui.select(only);
           }}
           checked={checked}
@@ -332,9 +360,32 @@ export function DirectoriesView({ viewer }: { readonly viewer: Viewer }): ReactN
             goCalendar();
           }}
           onRename={(id, name) => {
-            void renameDirectory(id, name);
+            if (name === '') return t('explorer.nameNeeded');
+            if (!dirById.has(id)) void renameItem(id, name);
+            else {
+              if (nameTaken(dirs, dirById.get(id)?.parentId ?? null, name, id))
+                return t('explorer.nameTaken', { name });
+              void renameDirectory(id, name);
+            }
             return null;
           }}
+          creating={
+            naming === null
+              ? undefined
+              : {
+                  parentId: naming.parentId,
+                  onCommit: (name) => {
+                    if (nameTaken(dirs, naming.parentId, name))
+                      return t('explorer.nameTaken', { name });
+                    setNaming(null);
+                    void createDirectory(naming.parentId, name);
+                    return null;
+                  },
+                  onCancel: () => {
+                    setNaming(null);
+                  },
+                }
+          }
           canDrop={(ids, target) => dirById.has(target) && !ids.includes(target)}
           onMove={(ids, target) => {
             const dirsMoved = ids.filter((i) => dirById.has(i));

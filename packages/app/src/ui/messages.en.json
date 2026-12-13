@@ -568,5 +568,7 @@
   "folderColor.faint": "Faint",
   "folderColor.group.open": "Open (planned, in progress, awaiting update)",
   "folderColor.group.done": "Done",
-  "folderColor.group.dropped": "Dropped (cancelled, missed)"
+  "folderColor.group.dropped": "Dropped (cancelled, missed)",
+  "explorer.nameTaken": "\"{name}\" already exists here.",
+  "explorer.nameNeeded": "A name is needed."
 }

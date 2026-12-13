@@ -20,7 +20,8 @@ import { attempt, notify } from './actions.js';
 import { parseEntryId, toEntries } from './entries.js';
 import { useDirectories, useWindow } from './queries.js';
 import { useUi } from './store.js';
-import { revealView } from './layoutActions.js';
+import { requestNewItem } from './newItem.js';
+
 import { windowOf } from './time.js';
 import type { Viewer } from './viewer.js';
 
@@ -97,8 +98,7 @@ export function CalendarView({ viewer }: { readonly viewer: Viewer }): ReactNode
   );
 
   const create = (draft: Record<string, unknown>): void => {
-    ui.set({ creating: { draft } });
-    revealView('details');
+    requestNewItem(draft);
   };
 
   const createAllDay = (d: PlainDate): void => {

@@ -1210,3 +1210,20 @@ month and tree, show all, colour change, completed and missed looks, the shade e
 
 **Left:** desktop not tried by hand; a running server must be restarted before it accepts a
 directory with its own shades. A single click waits 0.3 s to see whether it is a double click.
+
+## Rename, naming a directory in place, new things go where you are (N141)
+
+**Idea:** as in VS Code: "Rename" renames, "New directory" asks for a name in the tree, and a new
+directory or item goes into the selected directory.
+
+**Errors and fixes:**
+
+- "Rename" in the right-click menu did nothing: nothing handled it. The tree now does.
+- F2 on an item called the directory rename and failed. Items are now renamed as items.
+- The message under a refused name was hidden behind the next row.
+
+**Built:** `creating` on the tree (name field, Enter or leaving it makes the directory, Escape or no
+name cancels), `store.folder`, `ui/newItem.ts`, "Rename" on an item's menu, a click on the empty
+part of the tree selects nothing.
+
+**Checked:** web app in a headless browser. **Left:** desktop not tried by hand.

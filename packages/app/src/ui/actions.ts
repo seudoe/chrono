@@ -97,6 +97,10 @@ export async function createDirectory(
   return d?.id;
 }
 
+export async function renameItem(id: string, title: string): Promise<void> {
+  await attempt(() => unwrap(api.items.update({ id, changes: { title } })), 'Could not rename');
+}
+
 export async function renameDirectory(id: string, name: string): Promise<void> {
   await attempt(() => unwrap(api.directories.rename({ id, name })), 'Could not rename');
 }

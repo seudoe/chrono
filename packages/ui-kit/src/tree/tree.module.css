@@ -207,6 +207,11 @@
   background: var(--control-bg-hover);
 }
 
+/* Rows paint in order: the one being named goes above the next, so its message can be read. */
+.row:has(.renameBox) {
+  z-index: 1;
+}
+
 .renameBox {
   position: relative;
   flex: 1 1 auto;

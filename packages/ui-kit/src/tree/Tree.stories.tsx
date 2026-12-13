@@ -323,3 +323,84 @@ export const TenThousandRows: StoryObj = {
     );
   },
 };
+
+/** A directory is named in place before it exists, and "Rename" in the menu opens the same field. */
+function NamingDemo({ onCommit, onCancel }: { onCommit: () => void; onCancel: () => void }) {
+  const [creating, setCreating] = useState<string | null | undefined>(undefined);
+  const [made, setMade] = useState('');
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  return (
+    <div style={{ blockSize: '22rem', inlineSize: '22rem' }}>
+      <button
+        type="button"
+        onClick={() => {
+          setCreating(null);
+        }}
+      >
+        New directory
+      </button>
+      <Tree
+        label="Directories"
+        roots={SAMPLE_TREE}
+        expanded={new Set()}
+        onExpandedChange={fn()}
+        selected={selected}
+        onSelectionChange={setSelected}
+        checked={new Set()}
+        onCheckedChange={fn()}
+        onRename={() => null}
+        contextMenu={() => [{ id: 'rename', label: 'Rename' }]}
+        creating={
+          creating === undefined
+            ? undefined
+            : {
+                parentId: creating,
+                onCommit: (name) => {
+                  if (name === 'Work') return 'Already there.';
+                  setMade(name);
+                  setCreating(undefined);
+                  onCommit();
+                  return null;
+                },
+                onCancel: () => {
+                  setCreating(undefined);
+                  onCancel();
+                },
+              }
+        }
+      />
+      <output data-testid="made">{made}</output>
+    </div>
+  );
+}
+
+export const Naming: StoryObj = {
+  args: { onCommit: fn(), onCancel: fn() },
+  render: (args) => <NamingDemo {...(args as { onCommit: () => void; onCancel: () => void })} />,
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const start = canvas.getByRole('button', { name: 'New directory' });
+    const field = () => canvas.getByRole('textbox');
+
+    await userEvent.click(start);
+    await userEvent.type(field(), 'Work{Enter}');
+    await expect(canvas.getByRole('alert')).toHaveTextContent('Already there.');
+    await userEvent.type(field(), '{Escape}');
+    await expect((args as { onCancel: () => void }).onCancel).toHaveBeenCalledTimes(1);
+    await expect(canvas.queryByRole('textbox')).toBeNull();
+
+    await userEvent.click(start);
+    await userEvent.type(field(), 'Trips{Enter}');
+    await expect(canvas.getByTestId('made')).toHaveTextContent('Trips');
+
+    await fireEvent.contextMenu(row(/^Work/));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Rename' }));
+    await waitFor(() => expect(field()).toHaveValue('Work'));
+    await userEvent.type(field(), '{Escape}');
+
+    // A click below the rows selects nothing.
+    await userEvent.click(row(/^Work/));
+    await fireEvent.click(canvas.getByRole('tree'));
+    await expect(row(/^Work/)).toHaveAttribute('aria-selected', 'false');
+  },
+};

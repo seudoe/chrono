@@ -27,6 +27,7 @@ import {
 } from './extensionUi.js';
 import { AppTitleBar, MainView, useMainTitle, useTabUpkeep } from './MainTabs.js';
 import { persistable, useUi, type PersistedUi, type UiState } from './store.js';
+import { requestNewItem } from './newItem.js';
 import { devHostProfile, installRequested } from './launch.js';
 import {
   keys,
@@ -203,7 +204,7 @@ export function App(): ReactNode {
     () =>
       api.onEvent((e) => {
         if (e.type === 'quick-add') useUi.getState().set({ quickAddOpen: true });
-        if (e.type === 'new-item') useUi.getState().set({ creating: { draft: {} } });
+        if (e.type === 'new-item') requestNewItem();
         if (e.type === 'notification') useUi.getState().set({ centreOpen: true });
         if (e.type === 'navigate' && e.payload === 'chrono://settings/account') openSettings();
         if (e.type === 'update-ready' && typeof e.payload === 'string')
