@@ -107,3 +107,21 @@ export const PriorityCritical = (p: GlyphProps): ReactNode => (
     <circle cx="16" cy="20" r="1.5" fill="currentColor" stroke="none" />
   </Svg>
 );
+
+/** A directory, filled so that its colour can be told apart. */
+export const FolderFilled = (p: GlyphProps): ReactNode => (
+  <Svg {...p}>
+    <path
+      d="M4 4h4.9a2 2 0 0 1 1.7.9l.8 1.2a2 2 0 0 0 1.7.9H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"
+      fill="currentColor"
+    />
+  </Svg>
+);
+
+/** An open directory: the back, and the front flap leaning away from it. */
+export const FolderOpenFilled = (p: GlyphProps): ReactNode => (
+  <Svg {...p} fill="currentColor" stroke="none">
+    <path d="M1.5 18V5.5A2.5 2.5 0 0 1 4 3h5.2l2.4 3H19a2 2 0 0 1 2 2v1.5H8a3 3 0 0 0-2.8 2Z" />
+    <path d="M7 11.5a1.5 1.5 0 0 1 1.4-1h13.2a1.4 1.4 0 0 1 1.3 1.9l-2.5 7.2a2 2 0 0 1-1.9 1.4H3.4a1 1 0 0 1-.9-1.3Z" />
+  </Svg>
+);

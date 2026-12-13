@@ -141,6 +141,17 @@
   color: var(--text-muted);
 }
 
+/* Past: quieter, but the selected row keeps its contrast. */
+.row[data-past] .glyph {
+  filter: grayscale(0.6);
+  opacity: 0.6;
+}
+
+.row[data-past]:not([data-selected]) .name,
+.row[data-past]:not([data-selected]) .date {
+  color: var(--text-muted);
+}
+
 .cues {
   flex: none;
   display: flex;

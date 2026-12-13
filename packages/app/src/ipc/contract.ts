@@ -86,6 +86,9 @@ export interface ItemRow {
   readonly startMs: number | null;
   readonly startDate: string | null;
   readonly zone: string | null;
+  readonly endMs: number | null;
+  /** The day after the last one of an all-day item. */
+  readonly endDate: string | null;
   readonly recurring: boolean;
 }
 

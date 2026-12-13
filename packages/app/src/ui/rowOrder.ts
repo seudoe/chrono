@@ -19,6 +19,18 @@ export function dayOfRow(
   }).format(row.startMs) as PlainDate;
 }
 
+/** Whether an item is over. One that repeats never is. */
+export function isPast(
+  row: Pick<ItemRow, 'endMs' | 'endDate' | 'recurring'>,
+  nowMs: number,
+  zone: string,
+): boolean {
+  if (row.recurring) return false;
+  if (row.endMs !== null) return row.endMs < nowMs;
+  const today = dayOfRow({ startMs: nowMs, startDate: null }, zone);
+  return row.endDate !== null && today !== undefined && row.endDate <= today;
+}
+
 /** Orders rows by the day the person sees them on, so all-day and timed items mix correctly. */
 export function byDate(zone: string): (a: Dated, b: Dated) => number {
   const day = (r: Dated): string => dayOfRow(r, zone) ?? '9999-99-99';

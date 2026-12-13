@@ -97,6 +97,13 @@ function Cues({ node, t }: { readonly node: TreeNode; readonly t: Translate }): 
         />,
       );
     }
+    if (node.past) {
+      cues.push(
+        <span key="past" className="chrono-visually-hidden">
+          {t('state.past')}
+        </span>,
+      );
+    }
     if (node.cancelled) {
       cues.push(
         <span key="cx" className="chrono-visually-hidden">
@@ -262,6 +269,7 @@ export const TreeRowView = memo(function TreeRowView({
       data-drop-target={isDropTarget || undefined}
       data-cancelled={(!isDir && node.cancelled === true) || undefined}
       data-completed={(!isDir && node.completed === true) || undefined}
+      data-past={(!isDir && node.past === true) || undefined}
       style={{
         transform: `translateY(${String(start)}px)`,
         blockSize: height,
@@ -330,7 +338,7 @@ export const TreeRowView = memo(function TreeRowView({
       )}
       <span className={styles.glyph} style={color === undefined ? undefined : { color }}>
         {isDir ? (
-          <Icon name={row.expanded ? 'folder-open' : 'folder'} size="sm" />
+          <Icon name={row.expanded ? 'folder-open-filled' : 'folder-filled'} size="sm" />
         ) : (
           <Icon name={typeGlyph(node.type)} size="sm" label={t(`type.${node.type}`)} />
         )}

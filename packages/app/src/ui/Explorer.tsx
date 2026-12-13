@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode, useEffect } from 'react';
 import type { Directory, PlainDate, Status } from '@chrono/core';
 import {
   Checkbox,
@@ -33,13 +33,27 @@ import {
   useSavedViews,
   useVirtualFolders,
 } from './queries.js';
-import { byDate, dayOfRow } from './rowOrder.js';
+import { byDate, dayOfRow, isPast } from './rowOrder.js';
 import { useUi } from './store.js';
 import { requestNewItem } from './newItem.js';
 import { goCalendar, openPage, revealView } from './layoutActions.js';
 import { ViewBox } from './viewBox.js';
 import type { Viewer } from './viewer.js';
 import { runExtensionCommand, useExtensionUi } from './extensionUi.js';
+
+/** The time, renewed each minute, so that items grey out as they end. */
+function useMinute(): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setNow(Date.now());
+    }, 60_000);
+    return () => {
+      clearInterval(timer);
+    };
+  }, []);
+  return now;
+}
 
 const compactDate = (row: ItemRow, zone: string, locale: string): string | undefined => {
   if (row.startMs !== null) {
@@ -63,6 +77,7 @@ export function buildTree(
   dirs: readonly Directory[],
   rows: readonly ItemRow[],
   viewer: Pick<Viewer, 'zone' | 'locale'>,
+  nowMs: number,
 ): TreeNode[] {
   const itemsBy = new Map<string | null, ItemRow[]>();
   for (const r of rows) {
@@ -89,6 +104,7 @@ export function buildTree(
         name: r.title,
         type: r.semanticType as never,
         ...(date === undefined ? {} : { date }),
+        ...(isPast(r, nowMs, viewer.zone) ? { past: true } : {}),
         priority: r.priority as never,
         completed: r.status === 'completed',
         cancelled: r.status === 'cancelled',
@@ -171,7 +187,11 @@ export function DirectoriesView({ viewer }: { readonly viewer: Viewer }): ReactN
   const rows = useItemRows().data;
   const ui = useUi();
   const checked = ui.checked;
-  const roots = useMemo(() => buildTree(dirs ?? [], rows ?? [], viewer), [dirs, rows, viewer]);
+  const nowMs = useMinute();
+  const roots = useMemo(
+    () => buildTree(dirs ?? [], rows ?? [], viewer, nowMs),
+    [dirs, rows, viewer, nowMs],
+  );
   const dirById = useMemo(
     () => new Map((dirs ?? []).map((d) => [String(d.id), d] as const)),
     [dirs],

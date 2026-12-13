@@ -80,6 +80,8 @@ import {
   ShapeInterval,
   ShapeMoment,
   ShapePeriod,
+  FolderFilled,
+  FolderOpenFilled,
 } from './glyphs.js';
 import styles from './icon.module.css';
 
@@ -167,6 +169,8 @@ const DOMAIN_GLYPHS = {
   'priority-3': PriorityHigh,
   'priority-4': PriorityCritical,
   'list-checks': ListChecks,
+  'folder-filled': FolderFilled,
+  'folder-open-filled': FolderOpenFilled,
 } as const satisfies Record<string, ComponentType<GlyphProps>>;
 
 const ICONS: Readonly<Record<IconName, ComponentType<GlyphProps>>> = {

@@ -1227,3 +1227,13 @@ name cancels), `store.folder`, `ui/newItem.ts`, "Rename" on an item's menu, a cl
 part of the tree selects nothing.
 
 **Checked:** web app in a headless browser. **Left:** desktop not tried by hand.
+
+## Greyed past items and filled folders (N142)
+
+**Idea:** in the tree, what is over should step back, and a directory's colour should be easy to see.
+
+**Built:** `ItemRow.endMs`/`endDate`, `isPast` (never for an item that repeats; an all-day item stays
+until its last day ends; rechecked each minute), greyed past rows that also read as "Past", and
+filled `folder-filled`/`folder-open-filled` glyphs.
+
+**Checked:** tests, and the web app in a headless browser. **Left:** desktop not tried by hand.

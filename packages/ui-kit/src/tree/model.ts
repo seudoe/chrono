@@ -41,6 +41,8 @@ export interface TreeItem extends TreeItemState {
   readonly color?: ItemColorId | undefined;
   readonly shade?: 'pale' | 'faint' | undefined;
   readonly missed?: boolean | undefined;
+  /** Over and not repeating: drawn greyed. */
+  readonly past?: boolean | undefined;
 }
 
 export type TreeNode = TreeDirectory | TreeItem;
