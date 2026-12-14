@@ -51,6 +51,254 @@ activity bar, and the panel (Details and Assistant). Drag a tab, or right-click 
 to…". Ctrl+J opens and closes the panel. Signed in, the places of your tabs follow you between
 desktop and web.
 
+## How it fits together
+
+The diagrams are Mermaid; GitHub draws them. Arrows point from the caller to what it calls.
+
+### The whole system
+
+```mermaid
+flowchart LR
+  subgraph PC["Your computer"]
+    Desktop["Desktop app"]
+    Web["Web app, in the browser"]
+    LocalDB[("Desktop database<br/>chrono.db")]
+    BrowserDB[("Browser database<br/>SQLite in site storage")]
+    Desktop --> LocalDB
+    Web --> BrowserDB
+  end
+
+  subgraph Server["Server (apps/backend)"]
+    API["API, website, store"]
+    ServerDB[("Server databases<br/>chrono-server.db, auth.db")]
+    Files[("Data folder<br/>uploads, packages, releases")]
+    API --> ServerDB
+    API --> Files
+  end
+
+  Desktop -- "sign in, sync, AI, store" --> API
+  Web -- "sign in, sync, AI, store" --> API
+  API -- "model requests" --> AI["Groq or Gemini"]
+  API -- "OAuth" --> IdP["Google, GitHub"]
+  Desktop -- "extension requests" --> Sites["Sites an extension lists"]
+  API -- "extension requests for the web app" --> Sites
+```
+
+- **The calendar lives on the device.** Each app has its own database and works without the server.
+- **The server is for what needs one:** accounts, copying data between devices, AI, and the store.
+- The two apps never talk to each other. Changes travel through the server.
+- AI keys and sign-in secrets stay on the server. Apps never hold them.
+
+### Where the data sits
+
+| Data                                    | Where                                      | Written by            |
+| --------------------------------------- | ------------------------------------------ | --------------------- |
+| Your calendar (desktop)                 | `<user data>/profiles/<profile>/chrono.db` | the data process      |
+| Backups (desktop)                       | `backups/` beside that file                | the data process      |
+| Sign-in session (desktop)               | `account.json` beside it, encrypted        | the main process      |
+| Installed extensions (desktop)          | `extensions/` beside it                    | the extension runtime |
+| Your calendar (web)                     | SQLite in the browser's private storage    | the data worker       |
+| Installed extensions (web)              | the browser’s IndexedDB                    | the extension runtime |
+| Session and small settings (web)        | the browser's `localStorage`               | the page              |
+| Devices, synced copies, store, AI usage | `apps/backend/data/chrono-server.db`       | the server            |
+| Accounts, passwords, email codes        | `apps/backend/data/auth.db`                | the sign-in library   |
+| Attached files, extension packages      | `apps/backend/data/files`, `packages`      | the server            |
+| Installers for the download page        | `apps/backend/data/releases`               | you                   |
+
+`CHRONO_DATA_DIR` moves the whole server data folder.
+
+### Inside the server
+
+```mermaid
+flowchart LR
+  Req["Request"] --> App["app.ts (Hono)"]
+
+  App --> Site["site/<br/>landing, download, docs"]
+  App --> WebFiles["web.ts<br/>web app at /app"]
+  App --> Store["/store<br/>marketplace pages"]
+  App --> SignIn["routes/signin<br/>sign-in pages and tokens"]
+  App --> Guard{"signed in,<br/>device active?"}
+
+  Guard --> Sync["api<br/>sync, devices, files, layout"]
+  Guard --> Ai["ai<br/>chat, voice, capture"]
+  Guard --> Market["market<br/>browse, install, review"]
+  Guard --> Ext["ext<br/>fetch for web extensions"]
+
+  SignIn --> Auth["auth.ts (Better Auth)"] --> AuthDB[("auth.db")]
+  Sync --> User["data/user.ts<br/>one user's rows only"] --> DB[("chrono-server.db")]
+  Store --> MarketStore["market/<br/>versions, signing, approvals"]
+  Market --> MarketStore
+  MarketStore --> DB
+  MarketStore --> Pkg[("packages/")]
+  Ai --> Gateway["providers.ts<br/>limits, fallback"] --> Models["Groq, Gemini"]
+```
+
+- `data/db.ts` is the only file that touches the server's database driver (libSQL).
+- `data/user.ts` puts the user's id into every query, so one account cannot read another.
+- The store signs each approved package; apps check the signature before installing.
+
+### Inside the desktop app
+
+```mermaid
+flowchart TB
+  subgraph Renderer["Window (renderer, sandboxed)"]
+    UI["Screens: @chrono/app/ui + @chrono/ui-kit"]
+    View["Extension views (sandboxed frames)"]
+  end
+  Preload["preload: window.chrono"]
+
+  subgraph Main["Main process"]
+    Router["router: checks every call"]
+    Account["account and sync"]
+    Assistant["assistant"]
+    Capture["screen capture and tray"]
+    Alerts["alerts"]
+    Runtime["extension runtime"]
+  end
+
+  subgraph Data["Data process"]
+    Service["DataService"]
+    DB[("chrono.db")]
+    Service --> DB
+  end
+
+  Hosts["Extension hosts<br/>one hidden window each"]
+
+  UI --> Preload --> Router
+  Router --> Service
+  Router --> Account
+  Router --> Assistant
+  Router --> Runtime
+  Account --> Service
+  Assistant --> Service
+  Capture --> Service
+  Alerts --> Service
+  Hosts -- "messages" --> Runtime --> Service
+  View -- "messages" --> UI
+  Account --> Server["Server"]
+  Assistant --> Server
+  Capture --> Server
+```
+
+- The window cannot open files or the database. It can only call the listed `window.chrono` methods.
+- The data process is the only one that opens `chrono.db`.
+- After a write it announces the change; the screens, alerts, extensions and sync react to it.
+
+### Inside the web app
+
+```mermaid
+flowchart TB
+  subgraph Tab["Browser tab"]
+    UI["Same screens as desktop"]
+    Bridge["bridge.ts: window.chrono"]
+    Ctl["account, sync, assistant, alerts"]
+    Runtime["extension runtime"]
+    Frames["Extension hosts<br/>hidden sandboxed frames"]
+    UI --> Bridge
+    Bridge --> Ctl
+    Bridge --> Runtime
+    Frames --> Runtime
+  end
+  subgraph Worker["Web worker"]
+    Service["DataService"] --> DB[("SQLite (WebAssembly)<br/>private site storage")]
+  end
+  Bridge --> Service
+  Ctl --> Service
+  Runtime --> Service
+  Ctl --> Server["Server"]
+  Runtime -- "network requests" --> Server
+```
+
+- It runs the desktop app's screens, data service and extension runtime. Only the "platform" under
+  them differs: a worker instead of a process, a frame instead of a hidden window.
+- A browser blocks most cross-site requests, so the server makes them for extensions. That needs a
+  signed-in user.
+- No screen capture, and background jobs run only while a tab is open.
+
+### Extensions
+
+```mermaid
+flowchart LR
+  subgraph Project["Your extension project"]
+    Code["code + manifest.json<br/>imports @chrono/sdk"]
+  end
+  Code -- "chrono package" --> Chx[".chx file"]
+  Chx -- "chrono publish" --> Store["Store: review and approve"]
+  Store -- "signed download" --> Installer
+  Chx -- "install from file" --> Installer["Installer in the app<br/>shows what it asks for"]
+  Installer --> Host["Sandbox runs the code"]
+  Host -- "call" --> Router["Router: is this allowed?"]
+  Router --> Data["DataService"]
+  Router --> Net["Network broker: listed sites only"]
+```
+
+- An extension never gets the database, files or the network directly. Every call goes through the
+  router, which checks what you granted.
+- `@chrono/protocol` defines the calls and the manifest, so the SDK and the apps agree.
+- `@chrono/test` gives extension authors a mock app to test against.
+
+### Sync
+
+```mermaid
+sequenceDiagram
+  participant A as Device A
+  participant S as Server
+  participant B as Device B
+  A->>A: save to its own database, queue the change
+  A->>S: push queued changes
+  S->>S: apply for this user, number it
+  S-->>B: "something changed" (live connection)
+  B->>S: pull everything after my last number
+  S-->>B: changes
+  B->>B: merge into its own database
+```
+
+- Offline changes wait in the queue and go up later.
+- The merge rules are in `packages/sync`, used by both the apps and the server.
+
+### Assistant and capture
+
+```mermaid
+flowchart LR
+  You["You type, speak or capture"] --> Device["App: assistant or capture"]
+  Device -- "text, audio or picture" --> Server --> Model["AI model"]
+  Model -- "asks for a tool" --> Server --> Device
+  Device -- "runs the tool" --> DB[("local database")]
+```
+
+- The model never reaches your database. It asks, and the app on your device does the reading or
+  writing.
+- AI needs a signed-in user, and each user has daily limits.
+
+### Shared packages
+
+```mermaid
+flowchart BT
+  core["core: dates, repeats, permissions"]
+  protocol["protocol: extension contract"] --> core
+  sync["sync: merge rules"] --> protocol
+  host["host: local database, extension rules"] --> protocol
+  ai["ai: assistant loop, tools"] --> core
+  apiclient["api-client: calls to the server"]
+  uikit["ui-kit: components"] --> core
+  app["app: screens, data service, runtime"] --> uikit
+  app --> host
+  app --> sync
+  app --> ai
+  app --> apiclient
+  desktop["apps/desktop"] --> app
+  web["apps/web"] --> app
+  backend["apps/backend"] --> host
+  backend --> sync
+  backend --> ai
+  sdk["sdk: what extensions import"] --> protocol
+  cli["cli: chrono command"] --> protocol
+  test["test: mock app"] --> sdk
+  test --> host
+```
+
+An arrow here means "depends on". Only the main ones are drawn.
+
 ## The parts
 
 ### Server (`apps/backend`)
@@ -155,8 +403,8 @@ pnpm --filter @chrono/ui-kit storybook   # http://localhost:6006
 
 ### Libraries (`packages/`)
 
-`core`, `app`, `host`, `protocol`, `sdk`, `sync`, `ai`, `db`, `api-client`, `interop` and the rest
-are used by the parts above; they have nothing to run on their own.
+Used by the parts above; they have nothing to run on their own. See
+[how they depend on each other](#shared-packages). `db` and `interop` are still empty placeholders.
 
 ### Mobile (`apps/mobile`)
 
