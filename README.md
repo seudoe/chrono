@@ -19,15 +19,18 @@ All commands below run from this folder unless they say otherwise.
 Two terminals:
 
 ```sh
-pnpm start:local                      # 1. server, web app and extension store
+pnpm start:local                      # 1. server: website, web app and extension store
 pnpm --filter @chrono/desktop dev:app # 2. desktop app
 ```
 
-| What            | Where                        |
-| --------------- | ---------------------------- |
-| Web app         | http://127.0.0.1:8787/       |
-| Extension store | http://127.0.0.1:8787/store  |
-| Desktop app     | its own window (from step 2) |
+| What            | Where                          |
+| --------------- | ------------------------------ |
+| Website         | http://127.0.0.1:8787/         |
+| Web app         | http://127.0.0.1:8787/app      |
+| Extension store | http://127.0.0.1:8787/store    |
+| Developer docs  | http://127.0.0.1:8787/docs     |
+| Downloads       | http://127.0.0.1:8787/download |
+| Desktop app     | its own window (from step 2)   |
 
 If a port or build is "already in use", an earlier copy is still running. Close it first.
 
@@ -52,7 +55,7 @@ desktop and web.
 
 ### Server (`apps/backend`)
 
-Accounts, sync, the AI gateway and the extension store.
+Accounts, sync, the AI gateway, the website and the extension store.
 
 ```sh
 pnpm start:local   # build the server and web app, then run
@@ -62,12 +65,21 @@ pnpm dev:server    # run the server only, rebuilding on change
 Settings go in `apps/backend/.env.local`; `.env.example` lists them. Without an AI key the assistant
 gives placeholder replies. Data is kept in `apps/backend/data`; delete that folder to start over.
 
+### Website (`apps/backend/site` and `src/site`)
+
+The landing page, download page and developer docs, served by the server in a dark and a light
+theme. The docs pages are made from `docs/dev` and `packages/sdk/README.md`, so edit those.
+
+**Releases:** put installers (`.exe`, `.dmg`, `.AppImage`, `.deb`, `.apk`, `.ipa`) in
+`apps/backend/data/releases` (or `releases` under `CHRONO_DATA_DIR`). The download page offers the
+newest file of each kind at once, and says "coming soon" for the rest.
+
 ### Desktop app (`apps/desktop`)
 
 ```sh
 pnpm --filter @chrono/desktop dev:app   # run, restarting on change
 pnpm --filter @chrono/desktop start     # run the last build
-pnpm --filter @chrono/desktop package   # make an installer for this system
+pnpm --filter @chrono/desktop package   # make an installer for this system, in release/
 ```
 
 It works without the server. To sync, sign in from Settings → Account and sync; your browser opens.

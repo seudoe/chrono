@@ -1237,3 +1237,37 @@ until its last day ends; rechecked each minute), greyed past rows that also read
 filled `folder-filled`/`folder-open-filled` glyphs.
 
 **Checked:** tests, and the web app in a headless browser. **Left:** desktop not tried by hand.
+
+## Renamed to Kalends (N143)
+
+**Idea:** "Chrono" already names several software products. Kalends is the Roman first day of the
+month, and the word "calendar" comes from it.
+
+**Built:** every name a person sees. Kept: `@chrono/*`, the `chrono` command, `engines.chrono`, the
+export format, `CHRONO_*` settings and stored keys.
+
+**Errors and fixes:** a desktop test failed because the built server still had the old name; rebuilt.
+
+**Left:** domains and trademarks for Kalends are not checked.
+
+## Website (N144)
+
+**Idea:** dark and product-first, with a light theme, using real screenshots of the app.
+
+**Built:** landing, download, developer docs, restyled store and sign-in pages, a new logo (a K whose
+arm is a crescent, for the new moon that opened a Roman month), the web app's welcome screen, and
+the desktop app's icon. The web app moved from `/` to `/app`.
+
+**Errors and fixes:**
+
+- The sign-in and store pages showed unstyled: their security policy blocked the new files. It now
+  allows this site's own files.
+- An extension's read me showed as raw Markdown. It is now formatted, with its own HTML shown as
+  text and only web links followed.
+- A new style sheet was not picked up for an hour. Styles and scripts are now checked on each visit.
+- The installer left out the desktop app's extension files, so extensions would not have run in an
+  installed copy. They are now included.
+
+**Checked:** backend and web tests, pages in a headless browser (dark, light, phone width). **Left:**
+installed desktop app not tried; Linux, macOS and phone builds; hosting; a mail service; removing
+the test admin before going online. The web app itself is not laid out for phones.
