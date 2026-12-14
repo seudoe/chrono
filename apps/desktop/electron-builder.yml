@@ -9,10 +9,13 @@ directories:
   output: release
   buildResources: build
 asar: true
+# The download page finds installers by their ending; the rest says which computer it is for.
+artifactName: Kalends-${version}-${os}-${arch}.${ext}
 files:
   - dist/main/**
   - dist/preload/**
   - dist/data/**
+  - dist/extensions/**
   - dist/renderer/**
   - package.json
   - '!**/*.map'

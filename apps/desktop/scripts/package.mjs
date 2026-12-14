@@ -29,9 +29,10 @@ const pin = (name) => {
 
 rmSync(stage, { recursive: true, force: true });
 mkdirSync(stage, { recursive: true });
-for (const d of ['main', 'preload', 'data', 'renderer'])
+for (const d of ['main', 'preload', 'data', 'extensions', 'renderer'])
   cpSync(join(here, 'dist', d), join(stage, 'dist', d), { recursive: true });
 cpSync(join(here, 'electron-builder.yml'), join(stage, 'electron-builder.yml'));
+cpSync(join(here, 'build'), join(stage, 'build'), { recursive: true });
 mkdirSync(join(stage, 'scripts'), { recursive: true });
 cpSync(join(here, 'scripts', 'fuses.cjs'), join(stage, 'scripts', 'fuses.cjs'));
 writeFileSync(
