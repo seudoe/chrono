@@ -1,37 +1,125 @@
+/* The screens before the app: the same look as the website, dark first. */
+@font-face {
+  font-family: Geist;
+  src: url('/site/geist.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
 html,
 body,
 #root {
   margin: 0;
   block-size: 100%;
 }
+
 .start {
+  --bg: #0b0c10;
+  --panel: #12141a;
+  --line: #ffffff17;
+  --line-strong: #ffffff2b;
+  --text: #f3f4f7;
+  --muted: #a3a9ba;
+  --accent: #aac8ff;
+  --button: #f3f4f7;
+  --button-ink: #0c0e14;
+
+  display: grid;
+  place-content: center;
+  min-block-size: 100%;
+  box-sizing: border-box;
+  padding: 2rem 1.25rem;
+  color-scheme: dark;
+  color: var(--text);
+  background:
+    linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 88px 88px,
+    linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0 / 88px 88px,
+    var(--bg);
   font:
-    16px/1.5 system-ui,
+    16px/1.55 Geist,
+    system-ui,
     sans-serif;
-  max-width: 22rem;
-  margin: 0 auto;
-  padding: 18vh 1rem 0;
+}
+.start > div {
+  inline-size: min(24rem, calc(100vw - 2.5rem));
+  box-sizing: border-box;
+  padding: 2.25rem 2.25rem 1.65rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.start .brand {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+.start .brand img {
+  inline-size: 28px;
+  block-size: 28px;
+}
+.start h1 {
+  margin: 1.75rem 0 0.5rem;
+  font-size: 1.625rem;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+.start p {
+  margin: 0 0 1.25rem;
+  color: var(--muted);
+  overflow-wrap: break-word;
 }
 .start button {
   display: block;
-  width: 100%;
+  inline-size: 100%;
   font: inherit;
-  padding: 0.6rem;
-  margin-top: 0.5rem;
-  border: 1px solid #888;
-  border-radius: 4px;
+  font-weight: 500;
+  padding: 0.65rem;
+  margin-bottom: 0.6rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
   background: transparent;
   color: inherit;
   cursor: pointer;
 }
 .start button.primary {
-  background: #2f6feb;
-  border-color: #2f6feb;
-  color: #fff;
+  background: var(--button);
+  border-color: var(--button);
+  color: var(--button-ink);
 }
-@media (prefers-color-scheme: dark) {
-  body {
-    background: #141414;
-    color: #eee;
+.start button:hover {
+  filter: brightness(0.94);
+}
+.start :is(button, a):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']) .start {
+    --bg: #fbfbfd;
+    --panel: #ffffff;
+    --line: #10152417;
+    --line-strong: #1015242e;
+    --text: #12141b;
+    --muted: #545b6e;
+    --accent: #1853c6;
+    --button: #12141b;
+    --button-ink: #ffffff;
+    color-scheme: light;
   }
+}
+:root[data-theme='light'] .start {
+  --bg: #fbfbfd;
+  --panel: #ffffff;
+  --line: #10152417;
+  --line-strong: #1015242e;
+  --text: #12141b;
+  --muted: #545b6e;
+  --accent: #1853c6;
+  --button: #12141b;
+  --button-ink: #ffffff;
+  color-scheme: light;
 }

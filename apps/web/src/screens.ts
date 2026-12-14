@@ -1,5 +1,7 @@
 /** The few screens that exist before the app does. Plain DOM, so they cannot fail to load. */
 
+import mark from './mark.svg';
+
 export interface Action {
   readonly label: string;
   readonly primary?: boolean;
@@ -12,9 +14,17 @@ export function screen(
   text: string,
   actions: readonly Action[] = [],
 ): void {
+  // The website's light or dark choice carries over; without one, the system decides.
+  const theme = localStorage.getItem('kalends.theme');
+  if (theme !== null) document.documentElement.setAttribute('data-theme', theme);
+
   const main = document.createElement('main');
   main.className = 'start';
-  main.append(
+  const brand = Object.assign(document.createElement('a'), { className: 'brand', href: '/' });
+  brand.append(Object.assign(document.createElement('img'), { src: mark, alt: '' }), 'Kalends');
+  const card = document.createElement('div');
+  card.append(
+    brand,
     Object.assign(document.createElement('h1'), { textContent: title }),
     Object.assign(document.createElement('p'), { textContent: text }),
   );
@@ -25,7 +35,8 @@ export function screen(
       className: action.primary === true ? 'primary' : '',
     });
     button.addEventListener('click', action.run);
-    main.append(button);
+    card.append(button);
   }
+  main.append(card);
   root.replaceChildren(main);
 }
