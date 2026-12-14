@@ -1,6 +1,6 @@
 # @chrono/ui-kit
 
-The design system every Chrono screen is built from (prompt 03): design tokens and themes, app
+The design system every Kalends screen is built from (prompt 03): design tokens and themes, app
 shell primitives, calendar views, the directory tree, the command palette, form controls and
 editors, feedback components and the trusted-UI components the extension host uses.
 

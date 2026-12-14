@@ -1,6 +1,6 @@
-# Your first Chrono extension
+# Your first Kalends extension
 
-The Chrono packages are not on npm yet. Until they are, work from a built copy of this repository:
+The Kalends packages are not on npm yet. Until they are, work from a built copy of this repository:
 run `pnpm install` and `pnpm build` once, then point the scaffolder at it with `--link`.
 
 ## 1. Create
@@ -25,7 +25,7 @@ It asks for your publisher name, a template and a language (TypeScript or JavaSc
 npm run dev
 ```
 
-A second Chrono window opens, marked **Extension Development Host**. It has its own data (filled
+A second Kalends window opens, marked **Extension Development Host**. It has its own data (filled
 from `test/fixtures/profile.json`), never syncs, and reloads your extension when you save. Its
 **Development** panel shows every call, and can run jobs, mock the network or cut it off.
 

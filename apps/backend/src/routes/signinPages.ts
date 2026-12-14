@@ -14,7 +14,7 @@ const page = (title: string, content: unknown) =>
       <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <title>${title} · Chrono</title>
+        <title>${title} · Kalends</title>
         <style>
           body {
             font:

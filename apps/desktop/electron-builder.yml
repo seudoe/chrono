@@ -3,8 +3,8 @@
 #   macOS:   CSC_LINK, CSC_KEY_PASSWORD, APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD, APPLE_TEAM_ID
 # Unsigned builds work for the prototype; they just cannot auto-update (see src/main/updater.ts).
 appId: app.chrono.desktop
-productName: Chrono
-copyright: Copyright © Chrono contributors
+productName: Kalends
+copyright: Copyright © Kalends contributors
 directories:
   output: release
   buildResources: build
@@ -21,7 +21,7 @@ asarUnpack:
   - '**/node_modules/@libsql/**'
 npmRebuild: false
 protocols:
-  - name: Chrono
+  - name: Kalends
     schemes: [chrono]
 afterPack: scripts/fuses.cjs
 win:

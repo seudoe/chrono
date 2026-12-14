@@ -37,7 +37,7 @@ export async function setupUpdater(opts: UpdaterOptions): Promise<void> {
     autoUpdater.autoDownload = true;
     autoUpdater.autoInstallOnAppQuit = true;
     autoUpdater.on('update-downloaded', (info) => {
-      opts.notify(`Chrono ${info.version} will be installed when you quit.`);
+      opts.notify(`Kalends ${info.version} will be installed when you quit.`);
     });
     autoUpdater.on('error', (e) => {
       process.stderr.write(`updater: ${e.message}\n`);

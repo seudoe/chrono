@@ -13,7 +13,7 @@ Build on every change and run your extension in a separate development window.
 | Option             | What it does                  |
 | ------------------ | ----------------------------- |
 | `--no-launch`      | Only build and watch.         |
-| `--app <path>`     | The Chrono app to use.        |
+| `--app <path>`     | The Kalends app to use.       |
 | `--profile <name>` | Development profile name.     |
 | `--port <number>`  | Debugger port (default 9333). |
 | `--seed <file>`    | Test data for a new profile.  |
@@ -62,7 +62,7 @@ Run unit tests (mock host), then driver and UI tests in the real app.
 | `--ui`               | Only test/ui.                                   |
 | `--headless`         | Hide the app window during driver and UI tests. |
 | `--update-snapshots` | Rewrite snapshots.                              |
-| `--app <path>`       | The Chrono app to use.                          |
+| `--app <path>`       | The Kalends app to use.                         |
 
 ## doctor
 
@@ -70,9 +70,9 @@ Check your setup and say how to fix what is wrong.
 
 `chrono doctor`
 
-| Option         | What it does           |
-| -------------- | ---------------------- |
-| `--app <path>` | The Chrono app to use. |
+| Option         | What it does            |
+| -------------- | ----------------------- |
+| `--app <path>` | The Kalends app to use. |
 
 ## info
 
@@ -80,9 +80,9 @@ Show the resolved settings, versions and paths.
 
 `chrono info`
 
-| Option         | What it does           |
-| -------------- | ---------------------- |
-| `--app <path>` | The Chrono app to use. |
+| Option         | What it does            |
+| -------------- | ----------------------- |
+| `--app <path>` | The Kalends app to use. |
 
 ## install
 
@@ -92,7 +92,7 @@ Open the app to install a .chx file, to try the packaged extension.
 
 | Option             | What it does              |
 | ------------------ | ------------------------- |
-| `--app <path>`     | The Chrono app to use.    |
+| `--app <path>`     | The Kalends app to use.   |
 | `--profile <name>` | Development profile name. |
 
 ## publish
@@ -107,7 +107,7 @@ Save the publishing token you made on the store website.
 
 `chrono login --token <token>`
 
-| Option            | What it does                                       |
-| ----------------- | -------------------------------------------------- |
-| `--token <token>` | From the Publish page of the store.                |
-| `--server <url>`  | The Chrono server (default http://127.0.0.1:8787). |
+| Option            | What it does                                        |
+| ----------------- | --------------------------------------------------- |
+| `--token <token>` | From the Publish page of the store.                 |
+| `--server <url>`  | The Kalends server (default http://127.0.0.1:8787). |

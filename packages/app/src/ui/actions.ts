@@ -160,7 +160,7 @@ export async function exportData(
   }, t('data.exportFailed'));
 }
 
-/** Asks for a Chrono export file and imports it (a snapshot is taken first). */
+/** Asks for a Kalends export file and imports it (a snapshot is taken first). */
 export async function importData(): Promise<void> {
   await attempt(async () => {
     const file = await unwrap(api.shell.openTextFile({ extensions: ['json'] }));

@@ -216,7 +216,7 @@ export class AccountController {
     // A browser tab that cannot load explains nothing, so check before opening one.
     if (!(await this.reachable(server))) {
       throw new Error(
-        `No Chrono server answers at ${server}. For a server on this computer run: pnpm start:local`,
+        `No Kalends server answers at ${server}. For a server on this computer run: pnpm start:local`,
       );
     }
     this.waiting?.close();
@@ -289,7 +289,7 @@ export class AccountController {
   ): Promise<void> {
     this.server = server;
     if (!(await this.deps.session.available())) {
-      throw new Error('This computer has no secure storage, so Chrono cannot stay signed in.');
+      throw new Error('This computer has no secure storage, so Kalends cannot stay signed in.');
     }
     const tokens = await this.client(server).exchange(body);
     this.keepAccess(tokens);

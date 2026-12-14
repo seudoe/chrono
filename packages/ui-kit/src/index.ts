@@ -1,5 +1,5 @@
 /**
- * @chrono/ui-kit: the design system every Chrono screen is built from (prompt 03).
+ * @chrono/ui-kit: the design system every Kalends screen is built from (prompt 03).
  * Importing the package loads the global stylesheet (tokens + base layer); the built package also
  * ships it, with every component's styles, as `@chrono/ui-kit/styles.css`.
  */

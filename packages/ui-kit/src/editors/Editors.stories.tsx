@@ -50,7 +50,7 @@ const settingsSchema: JsonSchema = {
 
 function SchemaFormDemo(): ReactNode {
   const [value, setValue] = useState<JsonValue>({
-    name: 'Chrono',
+    name: 'Kalends',
     mode: 'fast',
     retries: 1,
     enabled: true,

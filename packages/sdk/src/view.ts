@@ -39,7 +39,7 @@ export function acquireViewApi(
   transport = (globalThis as unknown as { chronoView?: ViewTransport }).chronoView,
 ) {
   if (acquired) throw new Error('acquireViewApi() may only be called once.');
-  if (transport === undefined) throw new Error('This page is not running inside a Chrono view.');
+  if (transport === undefined) throw new Error('This page is not running inside a Kalends view.');
   acquired = true;
 
   const rpc = createRpc((m) => {

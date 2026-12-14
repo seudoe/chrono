@@ -81,7 +81,7 @@ async function loopback(state: string, signal: AbortSignal) {
       return;
     }
     res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', connection: 'close' });
-    res.end('You can close this tab and go back to Chrono.');
+    res.end('You can close this tab and go back to Kalends.');
     done(url.searchParams.get('code') ?? undefined);
   });
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
@@ -171,7 +171,7 @@ export class AuthBroker {
     const agreed = await this.deps.consent(
       extensionId,
       `Sign in to ${provider.label} (${new URL(provider.tokenUrl).host}). ` +
-        `This extension, not Chrono, receives access: ${scopes.join(', ') || 'basic access'}.`,
+        `This extension, not Kalends, receives access: ${scopes.join(', ') || 'basic access'}.`,
       signal,
     );
     if (agreed !== true) return failed('The sign-in was not allowed.');

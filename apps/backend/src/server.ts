@@ -25,7 +25,7 @@ serve({ fetch: server.app.fetch, hostname: config.CHRONO_HOST, port: config.CHRO
     config.GROQ_API_KEY === undefined ? undefined : 'Groq',
     config.GEMINI_API_KEY === undefined ? undefined : 'Gemini',
   ].filter(Boolean);
-  log(`Chrono server on ${config.publicUrl}`);
+  log(`Kalends server on ${config.publicUrl}`);
   log(hasWeb ? `Web app: ${config.publicUrl}/` : 'Web app: not built (pnpm start:local)');
   log(`Extensions store: ${config.publicUrl}/store`);
   log(

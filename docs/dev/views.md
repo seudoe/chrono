@@ -36,7 +36,7 @@ In the worker: `api.views.onDidReceiveMessage(viewId, handler)` and
 | `main`     | A page that fills the main area, with a button back to the calendar. It does not move. |
 
 `sidebar` and `panel` only say where a tab starts. People can drag it elsewhere, or use its "Move
-to" menu, and Chrono remembers the choice on their account. Design for both a narrow tall space and
+to" menu, and Kalends remembers the choice on their account. Design for both a narrow tall space and
 a wide short one.
 
 `icon` is an `.svg` file in your package, at most 8 KB, with no scripts, images or outside links. It

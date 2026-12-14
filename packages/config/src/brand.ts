@@ -7,7 +7,7 @@
  */
 export const BRAND = {
   /** Human-facing product name, e.g. window titles. `{{PRODUCT}}` */
-  product: 'Chrono',
+  product: 'Kalends',
   /** npm scope without the `@`. `{{SCOPE}}` */
   scope: 'chrono',
   /** Command-line binary name. `{{CLI}}` */

@@ -63,16 +63,16 @@ export function loopbackSignIn(
         url.searchParams.get('state') !== attempt.state ||
         !code
       ) {
-        page(400, 'This is not a sign-in Chrono asked for.');
+        page(400, 'This is not a sign-in Kalends asked for.');
         return;
       }
       attempt.complete(code, redirectUri).then(
         () => {
-          page(200, 'You are signed in. You can close this tab and go back to Chrono.');
+          page(200, 'You are signed in. You can close this tab and go back to Kalends.');
           close();
         },
         () => {
-          page(500, 'Signing in did not work. Go back to Chrono and try again.');
+          page(500, 'Signing in did not work. Go back to Kalends and try again.');
           close();
         },
       );

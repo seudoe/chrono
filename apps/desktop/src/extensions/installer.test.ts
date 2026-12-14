@@ -91,7 +91,7 @@ describe('package intake', () => {
       reason(
         loadZip(makeZip(files(manifest({ engines: { chrono: '^3.0.0', api: '^1.0.0' } }))), opts),
       ),
-    ).toMatch(/Chrono/);
+    ).toMatch(/Kalends/);
     expect(reason(loadZip(makeZip(files(manifest({ platforms: ['mobile'] }))), opts))).toMatch(
       /desktop/,
     );

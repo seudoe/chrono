@@ -1,5 +1,5 @@
 /**
- * @chrono/protocol: the contract between Chrono and every extension (prompt 06 §3). Manifest
+ * @chrono/protocol: the contract between Kalends and every extension (prompt 06 §3). Manifest
  * schema, envelope, method catalogue, events, capabilities and error codes. Shared by the SDK,
  * the desktop host, the CLI and (later) the marketplace validator.
  */

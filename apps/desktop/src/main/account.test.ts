@@ -154,7 +154,7 @@ describe.skipIf(!existsSync(SERVER))('desktop sync against the real server', () 
     child.stderr?.on('data', (d) => (output += String(d)));
     await vi.waitFor(
       () => {
-        if (!output.includes('Chrono server on')) throw new Error(`not started: ${output}`);
+        if (!output.includes('Kalends server on')) throw new Error(`not started: ${output}`);
       },
       { timeout: 20_000 },
     );

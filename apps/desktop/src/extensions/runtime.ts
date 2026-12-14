@@ -227,7 +227,7 @@ export class ExtensionRuntime extends SharedRuntime {
       kind === 'zip'
         ? {
             properties: ['openFile' as const],
-            filters: [{ name: 'Chrono extension', extensions: ['chx', 'zip', 'chronoext'] }],
+            filters: [{ name: 'Kalends extension', extensions: ['chx', 'zip', 'chronoext'] }],
           }
         : { properties: ['openDirectory' as const] };
     const win = this.desktop.getWindow();

@@ -164,7 +164,7 @@ export class CaptureShell {
     ) {
       this.deps.controller.fail(
         'screen',
-        'Allow Chrono to record the screen in System Settings → Privacy & Security.',
+        'Allow Kalends to record the screen in System Settings → Privacy & Security.',
       );
       return;
     }
@@ -240,7 +240,7 @@ export class CaptureShell {
     }
     const image = nativeImage.createFromPath(path);
     if (image.isEmpty()) {
-      this.deps.controller.fail('file', 'That file is not a picture Chrono can read.');
+      this.deps.controller.fail('file', 'That file is not a picture Kalends can read.');
       return;
     }
     await this.preview('file', image);
@@ -346,7 +346,7 @@ export class CaptureShell {
       resizable: false,
       maximizable: false,
       fullscreenable: false,
-      title: 'Chrono capture',
+      title: 'Kalends capture',
       webPreferences: { ...WEB_PREFERENCES, preload: this.deps.preload },
     });
     win.setAlwaysOnTop(true, 'floating');

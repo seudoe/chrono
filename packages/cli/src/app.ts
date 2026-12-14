@@ -1,5 +1,5 @@
 /**
- * Finding the Chrono app and starting it (prompt 07 §3.4).
+ * Finding the Kalends app and starting it (prompt 07 §3.4).
  */
 import { spawn, type ChildProcess } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
@@ -36,20 +36,20 @@ export function standardPaths(
   if (platform === 'win32') {
     const local = env.LOCALAPPDATA ?? join(home, 'AppData', 'Local');
     return [
-      join(local, 'Programs', 'Chrono', 'Chrono.exe'),
-      join(env.ProgramFiles ?? 'C:\\Program Files', 'Chrono', 'Chrono.exe'),
+      join(local, 'Programs', 'Kalends', 'Kalends.exe'),
+      join(env.ProgramFiles ?? 'C:\\Program Files', 'Kalends', 'Kalends.exe'),
     ];
   }
   if (platform === 'darwin') {
     return [
-      '/Applications/Chrono.app/Contents/MacOS/Chrono',
-      join(home, 'Applications/Chrono.app/Contents/MacOS/Chrono'),
+      '/Applications/Kalends.app/Contents/MacOS/Kalends',
+      join(home, 'Applications/Kalends.app/Contents/MacOS/Kalends'),
     ];
   }
   return [
     join(home, '.local/bin/chrono-app'),
-    '/opt/Chrono/chrono',
-    join(home, 'Applications/Chrono.AppImage'),
+    '/opt/Kalends/kalends',
+    join(home, 'Applications/Kalends.AppImage'),
   ];
 }
 
@@ -81,7 +81,7 @@ function at(path: string): AppLocation | undefined {
   if (!existsSync(path)) return undefined;
   if (statSync(path).isDirectory()) {
     // A macOS bundle, or a desktop app checkout.
-    const bundled = join(path, 'Contents', 'MacOS', 'Chrono');
+    const bundled = join(path, 'Contents', 'MacOS', 'Kalends');
     if (existsSync(bundled)) return at(bundled);
     return repository(path);
   }
@@ -94,7 +94,7 @@ export function locateApp(opts: LocateOptions): AppLocation {
   );
   if (asked !== undefined) {
     const found = at(resolve(opts.from, asked));
-    if (found === undefined) throw new CliError(`There is no Chrono app at ${asked}.`);
+    if (found === undefined) throw new CliError(`There is no Kalends app at ${asked}.`);
     return found;
   }
   for (const p of standardPaths(
@@ -115,14 +115,14 @@ export function locateApp(opts: LocateOptions): AppLocation {
     dir = dirname(dir);
   }
   throw new CliError(
-    'Chrono was not found. Install the app, or point to it with --app <path>, the CHRONO_APP_PATH variable, or "appPath" in chrono.config.json.',
+    'Kalends was not found. Install the app, or point to it with --app <path>, the CHRONO_APP_PATH variable, or "appPath" in chrono.config.json.',
   );
 }
 
 export function checkVersion(app: AppLocation, range: string): void {
   if (app.version !== undefined && !satisfies(app.version, range)) {
     throw new CliError(
-      `Your manifest needs Chrono ${range}, but ${app.path} is ${app.version}.\nUpdate the app, or change engines.chrono in manifest.json.`,
+      `Your manifest needs Kalends ${range}, but ${app.path} is ${app.version}.\nUpdate the app, or change engines.chrono in manifest.json.`,
     );
   }
 }

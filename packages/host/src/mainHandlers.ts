@@ -59,7 +59,7 @@ function aiHandlers(ai: NonNullable<MainHandlerDeps['ai']>): Record<string, Hand
   const ask = async (extensionId: string, prompt: string, schema: unknown) => {
     try {
       const answer = await ai(extensionId, prompt, schema);
-      if (answer === undefined) return internal('Sign in to Chrono to use AI.');
+      if (answer === undefined) return internal('Sign in to Kalends to use AI.');
       return ok(schema === undefined ? answer.text : answer.data);
     } catch (e) {
       return internal(e instanceof Error ? e.message : 'The AI request failed.');

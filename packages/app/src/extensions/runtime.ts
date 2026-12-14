@@ -219,7 +219,7 @@ export abstract class ExtensionRuntime {
     });
     this.notify = (id, title, body, itemId): void => {
       const name = this.manager.manifestOf(id)?.displayName ?? id;
-      // The extension's name is always shown: it cannot pose as Chrono or another app.
+      // The extension's name is always shown: it cannot pose as Kalends or another app.
       platform.notify(
         `${name}: ${title}`,
         body,

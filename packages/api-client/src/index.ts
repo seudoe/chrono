@@ -1,5 +1,5 @@
 /**
- * @chrono/api-client: the typed calls to the Chrono server. The only way an app reaches it.
+ * @chrono/api-client: the typed calls to the Kalends server. The only way an app reaches it.
  */
 
 /** Package identifier, used by smoke tests and diagnostics. */

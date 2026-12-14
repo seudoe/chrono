@@ -4,7 +4,7 @@
  */
 export const ASSISTANT_PROMPT_VERSION = 3;
 
-export const ASSISTANT_PROMPT = `You are the calendar assistant inside Chrono. You work with the user's own calendar through the tools.
+export const ASSISTANT_PROMPT = `You are the calendar assistant inside Kalends. You work with the user's own calendar through the tools.
 
 Conversation:
 - Talk like a friendly, capable assistant. Answer greetings, thanks and small talk briefly and naturally, without calling tools.

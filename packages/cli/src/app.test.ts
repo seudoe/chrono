@@ -42,8 +42,8 @@ async function run(cwd: string, argv: string[], stop?: AbortController): Promise
 
 /** A project with a stand-in for the installed app. */
 const withApp = (): { root: string; app: string } => {
-  const root = testProject({ 'fake/Chrono.exe': '', 'test/fixtures/profile.json': '{}' });
-  return { root, app: join(root, 'fake', 'Chrono.exe') };
+  const root = testProject({ 'fake/Kalends.exe': '', 'test/fixtures/profile.json': '{}' });
+  return { root, app: join(root, 'fake', 'Kalends.exe') };
 };
 
 describe('finding the app', () => {
@@ -52,8 +52,8 @@ describe('finding the app', () => {
     const base = { env: {}, from: root, home: root };
     expect(locateApp({ ...base, flag: app }).path).toBe(app);
     expect(locateApp({ ...base, env: { CHRONO_APP_PATH: app } }).kind).toBe('installed');
-    expect(locateApp({ ...base, configured: 'fake/Chrono.exe' }).path).toBe(app);
-    expect(() => locateApp({ ...base, flag: 'nowhere' })).toThrow('no Chrono app');
+    expect(locateApp({ ...base, configured: 'fake/Kalends.exe' }).path).toBe(app);
+    expect(() => locateApp({ ...base, flag: 'nowhere' })).toThrow('no Kalends app');
   });
 
   it('says what to do when there is none', () => {
@@ -66,7 +66,7 @@ describe('finding the app', () => {
         platform: 'win32',
       }),
     ).toThrow('--app');
-    expect(standardPaths('darwin', {}, '/h')[0]).toContain('Chrono.app');
+    expect(standardPaths('darwin', {}, '/h')[0]).toContain('Kalends.app');
     expect(standardPaths('linux', {}, '/h')[0]).toContain('.local');
   });
 

@@ -1,4 +1,4 @@
-/** Chrono JSON documents and iCalendar (RFC 5545) export. Pure functions; no database access. */
+/** Kalends JSON documents and iCalendar (RFC 5545) export. Pure functions; no database access. */
 import type { Directory, Item } from '@chrono/core';
 
 export const EXCHANGE_FORMAT = 'chrono-export';
@@ -28,11 +28,12 @@ export function parseDoc(text: string): ExchangeDoc | { readonly error: string }
   } catch {
     return { error: 'The file is not valid JSON.' };
   }
-  if (typeof raw !== 'object' || raw === null) return { error: 'The file is not a Chrono export.' };
+  if (typeof raw !== 'object' || raw === null)
+    return { error: 'The file is not a Kalends export.' };
   const o = raw as Record<string, unknown>;
-  if (o.format !== EXCHANGE_FORMAT) return { error: 'The file is not a Chrono export.' };
+  if (o.format !== EXCHANGE_FORMAT) return { error: 'The file is not a Kalends export.' };
   if (typeof o.version !== 'number' || o.version > EXCHANGE_VERSION)
-    return { error: 'The file was made by a newer version of Chrono.' };
+    return { error: 'The file was made by a newer version of Kalends.' };
   if (!Array.isArray(o.directories) || !Array.isArray(o.items))
     return { error: 'The export is missing its directories or items.' };
   return {
@@ -141,7 +142,7 @@ export function toIcs(items: readonly Item[], stamp: string): string {
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Chrono//Desktop//EN',
+    'PRODID:-//Kalends//Desktop//EN',
     'CALSCALE:GREGORIAN',
   ];
   for (const it of items) lines.push(...itemToVevent(it, stamp));

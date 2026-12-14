@@ -255,7 +255,9 @@ export class CaptureController {
     delete section.message;
     this.changed();
     if (api === undefined) {
-      await this.hold(section, 'Sign in to read captures. AI runs on Chrono’s server.', ['signIn']);
+      await this.hold(section, 'Sign in to read captures. AI runs on Kalends’s server.', [
+        'signIn',
+      ]);
       this.record(section, 'signed-out');
       return false;
     }
@@ -353,7 +355,9 @@ export class CaptureController {
         ['retry'],
       );
     } else if (code === 'SESSION_ENDED' || (e instanceof ApiError && e.status === 401)) {
-      await this.hold(section, 'Sign in to read captures. AI runs on Chrono’s server.', ['signIn']);
+      await this.hold(section, 'Sign in to read captures. AI runs on Kalends’s server.', [
+        'signIn',
+      ]);
     } else if (code === 'AI_QUOTA_EXCEEDED') {
       const context = this.deps.context();
       const reset = Temporal.Instant.from(context.now)

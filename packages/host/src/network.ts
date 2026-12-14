@@ -265,7 +265,7 @@ export class NetworkBroker {
           return checked;
         }
         const headers: Record<string, string> = {
-          'User-Agent': `Chrono-Extension/${this.deps.appVersion} (${ctx.extensionId})`,
+          'User-Agent': `Kalends-Extension/${this.deps.appVersion} (${ctx.extensionId})`,
         };
         for (const [k, v] of userHeaders) headers[k] = v;
         if (token !== undefined) headers.Authorization = `Bearer ${token}`;

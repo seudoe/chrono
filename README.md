@@ -1,4 +1,4 @@
-# Chrono
+# Kalends
 
 A calendar for events, tasks and deadlines, built around extensions. Everything here runs on your
 own computer.

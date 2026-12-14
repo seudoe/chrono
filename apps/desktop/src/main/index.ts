@@ -146,7 +146,7 @@ function createWindow(): BrowserWindow {
     minHeight: 480,
     show: false,
     backgroundColor: dark ? '#14161a' : '#ffffff',
-    title: 'Chrono',
+    title: 'Kalends',
     icon: appIcon(256),
     titleBarStyle: 'hidden',
     ...(process.platform === 'darwin'
@@ -206,9 +206,9 @@ function showMainWindow(): void {
 
 function createTray(): void {
   tray = new Tray(appIcon(32));
-  tray.setToolTip('Chrono');
+  tray.setToolTip('Kalends');
   const menu = Menu.buildFromTemplate([
-    { label: 'Open Chrono', click: showMainWindow },
+    { label: 'Open Kalends', click: showMainWindow },
     {
       label: 'Capture…',
       click: () => {
@@ -276,7 +276,7 @@ function installMacMenu(): void {
       {
         label: 'Help',
         submenu: [
-          { label: 'Chrono help', click: () => void shell.openExternal('https://example.com') },
+          { label: 'Kalends help', click: () => void shell.openExternal('https://example.com') },
         ],
       },
     ]),

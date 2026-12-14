@@ -1,5 +1,5 @@
 /**
- * @chrono/sdk: write Chrono extensions.
+ * @chrono/sdk: write Kalends extensions.
  *
  * ```ts
  * import { time, type ExtensionContext } from '@chrono/sdk';

@@ -47,14 +47,14 @@ export const layout = (viewer: Viewer | undefined, title: string, content: unkno
       <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <title>${title} · Chrono extensions</title>
+        <title>${title} · Kalends extensions</title>
         <style>
           ${STYLE}
         </style>
       </head>
       <body>
         <nav>
-          <a href="/store"><strong>Chrono extensions</strong></a>
+          <a href="/store"><strong>Kalends extensions</strong></a>
           <a href="/store/publish">Publish</a>
           ${viewer?.isAdmin === true ? html`<a href="/store/admin">Approvals</a>` : ''}
           <span class="grow"></span>
@@ -188,7 +188,7 @@ export const extensionPage = (
     x.name,
     html`<p class="meta">${x.id} · version ${x.version} · ${rating(x)}</p>
       <p>${x.description}</p>
-      <p>To install it, open Chrono, go to Extensions and choose Explore.</p>
+      <p>To install it, open Kalends, go to Extensions and choose Explore.</p>
       ${notice(error)}
       <h2>What it asks for</h2>
       ${asks(x.manifest)}

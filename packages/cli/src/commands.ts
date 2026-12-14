@@ -60,7 +60,7 @@ const findApp = (ctx: Context, p: Project): AppLocation =>
     from: p.root,
   });
 
-const APP: Option = { name: 'app', value: 'path', help: 'The Chrono app to use.' };
+const APP: Option = { name: 'app', value: 'path', help: 'The Kalends app to use.' };
 const PROFILE: Option = { name: 'profile', value: 'name', help: 'Development profile name.' };
 
 const profileOf = (ctx: Context, p: Project): string => {
@@ -345,7 +345,7 @@ const doctorCommand: Command = {
       report(true, `App ${app.path}${app.version === undefined ? '' : ` (${app.version})`}`);
       if (manifest !== undefined) checkVersion(app, manifest.engines.chrono);
     } catch (e) {
-      report(false, 'Chrono app', (e as Error).message);
+      report(false, 'Kalends app', (e as Error).message);
     }
     for (const name of ['@chrono/sdk', '@chrono/test']) {
       const version = versionOf(p.root, name);
@@ -423,7 +423,7 @@ const installCommand: Command = {
     if (!existsSync(path)) throw new CliError(`${path} does not exist.`);
     const profile = flag(ctx, 'profile') ?? 'dev';
     const app = locateApp({ flag: flag(ctx, 'app'), env: ctx.env, from: ctx.cwd });
-    line(ctx.stdout, `Opening Chrono (profile "${profile}"). Approve the installation there.`);
+    line(ctx.stdout, `Opening Kalends (profile "${profile}"). Approve the installation there.`);
     const child = (ctx.launch ?? launch)(app, [`--install=${path}`, `--profile=${profile}`]);
     return exited(child);
   },
@@ -435,7 +435,7 @@ const loginCommand: Command = {
   usage: 'login --token <token>',
   options: [
     { name: 'token', value: 'token', help: 'From the Publish page of the store.' },
-    { name: 'server', value: 'url', help: `The Chrono server (default ${DEFAULT_SERVER}).` },
+    { name: 'server', value: 'url', help: `The Kalends server (default ${DEFAULT_SERVER}).` },
   ],
   run(ctx) {
     const token = flag(ctx, 'token');

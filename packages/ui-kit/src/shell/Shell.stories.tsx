@@ -152,7 +152,7 @@ function ShellDemo() {
       titleBar={
         <TitleBar
           insetStart={72}
-          leading="Chrono"
+          leading="Kalends"
           center={
             <Button variant="secondary" icon="search">
               Search items and commands <KeyboardShortcut keys="Mod+K" />

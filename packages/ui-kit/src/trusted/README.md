@@ -7,14 +7,14 @@ labels) is rendered as plain text. Nothing is ever passed to `dangerouslySetInne
 The types in `model.ts` belong to the ui-kit (decision log N34). `@chrono/core` has no ACL model
 yet, so the app maps its resolver's output onto them.
 
-| Component                 | Purpose                                                                                                  |
-| ------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `IdentityBlock`           | icon, name, id (monospace), version and source badge (development / file / marketplace)                  |
-| `InstallConsentDialog`    | capabilities, data sent outside Chrono, platforms, short hash (full hash in a tooltip), unsigned warning |
-| `PermissionRequestDialog` | the extension's quoted reason, a directory checkbox list (N35), access level and duration                |
-| `EscalationDialog`        | on an update, capabilities grouped as New / No longer needed / Already allowed                           |
-| `AccessTraceView`         | why access was allowed or denied (`formatTrace` gives one line per resolution step)                      |
-| `ExtensionViewFrame`      | "Provided by …" header around an extension view; menu: reload, report, devtools (dev mode only)          |
+| Component                 | Purpose                                                                                                   |
+| ------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `IdentityBlock`           | icon, name, id (monospace), version and source badge (development / file / marketplace)                   |
+| `InstallConsentDialog`    | capabilities, data sent outside Kalends, platforms, short hash (full hash in a tooltip), unsigned warning |
+| `PermissionRequestDialog` | the extension's quoted reason, a directory checkbox list (N35), access level and duration                 |
+| `EscalationDialog`        | on an update, capabilities grouped as New / No longer needed / Already allowed                            |
+| `AccessTraceView`         | why access was allowed or denied (`formatTrace` gives one line per resolution step)                       |
+| `ExtensionViewFrame`      | "Provided by …" header around an extension view; menu: reload, report, devtools (dev mode only)           |
 
 ## Accessibility
 

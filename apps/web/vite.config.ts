@@ -4,7 +4,7 @@ import { defineConfig } from 'vite';
 
 const here = (path: string): string => fileURLToPath(new URL(path, import.meta.url));
 
-/** The web app, built to `dist`, which the Chrono server serves. */
+/** The web app, built to `dist`, which the Kalends server serves. */
 export default defineConfig({
   plugins: [react()],
   resolve: {

@@ -71,7 +71,7 @@ function fromFiles(
   }
   if (!satisfies(opts.appVersion, manifest.engines.chrono)) {
     return bad(
-      `This extension needs Chrono ${manifest.engines.chrono}; you have ${opts.appVersion}.`,
+      `This extension needs Kalends ${manifest.engines.chrono}; you have ${opts.appVersion}.`,
       { reason: 'app_version' },
     );
   }

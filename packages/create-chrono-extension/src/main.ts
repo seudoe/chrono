@@ -21,7 +21,7 @@ const HELP = `Usage: npm create chrono-extension <folder> [options]
   --template <name>    ${Object.keys(TEMPLATES).join(', ')}
   --language <ts|js>
   --publisher <name>   your publisher name
-  --link <folder>      use a built copy of the Chrono repository instead of npm install
+  --link <folder>      use a built copy of the Kalends repository instead of npm install
   --yes                take the defaults and ask nothing
 `;
 

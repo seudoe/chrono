@@ -38,7 +38,7 @@ export function sharedCache(reach: Reach, now: () => number, appVersion: string)
     const res = await reach.transport({
       url,
       method: 'GET',
-      headers: { accept: '*/*', 'user-agent': `Chrono/${appVersion} shared-fetch` },
+      headers: { accept: '*/*', 'user-agent': `Kalends/${appVersion} shared-fetch` },
       body: undefined,
       ip,
       signal: AbortSignal.timeout(TIMEOUT_MS),

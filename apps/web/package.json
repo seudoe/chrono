@@ -1,7 +1,7 @@
 {
   "name": "@chrono/web",
   "version": "0.0.0",
-  "description": "The calendar in a browser, served by the Chrono server.",
+  "description": "The calendar in a browser, served by the Kalends server.",
   "private": true,
   "type": "module",
   "license": "UNLICENSED",

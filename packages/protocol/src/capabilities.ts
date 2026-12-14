@@ -91,7 +91,7 @@ export const CAPABILITY_INFO: Readonly<Record<Capability, CapabilityInfo>> = {
   },
   'scheduler.background': {
     title: 'Run in the background',
-    description: 'Run on a schedule while Chrono is in the tray.',
+    description: 'Run on a schedule while Kalends is in the tray.',
     risk: 'low',
     consent: 'run in the background on a schedule',
   },
@@ -110,7 +110,7 @@ export const CAPABILITY_INFO: Readonly<Record<Capability, CapabilityInfo>> = {
   'auth.oauth': {
     title: 'Sign in to services',
     description:
-      'Ask you to sign in to an online service. The extension, not Chrono, receives access.',
+      'Ask you to sign in to an online service. The extension, not Kalends, receives access.',
     risk: 'high',
     consent: 'ask you to sign in to an online service',
   },

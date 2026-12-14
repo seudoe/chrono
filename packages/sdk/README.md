@@ -1,6 +1,6 @@
 # @chrono/sdk
 
-Write Chrono extensions in TypeScript or JavaScript. It needs no other packages at run time and
+Write Kalends extensions in TypeScript or JavaScript. It needs no other packages at run time and
 adds about 4 KB (gzipped) to a worker and 2 KB to a view.
 
 | Import                 | Use it for                                 |

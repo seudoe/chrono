@@ -42,7 +42,7 @@ function manifestFor(p: Project): Record<string, unknown> {
     description: TEMPLATES[p.template],
     icon: 'assets/icon.png',
     license: 'MIT',
-    // While Chrono is unreleased every build of it is 0.0.0.
+    // While Kalends is unreleased every build of it is 0.0.0.
     engines: { chrono: '>=0.0.0', api: '^1.0.0' },
     main: 'dist/extension.js',
     platforms: ['desktop'],
@@ -657,7 +657,7 @@ ${TEMPLATES[p.template]}.
 
 \`\`\`sh
 npm install
-npm run dev       # opens a separate Chrono window with test data
+npm run dev       # opens a separate Kalends window with test data
 npm test
 npm run package   # makes the .chx file to share
 \`\`\`

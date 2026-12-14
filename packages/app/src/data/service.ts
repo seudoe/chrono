@@ -910,7 +910,7 @@ export class DataService {
     return { dirs, items };
   }
 
-  /** Serialises the chosen directories (or everything) as a Chrono JSON document or an .ics file. */
+  /** Serialises the chosen directories (or everything) as a Kalends JSON document or an .ics file. */
   exchangeExport(p: { format: 'json' | 'ics'; directoryIds: string[] | null }) {
     const { dirs, items } = this.exportScope(p.directoryIds);
     const now = this.nowFn();
@@ -929,7 +929,7 @@ export class DataService {
   }
 
   /**
-   * Imports a Chrono JSON document. Everything gets fresh ids (so importing twice duplicates,
+   * Imports a Kalends JSON document. Everything gets fresh ids (so importing twice duplicates,
    * visibly, rather than overwriting); a snapshot is taken first (prompt 04 §8.3).
    */
   exchangeImport(p: {

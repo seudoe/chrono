@@ -38,11 +38,11 @@ writeFileSync(
   join(stage, 'package.json'),
   JSON.stringify(
     {
-      name: 'chrono',
-      productName: 'Chrono',
+      name: 'kalends',
+      productName: 'Kalends',
       version: pkg.version === '0.0.0' ? '0.1.0' : pkg.version,
       description: pkg.description,
-      author: 'Chrono contributors',
+      author: 'Kalends contributors',
       main: 'dist/main/index.cjs',
       dependencies: { libsql: pin('libsql'), 'electron-updater': pin('electron-updater') },
       devDependencies: { '@electron/fuses': pin('@electron/fuses') },

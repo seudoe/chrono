@@ -88,7 +88,7 @@ export function registerRouter(deps: RouterDeps): void {
         const win = deps.getWindow();
         const opts = {
           properties: ['openFile' as const],
-          filters: [{ name: 'Chrono', extensions: p.extensions }],
+          filters: [{ name: 'Kalends', extensions: p.extensions }],
         };
         const res =
           win === undefined

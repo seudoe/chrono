@@ -24,7 +24,7 @@ describe('extension AI calls', () => {
 
   it('explains being signed out or refused', async () => {
     const out = await run(() => Promise.resolve(undefined), 'ai.complete', { prompt: 'Hi' });
-    expect(out).toMatchObject({ ok: false, error: { message: 'Sign in to Chrono to use AI.' } });
+    expect(out).toMatchObject({ ok: false, error: { message: 'Sign in to Kalends to use AI.' } });
     const full = await run(() => Promise.reject(new Error('Daily limit reached.')), 'ai.complete', {
       prompt: 'Hi',
     });

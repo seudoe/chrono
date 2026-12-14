@@ -1,4 +1,4 @@
-/** Writes a new project, and optionally wires it to a local copy of the Chrono repository. */
+/** Writes a new project, and optionally wires it to a local copy of the Kalends repository. */
 import {
   chmodSync,
   existsSync,
@@ -57,14 +57,14 @@ const BINS: Record<string, string> = {
 };
 
 /**
- * The Chrono packages are not published yet, so `npm install` cannot work. This links the
+ * The Kalends packages are not published yet, so `npm install` cannot work. This links the
  * project's dependencies to a built checkout of the repository instead. Returns what it could
  * not find.
  */
 export function linkRepository(folder: string, repository: string): string[] {
   const repo = resolve(repository);
   if (!existsSync(join(repo, 'packages', 'sdk', 'package.json'))) {
-    throw new ScaffoldError(`${repo} is not a copy of the Chrono repository.`);
+    throw new ScaffoldError(`${repo} is not a copy of the Kalends repository.`);
   }
   const pkg = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8')) as {
     dependencies: Record<string, string>;

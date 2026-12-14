@@ -42,7 +42,7 @@ async function ownTheDatabase(root: HTMLElement): Promise<void> {
       });
     });
   if (await hold({ ifAvailable: true })) return;
-  screen(root, 'Chrono is open in another tab', 'Close that tab and this one will carry on.');
+  screen(root, 'Kalends is open in another tab', 'Close that tab and this one will carry on.');
   await hold({});
 }
 
@@ -71,7 +71,7 @@ function welcome(
     };
     screen(
       root,
-      'Welcome to Chrono',
+      'Welcome to Kalends',
       problem ?? 'Sign in to see the same calendar here and in the desktop app.',
       [signIn, skip],
     );
@@ -81,7 +81,7 @@ function welcome(
 export async function boot(root: HTMLElement, worker: WorkerLike): Promise<void> {
   const zone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone;
   await ownTheDatabase(root);
-  screen(root, 'Chrono', 'Opening your calendar…');
+  screen(root, 'Kalends', 'Opening your calendar…');
 
   // Filled in below; the data worker and controllers can call before everything exists.
   const late: {
