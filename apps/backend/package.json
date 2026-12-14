@@ -15,7 +15,8 @@
     "./package.json": "./package.json"
   },
   "files": [
-    "dist"
+    "dist",
+    "site"
   ],
   "scripts": {
     "build": "tsup",
@@ -27,26 +28,29 @@
     "start": "node dist/server.js"
   },
   "dependencies": {
+    "@chrono/ai": "workspace:*",
     "@chrono/config": "workspace:*",
     "@chrono/core": "workspace:*",
     "@chrono/host": "workspace:*",
     "@chrono/protocol": "workspace:*",
     "@chrono/sync": "workspace:*",
-    "@chrono/ai": "workspace:*",
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/geist-mono": "^5.3.1",
     "@hono/node-server": "catalog:",
     "better-auth": "catalog:",
     "hono": "catalog:",
     "libsql": "catalog:",
+    "marked": "^18.4.1",
     "zod": "catalog:"
   },
   "devDependencies": {
     "@types/node": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "eslint": "catalog:",
+    "fast-check": "catalog:",
     "tsup": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
-    "vitest": "catalog:",
-    "fast-check": "catalog:"
+    "vitest": "catalog:"
   }
 }

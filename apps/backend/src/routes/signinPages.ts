@@ -1,5 +1,6 @@
 /** The sign-in pages the system browser shows. Plain forms: they run no script. */
 import { html } from 'hono/html';
+import { head, logo, themeToggle } from '../site/layout.js';
 
 export const MIN_PASSWORD = 8;
 export const MAX_PASSWORD = 128;
@@ -11,72 +12,24 @@ const NAMES: Record<string, string> = { google: 'Google', github: 'GitHub' };
 const page = (title: string, content: unknown) =>
   html`<!doctype html>
     <html lang="en">
-      <head>
-        <meta charset="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <title>${title} · Kalends</title>
-        <style>
-          body {
-            font:
-              16px/1.5 system-ui,
-              sans-serif;
-            max-width: 22rem;
-            margin: 10vh auto;
-            padding: 0 1rem;
-          }
-          label {
-            display: block;
-            margin-top: 0.75rem;
-          }
-          input,
-          button {
-            font: inherit;
-            width: 100%;
-            box-sizing: border-box;
-            padding: 0.6rem;
-            margin-top: 0.25rem;
-          }
-          button {
-            margin-top: 1rem;
-          }
-          .provider {
-            display: block;
-            text-align: center;
-            padding: 0.6rem;
-            border: 1px solid #888;
-            border-radius: 4px;
-            color: inherit;
-            text-decoration: none;
-            font-weight: 600;
-          }
-          .or,
-          .links,
-          .hint {
-            text-align: center;
-            opacity: 0.8;
-          }
-          .links a {
-            color: inherit;
-            display: block;
-            margin-top: 0.5rem;
-          }
-          .error {
-            color: #b00020;
-          }
-          @media (prefers-color-scheme: dark) {
-            body {
-              background: #141414;
-              color: #eee;
-            }
-            .error {
-              color: #ff8a8a;
-            }
-          }
-        </style>
-      </head>
+      ${head(`${title} · Kalends`)}
       <body>
-        <h1>${title}</h1>
-        ${content}
+        <div class="auth">
+          <aside class="auth-side">
+            ${logo}
+            <p>
+              <strong>Your calendar, on every device you sign in to.</strong>
+              It keeps working offline, and catches up when you are back.
+            </p>
+          </aside>
+          <main class="auth-main">
+            ${themeToggle}
+            <div class="auth-box">
+              <h1>${title}</h1>
+              ${content}
+            </div>
+          </main>
+        </div>
       </body>
     </html>`;
 
@@ -95,7 +48,7 @@ const intro = (visit: Visit) => html`<p>This signs in <strong>${visit.device}</s
 const providers = (visit: Visit) =>
   html`${visit.social.map(
     (p) =>
-      html`<a class="provider" href="/v1/desktop/social/${p}?flow=${visit.flowId}"
+      html`<a class="btn provider" href="/v1/desktop/social/${p}?flow=${visit.flowId}"
         >Continue with ${NAMES[p] ?? p}</a
       >`,
   )}
@@ -150,7 +103,7 @@ export const passwordPage = (visit: Visit, error?: string, email?: string): Page
             required
           />
         </label>
-        <button type="submit">Sign in</button>
+        <button type="submit" class="primary">Sign in</button>
       </form>
       <p class="links">
         ${link(visit, 'register', 'Create an account')}
@@ -177,7 +130,7 @@ export const registerPage = (visit: Visit, error?: string, name = '', email = ''
           />
         </label>
         ${emailInput(email)}${newPassword(`Password (at least ${String(MIN_PASSWORD)} characters)`)}
-        <button type="submit">Create account</button>
+        <button type="submit" class="primary">Create account</button>
       </form>
       <p class="links">${link(visit, 'signin', 'I already have an account')}</p>`,
   );
@@ -188,7 +141,7 @@ export const emailPage = (visit: Visit, error?: string): Page =>
     html`${intro(visit)}${alert(error)}
       <form method="post" action="/v1/desktop/email">
         ${hidden(visit)}${emailInput()}
-        <button type="submit">Send me a code</button>
+        <button type="submit" class="primary">Send me a code</button>
       </form>
       <p class="links">${link(visit, 'signin', 'Use a password instead')}</p>`,
   );
@@ -201,7 +154,7 @@ export const codePage = (visit: Visit, email: string, error?: string): Page =>
         ${hidden(visit)}
         <input type="hidden" name="email" value="${email}" />
         ${codeInput}
-        <button type="submit">Sign in</button>
+        <button type="submit" class="primary">Sign in</button>
       </form>
       <p class="hint">
         The first time you use a code, a password set before it stops working. You can set a new one
@@ -215,7 +168,7 @@ export const forgotPage = (visit: Visit, error?: string): Page =>
     html`${alert(error)}
       <form method="post" action="/v1/desktop/forgot">
         ${hidden(visit)}${emailInput()}
-        <button type="submit">Send me a code</button>
+        <button type="submit" class="primary">Send me a code</button>
       </form>
       <p class="links">${link(visit, 'signin', 'Back to sign in')}</p>`,
   );
@@ -228,7 +181,7 @@ export const resetPage = (visit: Visit, email: string, error?: string): Page =>
         ${hidden(visit)}
         <input type="hidden" name="email" value="${email}" />
         ${codeInput}${newPassword('New password')}
-        <button type="submit">Save and sign in</button>
+        <button type="submit" class="primary">Save and sign in</button>
       </form>
       <p class="links">${link(visit, 'forgot', 'Send a new code')}</p>`,
   );

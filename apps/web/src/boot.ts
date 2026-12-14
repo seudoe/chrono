@@ -197,7 +197,7 @@ export async function boot(root: HTMLElement, worker: WorkerLike): Promise<void>
 
   await controller.start();
   const answer = returned(sessionStorage, new URL(location.href));
-  if (location.pathname === '/callback') history.replaceState(null, '', '/');
+  if (location.pathname === '/callback') history.replaceState(null, '', '/app');
   let problem: string | undefined;
   if (answer !== undefined) {
     localStorage.setItem(WELCOMED, '1');

@@ -5,6 +5,7 @@ import { EXT_COMPAT_VERSION } from '@chrono/host/config';
 import { Hono } from 'hono';
 import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { consoleMailer, createAccounts, readAccessToken, type Mailer } from './auth.js';
 import type { Config } from './config.js';
 import { openDb } from './data/db.js';
@@ -21,7 +22,11 @@ import { marketStore } from './market/market.js';
 import { sharedCache, type Reach } from './market/shared.js';
 import { signInRoutes } from './routes/signin.js';
 import { storeRoutes } from './routes/store.js';
+import { siteRoutes } from './site/routes.js';
 import { serveWeb } from './web.js';
+
+/** A folder found from this file, which sits one level below the package before and after a build. */
+const fromHere = (path: string): string => fileURLToPath(new URL(path, import.meta.url));
 
 const TOMBSTONE_TTL_MS = 180 * 24 * 3_600_000;
 
@@ -120,6 +125,14 @@ export async function createServer(config: Config, options: Options = {}) {
   signedIn.route('/ext', extensionRoutes(deps));
   signedIn.route('/', apiRoutes(deps));
   app.route('/v1', signedIn);
+  app.route(
+    '/',
+    siteRoutes({
+      assets: fromHere('../site'),
+      docs: fromHere('../../../docs/dev'),
+      releases: join(config.dataDir, 'releases'),
+    }),
+  );
   if (options.webDir !== undefined) serveWeb(app, options.webDir);
 
   return {

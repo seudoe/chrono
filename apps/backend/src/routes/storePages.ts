@@ -1,8 +1,8 @@
 /**
- * The marketplace website: plain pages and forms that run no script. Everything a publisher or a
- * reviewer wrote goes through `html`, which shows it as text.
+ * The marketplace website: plain pages and forms. Everything a publisher or a reviewer wrote goes
+ * through `html`, which shows it as text, or through `userMarkdown` for their read me.
  */
-import { html } from 'hono/html';
+import { html, raw } from 'hono/html';
 import { CAPABILITY_INFO, type Capability, type Manifest } from '@chrono/protocol';
 import {
   MAX_REVIEW,
@@ -11,6 +11,8 @@ import {
   type Sort,
   type Version,
 } from '../market/market.js';
+import { sitePage } from '../site/layout.js';
+import { userMarkdown } from '../site/userText.js';
 
 type Part = ReturnType<typeof html>;
 
@@ -22,39 +24,39 @@ export interface Viewer {
   readonly csrf: string;
 }
 
-const STYLE = `
-body { font: 15px/1.5 system-ui, sans-serif; max-width: 52rem; margin: 0 auto; padding: 0 1rem 4rem; }
-nav { display: flex; gap: 1rem; align-items: center; padding: 1rem 0; flex-wrap: wrap; }
-nav .grow { flex: 1; }
-a { color: inherit; }
-input, select, textarea, button { font: inherit; padding: 0.4rem 0.6rem; }
-textarea { width: 100%; box-sizing: border-box; }
-form.row { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
-article { border: 1px solid #8885; border-radius: 8px; padding: 0.75rem 1rem; margin: 0.75rem 0; }
-article h2, article h3 { margin: 0 0 0.25rem; }
-pre { white-space: pre-wrap; background: #8881; border-radius: 6px; padding: 0.75rem; }
-.meta { opacity: 0.75; font-size: 0.9em; }
-.error { color: #b00020; }
-.new { font-weight: 600; }
-@media (prefers-color-scheme: dark) {
-  body { background: #141414; color: #eee; }
-  .error { color: #ff8a8a; }
-}`;
+const SENDS: Record<string, string> = {
+  'item.title': 'item titles',
+  'item.details': 'item details',
+  availability: 'when you are busy',
+  settings: 'its settings',
+};
 
-export const layout = (viewer: Viewer | undefined, title: string, content: unknown): Part =>
-  html`<!doctype html>
-    <html lang="en">
-      <head>
-        <meta charset="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <title>${title} · Kalends extensions</title>
-        <style>
-          ${STYLE}
-        </style>
-      </head>
-      <body>
-        <nav>
-          <a href="/store"><strong>Kalends extensions</strong></a>
+/** What goes to a website, shown after its purpose; nothing is added when nothing is sent. */
+function sends(categories: readonly string[]): string {
+  const words = categories.flatMap((c) => SENDS[c] ?? []);
+  return words.length === 0 ? '' : ` (sends ${words.join(', ')})`;
+}
+
+/** The first letter, standing in for an icon: packages have none yet. */
+const monogram = (name: string, big = false): Part =>
+  html`<span class="mono ${big ? 'big' : ''}" aria-hidden="true"
+    >${name.trim().charAt(0).toUpperCase()}</span
+  >`;
+
+export const layout = (
+  viewer: Viewer | undefined,
+  title: string,
+  content: unknown,
+  /** Replaces the plain page heading. */
+  heading?: Part,
+): Part =>
+  sitePage({
+    title: `${title} · Kalends extensions`,
+    section: 'store',
+    body: html`<div class="page">
+      <div class="wrap">
+        <nav class="tabs" aria-label="Extensions">
+          <a href="/store">Browse</a>
           <a href="/store/publish">Publish</a>
           ${viewer?.isAdmin === true ? html`<a href="/store/admin">Approvals</a>` : ''}
           <span class="grow"></span>
@@ -67,10 +69,10 @@ export const layout = (viewer: Viewer | undefined, title: string, content: unkno
                   </form>`
           }
         </nav>
-        <h1>${title}</h1>
-        ${content}
-      </body>
-    </html>`;
+        ${heading ?? html`<h1 class="title">${title}</h1>`} ${content}
+      </div>
+    </div>`,
+  });
 
 const csrfField = (viewer: Viewer): Part =>
   html`<input type="hidden" name="csrf" value="${viewer.csrf}" />`;
@@ -98,8 +100,9 @@ export const listPage = (
 ): Part =>
   layout(
     viewer,
-    'Browse',
-    html`<form class="row" method="get" action="/store">
+    'Extensions',
+    html`<p class="lede">Everything here lists what it may do before you install it.</p>
+      <form class="toolbar" method="get" action="/store">
         <input name="q" value="${query.q}" placeholder="Search" aria-label="Search" />
         <select name="category" aria-label="Category">
           <option value="">All categories</option>
@@ -116,17 +119,23 @@ export const listPage = (
               </option>`,
           )}
         </select>
-        <button>Search</button>
+        <button class="primary">Search</button>
       </form>
-      ${found.length === 0 ? html`<p>Nothing published matches.</p>` : ''}
-      ${found.map(
-        (x) =>
-          html`<article>
-            <h2><a href="/store/x/${x.id}">${x.name}</a></h2>
-            <div class="meta">${x.publisher} · ${x.version} · ${rating(x)}</div>
-            <div>${x.description}</div>
-          </article>`,
-      )}`,
+      ${found.length === 0 ? html`<p class="empty">Nothing published matches.</p>` : ''}
+      <div class="cards">
+        ${found.map(
+          (x) =>
+            html`<article class="card">
+              ${monogram(x.name)}
+              <div>
+                <h2><a href="/store/x/${x.id}">${x.name}</a></h2>
+                <div class="meta">${x.publisher}</div>
+              </div>
+              <p class="desc">${x.description}</p>
+              <div class="meta">${x.version} · ${rating(x)}</div>
+            </article>`,
+        )}
+      </div>`,
   );
 
 /** What a package may do, marking what the compared version could not. */
@@ -157,7 +166,7 @@ function asks(m: Manifest, before?: Manifest): Part {
             ${m.privacy.transmits.map(
               (t) =>
                 html`<li class="${mark(t.origin)}">
-                  ${t.origin}: ${t.purpose} (${t.dataCategories.join(', ')})
+                  ${t.origin}: ${t.purpose}${sends(t.dataCategories)}
                 </li>`,
             )}
           </ul>`
@@ -186,70 +195,94 @@ export const extensionPage = (
   return layout(
     viewer,
     x.name,
-    html`<p class="meta">${x.id} · version ${x.version} · ${rating(x)}</p>
-      <p>${x.description}</p>
-      <p>To install it, open Kalends, go to Extensions and choose Explore.</p>
-      ${notice(error)}
-      <h2>What it asks for</h2>
-      ${asks(x.manifest)}
-      ${
-        x.readme === ''
-          ? ''
-          : html`<h2>Read me</h2>
-              <pre>${x.readme}</pre>`
-      }
-      ${
-        x.changelog === ''
-          ? ''
-          : html`<h2>Changes</h2>
-              <pre>${x.changelog}</pre>`
-      }
-      <p class="meta">Published versions: ${x.versions.join(', ')}</p>
-      <h2>Reviews</h2>
-      ${
-        viewer === undefined
-          ? html`<p><a href="/store/signin">Sign in</a> to write one.</p>`
-          : x.own
+    html`<div class="ext">
+      <div>
+        <p class="lede">${x.description}</p>
+        <p>To install it, open Kalends, go to Extensions and choose Explore.</p>
+        ${notice(error)}
+        ${
+          x.readme === ''
             ? ''
-            : html`<form method="post" action="/store/x/${x.id}/review">
-                ${csrfField(viewer)}
-                <label
-                  >Stars
-                  <select name="stars">
-                    ${[5, 4, 3, 2, 1].map(
-                      (n) =>
-                        html`<option value="${n}" ${mine?.stars === n ? 'selected' : ''}>
-                          ${n}
-                        </option>`,
-                    )}
-                  </select></label
-                >
-                <textarea name="text" rows="3" maxlength="${MAX_REVIEW}" aria-label="Review">
+            : html`<section class="block">
+                <h2>Read me</h2>
+                <div class="prose readme">
+                  ${raw(userMarkdown(x.readme.replace(/^\s*# .*/, '')))}
+                </div>
+              </section>`
+        }
+        ${
+          x.changelog === ''
+            ? ''
+            : html`<section class="block">
+                <h2>Changes</h2>
+                <div class="prose readme">${raw(userMarkdown(x.changelog))}</div>
+              </section>`
+        }
+        <section class="block">
+          <h2>Reviews</h2>
+          ${
+            viewer === undefined
+              ? html`<p><a href="/store/signin">Sign in</a> to write one.</p>`
+              : x.own
+                ? ''
+                : html`<form class="stack" method="post" action="/store/x/${x.id}/review">
+                    ${csrfField(viewer)}
+                    <label
+                      >Stars
+                      <select name="stars">
+                        ${[5, 4, 3, 2, 1].map(
+                          (n) =>
+                            html`<option value="${n}" ${mine?.stars === n ? 'selected' : ''}>
+                              ${n}
+                            </option>`,
+                        )}
+                      </select></label
+                    >
+                    <textarea name="text" rows="3" maxlength="${MAX_REVIEW}" aria-label="Review">
 ${mine?.text ?? ''}</textarea>
-                <button>${mine === undefined ? 'Post review' : 'Change review'}</button>
-                ${
-                  mine === undefined
-                    ? ''
-                    : html`<button formaction="/store/x/${x.id}/review/delete">Remove it</button>`
-                }
-              </form>`
-      }
-      ${x.reviewList.map(
-        (r) =>
-          html`<article>
-            <div class="meta">${'★'.repeat(r.stars)} · ${r.author}</div>
-            <div>${r.text}</div>
-            ${
-              viewer?.isAdmin === true
-                ? html`<form method="post" action="/store/admin/review">
-                    ${csrfField(viewer)}<input type="hidden" name="id" value="${x.id}" />
-                    <input type="hidden" name="key" value="${r.key}" />
-                    <button>Remove as admin</button>
+                    <button class="primary">
+                      ${mine === undefined ? 'Post review' : 'Change review'}
+                    </button>
+                    ${
+                      mine === undefined
+                        ? ''
+                        : html`<button formaction="/store/x/${x.id}/review/delete">
+                            Remove it
+                          </button>`
+                    }
                   </form>`
-                : ''
-            }
-          </article>`,
-      )}`,
+          }
+          ${x.reviewList.map(
+            (r) =>
+              html`<article class="entry">
+                <div class="meta">${'★'.repeat(r.stars)} · ${r.author}</div>
+                <div>${r.text}</div>
+                ${
+                  viewer?.isAdmin === true
+                    ? html`<form method="post" action="/store/admin/review">
+                        ${csrfField(viewer)}<input type="hidden" name="id" value="${x.id}" />
+                        <input type="hidden" name="key" value="${r.key}" />
+                        <button>Remove as admin</button>
+                      </form>`
+                    : ''
+                }
+              </article>`,
+          )}
+        </section>
+      </div>
+      <aside class="side">
+        <h2>What it asks for</h2>
+        ${asks(x.manifest)}
+        <p class="meta">Published versions: ${x.versions.join(', ')}</p>
+      </aside>
+    </div>`,
+    html`<header class="ext-head">
+      ${monogram(x.name, true)}
+      <div>
+        <h1 class="title">${x.name}</h1>
+        <div class="meta">${x.id} · version ${x.version} · ${rating(x)}</div>
+      </div>
+    </header>`,
   );
 };
 
@@ -276,7 +309,7 @@ export const publishPage = (
             </p>
             <form class="row" method="post" action="/store/publish/name">
               ${csrfField(viewer)}<input name="name" required aria-label="Publisher name" />
-              <button>Take this name</button>
+              <button class="primary">Take this name</button>
             </form>`
         : html`<p>You publish as <strong>${state.publisher}</strong>.</p>
             <h2>Upload a version</h2>
@@ -293,7 +326,7 @@ export const publishPage = (
                 required
                 aria-label="Package"
               />
-              <button>Upload</button>
+              <button class="primary">Upload</button>
             </form>
             <p class="meta">Make the file with <code>chrono package</code>.</p>
             <h2>Your versions</h2>
@@ -342,7 +375,7 @@ export const adminPage = (
       ${waiting.length === 0 ? html`<p>Nothing is waiting.</p>` : ''}
       ${waiting.map(
         ({ version: v, current }) =>
-          html`<article>
+          html`<article class="entry">
             <h3>${v.manifest.displayName}</h3>
             <div class="meta">
               ${v.id} · ${v.version} ·
@@ -355,7 +388,7 @@ export const adminPage = (
             <form method="post" action="/store/admin/approve">
               ${csrfField(viewer)}<input type="hidden" name="id" value="${v.id}" />
               <input type="hidden" name="version" value="${v.version}" />
-              <button>Approve</button>
+              <button class="primary">Approve</button>
             </form>
             ${reasonForm(viewer, 'reject', v)}
           </article>`,
@@ -363,7 +396,7 @@ export const adminPage = (
       <h2>Published</h2>
       ${published.map(
         (x) =>
-          html`<article>
+          html`<article class="entry">
             <h3><a href="/store/x/${x.id}">${x.name}</a></h3>
             <div class="meta">${x.id} · ${x.version} · ${rating(x)}</div>
             ${reasonForm(viewer, 'revoke', x)}
