@@ -1,17 +1,16 @@
 /**
  * The marketplace (prompt 12): publishers, immutable versions, approval, signing, reviews and
  * install counts. Both the API and the website go through here, so the rules live in one place.
- * Its tables are the one part of the database everyone shares.
+ * Its tables are the one part of the database everyone shares; packages and the signing key
+ * live in file storage.
  */
 import { createPrivateKey, createPublicKey, generateKeyPairSync, sign } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { DEFAULT_ARCHIVE_LIMITS } from '@chrono/host/archive';
 import { EXT_COMPAT_VERSION } from '@chrono/host/config';
 import { loadZip } from '@chrono/host/intake';
 import { compareSemVer, parseSemVer, type Manifest, type SemVer } from '@chrono/protocol';
 import { hashToken, secretToken } from '../auth.js';
-import type { Db, Row } from '../data/db.js';
+import type { Blobs, Db, Row } from '../storage/index.js';
 import { ApiError } from '../http.js';
 
 export const MAX_PACKAGE_BYTES = 10 * 1024 * 1024;
@@ -95,14 +94,16 @@ const newestFirst = (a: Version, b: Version): number => compareSemVer(semver(b),
 export const signedText = (id: string, version: string, sha256: string): string =>
   `${id}\n${version}\n${sha256}`;
 
-function signingKey(dir: string) {
-  const file = join(dir, 'market-key.pem');
-  let pem: string;
-  try {
-    pem = readFileSync(file, 'utf8');
-  } catch {
+const KEY_FILE = 'market-key.pem';
+const packageKey = (sha256: string): string => `packages/${sha256}.chx`;
+
+/** The server's signing key, made on first start and kept in file storage. */
+async function signingKey(blobs: Blobs) {
+  const stored = await blobs.get(KEY_FILE);
+  let pem = stored?.toString('utf8');
+  if (pem === undefined) {
     pem = generateKeyPairSync('ed25519').privateKey.export({ type: 'pkcs8', format: 'pem' });
-    writeFileSync(file, pem, { mode: 0o600 });
+    await blobs.put(KEY_FILE, Buffer.from(pem));
   }
   const key = createPrivateKey(pem);
   const publicKey = createPublicKey(key).export({ type: 'spki', format: 'der' }).toString('base64');
@@ -110,22 +111,21 @@ function signingKey(dir: string) {
 }
 
 // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types -- the shape is the contract
-export function marketStore(db: Db, dataDir: string, now: () => number) {
-  const { key, publicKey } = signingKey(dataDir);
-  const packages = join(dataDir, 'packages');
-  mkdirSync(packages, { recursive: true });
-  const fileOf = (sha256: string): string => join(packages, `${sha256}.chx`);
+export async function marketStore(db: Db, blobs: Blobs, now: () => number) {
+  const { key, publicKey } = await signingKey(blobs);
 
-  const publisherOf = (userId: string): string | undefined => {
-    const r = db.get('SELECT name FROM market_publishers WHERE user_id = ?', [userId]);
+  const publisherOf = async (userId: string, on: Db = db): Promise<string | undefined> => {
+    const r = await on.get('SELECT name FROM market_publishers WHERE user_id = ?', [userId]);
     return r === undefined ? undefined : String(r.name);
   };
-  const versions = (id: string): Version[] =>
-    db.all('SELECT * FROM market_versions WHERE ext_id = ?', [id]).map(versionOf).sort(newestFirst);
+  const versions = async (id: string, on: Db = db): Promise<Version[]> =>
+    (await on.all('SELECT * FROM market_versions WHERE ext_id = ?', [id]))
+      .map(versionOf)
+      .sort(newestFirst);
   const latest = (all: readonly Version[]): Version | undefined =>
     all.find((v) => v.status === 'approved');
-  const version = (id: string, number: string): Version => {
-    const r = db.get('SELECT * FROM market_versions WHERE ext_id = ? AND version = ?', [
+  const version = async (id: string, number: string, on: Db = db): Promise<Version> => {
+    const r = await on.get('SELECT * FROM market_versions WHERE ext_id = ? AND version = ?', [
       id,
       number,
     ]);
@@ -133,30 +133,54 @@ export function marketStore(db: Db, dataDir: string, now: () => number) {
     return versionOf(r);
   };
 
-  const listing = (v: Version): Listing => {
-    const installs = db.get('SELECT COUNT(*) AS n FROM market_installs WHERE ext_id = ?', [v.id]);
-    const stars = db.get(
-      'SELECT COUNT(*) AS n, AVG(stars) AS a FROM market_reviews WHERE ext_id = ?',
-      [v.id],
-    );
-    const count = Number(stars?.n ?? 0);
-    return {
-      id: v.id,
-      name: v.manifest.displayName,
-      publisher: v.id.split('.')[0] ?? '',
-      description: v.manifest.description,
-      version: v.version,
-      categories: v.manifest.categories ?? [],
-      installs: Number(installs?.n ?? 0),
-      rating: count === 0 ? null : Math.round(Number(stars?.a) * 10) / 10,
-      reviews: count,
-      updatedAt: v.uploadedAt,
-    };
-  };
+  const listing = (
+    v: Version,
+    installs: number,
+    stars: { n: number; average: number },
+  ): Listing => ({
+    id: v.id,
+    name: v.manifest.displayName,
+    publisher: v.id.split('.')[0] ?? '',
+    description: v.manifest.description,
+    version: v.version,
+    categories: v.manifest.categories ?? [],
+    installs,
+    rating: stars.n === 0 ? null : Math.round(stars.average * 10) / 10,
+    reviews: stars.n,
+    updatedAt: v.uploadedAt,
+  });
 
-  /** Every extension that has something to install. */
-  const published = (): Version[] =>
-    db.all('SELECT id FROM market_extensions').flatMap((r) => latest(versions(String(r.id))) ?? []);
+  /** Every extension that has something to install, with its numbers: a few queries in all. */
+  const published = async (): Promise<{ version: Version; listing: Listing }[]> => {
+    const byId = new Map<string, Version[]>();
+    for (const r of await db.all('SELECT * FROM market_versions')) {
+      const v = versionOf(r);
+      byId.set(v.id, [...(byId.get(v.id) ?? []), v]);
+    }
+    const installs = new Map(
+      (await db.all('SELECT ext_id, COUNT(*) AS n FROM market_installs GROUP BY ext_id')).map(
+        (r) => [String(r.ext_id), Number(r.n)] as const,
+      ),
+    );
+    const stars = new Map(
+      (
+        await db.all(
+          'SELECT ext_id, COUNT(*) AS n, AVG(stars) AS a FROM market_reviews GROUP BY ext_id',
+        )
+      ).map((r) => [String(r.ext_id), { n: Number(r.n), average: Number(r.a) }] as const),
+    );
+    return [...byId.values()].flatMap((all) => {
+      const v = latest(all.sort(newestFirst));
+      return v === undefined
+        ? []
+        : [
+            {
+              version: v,
+              listing: listing(v, installs.get(v.id) ?? 0, stars.get(v.id) ?? { n: 0, average: 0 }),
+            },
+          ];
+    });
+  };
 
   return {
     publicKey,
@@ -164,23 +188,35 @@ export function marketStore(db: Db, dataDir: string, now: () => number) {
     versions,
     version,
 
-    claim(person: Person, name: string): void {
+    async claim(person: Person, name: string): Promise<void> {
       if (!PUBLISHER_NAME.test(name)) {
         throw refuse('Use 2 to 39 small letters, digits or dashes, starting with a letter.');
       }
       if (name === RESERVED && !person.isAdmin) throw refuse('That name is reserved.');
-      db.transaction(() => {
-        if (publisherOf(person.userId) !== undefined) throw refuse('You already have a name.');
-        if (db.get('SELECT 1 AS x FROM market_publishers WHERE name = ?', [name]) !== undefined) {
-          throw refuse('That name is taken.');
-        }
-        db.run('INSERT INTO market_publishers VALUES (?,?,?)', [name, person.userId, now()]);
-      });
+      await db.transaction(
+        async (tx) => {
+          if ((await publisherOf(person.userId, tx)) !== undefined) {
+            throw refuse('You already have a name.');
+          }
+          if (
+            (await tx.get('SELECT 1 AS x FROM market_publishers WHERE name = ?', [name])) !==
+            undefined
+          ) {
+            throw refuse('That name is taken.');
+          }
+          await tx.run('INSERT INTO market_publishers VALUES (?,?,?)', [
+            name,
+            person.userId,
+            now(),
+          ]);
+        },
+        { lock: 'market:publishers' },
+      );
     },
 
     /** Checks a package and puts it in the queue. */
-    upload(person: Person, data: Buffer): Version {
-      const publisher = publisherOf(person.userId);
+    async upload(person: Person, data: Buffer): Promise<Version> {
+      const publisher = await publisherOf(person.userId);
       if (publisher === undefined) throw refuse('Choose your publisher name first.');
       const loaded = loadZip(data, {
         dev: false,
@@ -194,8 +230,9 @@ export function marketStore(db: Db, dataDir: string, now: () => number) {
       }
       const text = (name: string): string =>
         (files.get(name)?.toString('utf8') ?? '').slice(0, MAX_DOC);
-      return db.transaction(() => {
-        const waiting = db.get(
+      /** The rules a new version must meet; checked before the file is stored, and again when it counts. */
+      const check = async (on: Db): Promise<void> => {
+        const waiting = await on.get(
           `SELECT COUNT(*) AS n FROM market_versions v JOIN market_extensions e ON e.id = v.ext_id
            WHERE e.publisher = ? AND v.status = 'pending'`,
           [publisher],
@@ -203,7 +240,7 @@ export function marketStore(db: Db, dataDir: string, now: () => number) {
         if (Number(waiting?.n ?? 0) >= MAX_WAITING) {
           throw refuse('Too many of your versions are waiting for approval.');
         }
-        const earlier = versions(manifest.id)[0];
+        const earlier = (await versions(manifest.id, on))[0];
         const next = parseSemVer(manifest.version);
         if (
           next === undefined ||
@@ -211,74 +248,89 @@ export function marketStore(db: Db, dataDir: string, now: () => number) {
         ) {
           throw refuse(`Use a version number higher than ${earlier?.version ?? '0.0.0'}.`);
         }
-        writeFileSync(fileOf(sha256), data);
-        db.run('INSERT OR IGNORE INTO market_extensions VALUES (?,?,?)', [
-          manifest.id,
-          publisher,
-          now(),
-        ]);
-        db.run('INSERT INTO market_versions VALUES (?,?,?,?,?,?,?,?,?,?,?)', [
-          manifest.id,
-          manifest.version,
-          'pending',
-          sha256,
-          data.length,
-          JSON.stringify(manifest),
-          text('README.md'),
-          text('CHANGELOG.md'),
-          null,
-          null,
-          now(),
-        ]);
-        return version(manifest.id, manifest.version);
-      });
+      };
+      await check(db);
+      // Named by its own hash, so a copy left by a refused upload does no harm.
+      await blobs.put(packageKey(sha256), data);
+      return db.transaction(
+        async (tx) => {
+          await check(tx);
+          await tx.run('INSERT INTO market_extensions VALUES (?,?,?) ON CONFLICT(id) DO NOTHING', [
+            manifest.id,
+            publisher,
+            now(),
+          ]);
+          await tx.run('INSERT INTO market_versions VALUES (?,?,?,?,?,?,?,?,?,?,?)', [
+            manifest.id,
+            manifest.version,
+            'pending',
+            sha256,
+            data.length,
+            JSON.stringify(manifest),
+            text('README.md'),
+            text('CHANGELOG.md'),
+            null,
+            null,
+            now(),
+          ]);
+          return version(manifest.id, manifest.version, tx);
+        },
+        { lock: `market:upload:${publisher}` },
+      );
     },
 
-    waiting(): Version[] {
-      return db
-        .all("SELECT * FROM market_versions WHERE status = 'pending' ORDER BY uploaded_at")
-        .map(versionOf);
+    async waiting(): Promise<Version[]> {
+      return (
+        await db.all("SELECT * FROM market_versions WHERE status = 'pending' ORDER BY uploaded_at")
+      ).map(versionOf);
     },
 
     /** The version an admin compares a waiting one with. */
-    current(id: string): Version | undefined {
-      return latest(versions(id));
+    async current(id: string): Promise<Version | undefined> {
+      return latest(await versions(id));
     },
 
-    mine(userId: string): Version[] {
-      const publisher = publisherOf(userId);
+    async mine(userId: string): Promise<Version[]> {
+      const publisher = await publisherOf(userId);
       if (publisher === undefined) return [];
-      return db
-        .all('SELECT id FROM market_extensions WHERE publisher = ? ORDER BY id', [publisher])
-        .flatMap((r) => versions(String(r.id)));
+      const out: Version[] = [];
+      for (const r of await db.all(
+        'SELECT id FROM market_extensions WHERE publisher = ? ORDER BY id',
+        [publisher],
+      )) {
+        out.push(...(await versions(String(r.id))));
+      }
+      return out;
     },
 
-    approve(id: string, number: string): void {
-      const v = version(id, number);
+    async approve(id: string, number: string): Promise<void> {
+      const v = await version(id, number);
       if (v.status !== 'pending') throw refuse('That version is not waiting.');
       const signature = sign(null, Buffer.from(signedText(id, number, v.sha256)), key);
-      db.run(
+      await db.run(
         "UPDATE market_versions SET status = 'approved', signature = ? WHERE ext_id = ? AND version = ?",
         [signature.toString('base64'), id, number],
       );
     },
 
-    reject(id: string, number: string, reason: string): void {
-      if (version(id, number).status !== 'pending') throw refuse('That version is not waiting.');
-      db.run(
+    async reject(id: string, number: string, reason: string): Promise<void> {
+      if ((await version(id, number)).status !== 'pending') {
+        throw refuse('That version is not waiting.');
+      }
+      await db.run(
         "UPDATE market_versions SET status = 'rejected', reason = ? WHERE ext_id = ? AND version = ?",
         [reason.slice(0, 500) || 'No reason given.', id, number],
       );
     },
 
     /** Takes back one approved version, or all of them when none is named. */
-    revoke(id: string, number: string | null, reason: string): void {
-      const hit = versions(id).filter(
+    async revoke(id: string, number: string | null, reason: string): Promise<void> {
+      const hit = (await versions(id)).filter(
         (v) => v.status === 'approved' && (number === null || v.version === number),
       );
       if (hit.length === 0) throw missing();
       for (const v of hit) {
-        db.run(
+        await db.run(
           "UPDATE market_versions SET status = 'revoked', reason = ? WHERE ext_id = ? AND version = ?",
           [reason.slice(0, 500) || 'Taken back by an admin.', id, v.version],
         );
@@ -286,26 +338,28 @@ export function marketStore(db: Db, dataDir: string, now: () => number) {
     },
 
     /** Everyone may have an approved version; its publisher and admins may have any. */
-    package(person: Person | undefined, id: string, number: string): Buffer {
-      const v = version(id, number);
-      const owns = person !== undefined && publisherOf(person.userId) === id.split('.')[0];
+    async package(person: Person | undefined, id: string, number: string): Promise<Buffer> {
+      const v = await version(id, number);
+      const owns = person !== undefined && (await publisherOf(person.userId)) === id.split('.')[0];
       if (v.status !== 'approved' && !owns && person?.isAdmin !== true) throw missing();
-      return readFileSync(fileOf(v.sha256));
+      const file = await blobs.get(packageKey(v.sha256));
+      if (file === undefined) throw missing();
+      return file;
     },
 
-    search(query: string, category: string, sort: Sort): Listing[] {
+    async search(query: string, category: string, sort: Sort): Promise<Listing[]> {
       const q = query.trim().toLowerCase();
-      const scored = published().flatMap((v) => {
+      const scored = (await published()).flatMap(({ version: v, listing: l }) => {
         const m = v.manifest;
         if (category !== '' && !(m.categories ?? []).includes(category)) return [];
         let score = 0;
         if (q !== '') {
-          if (m.displayName.toLowerCase().includes(q) || v.id.includes(q)) score = 2;
+          if (m.displayName.toLowerCase().includes(q) || l.id.includes(q)) score = 2;
           else if (`${m.description} ${(m.keywords ?? []).join(' ')}`.toLowerCase().includes(q)) {
             score = 1;
           } else return [];
         }
-        return [{ score, listing: listing(v) }];
+        return [{ score, listing: l }];
       });
       const by: Record<Sort, (a: (typeof scored)[0], b: (typeof scored)[0]) => number> = {
         relevance: (a, b) => b.score - a.score || b.listing.installs - a.listing.installs,
@@ -319,32 +373,45 @@ export function marketStore(db: Db, dataDir: string, now: () => number) {
         .map((s) => s.listing);
     },
 
-    categories(): string[] {
-      return [...new Set(published().flatMap((v) => v.manifest.categories ?? []))].sort();
+    async categories(): Promise<string[]> {
+      return [
+        ...new Set((await published()).flatMap((p) => p.version.manifest.categories ?? [])),
+      ].sort();
     },
 
-    detail(id: string, viewer: string | undefined) {
-      const all = versions(id);
+    async detail(id: string, viewer: string | undefined) {
+      const all = await versions(id);
       const v = latest(all);
       if (v === undefined) throw missing();
-      const docs = db.get(
+      const docs = await db.get(
         'SELECT readme, changelog FROM market_versions WHERE ext_id = ? AND version = ?',
         [id, v.version],
       );
-      const reviews: Review[] = db
-        .all('SELECT * FROM market_reviews WHERE ext_id = ? ORDER BY updated_at DESC LIMIT 100', [
-          id,
-        ])
-        .map((r) => ({
-          author: String(r.author),
-          stars: Number(r.stars),
-          text: String(r.text),
-          updatedAt: Number(r.updated_at),
-          mine: r.user_id === viewer,
-          key: hashToken(`review:${String(r.user_id)}`),
-        }));
+      const reviews: Review[] = (
+        await db.all(
+          'SELECT * FROM market_reviews WHERE ext_id = ? ORDER BY updated_at DESC LIMIT 100',
+          [id],
+        )
+      ).map((r) => ({
+        author: String(r.author),
+        stars: Number(r.stars),
+        text: String(r.text),
+        updatedAt: Number(r.updated_at),
+        mine: r.user_id === viewer,
+        key: hashToken(`review:${String(r.user_id)}`),
+      }));
+      const installs = await db.get('SELECT COUNT(*) AS n FROM market_installs WHERE ext_id = ?', [
+        id,
+      ]);
+      const stars = await db.get(
+        'SELECT COUNT(*) AS n, AVG(stars) AS a FROM market_reviews WHERE ext_id = ?',
+        [id],
+      );
       return {
-        ...listing(v),
+        ...listing(v, Number(installs?.n ?? 0), {
+          n: Number(stars?.n ?? 0),
+          average: Number(stars?.a ?? 0),
+        }),
         sha256: v.sha256,
         signature: v.signature ?? '',
         manifest: v.manifest,
@@ -356,72 +423,91 @@ export function marketStore(db: Db, dataDir: string, now: () => number) {
         changelog: (docs?.changelog ?? '') as string,
         versions: all.filter((x) => x.status === 'approved').map((x) => x.version),
         reviewList: reviews,
-        own: viewer !== undefined && publisherOf(viewer) === id.split('.')[0],
+        own: viewer !== undefined && (await publisherOf(viewer)) === id.split('.')[0],
       };
     },
 
     /** One per account, however many devices. */
-    installed(id: string, userId: string): void {
-      if (latest(versions(id)) === undefined) throw missing();
-      db.run('INSERT OR IGNORE INTO market_installs VALUES (?,?,?)', [id, userId, now()]);
-    },
-
-    review(id: string, userId: string, author: string, stars: number, text: string): void {
-      if (latest(versions(id)) === undefined) throw missing();
-      if (publisherOf(userId) === id.split('.')[0]) throw refuse('You cannot review your own.');
-      db.run('INSERT OR REPLACE INTO market_reviews VALUES (?,?,?,?,?,?)', [
+    async installed(id: string, userId: string): Promise<void> {
+      if (latest(await versions(id)) === undefined) throw missing();
+      await db.run('INSERT INTO market_installs VALUES (?,?,?) ON CONFLICT DO NOTHING', [
         id,
         userId,
-        author.slice(0, 80) || 'Someone',
-        stars,
-        text.trim().slice(0, MAX_REVIEW),
         now(),
       ]);
     },
 
-    removeReview(id: string, userId: string): void {
-      db.run('DELETE FROM market_reviews WHERE ext_id = ? AND user_id = ?', [id, userId]);
+    async review(
+      id: string,
+      userId: string,
+      author: string,
+      stars: number,
+      text: string,
+    ): Promise<void> {
+      if (latest(await versions(id)) === undefined) throw missing();
+      if ((await publisherOf(userId)) === id.split('.')[0]) {
+        throw refuse('You cannot review your own.');
+      }
+      await db.run(
+        `INSERT INTO market_reviews VALUES (?,?,?,?,?,?)
+         ON CONFLICT(ext_id, user_id) DO UPDATE SET author = excluded.author, stars = excluded.stars,
+           text = excluded.text, updated_at = excluded.updated_at`,
+        [
+          id,
+          userId,
+          author.slice(0, 80) || 'Someone',
+          stars,
+          text.trim().slice(0, MAX_REVIEW),
+          now(),
+        ],
+      );
+    },
+
+    async removeReview(id: string, userId: string): Promise<void> {
+      await db.run('DELETE FROM market_reviews WHERE ext_id = ? AND user_id = ?', [id, userId]);
     },
 
     /** For an admin, who knows a review only by the key shown with it. */
-    removeReviewByKey(id: string, reviewKey: string): void {
-      for (const r of db.all('SELECT user_id FROM market_reviews WHERE ext_id = ?', [id])) {
+    async removeReviewByKey(id: string, reviewKey: string): Promise<void> {
+      for (const r of await db.all('SELECT user_id FROM market_reviews WHERE ext_id = ?', [id])) {
         const userId = String(r.user_id);
-        if (hashToken(`review:${userId}`) === reviewKey) this.removeReview(id, userId);
+        if (hashToken(`review:${userId}`) === reviewKey) {
+          await db.run('DELETE FROM market_reviews WHERE ext_id = ? AND user_id = ?', [id, userId]);
+        }
       }
     },
 
     /** Only copies that came from here are answered; a hand-made build is left alone. */
-    updates(installed: readonly { id: string; sha256: string }[]): Update[] {
-      return installed.flatMap(({ id, sha256 }) => {
-        const all = versions(id);
+    async updates(installed: readonly { id: string; sha256: string }[]): Promise<Update[]> {
+      const out: Update[] = [];
+      for (const { id, sha256 } of installed) {
+        const all = await versions(id);
         const mine = all.find((v) => v.sha256 === sha256);
         if (mine === undefined || (mine.status !== 'approved' && mine.status !== 'revoked')) {
-          return [];
+          continue;
         }
         const next = latest(all);
         const newer =
           next !== undefined && compareSemVer(semver(next), semver(mine)) > 0 ? next : undefined;
-        return [
-          {
-            id,
-            revoked: mine.status === 'revoked' ? (mine.reason ?? '') : null,
-            latest:
-              newer === undefined
-                ? null
-                : {
-                    version: newer.version,
-                    sha256: newer.sha256,
-                    signature: newer.signature ?? '',
-                  },
-          },
-        ];
-      });
+        out.push({
+          id,
+          revoked: mine.status === 'revoked' ? (mine.reason ?? '') : null,
+          latest:
+            newer === undefined
+              ? null
+              : {
+                  version: newer.version,
+                  sha256: newer.sha256,
+                  signature: newer.signature ?? '',
+                },
+        });
+      }
+      return out;
     },
 
     /** The age a published extension allows for a shared address; undefined when none does. */
-    sharedMaxAge(id: string, url: string): number | undefined {
-      const ages = versions(id)
+    async sharedMaxAge(id: string, url: string): Promise<number | undefined> {
+      const ages = (await versions(id))
         .filter((v) => v.status === 'approved')
         .flatMap((v) => v.manifest.sharedData ?? [])
         .filter((s) => s.url === url)
@@ -430,59 +516,65 @@ export function marketStore(db: Db, dataDir: string, now: () => number) {
     },
 
     /** A token for the command line; making one ends the last. */
-    newPublishToken(userId: string): string {
+    async newPublishToken(userId: string): Promise<string> {
       const token = `chx_${secretToken()}`;
-      db.run('INSERT OR REPLACE INTO market_tokens VALUES (?,?,?)', [
-        userId,
-        hashToken(token),
-        now(),
-      ]);
+      await db.run(
+        `INSERT INTO market_tokens VALUES (?,?,?)
+         ON CONFLICT(user_id) DO UPDATE SET hash = excluded.hash, created_at = excluded.created_at`,
+        [userId, hashToken(token), now()],
+      );
       return token;
     },
-    tokenOwner(token: string): string | undefined {
-      const r = db.get('SELECT user_id FROM market_tokens WHERE hash = ?', [hashToken(token)]);
+    async tokenOwner(token: string): Promise<string | undefined> {
+      const r = await db.get('SELECT user_id FROM market_tokens WHERE hash = ?', [
+        hashToken(token),
+      ]);
       return r === undefined ? undefined : String(r.user_id);
     },
 
     /** A banned developer's versions come down: approved ones are taken back, waiting ones refused. */
-    removeDeveloper(userId: string, reason: string): void {
-      const publisher = publisherOf(userId);
+    async removeDeveloper(userId: string, reason: string): Promise<void> {
+      const publisher = await publisherOf(userId);
       if (publisher === undefined) return;
-      for (const e of db.all('SELECT id FROM market_extensions WHERE publisher = ?', [publisher])) {
-        for (const v of versions(String(e.id))) {
+      for (const e of await db.all('SELECT id FROM market_extensions WHERE publisher = ?', [
+        publisher,
+      ])) {
+        for (const v of await versions(String(e.id))) {
           if (v.status !== 'approved' && v.status !== 'pending') continue;
-          db.run(
+          await db.run(
             'UPDATE market_versions SET status = ?, reason = ? WHERE ext_id = ? AND version = ?',
             [v.status === 'approved' ? 'revoked' : 'rejected', reason, v.id, v.version],
           );
         }
       }
-      db.run('DELETE FROM market_tokens WHERE user_id = ?', [userId]);
+      await db.run('DELETE FROM market_tokens WHERE user_id = ?', [userId]);
     },
 
     /** The newest reviews, for an admin who may remove them. */
-    recentReviews(
+    async recentReviews(
       limit: number,
-    ): { extId: string; key: string; author: string; stars: number; text: string }[] {
-      return db
-        .all('SELECT * FROM market_reviews ORDER BY updated_at DESC LIMIT ?', [limit])
-        .map((r) => ({
-          extId: String(r.ext_id),
-          key: hashToken(`review:${String(r.user_id)}`),
-          author: String(r.author),
-          stars: Number(r.stars),
-          text: String(r.text),
-        }));
+    ): Promise<{ extId: string; key: string; author: string; stars: number; text: string }[]> {
+      return (
+        await db.all('SELECT * FROM market_reviews ORDER BY updated_at DESC LIMIT ?', [limit])
+      ).map((r) => ({
+        extId: String(r.ext_id),
+        key: hashToken(`review:${String(r.user_id)}`),
+        author: String(r.author),
+        stars: Number(r.stars),
+        text: String(r.text),
+      }));
     },
 
     /** A deleted account takes its reviews and sign-ins; the name stays taken. */
-    forget(userId: string): void {
+    async forget(userId: string): Promise<void> {
       for (const table of ['market_reviews', 'market_installs', 'market_tokens']) {
-        db.run(`DELETE FROM ${table} WHERE user_id = ?`, [userId]);
+        await db.run(`DELETE FROM ${table} WHERE user_id = ?`, [userId]);
       }
-      db.run("UPDATE market_publishers SET user_id = 'gone:' || name WHERE user_id = ?", [userId]);
+      await db.run("UPDATE market_publishers SET user_id = 'gone:' || name WHERE user_id = ?", [
+        userId,
+      ]);
     },
   };
 }
 
-export type Market = ReturnType<typeof marketStore>;
+export type Market = Awaited<ReturnType<typeof marketStore>>;

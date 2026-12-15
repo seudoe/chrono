@@ -14,9 +14,9 @@ import {
   type EntityType,
   type Item,
 } from '@chrono/core';
-import type { Change, Conflict, SyncView, Write } from '@chrono/sync';
+import type { Change, Conflict, Write } from '@chrono/sync';
 import type { z } from 'zod';
-import type { Db, Row } from './db.js';
+import type { Db, Row } from '../storage/index.js';
 
 const SCHEMAS: Record<EntityType, z.ZodType> = {
   item: ItemSchema,
@@ -44,46 +44,68 @@ export interface DeviceInfo {
   readonly lastSeenAt: number;
 }
 
-// eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types -- the shape is the contract
-export function forUser(db: Db, userId: string) {
-  const all = <T extends Row = Row>(sql: string, ...p: (string | number | null)[]): T[] =>
-    db.all<T>(sql, [userId, ...p]);
-  const get = (sql: string, ...p: (string | number | null)[]) => db.get(sql, [userId, ...p]);
-  const run = (sql: string, ...p: (string | number | null)[]) => db.run(sql, [userId, ...p]);
+/** Lists of values go into a statement in pieces, so a long one never hits a driver's limit. */
+const CHUNK = 400;
+const chunks = <T>(list: readonly T[]): T[][] => {
+  const out: T[][] = [];
+  for (let i = 0; i < list.length; i += CHUNK) out.push(list.slice(i, i + CHUNK));
+  return out;
+};
+const marks = (n: number): string => `(${Array.from({ length: n }, () => '?').join(',')})`;
 
-  const state = (): { seq: number; pruned: number } => {
-    const r = get('SELECT seq, pruned_seq FROM sync_state WHERE user_id = ?');
+/** The reads the sync merge asks for. The merge is synchronous; `sync.ts` feeds it from these. */
+export interface Lookups {
+  entity(type: EntityType, key: string): Promise<object | undefined>;
+  directories(): Promise<Directory[]>;
+  itemsInDirectory(id: string): Promise<Item[]>;
+  findExternal(extensionId: string, externalId: string): Promise<Item | undefined>;
+}
+
+/** Everything about one account, on `db`: the server's connection, or a transaction's. */
+// eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types -- the shape is the contract
+export function records(db: Db, userId: string) {
+  const all = <T extends Row = Row>(sql: string, ...p: (string | number | null)[]): Promise<T[]> =>
+    db.all<T>(sql, [userId, ...p]);
+  const get = (sql: string, ...p: (string | number | null)[]): Promise<Row | undefined> =>
+    db.get(sql, [userId, ...p]);
+  const run = (sql: string, ...p: (string | number | null)[]): Promise<number> =>
+    db.run(sql, [userId, ...p]);
+
+  const state = async (): Promise<{ seq: number; pruned: number }> => {
+    const r = await get('SELECT seq, pruned_seq FROM sync_state WHERE user_id = ?');
     return { seq: Number(r?.seq ?? 0), pruned: Number(r?.pruned_seq ?? 0) };
   };
-  const nextSeq = (): number => {
-    run(
-      'INSERT INTO sync_state(user_id, seq) VALUES (?, 1) ON CONFLICT(user_id) DO UPDATE SET seq = seq + 1',
+  const nextSeq = async (): Promise<number> => {
+    const r = await get(
+      'INSERT INTO sync_state(user_id, seq) VALUES (?, 1) ON CONFLICT(user_id) DO UPDATE SET seq = sync_state.seq + 1 RETURNING seq',
     );
-    return state().seq;
+    return Number(r?.seq);
   };
 
-  const view: SyncView = {
-    get(type, key) {
-      const r = get(
+  const lookups: Lookups = {
+    async entity(type, key) {
+      const r = await get(
         'SELECT json FROM sync_entities WHERE user_id = ? AND type = ? AND key = ? AND json IS NOT NULL',
         type,
         key,
       );
       return r === undefined ? undefined : parsed(r);
     },
-    directories: () =>
-      all(
-        "SELECT json FROM sync_entities WHERE user_id = ? AND type = 'directory' AND json IS NOT NULL",
+    directories: async () =>
+      (
+        await all(
+          "SELECT json FROM sync_entities WHERE user_id = ? AND type = 'directory' AND json IS NOT NULL",
+        )
       ).map((r) => parsed(r) as Directory),
-    itemsIn: (ids) =>
-      [...ids].flatMap((id) =>
-        all(
+    itemsInDirectory: async (id) =>
+      (
+        await all(
           "SELECT json FROM sync_entities WHERE user_id = ? AND type = 'item' AND directory_id = ? AND json IS NOT NULL",
           id,
-        ).map((r) => parsed(r) as Item),
-      ),
-    findExternal(extensionId, externalId) {
-      const r = get(
+        )
+      ).map((r) => parsed(r) as Item),
+    async findExternal(extensionId, externalId) {
+      const r = await get(
         "SELECT json FROM sync_entities WHERE user_id = ? AND ext_id = ? AND external_id = ? AND type = 'item' AND json IS NOT NULL",
         extensionId,
         externalId,
@@ -92,10 +114,10 @@ export function forUser(db: Db, userId: string) {
     },
   };
 
-  const put = (w: Write, now: number): void => {
+  const put = async (w: Write, now: number): Promise<void> => {
     const e = w.entity as
       (Partial<Item> & { source?: { extensionId?: string; externalId?: string } }) | null;
-    run(
+    await run(
       `INSERT INTO sync_entities(user_id, type, key, json, seq, directory_id, ext_id, external_id, changed_at)
        VALUES (?,?,?,?,?,?,?,?,?)
        ON CONFLICT(user_id, type, key) DO UPDATE SET json=excluded.json, seq=excluded.seq,
@@ -104,7 +126,7 @@ export function forUser(db: Db, userId: string) {
       w.type,
       w.key,
       e === null ? null : JSON.stringify(e),
-      nextSeq(),
+      await nextSeq(),
       e?.directoryId ?? null,
       e?.source?.extensionId ?? null,
       e?.source?.externalId ?? null,
@@ -119,23 +141,65 @@ export function forUser(db: Db, userId: string) {
     seq: Number(r.seq),
   });
 
+  const conflictsBetween = async (after: number, upTo: number): Promise<Conflict[]> =>
+    (
+      await all(
+        'SELECT * FROM conflicts WHERE user_id = ? AND seq > ? AND seq <= ? ORDER BY seq',
+        after,
+        upTo,
+      )
+    ).map((r) => ({
+      id: String(r.id),
+      type: String(r.type) as EntityType,
+      key: String(r.key),
+      field: String(r.field),
+      kept: JSON.parse(String(r.kept)) as unknown,
+      lost: JSON.parse(String(r.lost)) as unknown,
+      deviceId: String(r.device_id),
+      createdAt: String(r.created_at),
+    }));
+
+  const devices = async (): Promise<DeviceInfo[]> =>
+    (
+      await all(
+        'SELECT * FROM devices WHERE user_id = ? AND revoked_at IS NULL ORDER BY created_at',
+      )
+    ).map((r) => ({
+      id: String(r.id),
+      name: String(r.name),
+      platform: String(r.platform),
+      createdAt: Number(r.created_at),
+      lastSeenAt: Number(r.last_seen_at),
+    }));
+  const installations = async (): Promise<{ id: string; data: unknown; updatedAt: number }[]> =>
+    (await all('SELECT * FROM installations WHERE user_id = ? ORDER BY id')).map((r) => ({
+      id: String(r.id),
+      data: JSON.parse(String(r.json)) as unknown,
+      updatedAt: Number(r.updated_at),
+    }));
+  const layout = async (): Promise<{ rev: number; layout: unknown } | undefined> => {
+    const row = await get('SELECT json, rev FROM user_layout WHERE user_id = ?');
+    return row === undefined
+      ? undefined
+      : { rev: Number(row.rev), layout: JSON.parse(String(row.json)) as unknown };
+  };
+
   return {
     userId,
-    transaction: <T>(fn: () => T): T => db.transaction(fn),
 
     // ---- sync ---------------------------------------------------------------------------------
-    view,
+    lookups,
     put,
     /** Re-sends an entity so a device whose change was refused gets the true state again. */
-    resend(type: EntityType, key: string): void {
-      const exists = get(
+    async resend(type: EntityType, key: string): Promise<void> {
+      const exists = await get(
         'SELECT 1 AS x FROM sync_entities WHERE user_id = ? AND type = ? AND key = ?',
         type,
         key,
       );
       if (exists === undefined) return;
-      const seq = nextSeq();
-      db.run('UPDATE sync_entities SET seq = ? WHERE user_id = ? AND type = ? AND key = ?', [
+      const seq = await nextSeq();
+      await db.run('UPDATE sync_entities SET seq = ? WHERE user_id = ? AND type = ? AND key = ?', [
         seq,
         userId,
         type,
@@ -143,48 +207,48 @@ export function forUser(db: Db, userId: string) {
       ]);
     },
     cursor: state,
-    changesAfter: (cursor: number, limit: number): Change[] =>
-      all(
-        'SELECT type, key, json, seq FROM sync_entities WHERE user_id = ? AND seq > ? ORDER BY seq LIMIT ?',
-        cursor,
-        limit,
+    changesAfter: async (cursor: number, limit: number): Promise<Change[]> =>
+      (
+        await all(
+          'SELECT type, key, json, seq FROM sync_entities WHERE user_id = ? AND seq > ? ORDER BY seq LIMIT ?',
+          cursor,
+          limit,
+        )
       ).map(change),
-    currentOf: (type: 'item' | 'directory', keys: readonly string[]): Change[] =>
-      all(
-        `SELECT type, key, json, seq FROM sync_entities WHERE user_id = ? AND type = ? AND json IS NOT NULL
-           AND key IN (SELECT value FROM json_each(?))`,
-        type,
-        JSON.stringify(keys),
-      ).map(change),
+    currentOf: async (type: 'item' | 'directory', keys: readonly string[]): Promise<Change[]> => {
+      const out: Change[] = [];
+      for (const part of chunks(keys)) {
+        const rows = await all(
+          `SELECT type, key, json, seq FROM sync_entities WHERE user_id = ? AND type = ? AND json IS NOT NULL
+             AND key IN ${marks(part.length)}`,
+          type,
+          ...part,
+        );
+        out.push(...rows.map(change));
+      }
+      return out;
+    },
     /** Reminders, exceptions, links and overlays of these items. */
-    recordsOf: (itemIds: readonly string[]): Change[] =>
-      all(
-        `SELECT type, key, json, seq FROM sync_entities WHERE user_id = ? AND json IS NOT NULL
-           AND type IN ('exception', 'alert', 'trackerLink', 'overlay')
-           AND COALESCE(json_extract(json, '$.itemId'), json_extract(json, '$.seriesId'))
-             IN (SELECT value FROM json_each(?))`,
-        JSON.stringify(itemIds),
-      ).map(change),
-    conflictsBetween: (after: number, upTo: number): Conflict[] =>
-      all(
-        'SELECT * FROM conflicts WHERE user_id = ? AND seq > ? AND seq <= ? ORDER BY seq',
-        after,
-        upTo,
-      ).map((r) => ({
-        id: String(r.id),
-        type: String(r.type) as EntityType,
-        key: String(r.key),
-        field: String(r.field),
-        kept: JSON.parse(String(r.kept)) as unknown,
-        lost: JSON.parse(String(r.lost)) as unknown,
-        deviceId: String(r.device_id),
-        createdAt: String(r.created_at),
-      })),
-    addConflict(c: Conflict): void {
-      run(
+    recordsOf: async (itemIds: readonly string[]): Promise<Change[]> => {
+      const out: Change[] = [];
+      const owner = `COALESCE(${db.jsonText('json', 'itemId')}, ${db.jsonText('json', 'seriesId')})`;
+      for (const part of chunks(itemIds)) {
+        const rows = await all(
+          `SELECT type, key, json, seq FROM sync_entities WHERE user_id = ? AND json IS NOT NULL
+             AND type IN ('exception', 'alert', 'trackerLink', 'overlay')
+             AND ${owner} IN ${marks(part.length)}`,
+          ...part,
+        );
+        out.push(...rows.map(change));
+      }
+      return out;
+    },
+    conflictsBetween,
+    async addConflict(c: Conflict): Promise<void> {
+      await run(
         'INSERT INTO conflicts(user_id, id, seq, type, key, field, kept, lost, device_id, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)',
         c.id,
-        nextSeq(),
+        await nextSeq(),
         c.type,
         c.key,
         c.field,
@@ -194,17 +258,17 @@ export function forUser(db: Db, userId: string) {
         c.createdAt,
       );
     },
-    opResult(opId: string): Row | undefined {
+    opResult(opId: string): Promise<Row | undefined> {
       return get('SELECT * FROM sync_ops WHERE user_id = ? AND op_id = ?', opId);
     },
-    saveOpResult(
+    async saveOpResult(
       opId: string,
       status: string,
       code: string | undefined,
       message: string | undefined,
       now: number,
-    ): void {
-      run(
+    ): Promise<void> {
+      await run(
         'INSERT INTO sync_ops(user_id, op_id, status, code, message, at) VALUES (?,?,?,?,?,?)',
         opId,
         status,
@@ -213,33 +277,43 @@ export function forUser(db: Db, userId: string) {
         now,
       );
     },
-    aliases: (): [string, string][] =>
-      all('SELECT from_id, to_id FROM sync_aliases WHERE user_id = ?').map((r) => [
+    aliases: async (): Promise<[string, string][]> =>
+      (await all('SELECT from_id, to_id FROM sync_aliases WHERE user_id = ?')).map((r) => [
         String(r.from_id),
         String(r.to_id),
       ]),
-    saveAlias(from: string, to: string): void {
-      run('INSERT OR REPLACE INTO sync_aliases(user_id, from_id, to_id) VALUES (?,?,?)', from, to);
+    async saveAlias(from: string, to: string): Promise<void> {
+      await run(
+        `INSERT INTO sync_aliases(user_id, from_id, to_id) VALUES (?,?,?)
+         ON CONFLICT(user_id, from_id) DO UPDATE SET to_id = excluded.to_id`,
+        from,
+        to,
+      );
     },
     /** Forgets old tombstones and receipts; devices further behind must start over. */
-    prune(before: number): void {
-      db.transaction(() => {
-        const r = get(
-          'SELECT MAX(seq) AS s FROM sync_entities WHERE user_id = ? AND json IS NULL AND changed_at < ?',
-          before,
-        );
-        if (typeof r?.s === 'number') {
-          db.run('UPDATE sync_state SET pruned_seq = MAX(pruned_seq, ?) WHERE user_id = ?', [
-            r.s,
-            userId,
-          ]);
-          run(
-            'DELETE FROM sync_entities WHERE user_id = ? AND json IS NULL AND changed_at < ?',
-            before,
+    prune(before: number): Promise<void> {
+      return db.transaction(
+        async (tx) => {
+          const mine = records(tx, userId);
+          const r = await tx.get(
+            'SELECT MAX(seq) AS s FROM sync_entities WHERE user_id = ? AND json IS NULL AND changed_at < ?',
+            [userId, before],
           );
-        }
-        run('DELETE FROM sync_ops WHERE user_id = ? AND at < ?', before);
-      });
+          if (typeof r?.s === 'number') {
+            const { pruned } = await mine.cursor();
+            await tx.run('UPDATE sync_state SET pruned_seq = ? WHERE user_id = ?', [
+              Math.max(pruned, r.s),
+              userId,
+            ]);
+            await tx.run(
+              'DELETE FROM sync_entities WHERE user_id = ? AND json IS NULL AND changed_at < ?',
+              [userId, before],
+            );
+          }
+          await tx.run('DELETE FROM sync_ops WHERE user_id = ? AND at < ?', [userId, before]);
+        },
+        { lock: `user:${userId}` },
+      );
     },
 
     // ---- what is coming up --------------------------------------------------------------------
@@ -247,9 +321,9 @@ export function forUser(db: Db, userId: string) {
      * Single events and tasks that start between `from` and `to`, soonest first. Repeating ones are
      * left out: working out their days is the apps' job, not the server's.
      */
-    upcoming(from: number, to: number, limit: number): Upcoming[] {
+    async upcoming(from: number, to: number, limit: number): Promise<Upcoming[]> {
       const found: Upcoming[] = [];
-      for (const r of all(
+      for (const r of await all(
         "SELECT json FROM sync_entities WHERE user_id = ? AND type = 'item' AND json IS NOT NULL",
       )) {
         const i = JSON.parse(String(r.json)) as Partial<Item>;
@@ -278,36 +352,26 @@ export function forUser(db: Db, userId: string) {
     },
 
     // ---- devices ------------------------------------------------------------------------------
-    devices: (): DeviceInfo[] =>
-      all('SELECT * FROM devices WHERE user_id = ? AND revoked_at IS NULL ORDER BY created_at').map(
-        (r) => ({
-          id: String(r.id),
-          name: String(r.name),
-          platform: String(r.platform),
-          createdAt: Number(r.created_at),
-          lastSeenAt: Number(r.last_seen_at),
-        }),
-      ),
-    renameDevice: (id: string, name: string): boolean =>
-      db.run('UPDATE devices SET name = ? WHERE user_id = ? AND id = ?', [name, userId, id]) > 0,
-    revokeDevice(id: string, wipe: boolean, now: number): boolean {
+    devices,
+    renameDevice: async (id: string, name: string): Promise<boolean> =>
+      (await db.run('UPDATE devices SET name = ? WHERE user_id = ? AND id = ?', [
+        name,
+        userId,
+        id,
+      ])) > 0,
+    async revokeDevice(id: string, wipe: boolean, now: number): Promise<boolean> {
       return (
-        db.run(
+        (await db.run(
           'UPDATE devices SET revoked_at = ?, wipe = ? WHERE user_id = ? AND id = ? AND revoked_at IS NULL',
           [now, wipe ? 1 : 0, userId, id],
-        ) > 0
+        )) > 0
       );
     },
 
     // ---- extensions ---------------------------------------------------------------------------
-    installations: (): { id: string; data: unknown; updatedAt: number }[] =>
-      all('SELECT * FROM installations WHERE user_id = ? ORDER BY id').map((r) => ({
-        id: String(r.id),
-        data: JSON.parse(String(r.json)) as unknown,
-        updatedAt: Number(r.updated_at),
-      })),
-    putInstallation(id: string, data: unknown, now: number): void {
-      run(
+    installations,
+    async putInstallation(id: string, data: unknown, now: number): Promise<void> {
+      await run(
         `INSERT INTO installations(user_id, id, json, updated_at) VALUES (?,?,?,?)
          ON CONFLICT(user_id, id) DO UPDATE SET json=excluded.json, updated_at=excluded.updated_at`,
         id,
@@ -315,40 +379,51 @@ export function forUser(db: Db, userId: string) {
         now,
       );
     },
-    removeInstallation: (id: string): boolean =>
-      run('DELETE FROM installations WHERE user_id = ? AND id = ?', id) > 0,
+    removeInstallation: async (id: string): Promise<boolean> =>
+      (await run('DELETE FROM installations WHERE user_id = ? AND id = ?', id)) > 0,
     /** One device at a time runs a given background job (decision K6). */
-    lease(installationId: string, jobId: string, deviceId: string, now: number, ttlMs: number) {
-      return db.transaction(() => {
-        const r = get(
-          'SELECT device_id, expires_at FROM job_leases WHERE user_id = ? AND installation_id = ? AND job_id = ?',
-          installationId,
-          jobId,
-        );
-        if (r !== undefined && r.device_id !== deviceId && Number(r.expires_at) > now) {
-          return { granted: false, holder: String(r.device_id), expiresAt: Number(r.expires_at) };
-        }
-        run(
-          'INSERT OR REPLACE INTO job_leases(user_id, installation_id, job_id, device_id, expires_at) VALUES (?,?,?,?,?)',
-          installationId,
-          jobId,
-          deviceId,
-          now + ttlMs,
-        );
-        return { granted: true, holder: deviceId, expiresAt: now + ttlMs };
-      });
+    lease(
+      installationId: string,
+      jobId: string,
+      deviceId: string,
+      now: number,
+      ttlMs: number,
+    ): Promise<{ granted: boolean; holder: string; expiresAt: number }> {
+      return db.transaction(
+        async (tx) => {
+          const r = await tx.get(
+            'SELECT device_id, expires_at FROM job_leases WHERE user_id = ? AND installation_id = ? AND job_id = ?',
+            [userId, installationId, jobId],
+          );
+          if (r !== undefined && r.device_id !== deviceId && Number(r.expires_at) > now) {
+            return { granted: false, holder: String(r.device_id), expiresAt: Number(r.expires_at) };
+          }
+          await tx.run(
+            `INSERT INTO job_leases(user_id, installation_id, job_id, device_id, expires_at) VALUES (?,?,?,?,?)
+             ON CONFLICT(user_id, installation_id, job_id)
+             DO UPDATE SET device_id = excluded.device_id, expires_at = excluded.expires_at`,
+            [userId, installationId, jobId, deviceId, now + ttlMs],
+          );
+          return { granted: true, holder: deviceId, expiresAt: now + ttlMs };
+        },
+        { lock: `user:${userId}` },
+      );
     },
 
     // ---- files --------------------------------------------------------------------------------
-    file(sha256: string): { size: number; mime: string } | undefined {
-      const r = get('SELECT size, mime FROM files WHERE user_id = ? AND sha256 = ?', sha256);
+    async file(sha256: string): Promise<{ size: number; mime: string } | undefined> {
+      const r = await get('SELECT size, mime FROM files WHERE user_id = ? AND sha256 = ?', sha256);
       return r === undefined ? undefined : { size: Number(r.size), mime: String(r.mime) };
     },
-    filesBytes: (): number =>
-      Number(get('SELECT COALESCE(SUM(size), 0) AS n FROM files WHERE user_id = ?')?.n ?? 0),
-    addFile(sha256: string, size: number, mime: string, now: number): void {
-      run(
-        'INSERT OR IGNORE INTO files(user_id, sha256, size, mime, created_at) VALUES (?,?,?,?,?)',
+    fileHashes: async (): Promise<string[]> =>
+      (await all('SELECT sha256 FROM files WHERE user_id = ?')).map((r) => String(r.sha256)),
+    filesBytes: async (): Promise<number> =>
+      Number(
+        (await get('SELECT COALESCE(SUM(size), 0) AS n FROM files WHERE user_id = ?'))?.n ?? 0,
+      ),
+    async addFile(sha256: string, size: number, mime: string, now: number): Promise<void> {
+      await run(
+        'INSERT INTO files(user_id, sha256, size, mime, created_at) VALUES (?,?,?,?,?) ON CONFLICT DO NOTHING',
         sha256,
         size,
         mime,
@@ -357,19 +432,48 @@ export function forUser(db: Db, userId: string) {
     },
 
     // ---- AI usage -----------------------------------------------------------------------------
-    aiRequests: (day: string, bucket: string): number =>
+    aiRequests: async (day: string, bucket: string): Promise<number> =>
       Number(
-        get(
-          'SELECT requests FROM ai_usage WHERE user_id = ? AND day = ? AND bucket = ?',
-          day,
-          bucket,
+        (
+          await get(
+            'SELECT requests FROM ai_usage WHERE user_id = ? AND day = ? AND bucket = ?',
+            day,
+            bucket,
+          )
         )?.requests ?? 0,
       ),
-    aiRecord(day: string, bucket: string, requests: number, input: number, output: number): void {
-      run(
+    /** Takes one unit of a day's allowance; the units left, or undefined when none were. */
+    aiCharge(day: string, bucket: string, limit: number): Promise<number | undefined> {
+      return db.transaction(
+        async (tx) => {
+          const r = await tx.get(
+            'SELECT requests FROM ai_usage WHERE user_id = ? AND day = ? AND bucket = ?',
+            [userId, day, bucket],
+          );
+          const used = Number(r?.requests ?? 0);
+          if (used >= limit) return undefined;
+          await tx.run(
+            `INSERT INTO ai_usage(user_id, day, bucket, requests) VALUES (?,?,?,1)
+             ON CONFLICT(user_id, day, bucket) DO UPDATE SET requests = ai_usage.requests + 1`,
+            [userId, day, bucket],
+          );
+          return limit - used - 1;
+        },
+        { lock: `user:${userId}` },
+      );
+    },
+    async aiRecord(
+      day: string,
+      bucket: string,
+      requests: number,
+      input: number,
+      output: number,
+    ): Promise<void> {
+      await run(
         `INSERT INTO ai_usage(user_id, day, bucket, requests, input_tokens, output_tokens) VALUES (?,?,?,?,?,?)
-         ON CONFLICT(user_id, day, bucket) DO UPDATE SET requests = requests + excluded.requests,
-           input_tokens = input_tokens + excluded.input_tokens, output_tokens = output_tokens + excluded.output_tokens`,
+         ON CONFLICT(user_id, day, bucket) DO UPDATE SET requests = ai_usage.requests + excluded.requests,
+           input_tokens = ai_usage.input_tokens + excluded.input_tokens,
+           output_tokens = ai_usage.output_tokens + excluded.output_tokens`,
         day,
         bucket,
         requests,
@@ -377,78 +481,87 @@ export function forUser(db: Db, userId: string) {
         output,
       );
     },
-    aiUsage: (day: string) =>
+    aiUsage: (day: string): Promise<Row[]> =>
       all(
         'SELECT bucket, requests, input_tokens, output_tokens FROM ai_usage WHERE user_id = ? AND day = ?',
         day,
       ),
     /** Counts a model call within one turn; returns the call number, or undefined if it is over. */
-    aiTurn(turnId: string, now: number, maxCalls: number, maxMs: number): number | undefined {
-      return db.transaction(() => {
-        const r = get(
-          'SELECT calls, started_at FROM ai_turns WHERE user_id = ? AND turn_id = ?',
-          turnId,
-        );
-        const calls = Number(r?.calls ?? 0) + 1;
-        if (calls > maxCalls || (r !== undefined && now - Number(r.started_at) > maxMs)) {
-          return undefined;
-        }
-        run(
-          'INSERT OR REPLACE INTO ai_turns(user_id, turn_id, calls, started_at) VALUES (?,?,?,?)',
-          turnId,
-          calls,
-          Number(r?.started_at ?? now),
-        );
-        return calls;
-      });
+    aiTurn(
+      turnId: string,
+      now: number,
+      maxCalls: number,
+      maxMs: number,
+    ): Promise<number | undefined> {
+      return db.transaction(
+        async (tx) => {
+          const r = await tx.get(
+            'SELECT calls, started_at FROM ai_turns WHERE user_id = ? AND turn_id = ?',
+            [userId, turnId],
+          );
+          const calls = Number(r?.calls ?? 0) + 1;
+          if (calls > maxCalls || (r !== undefined && now - Number(r.started_at) > maxMs)) {
+            return undefined;
+          }
+          await tx.run(
+            `INSERT INTO ai_turns(user_id, turn_id, calls, started_at) VALUES (?,?,?,?)
+             ON CONFLICT(user_id, turn_id) DO UPDATE SET calls = excluded.calls, started_at = excluded.started_at`,
+            [userId, turnId, calls, Number(r?.started_at ?? now)],
+          );
+          return calls;
+        },
+        { lock: `user:${userId}` },
+      );
     },
 
     // ---- account ------------------------------------------------------------------------------
-    exportData() {
-      return {
-        entities: all(
+    async exportData() {
+      const entities = (
+        await all(
           'SELECT type, key, json, seq FROM sync_entities WHERE user_id = ? AND json IS NOT NULL ORDER BY seq',
-        ).map(change),
-        conflicts: this.conflictsBetween(0, state().seq),
-        installations: this.installations(),
-        devices: this.devices(),
-        conversations: all(
-          'SELECT json FROM assistant_threads WHERE user_id = ? AND json IS NOT NULL ORDER BY changed_at',
+        )
+      ).map(change);
+      return {
+        entities,
+        conflicts: await conflictsBetween(0, (await state()).seq),
+        installations: await installations(),
+        devices: await devices(),
+        conversations: (
+          await all(
+            'SELECT json FROM assistant_threads WHERE user_id = ? AND json IS NOT NULL ORDER BY changed_at',
+          )
         ).map((r) => JSON.parse(String(r.json)) as unknown),
-        files: all('SELECT sha256, size, mime FROM files WHERE user_id = ?'),
+        files: await all('SELECT sha256, size, mime FROM files WHERE user_id = ?'),
       };
     },
     /** Where the person put their tabs: one document, replaced as a whole (prompt 15 §8). */
-    layout(): { rev: number; layout: unknown } | undefined {
-      const row = get('SELECT json, rev FROM user_layout WHERE user_id = ?');
-      return row === undefined
-        ? undefined
-        : { rev: Number(row.rev), layout: JSON.parse(String(row.json)) as unknown };
-    },
-    saveLayout(layout: unknown): number {
-      const rev = (this.layout()?.rev ?? 0) + 1;
-      run(
-        'INSERT OR REPLACE INTO user_layout(user_id, json, rev) VALUES (?, ?, ?)',
-        JSON.stringify(layout),
-        rev,
+    layout,
+    async saveLayout(document: unknown): Promise<number> {
+      const r = await get(
+        `INSERT INTO user_layout(user_id, json, rev) VALUES (?, ?, 1)
+         ON CONFLICT(user_id) DO UPDATE SET json = excluded.json, rev = user_layout.rev + 1
+         RETURNING rev`,
+        JSON.stringify(document),
       );
-      return rev;
+      return Number(r?.rev);
     },
     /**
      * Assistant conversations, one document each. A deleted one stays as an empty row, so the
      * person's other devices learn to drop it instead of sending it back.
      */
-    chats(): { id: string; changedAt: number; deleted: boolean }[] {
-      return all(
-        'SELECT id, changed_at, json IS NULL AS gone FROM assistant_threads WHERE user_id = ? ORDER BY changed_at DESC',
+    async chats(): Promise<{ id: string; changedAt: number; deleted: boolean }[]> {
+      return (
+        await all(
+          'SELECT id, changed_at, CASE WHEN json IS NULL THEN 1 ELSE 0 END AS gone FROM assistant_threads WHERE user_id = ? ORDER BY changed_at DESC',
+        )
       ).map((r) => ({
         id: String(r.id),
         changedAt: Number(r.changed_at),
         deleted: Number(r.gone) === 1,
       }));
     },
-    chat(id: string): { changedAt: number; data: unknown } | undefined {
-      const row = get(
+    async chat(id: string): Promise<{ changedAt: number; data: unknown } | undefined> {
+      const row = await get(
         'SELECT changed_at, json FROM assistant_threads WHERE user_id = ? AND id = ? AND json IS NOT NULL',
         id,
       );
@@ -457,8 +570,8 @@ export function forUser(db: Db, userId: string) {
         : { changedAt: Number(row.changed_at), data: JSON.parse(String(row.json)) as unknown };
     },
     /** Stores a conversation (`null` deletes it) unless a newer change is already there. */
-    saveChat(id: string, changedAt: number, data: unknown): void {
-      run(
+    async saveChat(id: string, changedAt: number, data: unknown): Promise<void> {
+      await run(
         `INSERT INTO assistant_threads(user_id, id, changed_at, json) VALUES (?, ?, ?, ?)
          ON CONFLICT(user_id, id) DO UPDATE SET changed_at = excluded.changed_at, json = excluded.json
          WHERE excluded.changed_at >= assistant_threads.changed_at`,
@@ -466,36 +579,49 @@ export function forUser(db: Db, userId: string) {
         changedAt,
         data === null ? null : JSON.stringify(data),
       );
-      run(
-        `DELETE FROM assistant_threads WHERE user_id = ? AND id IN (
+      await run(
+        `DELETE FROM assistant_threads WHERE user_id = ? AND id NOT IN (
            SELECT id FROM assistant_threads WHERE user_id = ? ORDER BY changed_at DESC
-           LIMIT -1 OFFSET ${String(MAX_CHAT_ROWS)})`,
+           LIMIT ${String(MAX_CHAT_ROWS)})`,
         userId,
       );
     },
-    deleteEverything(): void {
-      db.transaction(() => {
-        for (const table of [
-          'devices',
-          'refresh_used',
-          'auth_codes',
-          'sync_state',
-          'sync_entities',
-          'sync_ops',
-          'sync_aliases',
-          'conflicts',
-          'installations',
-          'job_leases',
-          'files',
-          'ai_usage',
-          'ai_turns',
-          'user_layout',
-          'assistant_threads',
-        ]) {
-          run(`DELETE FROM ${table} WHERE user_id = ?`);
-        }
-      });
+    deleteEverything(): Promise<void> {
+      return db.transaction(
+        async (tx) => {
+          for (const table of [
+            'devices',
+            'refresh_used',
+            'auth_codes',
+            'sync_state',
+            'sync_entities',
+            'sync_ops',
+            'sync_aliases',
+            'conflicts',
+            'installations',
+            'job_leases',
+            'files',
+            'ai_usage',
+            'ai_turns',
+            'user_layout',
+            'assistant_threads',
+          ]) {
+            await tx.run(`DELETE FROM ${table} WHERE user_id = ?`, [userId]);
+          }
+        },
+        { lock: `user:${userId}` },
+      );
     },
+  };
+}
+
+/** One account's data. `transaction` runs a function atomically, with the data of that moment. */
+// eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types -- the shape is the contract
+export function forUser(db: Db, userId: string) {
+  return {
+    ...records(db, userId),
+    transaction: <T>(fn: (data: UserRecords) => Promise<T>): Promise<T> =>
+      db.transaction((tx) => fn(records(tx, userId)), { lock: `user:${userId}` }),
   };
 }
 
@@ -508,19 +634,23 @@ export interface Upcoming {
   readonly zone: string;
 }
 
+/** One account's data, on a plain connection. */
 export type UserData = ReturnType<typeof forUser>;
+/** The same, inside a transaction: what a function handed to `transaction` sees. */
+export type UserRecords = ReturnType<typeof records>;
 
 /** The few things that span accounts: the AI kill switch and housekeeping. */
 // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types -- the shape is the contract
 export function allUsers(db: Db) {
   return {
-    aiRequests: (day: string): number =>
+    aiRequests: async (day: string): Promise<number> =>
       Number(
-        db.get('SELECT COALESCE(SUM(requests), 0) AS n FROM ai_usage WHERE day = ?', [day])?.n ?? 0,
+        (await db.get('SELECT COALESCE(SUM(requests), 0) AS n FROM ai_usage WHERE day = ?', [day]))
+          ?.n ?? 0,
       ),
-    prune(before: number): void {
-      for (const r of db.all('SELECT user_id FROM sync_state')) {
-        forUser(db, String(r.user_id)).prune(before);
+    async prune(before: number): Promise<void> {
+      for (const r of await db.all('SELECT user_id FROM sync_state')) {
+        await forUser(db, String(r.user_id)).prune(before);
       }
     },
   };

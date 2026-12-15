@@ -14,7 +14,7 @@ import { createAccounts, readAccessToken, type Mailer } from './auth.js';
 import { mailerFor } from './mail.js';
 import { retireOldData } from './retire.js';
 import type { Config } from './config.js';
-import { openDb } from './data/db.js';
+import { openStorage, type Storage } from './storage/index.js';
 import { devicesStore } from './data/devices.js';
 import { allUsers, forUser } from './data/user.js';
 import { eventHub, type Deps } from './deps.js';
@@ -48,6 +48,8 @@ export interface Options {
   readonly reach?: Reach;
   /** The built web app, when there is one. */
   readonly webDir?: string;
+  /** Storage that is already open (tests); otherwise it is opened from the settings. */
+  readonly storage?: Storage;
 }
 
 // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types -- the shape is the contract
@@ -55,11 +57,12 @@ export async function createServer(config: Config, options: Options = {}) {
   const now = options.now ?? Date.now;
   const retired = retireOldData(config.dataDir, now());
   if (retired !== undefined) log(`Old accounts and data were moved to ${retired}.`);
-  const db = openDb(join(config.dataDir, 'chrono-server.db'));
+  const storage = options.storage ?? (await openStorage(config));
+  const db = storage.main;
   const mail = options.mail ?? mailerFor(config);
-  const accounts = await createAccounts(config, mail, 'user');
-  const devAccounts = await createAccounts(config, mail, 'dev');
-  const admins = createAdmins(config, mail, now);
+  const accounts = await createAccounts(config, mail, storage, 'user');
+  const devAccounts = await createAccounts(config, mail, storage, 'dev');
+  const admins = await createAdmins(config, mail, storage, now);
   const system = allUsers(db);
   const deps: Deps = {
     config,
@@ -74,14 +77,15 @@ export async function createServer(config: Config, options: Options = {}) {
     events: eventHub(),
     gateway: new Gateway(options.providers ?? configuredProviders(config), now),
     transcribe: options.transcribe ?? transcriber(config),
-    market: marketStore(db, config.dataDir, now),
+    market: await marketStore(db, storage.blobs, now),
+    blobs: storage.blobs,
     shared: sharedCache(options.reach ?? internet, now, EXT_COMPAT_VERSION),
     limit: rateLimiter(now),
     now,
     allUsersAiRequests: system.aiRequests,
   };
-  system.prune(now() - TOMBSTONE_TTL_MS);
-  admins.prune();
+  await system.prune(now() - TOMBSTONE_TTL_MS);
+  await admins.prune();
 
   const app = new Hono<Env>();
   app.use('*', async (c, next) => {
@@ -146,7 +150,7 @@ export async function createServer(config: Config, options: Options = {}) {
     const token = header.startsWith('Bearer ') ? header.slice(7) : '';
     const session = readAccessToken(config.secret, token, now());
     if (session === undefined) throw new ApiError(401, 'UNAUTHENTICATED', 'Sign in first.');
-    const status = deps.devices.status(session);
+    const status = await deps.devices.status(session);
     if (status !== 'active') {
       throw status === 'wipe'
         ? new ApiError(401, 'DEVICE_WIPE', 'This device was removed and asked to erase.')
@@ -167,11 +171,17 @@ export async function createServer(config: Config, options: Options = {}) {
   return {
     app,
     deps,
-    close(): void {
-      accounts.close();
-      devAccounts.close();
-      admins.close();
-      db.close();
+    storage,
+    async close(): Promise<void> {
+      await storage.close();
+    },
+    /** Stopping for good: one last backup, then close. */
+    async shutdown(): Promise<void> {
+      try {
+        await storage.backupNow();
+      } finally {
+        await storage.close();
+      }
     },
   };
 }

@@ -1,32 +1,6 @@
-/** The only place the server touches its database driver (libSQL; a local file for now). */
-import Database from 'libsql';
-
-export type SqlValue = string | number | null;
-export type Row = Record<string, unknown>;
-
-export interface Db {
-  all<T extends Row = Row>(sql: string, params?: readonly SqlValue[]): T[];
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- caller states the row shape
-  get<T extends Row = Row>(sql: string, params?: readonly SqlValue[]): T | undefined;
-  run(sql: string, params?: readonly SqlValue[]): number;
-  /** `BEGIN IMMEDIATE … COMMIT`, rolled back if `fn` throws. Not re-entrant. */
-  transaction<T>(fn: () => T): T;
-  close(): void;
-}
-
-interface Statement {
-  all(...p: unknown[]): unknown[];
-  get(...p: unknown[]): unknown;
-  run(...p: unknown[]): { changes: number };
-}
-interface Handle {
-  exec(sql: string): void;
-  prepare(sql: string): Statement;
-  close(): void;
-}
-
+/** The server's tables, written once for SQLite; a Postgres server gets them translated. */
 /** Every user-owned table starts with `user_id`; queries go through `forUser` (decision K4). */
-const SCHEMA = `
+export const SCHEMA = `
 CREATE TABLE IF NOT EXISTS auth_flows (
   id TEXT PRIMARY KEY, challenge TEXT NOT NULL, state TEXT NOT NULL, redirect_uri TEXT NOT NULL,
   device_name TEXT NOT NULL, platform TEXT NOT NULL, expires_at INTEGER NOT NULL
@@ -134,43 +108,3 @@ CREATE TABLE IF NOT EXISTS ai_turns (
   PRIMARY KEY (user_id, turn_id)
 );
 `;
-
-export function openDb(path: string): Db {
-  const raw = new Database(path) as unknown as Handle;
-  raw.exec('PRAGMA journal_mode = WAL');
-  raw.exec('PRAGMA busy_timeout = 5000');
-  raw.exec('PRAGMA synchronous = NORMAL');
-  raw.exec(SCHEMA);
-  const cache = new Map<string, Statement>();
-  const stmt = (sql: string): Statement => {
-    let s = cache.get(sql);
-    if (s === undefined) {
-      s = raw.prepare(sql);
-      cache.set(sql, s);
-    }
-    return s;
-  };
-  return {
-    all: <T extends Row>(sql: string, params: readonly SqlValue[] = []) =>
-      stmt(sql).all(...params) as T[],
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- see `Db.get`
-    get: <T extends Row>(sql: string, params: readonly SqlValue[] = []) =>
-      stmt(sql).get(...params) as T | undefined,
-    run: (sql, params = []) => stmt(sql).run(...params).changes,
-    transaction: <T>(fn: () => T): T => {
-      raw.exec('BEGIN IMMEDIATE');
-      try {
-        const out = fn();
-        raw.exec('COMMIT');
-        return out;
-      } catch (e) {
-        raw.exec('ROLLBACK');
-        throw e;
-      }
-    },
-    close: () => {
-      cache.clear();
-      raw.close();
-    },
-  };
-}

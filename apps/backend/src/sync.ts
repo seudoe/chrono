@@ -1,16 +1,18 @@
 /** Server side of sync (prompt 08 §5): apply a device's changes, hand out what is new. */
 import { log } from './log.js';
-import type { EntityType, Operation } from '@chrono/core';
+import type { Directory, EntityType, Item, Operation } from '@chrono/core';
 import {
   type Change,
   mergeOp,
+  type Merged,
   parseOperation,
   type PullPage,
   type PushResult,
   type PushStatus,
+  type SyncView,
 } from '@chrono/sync';
 import { randomUUID } from 'node:crypto';
-import { isValidEntity, type UserData } from './data/user.js';
+import { isValidEntity, type Lookups, type UserData, type UserRecords } from './data/user.js';
 
 /** Points an operation at the item that survived when two devices created the same thing. */
 function redirect(op: Operation, aliases: readonly [string, string][]): Operation {
@@ -33,8 +35,86 @@ function named(op: Operation): [EntityType, string][] {
   return list;
 }
 
-function applyOne(user: UserData, deviceId: string, op: Operation, now: number): PushResult {
-  const seen = user.opResult(op.opId);
+/** The merge asks for what it needs and is run again once that has been fetched. */
+class Missing extends Error {
+  constructor(readonly fetch: () => Promise<void>) {
+    super('data for the merge is not loaded yet');
+  }
+}
+
+/**
+ * `mergeOp` is a plain function that reads the account through a synchronous view, because the
+ * apps use it too. A database cannot answer synchronously, so the view answers from what is
+ * loaded, says what is missing, and the merge (which changes nothing until it is done) runs again.
+ */
+export async function merged(lookups: Lookups, op: Operation): Promise<Merged> {
+  const entities = new Map<string, object | undefined>();
+  const inFolder = new Map<string, Item[]>();
+  const external = new Map<string, Item | undefined>();
+  let folders: Directory[] | undefined;
+  const need = <T>(has: boolean, load: () => Promise<void>, value: () => T): T => {
+    if (!has) throw new Missing(load);
+    return value();
+  };
+  const view: SyncView = {
+    get(type, key) {
+      const id = `${type}\n${key}`;
+      return need(
+        entities.has(id),
+        async () => {
+          entities.set(id, await lookups.entity(type, key));
+        },
+        () => entities.get(id),
+      );
+    },
+    directories: () =>
+      need(
+        folders !== undefined,
+        async () => {
+          folders = await lookups.directories();
+        },
+        () => folders ?? [],
+      ),
+    itemsIn(ids) {
+      const wanted = [...ids];
+      return wanted.flatMap((id) =>
+        need(
+          inFolder.has(id),
+          async () => {
+            inFolder.set(id, await lookups.itemsInDirectory(id));
+          },
+          () => inFolder.get(id) ?? [],
+        ),
+      );
+    },
+    findExternal(extensionId, externalId) {
+      const id = `${extensionId}\n${externalId}`;
+      return need(
+        external.has(id),
+        async () => {
+          external.set(id, await lookups.findExternal(extensionId, externalId));
+        },
+        () => external.get(id),
+      );
+    },
+  };
+  for (;;) {
+    try {
+      return mergeOp(view, op);
+    } catch (error) {
+      if (!(error instanceof Missing)) throw error;
+      await error.fetch();
+    }
+  }
+}
+
+async function applyOne(
+  user: UserRecords,
+  deviceId: string,
+  op: Operation,
+  now: number,
+): Promise<PushResult> {
+  const seen = await user.opResult(op.opId);
   if (seen !== undefined) {
     return {
       opId: op.opId,
@@ -43,11 +123,11 @@ function applyOne(user: UserData, deviceId: string, op: Operation, now: number):
       ...(typeof seen.message === 'string' ? { message: seen.message } : {}),
     };
   }
-  const target = redirect(op, user.aliases());
-  let merged = mergeOp(user.view, target);
-  const invalid = merged.writes.find((w) => w.entity !== null && !isValidEntity(w.type, w.entity));
+  const target = redirect(op, await user.aliases());
+  let outcome = await merged(user.lookups, target);
+  const invalid = outcome.writes.find((w) => w.entity !== null && !isValidEntity(w.type, w.entity));
   if (invalid !== undefined) {
-    merged = {
+    outcome = {
       status: 'rejected',
       writes: [],
       conflicts: [],
@@ -55,63 +135,66 @@ function applyOne(user: UserData, deviceId: string, op: Operation, now: number):
       message: `The ${invalid.type} is not valid.`,
     };
   }
-  for (const w of merged.writes) user.put(w, now);
-  if (merged.alias !== undefined) user.saveAlias(merged.alias.from, merged.alias.to);
-  for (const c of merged.conflicts) {
-    user.addConflict({ ...c, id: randomUUID(), deviceId, createdAt: op.createdAt });
+  for (const w of outcome.writes) await user.put(w, now);
+  if (outcome.alias !== undefined) await user.saveAlias(outcome.alias.from, outcome.alias.to);
+  for (const c of outcome.conflicts) {
+    await user.addConflict({ ...c, id: randomUUID(), deviceId, createdAt: op.createdAt });
   }
   // The sender applied this change to its own copy. Send back everything it named that the
   // server did not just write, so a different outcome here reaches that device too.
-  const written = new Set(merged.writes.map((w) => `${w.type} ${w.key}`));
+  const written = new Set(outcome.writes.map((w) => `${w.type} ${w.key}`));
   for (const [type, key] of named(target)) {
-    if (!written.has(`${type} ${key}`)) user.resend(type, key);
+    if (!written.has(`${type} ${key}`)) await user.resend(type, key);
   }
-  user.saveOpResult(op.opId, merged.status, merged.code, merged.message, now);
+  await user.saveOpResult(op.opId, outcome.status, outcome.code, outcome.message, now);
   return {
     opId: op.opId,
-    status: merged.status,
-    ...(merged.code === undefined ? {} : { code: merged.code }),
-    ...(merged.message === undefined ? {} : { message: merged.message }),
+    status: outcome.status,
+    ...(outcome.code === undefined ? {} : { code: outcome.code }),
+    ...(outcome.message === undefined ? {} : { message: outcome.message }),
   };
 }
 
 /** One transaction per operation: a bad one is reported and the rest still apply. */
-export function push(
+export async function push(
   user: UserData,
   deviceId: string,
   ops: readonly unknown[],
   now: number,
-): PushResult[] {
-  return ops.map((raw) => {
+): Promise<PushResult[]> {
+  const results: PushResult[] = [];
+  for (const raw of ops) {
     const op = parseOperation(raw);
     if (op === undefined) {
       const opId = (raw as { opId?: unknown } | null)?.opId;
-      return {
+      results.push({
         opId: typeof opId === 'string' ? opId : '',
         status: 'rejected',
         code: 'VALIDATION',
         message: 'The change is not in a known format.',
-      };
+      });
+      continue;
     }
     try {
-      return user.transaction(() => applyOne(user, deviceId, op, now));
+      results.push(await user.transaction((mine) => applyOne(mine, deviceId, op, now)));
     } catch (error) {
       log('sync: could not apply an operation', op.kind, error);
-      return {
+      results.push({
         opId: op.opId,
         status: 'rejected',
         code: 'INTERNAL',
         message: 'The server could not apply this change.',
-      };
+      });
     }
-  });
+  }
+  return results;
 }
 
 /**
  * A page also carries what its entries lean on (their item, folders, reminders), because the device
  * may not have it: it can be on a later page, or gone since the device emptied its trash.
  */
-function withRelated(user: UserData, page: readonly Change[]): Change[] {
+async function withRelated(user: UserData, page: readonly Change[]): Promise<Change[]> {
   const out = new Map(page.map((c) => [`${c.type} ${c.key}`, c]));
   const add = (more: readonly Change[]): void => {
     for (const c of more) if (!out.has(`${c.type} ${c.key}`)) out.set(`${c.type} ${c.key}`, c);
@@ -124,29 +207,33 @@ function withRelated(user: UserData, page: readonly Change[]): Change[] {
     ...new Set([...changes].flatMap((c) => field(c, name) ?? [])),
   ];
 
-  add(user.currentOf('item', [...found('itemId', page), ...found('seriesId', page)]));
+  add(await user.currentOf('item', [...found('itemId', page), ...found('seriesId', page)]));
   const items = [...out.values()].filter((c) => c.type === 'item' && c.entity !== null);
-  add(user.recordsOf(items.map((c) => c.key)));
+  add(await user.recordsOf(items.map((c) => c.key)));
   let wanted = [...found('directoryId', items), ...found('parentId', page)];
   while (wanted.length > 0) {
-    const folders = user.currentOf('directory', wanted);
+    const folders = await user.currentOf('directory', wanted);
     add(folders);
     wanted = found('parentId', folders).filter((id) => !out.has(`directory ${id}`));
   }
   return [...out.values()];
 }
 
-export function pull(user: UserData, cursor: number, limit: number): PullPage | 'resync' {
-  const { seq, pruned } = user.cursor();
+export async function pull(
+  user: UserData,
+  cursor: number,
+  limit: number,
+): Promise<PullPage | 'resync'> {
+  const { seq, pruned } = await user.cursor();
   // A cursor from the future means the server's data was replaced.
   if ((cursor > 0 && cursor < pruned) || cursor > seq) return 'resync';
-  const rows = user.changesAfter(cursor, limit + 1);
+  const rows = await user.changesAfter(cursor, limit + 1);
   const hasMore = rows.length > limit;
   const changes = hasMore ? rows.slice(0, limit) : rows;
   const nextCursor = hasMore ? (changes.at(-1)?.seq ?? cursor) : seq;
   return {
-    changes: withRelated(user, changes),
-    conflicts: user.conflictsBetween(cursor, nextCursor),
+    changes: await withRelated(user, changes),
+    conflicts: await user.conflictsBetween(cursor, nextCursor),
     nextCursor,
     hasMore,
   };

@@ -7,11 +7,9 @@ import { Hono, type Context } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { except } from 'hono/combine';
 import { secureHeaders } from 'hono/secure-headers';
-import { createHash } from 'node:crypto';
-import { rm } from 'node:fs/promises';
-import { join } from 'node:path';
 import { z } from 'zod';
 import { hashToken } from '../auth.js';
+import { eraseFiles } from '../files.js';
 import type { Deps } from '../deps.js';
 import { ApiError, maxBody, type Env } from '../http.js';
 import { PERSON_COOKIE, PERSON_SESSION_MS } from '../people.js';
@@ -39,7 +37,7 @@ interface Signed {
 }
 
 export function userRoutes(deps: Deps): Hono<Env> {
-  const { accounts, people, config, limit, userData, now } = deps;
+  const { accounts, people, blobs, config, limit, userData, now } = deps;
   const app = new Hono<Env>();
   const cookie = {
     httpOnly: true,
@@ -82,7 +80,7 @@ export function userRoutes(deps: Deps): Hono<Env> {
   const signedIn = async (c: Context<Env>): Promise<Signed | undefined> => {
     const token = getCookie(c, PERSON_COOKIE);
     if (token === undefined) return undefined;
-    const userId = people.session(token);
+    const userId = await people.session(token);
     if (userId === undefined) return undefined;
     const { email, name } = await accounts.profile(userId);
     if (email === '') return undefined;
@@ -107,7 +105,7 @@ export function userRoutes(deps: Deps): Hono<Env> {
   };
 
   const begin = async (c: Context<Env>, userId: string, next?: string): Promise<Response> => {
-    setCookie(c, PERSON_COOKIE, people.startSession(userId), {
+    setCookie(c, PERSON_COOKIE, await people.startSession(userId), {
       ...cookie,
       maxAge: PERSON_SESSION_MS / 1000,
     });
@@ -263,7 +261,9 @@ export function userRoutes(deps: Deps): Hono<Env> {
   app.post('/logout', async (c) => {
     const here = await signedIn(c);
     const form = await c.req.parseBody();
-    if (here !== undefined && form.csrf === here.viewer.csrf) people.endSession(here.token);
+    if (here !== undefined && form.csrf === here.viewer.csrf) {
+      await people.endSession(here.token);
+    }
     deleteCookie(c, PERSON_COOKIE, { path: '/' });
     return c.redirect('/user', 303);
   });
@@ -303,25 +303,23 @@ export function userRoutes(deps: Deps): Hono<Env> {
   });
 
   /** What each installed extension is called, from what the person's devices reported. */
-  const installed = (userId: string): InstalledRow[] =>
-    userData(userId)
-      .installations()
-      .map((i) => {
-        const d = i.data as { name?: string; version?: string; enabled?: boolean };
-        return {
-          id: i.id,
-          name: d.name ?? i.id,
-          version: d.version ?? '',
-          enabled: d.enabled !== false,
-        };
-      });
+  const installed = async (userId: string): Promise<InstalledRow[]> =>
+    (await userData(userId).installations()).map((i) => {
+      const d = i.data as { name?: string; version?: string; enabled?: boolean };
+      return {
+        id: i.id,
+        name: d.name ?? i.id,
+        version: d.version ?? '',
+        enabled: d.enabled !== false,
+      };
+    });
 
   app.get('/:username', async (c) => {
     const here = await mine(c);
     if (here instanceof Response) return here;
     const data = userData(here.userId);
     const from = now();
-    const upcoming = data.upcoming(from, from + 7 * 86_400_000, 200);
+    const upcoming = await data.upcoming(from, from + 7 * 86_400_000, 200);
     const bookedMs = upcoming.reduce(
       (sum, e) => sum + (e.endMs === null ? 0 : e.endMs - e.startMs),
       0,
@@ -330,8 +328,8 @@ export function userRoutes(deps: Deps): Hono<Env> {
       homeBody(here.viewer, {
         upcoming: upcoming.slice(0, 8),
         bookedHours: Math.round(bookedMs / 360_000) / 10,
-        extensions: installed(here.userId),
-        devices: data.devices(),
+        extensions: await installed(here.userId),
+        devices: await data.devices(),
       }),
     );
   });
@@ -339,16 +337,16 @@ export function userRoutes(deps: Deps): Hono<Env> {
   app.get('/:username/extensions', async (c) => {
     const here = await mine(c);
     if (here instanceof Response) return here;
-    const rows = installed(here.userId);
+    const rows = await installed(here.userId);
     return c.html(extensionsPage(here.viewer, rows));
   });
 
-  const settings = (here: Signed, message: { error?: string; done?: string } = {}) =>
-    settingsPage(here.viewer, userData(here.userId).devices(), message);
+  const settings = async (here: Signed, message: { error?: string; done?: string } = {}) =>
+    settingsPage(here.viewer, await userData(here.userId).devices(), message);
 
   app.get('/:username/account-settings', async (c) => {
     const here = await mine(c);
-    return here instanceof Response ? here : c.html(settings(here));
+    return here instanceof Response ? here : c.html(await settings(here));
   });
 
   app.post('/:username/account-settings/name', async (c) => {
@@ -357,7 +355,7 @@ export function userRoutes(deps: Deps): Hono<Env> {
     const { here, form } = got;
     const name = field(form.name);
     if (name === '' || name.length > 80) {
-      return c.html(settings(here, { error: 'Enter a name of up to 80 characters.' }), 400);
+      return c.html(await settings(here, { error: 'Enter a name of up to 80 characters.' }), 400);
     }
     await accounts.rename(here.userId, name);
     return c.redirect(`/user/${here.viewer.username}/account-settings`, 303);
@@ -367,14 +365,14 @@ export function userRoutes(deps: Deps): Hono<Env> {
     const got = await sent(c);
     if (got instanceof Response) return got;
     const { here, form } = got;
-    userData(here.userId).revokeDevice(field(form.id), form.wipe === '1', now());
+    await userData(here.userId).revokeDevice(field(form.id), form.wipe === '1', now());
     return c.redirect(`/user/${here.viewer.username}/account-settings`, 303);
   });
 
   app.post('/:username/account-settings/sign-out-everywhere', async (c) => {
     const got = await sent(c);
     if (got instanceof Response) return got;
-    people.endAll(got.here.userId);
+    await people.endAll(got.here.userId);
     deleteCookie(c, PERSON_COOKIE, { path: '/' });
     return c.redirect('/user/login', 303);
   });
@@ -386,7 +384,7 @@ export function userRoutes(deps: Deps): Hono<Env> {
     return c.json({
       exportedAt: new Date(now()).toISOString(),
       email: here.viewer.email,
-      ...userData(here.userId).exportData(),
+      ...(await userData(here.userId).exportData()),
     });
   });
 
@@ -395,13 +393,12 @@ export function userRoutes(deps: Deps): Hono<Env> {
     if (got instanceof Response) return got;
     const { here, form } = got;
     if (field(form.confirm).toLowerCase() !== here.viewer.email) {
-      return c.html(settings(here, { error: 'Type your email address to confirm.' }), 400);
+      return c.html(await settings(here, { error: 'Type your email address to confirm.' }), 400);
     }
-    userData(here.userId).deleteEverything();
-    const folder = createHash('sha256').update(here.userId).digest('hex');
-    await rm(join(config.dataDir, 'files', folder), { recursive: true, force: true });
-    deps.market.forget(here.userId);
-    people.endAll(here.userId);
+    await eraseFiles(blobs, userData(here.userId));
+    await userData(here.userId).deleteEverything();
+    await deps.market.forget(here.userId);
+    await people.endAll(here.userId);
     await accounts.remove(here.userId);
     deleteCookie(c, PERSON_COOKIE, { path: '/' });
     return c.redirect('/user', 303);

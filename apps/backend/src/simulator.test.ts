@@ -17,14 +17,16 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { builder, folder, item } from '../test/fixtures.js';
-import { openDb } from './data/db.js';
 import { forUser, type UserData } from './data/user.js';
+import { SCHEMA } from './storage/schema.js';
+import { openSqlite } from './storage/sqlite.js';
 import { pull, push } from './sync.js';
 
 const dir = mkdtempSync(join(tmpdir(), 'chrono-sim-'));
-const db = openDb(join(dir, 'sim.db'));
-afterAll(() => {
-  db.close();
+const db = openSqlite(join(dir, 'sim.db'));
+await db.exec(SCHEMA);
+afterAll(async () => {
+  await db.close();
   try {
     rmSync(dir, { recursive: true, force: true });
   } catch {
@@ -103,15 +105,21 @@ const transport = (
   loseReply: boolean,
   duringPull?: () => void,
 ): Transport => ({
-  push: (ops) => {
-    const results = push(user, name, JSON.parse(JSON.stringify(ops)) as unknown[], Date.now());
-    return loseReply ? Promise.reject(new Error('offline')) : Promise.resolve(results);
+  push: async (ops) => {
+    const results = await push(
+      user,
+      name,
+      JSON.parse(JSON.stringify(ops)) as unknown[],
+      Date.now(),
+    );
+    if (loseReply) throw new Error('offline');
+    return results;
   },
-  pull: (cursor) => {
-    const page = pull(user, cursor, 3);
+  pull: async (cursor) => {
+    const page = await pull(user, cursor, 3);
     duringPull?.();
     duringPull = undefined;
-    return Promise.resolve(page);
+    return page;
   },
 });
 
@@ -259,9 +267,12 @@ function edit(d: Device, { kind, a, b }: Action, clock: number): void {
   }
 }
 
-function checkSense(user: UserData): void {
-  const dirs = user.view.directories();
-  const items = user.changesAfter(0, 100_000).filter((c) => c.type === 'item' && c.entity !== null);
+async function checkSense(user: UserData): Promise<void> {
+  const changes = await user.changesAfter(0, 100_000);
+  const dirs = changes
+    .filter((c) => c.type === 'directory' && c.entity !== null)
+    .map((c) => c.entity as Directory);
+  const items = changes.filter((c) => c.type === 'item' && c.entity !== null);
   const live = new Map(dirs.filter((d) => d.deletedAt === undefined).map((d) => [d.id, d]));
   for (const d of live.values()) {
     const seen = new Set<string>();
@@ -317,12 +328,12 @@ describe('sync simulator', () => {
           }
           for (let round = 0; round < 2; round++) for (let n = 0; n < 3; n++) await sync(n);
 
-          const truth = normal(user.changesAfter(0, 100_000));
+          const truth = normal(await user.changesAfter(0, 100_000));
           for (const d of devices) {
             expect(await d.store.pending(1)).toEqual([]);
             expect(d.snapshot()).toEqual(truth);
           }
-          checkSense(user);
+          await checkSense(user);
         },
       ),
       { numRuns: runs },

@@ -54,14 +54,42 @@ serve({ fetch: server.app.fetch, hostname: config.CHRONO_HOST, port: config.CHRO
       );
     }
   }
-  log(`Data: ${config.dataDir}`);
+  log(
+    config.CHRONO_DB === 'postgres'
+      ? 'Database: Postgres (CHRONO_DATABASE_URL)'
+      : `Database: SQLite files in ${config.dataDir}`,
+  );
+  log(
+    config.CHRONO_FILES === 'supabase'
+      ? `Files: Supabase Storage, bucket "${config.CHRONO_STORAGE_BUCKET}"`
+      : `Files: ${config.dataDir}`,
+  );
+  if (
+    !config.localOnly &&
+    config.CHRONO_SECRET === undefined &&
+    (config.CHRONO_DB === 'postgres' || config.CHRONO_FILES === 'supabase')
+  ) {
+    log(
+      'Warning: CHRONO_SECRET is not set, so it is made on this disk. If the host wipes the disk, everyone is signed out. Set CHRONO_SECRET.',
+    );
+  }
+  if (config.backupMinutes > 0) {
+    log(`Backup: SQLite copied to file storage every ${String(config.backupMinutes)} minutes`);
+  }
   log(`AI: ${ai.join(', then ') || 'placeholder replies (no key set)'}`);
   keepAlive(config);
 });
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => {
-    server.close();
-    process.exit(0);
+    // One last copy, so a restart loses nothing; then exit even if it fails.
+    server
+      .shutdown()
+      .catch((error: unknown) => {
+        log(`Shutdown copy failed: ${error instanceof Error ? error.message : String(error)}`);
+      })
+      .finally(() => {
+        process.exit(0);
+      });
   });
 }

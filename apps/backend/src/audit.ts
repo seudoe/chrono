@@ -1,5 +1,5 @@
 /** A record of what admins did: who, what, to whom, when, and why. */
-import type { Db } from './data/db.js';
+import type { Db } from './storage/index.js';
 
 export interface AuditEntry {
   readonly at: number;
@@ -13,12 +13,12 @@ export function auditLog(
   db: Db,
   now: () => number,
 ): {
-  write: (actor: string, action: string, target?: string, reason?: string) => void;
-  recent: (limit: number) => AuditEntry[];
+  write: (actor: string, action: string, target?: string, reason?: string) => Promise<void>;
+  recent: (limit: number) => Promise<AuditEntry[]>;
 } {
   return {
-    write(actor, action, target, reason) {
-      db.run('INSERT INTO audit_log (at, actor, action, target, reason) VALUES (?,?,?,?,?)', [
+    async write(actor, action, target, reason) {
+      await db.run('INSERT INTO audit_log (at, actor, action, target, reason) VALUES (?,?,?,?,?)', [
         now(),
         actor,
         action,
@@ -26,17 +26,18 @@ export function auditLog(
         reason ?? null,
       ]);
     },
-    recent: (limit) =>
-      db
-        .all('SELECT at, actor, action, target, reason FROM audit_log ORDER BY id DESC LIMIT ?', [
-          limit,
-        ])
-        .map((r) => ({
-          at: Number(r.at),
-          actor: String(r.actor),
-          action: String(r.action),
-          target: typeof r.target === 'string' ? r.target : null,
-          reason: typeof r.reason === 'string' ? r.reason : null,
-        })),
+    recent: async (limit) =>
+      (
+        await db.all(
+          'SELECT at, actor, action, target, reason FROM audit_log ORDER BY id DESC LIMIT ?',
+          [limit],
+        )
+      ).map((r) => ({
+        at: Number(r.at),
+        actor: String(r.actor),
+        action: String(r.action),
+        target: typeof r.target === 'string' ? r.target : null,
+        reason: typeof r.reason === 'string' ? r.reason : null,
+      })),
   };
 }

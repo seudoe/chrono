@@ -6,8 +6,8 @@ let s: Awaited<ReturnType<typeof startServer>>;
 beforeAll(async () => {
   s = await startServer();
 });
-afterAll(() => {
-  s.stop();
+afterAll(async () => {
+  await s.stop();
 });
 
 /** A person on the website: the store reads the same login as /user. */
@@ -40,14 +40,14 @@ describe('marketplace website', () => {
     const { market, devAccounts } = s.server.deps;
     const devId = (await devAccounts.register('Dev', 'dev@example.com', 'correct horse')) ?? '';
     const dev = { userId: devId, isAdmin: false };
-    market.claim(dev, 'acme');
-    market.upload(dev, extensionPackage(ID, '1.0.0', { displayName: '<script>x</script>' }));
+    await market.claim(dev, 'acme');
+    await market.upload(dev, extensionPackage(ID, '1.0.0', { displayName: '<script>x</script>' }));
 
     expect((await s.request(`/extensions/${ID}`)).status).toBe(404);
     expect((await s.request(`/extensions/package/${ID}/1.0.0`)).status).toBe(404);
     expect(await (await s.request('/extensions')).text()).not.toContain(ID);
 
-    market.approve(ID, '1.0.0');
+    await market.approve(ID, '1.0.0');
     const open = await (await s.request('/extensions?q=acme')).text();
     expect(open).toContain(`/extensions/${ID}`);
     expect(open).not.toContain('<script>x</script>');
@@ -60,7 +60,7 @@ describe('marketplace website', () => {
     await reader.post(`/extensions/${ID}/review/delete`);
     expect(await reader.text(`/extensions/${ID}`)).not.toContain('Handy');
 
-    market.revoke(ID, null, 'Bad');
+    await market.revoke(ID, null, 'Bad');
     expect((await s.request(`/extensions/${ID}`)).status).toBe(404);
   });
 
@@ -73,9 +73,9 @@ describe('marketplace website', () => {
 
   it('refuses forms from elsewhere, and signing out ends the session', async () => {
     const { market, devAccounts } = s.server.deps;
-    const devId = devAccounts.list(10).find((d) => d.email === 'dev@example.com')?.id ?? '';
-    market.upload({ userId: devId, isAdmin: false }, extensionPackage(ID, '2.0.0'));
-    market.approve(ID, '2.0.0');
+    const devId = (await devAccounts.list(10)).find((d) => d.email === 'dev@example.com')?.id ?? '';
+    await market.upload({ userId: devId, isAdmin: false }, extensionPackage(ID, '2.0.0'));
+    await market.approve(ID, '2.0.0');
     const user = await browser('forms@example.com', ID);
     const forged = await s.request(`/extensions/${ID}/review`, {
       method: 'POST',

@@ -83,33 +83,33 @@ export function signInRoutes(deps: Deps): Hono<Env> {
     }),
   );
 
-  const flowOf = (id: string) => {
-    const flow = devices.flow(id, now());
+  const flowOf = async (id: string): Promise<Flow & { state: string }> => {
+    const flow = await devices.flow(id, now());
     if (flow === undefined) {
       throw new ApiError(400, 'FLOW_EXPIRED', 'This sign-in expired. Start again from the app.');
     }
     return flow;
   };
 
-  const visit = (id: string, flow: Flow = flowOf(id)): Visit => ({
+  const visit = async (id: string, known?: Flow): Promise<Visit> => ({
     flowId: id,
-    device: flow.deviceName,
+    device: (known ?? (await flowOf(id))).deviceName,
     social: accounts.socialProviders,
   });
 
   /** Hands the one-time code back to the device that started the flow. */
-  const finish = (flowId: string, userId: string): string => {
-    const flow = flowOf(flowId);
-    devices.dropFlow(flowId);
+  const finish = async (flowId: string, userId: string): Promise<string> => {
+    const flow = await flowOf(flowId);
+    await devices.dropFlow(flowId);
     const code = secretToken();
-    devices.saveCode(hashToken(code), userId, flow, now() + CODE_TTL_MS);
+    await devices.saveCode(hashToken(code), userId, flow, now() + CODE_TTL_MS);
     const url = new URL(flow.redirectUri);
     url.searchParams.set('code', code);
     url.searchParams.set('state', flow.state);
     return url.toString();
   };
 
-  app.get('/desktop/authorize', (c) => {
+  app.get('/desktop/authorize', async (c) => {
     const q = authorizeQuery(config.publicUrl).safeParse(c.req.query());
     if (!q.success) throw new ApiError(400, 'VALIDATION', 'This sign-in link is not valid.');
     const flow: Flow = {
@@ -119,34 +119,38 @@ export function signInRoutes(deps: Deps): Hono<Env> {
       platform: q.data.platform,
     };
     const id = secretToken();
-    devices.saveFlow(id, q.data.state, flow, now() + FLOW_TTL_MS);
+    await devices.saveFlow(id, q.data.state, flow, now() + FLOW_TTL_MS);
     // The web app's own calendar page, opened by someone already signed in on this website: no
     // second sign-in. The apps on a person's machine always show the page.
     const token = getCookie(c, PERSON_COOKIE);
-    const known = token === undefined ? undefined : people.session(token);
+    const known = token === undefined ? undefined : await people.session(token);
     if (known !== undefined && q.data.redirect_uri === `${config.publicUrl}/callback`) {
-      return c.redirect(finish(id, known), 302);
+      return c.redirect(await finish(id, known), 302);
     }
-    return c.html(passwordPage(visit(id, flow)));
+    return c.html(passwordPage(await visit(id, flow)));
   });
 
-  app.get('/desktop/signin', (c) => {
+  app.get('/desktop/signin', async (c) => {
     const id = c.req.query('flow') ?? '';
     // Where a provider that could not sign the person in sends them back to.
     const refused =
       c.req.query('error') === undefined
         ? undefined
         : 'That did not work. If this email already has a password here, sign in with it.';
-    return c.html(passwordPage(visit(id), refused));
+    return c.html(passwordPage(await visit(id), refused));
   });
-  app.get('/desktop/register', (c) => c.html(registerPage(visit(c.req.query('flow') ?? ''))));
-  app.get('/desktop/code', (c) => c.html(emailPage(visit(c.req.query('flow') ?? ''))));
-  app.get('/desktop/forgot', (c) => c.html(forgotPage(visit(c.req.query('flow') ?? ''))));
+  app.get('/desktop/register', async (c) =>
+    c.html(registerPage(await visit(c.req.query('flow') ?? ''))),
+  );
+  app.get('/desktop/code', async (c) => c.html(emailPage(await visit(c.req.query('flow') ?? ''))));
+  app.get('/desktop/forgot', async (c) =>
+    c.html(forgotPage(await visit(c.req.query('flow') ?? ''))),
+  );
 
   app.post('/desktop/register', async (c) => {
     const form = await c.req.parseBody();
     const flowId = field(form.flow);
-    const here = visit(flowId);
+    const here = await visit(flowId);
     const name = field(form.name).trim();
     const email = address(form.email);
     const again = (error: string) => c.html(registerPage(here, error, name, email), 400);
@@ -161,13 +165,13 @@ export function signInRoutes(deps: Deps): Hono<Env> {
     if (userId === undefined) {
       return again('That email already has an account. Sign in, or reset the password.');
     }
-    return c.redirect(finish(flowId, userId), 303);
+    return c.redirect(await finish(flowId, userId), 303);
   });
 
   app.post('/desktop/password', async (c) => {
     const form = await c.req.parseBody();
     const flowId = field(form.flow);
-    const here = visit(flowId);
+    const here = await visit(flowId);
     const email = address(form.email);
     limit(`password:${email}`, 10, 10 * 60_000);
     limit('password', 200, 10 * 60_000);
@@ -175,12 +179,12 @@ export function signInRoutes(deps: Deps): Hono<Env> {
     if (userId === undefined) {
       return c.html(passwordPage(here, 'Wrong email or password.', email), 401);
     }
-    return c.redirect(finish(flowId, userId), 303);
+    return c.redirect(await finish(flowId, userId), 303);
   });
 
   app.post('/desktop/forgot', async (c) => {
     const form = await c.req.parseBody();
-    const here = visit(field(form.flow));
+    const here = await visit(field(form.flow));
     const email = address(form.email);
     if (!Email.safeParse(email).success) {
       return c.html(forgotPage(here, 'Enter a valid email address.'), 400);
@@ -194,7 +198,7 @@ export function signInRoutes(deps: Deps): Hono<Env> {
   app.post('/desktop/reset', async (c) => {
     const form = await c.req.parseBody();
     const flowId = field(form.flow);
-    const here = visit(flowId);
+    const here = await visit(flowId);
     const email = address(form.email);
     limit(`verify:${flowId}`, 10, 10 * 60_000);
     const password = NewPassword.safeParse(field(form.password));
@@ -207,13 +211,13 @@ export function signInRoutes(deps: Deps): Hono<Env> {
     if (userId === undefined) {
       return c.html(resetPage(here, email, 'That code is wrong or expired.'), 400);
     }
-    return c.redirect(finish(flowId, userId), 303);
+    return c.redirect(await finish(flowId, userId), 303);
   });
 
   app.post('/desktop/email', async (c) => {
     const form = await c.req.parseBody();
     const flowId = field(form.flow);
-    const here = visit(flowId);
+    const here = await visit(flowId);
     const email = Email.safeParse(address(form.email));
     if (!email.success) return c.html(emailPage(here, 'Enter a valid email address.'), 400);
     limit(`otp:${email.data}`, 5, 10 * 60_000);
@@ -226,7 +230,7 @@ export function signInRoutes(deps: Deps): Hono<Env> {
     const form = await c.req.parseBody();
     const flowId = field(form.flow);
     const email = field(form.email);
-    const here = visit(flowId);
+    const here = await visit(flowId);
     limit(`verify:${flowId}`, 10, 10 * 60_000);
     const userId = await accounts.verifyCode(email, field(form.otp));
     if (userId === undefined) {
@@ -235,13 +239,13 @@ export function signInRoutes(deps: Deps): Hono<Env> {
         400,
       );
     }
-    return c.redirect(finish(flowId, userId), 303);
+    return c.redirect(await finish(flowId, userId), 303);
   });
 
   app.get('/desktop/social/:provider', async (c) => {
     const provider = c.req.param('provider');
     const flowId = c.req.query('flow') ?? '';
-    flowOf(flowId);
+    await flowOf(flowId);
     if (!accounts.socialProviders.includes(provider)) {
       throw new ApiError(404, 'NOT_FOUND', 'That sign-in method is not set up.');
     }
@@ -265,7 +269,7 @@ export function signInRoutes(deps: Deps): Hono<Env> {
   app.get('/desktop/continue', async (c) => {
     const session = await accounts.auth.api.getSession({ headers: c.req.raw.headers });
     if (session === null) throw new ApiError(401, 'UNAUTHENTICATED', 'Sign-in did not finish.');
-    return c.redirect(finish(c.req.query('flow') ?? '', session.user.id), 303);
+    return c.redirect(await finish(c.req.query('flow') ?? '', session.user.id), 303);
   });
 
   const tokens = (session: Session, refreshToken: string) => ({
@@ -285,24 +289,24 @@ export function signInRoutes(deps: Deps): Hono<Env> {
         redirectUri: redirectUri(config.publicUrl),
       }),
     );
-    const grant = devices.takeCode(hashToken(b.code), now());
+    const grant = await devices.takeCode(hashToken(b.code), now());
     if (grant?.challenge !== challengeOf(b.codeVerifier) || grant.redirectUri !== b.redirectUri) {
       throw new ApiError(401, 'INVALID_GRANT', 'Sign-in could not be completed. Try again.');
     }
     const session = { userId: grant.userId, deviceId: randomUUID() };
     const refresh = secretToken();
-    devices.create(session, grant, hashToken(refresh), now(), now() + REFRESH_TTL_MS);
+    await devices.create(session, grant, hashToken(refresh), now(), now() + REFRESH_TTL_MS);
     return c.json({ ...tokens(session, refresh), email: await accounts.email(grant.userId) });
   });
 
   app.post('/auth/refresh', async (c) => {
     const b = await jsonBody(c, z.object({ refreshToken: z.string().max(200) }));
     const old = hashToken(b.refreshToken);
-    if (devices.statusByRefresh(old) === 'wipe') {
+    if ((await devices.statusByRefresh(old)) === 'wipe') {
       throw new ApiError(401, 'DEVICE_WIPE', 'This device was removed and asked to erase.');
     }
     const next = secretToken();
-    const session = devices.rotate(old, hashToken(next), now(), now() + REFRESH_TTL_MS);
+    const session = await devices.rotate(old, hashToken(next), now(), now() + REFRESH_TTL_MS);
     if (typeof session === 'string') {
       throw new ApiError(401, 'SESSION_ENDED', 'Sign in again.');
     }

@@ -20,23 +20,25 @@ export function marketRoutes(deps: Deps): Hono<Env> {
   const app = new Hono<Env>();
 
   app.get('/key', (c) => c.json({ publicKey: market.publicKey }));
-  app.get('/extensions', (c) =>
+  app.get('/extensions', async (c) =>
     c.json({
-      extensions: market.search(
+      extensions: await market.search(
         c.req.query('q') ?? '',
         c.req.query('category') ?? '',
         Sorting.parse(c.req.query('sort') ?? 'relevance') satisfies Sort,
       ),
-      categories: market.categories(),
+      categories: await market.categories(),
     }),
   );
-  app.get('/extensions/:id', (c) => c.json(market.detail(c.req.param('id'), c.var.session.userId)));
-  app.get('/extensions/:id/:version/package', (c) => {
-    const data = market.package(undefined, c.req.param('id'), c.req.param('version'));
+  app.get('/extensions/:id', async (c) =>
+    c.json(await market.detail(c.req.param('id'), c.var.session.userId)),
+  );
+  app.get('/extensions/:id/:version/package', async (c) => {
+    const data = await market.package(undefined, c.req.param('id'), c.req.param('version'));
     return c.body(new Uint8Array(data), 200, { 'content-type': 'application/zip' });
   });
-  app.post('/extensions/:id/installed', (c) => {
-    market.installed(c.req.param('id'), c.var.session.userId);
+  app.post('/extensions/:id/installed', async (c) => {
+    await market.installed(c.req.param('id'), c.var.session.userId);
     return c.json({ ok: true });
   });
   app.put('/extensions/:id/review', maxBody(8 * 1024), async (c) => {
@@ -44,21 +46,21 @@ export function marketRoutes(deps: Deps): Hono<Env> {
     deps.limit(`review:${userId}`, 20, 60 * 60_000);
     const b = await jsonBody(c, NewReview);
     const { name } = await deps.accounts.profile(userId);
-    market.review(c.req.param('id'), userId, name, b.stars, b.text);
+    await market.review(c.req.param('id'), userId, name, b.stars, b.text);
     return c.json({ ok: true });
   });
-  app.delete('/extensions/:id/review', (c) => {
-    market.removeReview(c.req.param('id'), c.var.session.userId);
+  app.delete('/extensions/:id/review', async (c) => {
+    await market.removeReview(c.req.param('id'), c.var.session.userId);
     return c.json({ ok: true });
   });
   app.post('/updates', maxBody(64 * 1024), async (c) => {
     const b = await jsonBody(c, Installed);
-    return c.json({ updates: market.updates(b.installed) });
+    return c.json({ updates: await market.updates(b.installed) });
   });
   app.post('/shared', maxBody(8 * 1024), async (c) => {
     deps.limit(`shared:${c.var.session.userId}`, 120, 60_000);
     const b = await jsonBody(c, Shared);
-    const maxAge = market.sharedMaxAge(b.extensionId, b.url);
+    const maxAge = await market.sharedMaxAge(b.extensionId, b.url);
     if (maxAge === undefined) {
       throw new ApiError(404, 'NOT_FOUND', 'That address is not shared.');
     }
@@ -75,17 +77,17 @@ export function publishRoutes(deps: Deps): Hono<Env> {
   app.post('/publish', maxBody(MAX_PACKAGE_BYTES + 1024), async (c) => {
     const header = c.req.header('authorization') ?? '';
     const userId = header.startsWith('Bearer ')
-      ? deps.market.tokenOwner(header.slice(7))
+      ? await deps.market.tokenOwner(header.slice(7))
       : undefined;
     if (userId === undefined) {
       throw new ApiError(401, 'UNAUTHENTICATED', 'That publishing token is not valid.');
     }
-    if (deps.devs.banOf(userId) !== undefined) {
+    if ((await deps.devs.banOf(userId)) !== undefined) {
       throw new ApiError(403, 'FORBIDDEN', 'This account has been suspended.');
     }
     deps.limit(`publish:${userId}`, 20, 60 * 60_000);
     const data = Buffer.from(await c.req.arrayBuffer());
-    const v = deps.market.upload({ userId, isAdmin: false }, data);
+    const v = await deps.market.upload({ userId, isAdmin: false }, data);
     return c.json({ id: v.id, version: v.version, status: v.status });
   });
   return app;

@@ -6,8 +6,8 @@ let s: Awaited<ReturnType<typeof startServer>>;
 beforeAll(async () => {
   s = await startServer({ CHRONO_ADMIN_EMAILS: 'boss@example.com' });
 });
-afterAll(() => {
-  s.stop();
+afterAll(async () => {
+  await s.stop();
 });
 
 const cookieOf = (r: Response): string => r.headers.getSetCookie()[0]?.split(';')[0] ?? '';
@@ -75,7 +75,9 @@ describe('developers and the admin', () => {
     expect(stranger.headers.get('location')).toBe('/dev/login');
     // The same email as a person is a separate account.
     const person = await s.signIn('dee@example.com');
-    const devId = s.server.deps.devAccounts.list(10).find((d) => d.email === 'dee@example.com')?.id;
+    const devId = (await s.server.deps.devAccounts.list(10)).find(
+      (d) => d.email === 'dee@example.com',
+    )?.id;
     expect(devId).toBeDefined();
     expect(person.userId).not.toBe(devId);
   });
@@ -118,7 +120,7 @@ describe('developers and the admin', () => {
     });
     expect(done.status).toBe(303);
     expect(await (await s.request('/extensions')).text()).toContain('dee.notes');
-    expect(s.server.deps.audit.recent(1)[0]).toMatchObject({
+    expect((await s.server.deps.audit.recent(1))[0]).toMatchObject({
       actor: 'boss@example.com',
       action: 'extension.approve',
     });
@@ -128,7 +130,8 @@ describe('developers and the admin', () => {
   it('bans a developer: signed out, refused at sign-in, versions taken back, and undone on request', async () => {
     const boss = await admin();
     const id =
-      s.server.deps.devAccounts.list(10).find((d) => d.email === 'dee@example.com')?.id ?? '';
+      (await s.server.deps.devAccounts.list(10)).find((d) => d.email === 'dee@example.com')?.id ??
+      '';
     expect(
       (await boss.post('/admin/ban', { csrf: boss.csrf, dev: 'nobody', reason: 'x' })).status,
     ).toBe(400);
@@ -143,7 +146,7 @@ describe('developers and the admin', () => {
     expect(again.status).toBe(400);
     expect(await again.text()).toContain('suspended');
     expect(await (await s.request('/extensions')).text()).not.toContain('dee.notes');
-    expect(s.server.deps.audit.recent(1)[0]).toMatchObject({
+    expect((await s.server.deps.audit.recent(1))[0]).toMatchObject({
       action: 'developer.ban',
       reason: 'Spam',
     });

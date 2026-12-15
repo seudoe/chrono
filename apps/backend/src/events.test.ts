@@ -4,8 +4,9 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { builder, item } from '../test/fixtures.js';
 import { startServer } from '../test/harness.js';
-import { openDb } from './data/db.js';
 import { allUsers, forUser } from './data/user.js';
+import { openSqlite } from './storage/sqlite.js';
+import { SCHEMA } from './storage/schema.js';
 import { pull } from './sync.js';
 
 let s: Awaited<ReturnType<typeof startServer>>;
@@ -17,8 +18,8 @@ beforeAll(async () => {
     GITHUB_CLIENT_SECRET: 'gsecret',
   });
 });
-afterAll(() => {
-  s.stop();
+afterAll(async () => {
+  await s.stop();
 });
 
 describe('change notices', () => {
@@ -40,22 +41,23 @@ describe('change notices', () => {
     open.abort();
   });
 
-  it('asks a device that is too far behind to start over', () => {
+  it('asks a device that is too far behind to start over', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'chrono-prune-'));
-    const db = openDb(join(dir, 'p.db'));
+    const db = openSqlite(join(dir, 'p.db'));
+    await db.exec(SCHEMA);
     const user = forUser(db, 'u');
     const day = 24 * 3_600_000;
-    user.put({ type: 'alert', key: 'old', entity: null }, 1 * day);
-    user.put({ type: 'alert', key: 'kept', entity: { id: 'kept' } }, 1 * day);
-    allUsers(db).prune(2 * day);
-    expect(pull(user, 0, 10)).toMatchObject({ changes: [{ key: 'kept' }] });
-    user.put({ type: 'alert', key: 'later', entity: null }, 3 * day);
+    await user.put({ type: 'alert', key: 'old', entity: null }, 1 * day);
+    await user.put({ type: 'alert', key: 'kept', entity: { id: 'kept' } }, 1 * day);
+    await allUsers(db).prune(2 * day);
+    expect(await pull(user, 0, 10)).toMatchObject({ changes: [{ key: 'kept' }] });
+    await user.put({ type: 'alert', key: 'later', entity: null }, 3 * day);
     // Position 0 is a fresh start; a position before the forgotten deletion is not safe.
-    expect(pull(user, 2, 10)).toMatchObject({ changes: [{ key: 'later' }] });
-    user.put({ type: 'alert', key: 'later', entity: null }, 3 * day);
-    allUsers(db).prune(4 * day);
-    expect(pull(user, 2, 10)).toBe('resync');
-    db.close();
+    expect(await pull(user, 2, 10)).toMatchObject({ changes: [{ key: 'later' }] });
+    await user.put({ type: 'alert', key: 'later', entity: null }, 3 * day);
+    await allUsers(db).prune(4 * day);
+    expect(await pull(user, 2, 10)).toBe('resync');
+    await db.close();
   });
 });
 

@@ -11,6 +11,7 @@ import type { rateLimiter } from './http.js';
 import type { Market } from './market/market.js';
 import type { sharedCache } from './market/shared.js';
 import type { Gateway, Transcriber } from './providers.js';
+import type { Blobs } from './storage/index.js';
 
 /** Tells a user's other open devices that there is something to pull. */
 // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types -- the shape is the contract
@@ -50,8 +51,10 @@ export interface Deps {
   /** Undefined when no provider here turns speech into text. */
   readonly transcribe: Transcriber | undefined;
   readonly market: Market;
+  /** Where packages, people's files and backups are kept. */
+  readonly blobs: Blobs;
   readonly shared: ReturnType<typeof sharedCache>;
   readonly limit: ReturnType<typeof rateLimiter>;
   readonly now: () => number;
-  readonly allUsersAiRequests: (day: string) => number;
+  readonly allUsersAiRequests: (day: string) => Promise<number>;
 }

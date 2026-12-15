@@ -14,8 +14,8 @@ let s: Awaited<ReturnType<typeof startServer>>;
 beforeAll(async () => {
   s = await startServer({ AI_DAILY_CAPTURE: '2' });
 });
-afterAll(() => {
-  s.stop();
+afterAll(async () => {
+  await s.stop();
 });
 
 type Device = Awaited<ReturnType<typeof s.signIn>>;
@@ -377,7 +377,7 @@ describe('AI gateway', () => {
       });
       expect(r.body).toMatchObject({ data: { title: 'Lunch' } });
     } finally {
-      other.stop();
+      await other.stop();
     }
   });
 
@@ -398,7 +398,7 @@ describe('AI gateway', () => {
       const info = await a.call('GET', '/v1/ai/info');
       expect(info.body).toMatchObject({ quotas: { capture: { limit: 20, remaining: 20 } } });
     } finally {
-      other.stop();
+      await other.stop();
     }
   });
 

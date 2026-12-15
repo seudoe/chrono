@@ -46,7 +46,7 @@ export function catalogueRoutes(deps: Deps): Hono<Env> {
   const viewerOf = async (c: Context<Env>): Promise<Viewer | undefined> => {
     const token = getCookie(c, PERSON_COOKIE);
     if (token === undefined) return undefined;
-    const userId = people.session(token);
+    const userId = await people.session(token);
     if (userId === undefined) return undefined;
     const { email } = await accounts.profile(userId);
     return {
@@ -75,7 +75,7 @@ export function catalogueRoutes(deps: Deps): Hono<Env> {
 
   app.post('/sign-out', async (c) => {
     await sender(c);
-    people.endSession(getCookie(c, PERSON_COOKIE) ?? '');
+    await people.endSession(getCookie(c, PERSON_COOKIE) ?? '');
     deleteCookie(c, PERSON_COOKIE, { path: '/' });
     return c.redirect('/extensions', 303);
   });
@@ -89,13 +89,13 @@ export function catalogueRoutes(deps: Deps): Hono<Env> {
       category: c.req.query('category') ?? '',
       sort: (SORTS.includes(sort) ? sort : 'relevance') as Sort,
     };
-    const found = market.search(query.q, query.category, query.sort);
-    return c.html(listPage(await viewerOf(c), found, market.categories(), query));
+    const found = await market.search(query.q, query.category, query.sort);
+    return c.html(listPage(await viewerOf(c), found, await market.categories(), query));
   });
 
   app.get('/:id', async (c) => {
     const viewer = await viewerOf(c);
-    return c.html(extensionPage(viewer, market.detail(c.req.param('id'), viewer?.userId)));
+    return c.html(extensionPage(viewer, await market.detail(c.req.param('id'), viewer?.userId)));
   });
 
   app.post('/:id/review', async (c) => {
@@ -106,20 +106,20 @@ export function catalogueRoutes(deps: Deps): Hono<Env> {
       throw new ApiError(400, 'VALIDATION', 'Choose 1 to 5 stars.');
     }
     const { name } = await accounts.profile(viewer.userId);
-    market.review(id, viewer.userId, name, stars, field(form.text));
+    await market.review(id, viewer.userId, name, stars, field(form.text));
     return c.redirect(`/extensions/${encodeURIComponent(id)}`, 303);
   });
 
   app.post('/:id/review/delete', async (c) => {
     const { viewer } = await sender(c);
     const id = c.req.param('id');
-    market.removeReview(id, viewer.userId);
+    await market.removeReview(id, viewer.userId);
     return c.redirect(`/extensions/${encodeURIComponent(id)}`, 303);
   });
 
-  app.get('/package/:id/:version', (c) => {
+  app.get('/package/:id/:version', async (c) => {
     const { id, version } = c.req.param();
-    const data = market.package(undefined, id, version);
+    const data = await market.package(undefined, id, version);
     return c.body(new Uint8Array(data), 200, {
       'content-type': 'application/zip',
       'content-disposition': `attachment; filename="${id}-${version}.chx"`,

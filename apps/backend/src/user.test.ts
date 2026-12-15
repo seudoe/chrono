@@ -14,8 +14,8 @@ beforeAll(async () => {
   writeFileSync(join(web, 'index.html'), '<title>Kalends calendar</title>');
   s = await startServer({}, { webDir: web });
 });
-afterAll(() => {
-  s.stop();
+afterAll(async () => {
+  await s.stop();
 });
 
 const cookieOf = (r: Response): string => r.headers.getSetCookie()[0]?.split(';')[0] ?? '';
@@ -386,7 +386,7 @@ describe('signing in with another service', () => {
       const back = await social.request('/user/continue?next=/extensions');
       expect(back.headers.get('location')).toBe('/user/login?error=social');
     } finally {
-      social.stop();
+      await social.stop();
     }
   });
 });

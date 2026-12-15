@@ -3,10 +3,9 @@
  * no password and nobody can register as one; the list is the only way in.
  */
 import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
-import { join } from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
 import { hashToken, secretToken, type Mailer } from './auth.js';
 import type { Config } from './config.js';
+import type { Storage } from './storage/index.js';
 import { usernameStore } from './usernames.js';
 
 export const ADMIN_SESSION_MS = 3_600_000;
@@ -21,33 +20,45 @@ export interface AdminSession {
 }
 
 // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types -- the shape is the contract
-export function createAdmins(config: Config, mail: Mailer, now: () => number) {
-  const db = new DatabaseSync(join(config.dataDir, 'auth-admin.db'));
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS admin (
+export async function createAdmins(
+  config: Config,
+  mail: Mailer,
+  storage: Storage,
+  now: () => number,
+) {
+  const scope = storage.scope('admin');
+  const db = scope.db;
+  const [admin, code, session] = ['admin', 'admin_code', 'admin_session'].map((n) =>
+    scope.table(n),
+  ) as [string, string, string];
+  await db.exec(`
+    CREATE TABLE IF NOT EXISTS ${admin} (
       id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, created_at INTEGER NOT NULL
     );
-    CREATE TABLE IF NOT EXISTS admin_code (
+    CREATE TABLE IF NOT EXISTS ${code} (
       email TEXT PRIMARY KEY, hash TEXT NOT NULL, expires_at INTEGER NOT NULL, attempts INTEGER NOT NULL
     );
-    CREATE TABLE IF NOT EXISTS admin_session (
+    CREATE TABLE IF NOT EXISTS ${session} (
       hash TEXT PRIMARY KEY, admin_id TEXT NOT NULL, expires_at INTEGER NOT NULL
     );
   `);
-  const names = usernameStore(db);
+  const names = await usernameStore(scope);
   const listed = (email: string): boolean => config.adminEmails.includes(email);
   const normal = (email: string): string => email.trim().toLowerCase();
-  const codeHash = (email: string, code: string): string =>
-    createHmac('sha256', config.secret).update(`${email}\n${code}`).digest('base64url');
+  const codeHash = (email: string, secretCode: string): string =>
+    createHmac('sha256', config.secret).update(`${email}\n${secretCode}`).digest('base64url');
 
-  const adminFor = (email: string): { id: string; username: string } => {
-    const found = db.prepare('SELECT id FROM admin WHERE email = ?').get(email) as
-      { id: string } | undefined;
-    const id = found?.id ?? secretToken().slice(0, 22);
+  const adminFor = async (email: string): Promise<{ id: string; username: string }> => {
+    const found = await db.get(`SELECT id FROM ${admin} WHERE email = ?`, [email]);
+    const id = found === undefined ? secretToken().slice(0, 22) : String(found.id);
     if (found === undefined) {
-      db.prepare('INSERT INTO admin (id, email, created_at) VALUES (?,?,?)').run(id, email, now());
+      await db.run(`INSERT INTO ${admin} (id, email, created_at) VALUES (?,?,?)`, [
+        id,
+        email,
+        now(),
+      ]);
     }
-    return { id, username: names.forUser(id, email) };
+    return { id, username: await names.forUser(id, email) };
   };
 
   return {
@@ -55,77 +66,78 @@ export function createAdmins(config: Config, mail: Mailer, now: () => number) {
     async sendCode(address: string): Promise<void> {
       const email = normal(address);
       if (!listed(email)) return;
-      const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
-      db.prepare(
-        'INSERT OR REPLACE INTO admin_code (email, hash, expires_at, attempts) VALUES (?,?,?,0)',
-      ).run(email, codeHash(email, code), now() + CODE_MS);
-      await mail(email, code, 'admin');
+      const secretCode = String(randomInt(0, 1_000_000)).padStart(6, '0');
+      await db.run(
+        `INSERT INTO ${code} (email, hash, expires_at, attempts) VALUES (?,?,?,0)
+         ON CONFLICT(email) DO UPDATE SET hash = excluded.hash, expires_at = excluded.expires_at, attempts = 0`,
+        [email, codeHash(email, secretCode), now() + CODE_MS],
+      );
+      await mail(email, secretCode, 'admin');
     },
 
     /** A one-hour session for a right code; undefined for a wrong, used, expired or unlisted one. */
-    verify(address: string, code: string): { token: string; session: AdminSession } | undefined {
+    async verify(
+      address: string,
+      given: string,
+    ): Promise<{ token: string; session: AdminSession } | undefined> {
       const email = normal(address);
-      const row = db.prepare('SELECT * FROM admin_code WHERE email = ?').get(email) as
-        { hash: string; expires_at: number; attempts: number } | undefined;
+      const row = await db.get(`SELECT * FROM ${code} WHERE email = ?`, [email]);
       if (row === undefined || !listed(email)) return undefined;
-      if (row.expires_at <= now() || row.attempts >= MAX_ATTEMPTS) {
-        db.prepare('DELETE FROM admin_code WHERE email = ?').run(email);
+      if (Number(row.expires_at) <= now() || Number(row.attempts) >= MAX_ATTEMPTS) {
+        await db.run(`DELETE FROM ${code} WHERE email = ?`, [email]);
         return undefined;
       }
-      const given = Buffer.from(codeHash(email, code.trim()));
-      const expected = Buffer.from(row.hash);
-      if (given.length !== expected.length || !timingSafeEqual(given, expected)) {
-        db.prepare('UPDATE admin_code SET attempts = attempts + 1 WHERE email = ?').run(email);
+      const tried = Buffer.from(codeHash(email, given.trim()));
+      const expected = Buffer.from(String(row.hash));
+      if (tried.length !== expected.length || !timingSafeEqual(tried, expected)) {
+        await db.run(`UPDATE ${code} SET attempts = attempts + 1 WHERE email = ?`, [email]);
         return undefined;
       }
-      db.prepare('DELETE FROM admin_code WHERE email = ?').run(email);
-      const admin = adminFor(email);
+      // One statement takes the code, so two requests with the same code cannot both win.
+      if ((await db.run(`DELETE FROM ${code} WHERE email = ?`, [email])) === 0) return undefined;
+      const who = await adminFor(email);
       const token = secretToken();
       const expiresAt = now() + ADMIN_SESSION_MS;
-      db.prepare('INSERT INTO admin_session (hash, admin_id, expires_at) VALUES (?,?,?)').run(
+      await db.run(`INSERT INTO ${session} (hash, admin_id, expires_at) VALUES (?,?,?)`, [
         hashToken(token),
-        admin.id,
+        who.id,
         expiresAt,
-      );
-      return { token, session: { adminId: admin.id, email, username: admin.username, expiresAt } };
+      ]);
+      return { token, session: { adminId: who.id, email, username: who.username, expiresAt } };
     },
 
     /** Who a cookie belongs to, while its hour lasts and its address is still on the list. */
-    session(token: string): AdminSession | undefined {
+    async session(token: string): Promise<AdminSession | undefined> {
       const hash = hashToken(token);
-      const row = db
-        .prepare(
-          `SELECT s.expires_at, a.id, a.email FROM admin_session s JOIN admin a ON a.id = s.admin_id
-           WHERE s.hash = ?`,
-        )
-        .get(hash) as { expires_at: number; id: string; email: string } | undefined;
+      const row = await db.get(
+        `SELECT s.expires_at, a.id, a.email FROM ${session} s JOIN ${admin} a ON a.id = s.admin_id
+         WHERE s.hash = ?`,
+        [hash],
+      );
       if (row === undefined) return undefined;
-      if (row.expires_at <= now() || !listed(row.email)) {
-        db.prepare('DELETE FROM admin_session WHERE hash = ?').run(hash);
+      const email = String(row.email);
+      if (Number(row.expires_at) <= now() || !listed(email)) {
+        await db.run(`DELETE FROM ${session} WHERE hash = ?`, [hash]);
         return undefined;
       }
       return {
-        adminId: row.id,
-        email: row.email,
-        username: names.forUser(row.id, row.email),
-        expiresAt: row.expires_at,
+        adminId: String(row.id),
+        email,
+        username: await names.forUser(String(row.id), email),
+        expiresAt: Number(row.expires_at),
       };
     },
 
-    end(token: string): void {
-      db.prepare('DELETE FROM admin_session WHERE hash = ?').run(hashToken(token));
+    async end(token: string): Promise<void> {
+      await db.run(`DELETE FROM ${session} WHERE hash = ?`, [hashToken(token)]);
     },
 
     /** Drops what has run out. */
-    prune(): void {
-      db.prepare('DELETE FROM admin_session WHERE expires_at <= ?').run(now());
-      db.prepare('DELETE FROM admin_code WHERE expires_at <= ?').run(now());
-    },
-
-    close(): void {
-      db.close();
+    async prune(): Promise<void> {
+      await db.run(`DELETE FROM ${session} WHERE expires_at <= ?`, [now()]);
+      await db.run(`DELETE FROM ${code} WHERE expires_at <= ?`, [now()]);
     },
   };
 }
 
-export type Admins = ReturnType<typeof createAdmins>;
+export type Admins = Awaited<ReturnType<typeof createAdmins>>;

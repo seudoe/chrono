@@ -61,11 +61,11 @@ export function adminRoutes(deps: Deps): Hono<Env> {
     return c.html(adminLoginPage('email', '', error.message), error.status);
   });
 
-  const sessionOf = (token: string | undefined) =>
-    token === undefined ? undefined : admins.session(token);
+  const sessionOf = (token: string | undefined): Promise<AdminSession | undefined> =>
+    token === undefined ? Promise.resolve(undefined) : admins.session(token);
 
-  app.get('/', (c) => {
-    const session = sessionOf(getCookie(c, COOKIE));
+  app.get('/', async (c) => {
+    const session = await sessionOf(getCookie(c, COOKIE));
     if (session !== undefined) return c.redirect(`/admin/${session.username}`, 302);
     return c.html(adminLoginPage('email'));
   });
@@ -90,50 +90,60 @@ export function adminRoutes(deps: Deps): Hono<Env> {
       return c.html(adminLoginPage('code', field(form.email), 'That code did not work.'), 400);
     }
     limit(`admin-verify:${email.data}`, 10, 600_000);
-    const signedIn = admins.verify(email.data, code.data);
+    const signedIn = await admins.verify(email.data, code.data);
     if (signedIn === undefined) {
       return c.html(adminLoginPage('code', email.data, 'That code did not work.'), 400);
     }
-    audit.write(signedIn.session.email, 'admin.signin');
+    await audit.write(signedIn.session.email, 'admin.signin');
     setCookie(c, COOKIE, signedIn.token, cookie);
     return c.redirect(`/admin/${signedIn.session.username}`, 303);
   });
 
-  const dataFor = (session: AdminSession, token: string): AdminData => {
-    const accounts = devAccounts.list(200);
+  const dataFor = async (session: AdminSession, token: string): Promise<AdminData> => {
+    const accounts = await devAccounts.list(200);
+    const waiting = [];
+    for (const v of await market.waiting()) {
+      waiting.push({
+        version: v,
+        current: await market.current(v.id),
+        publisher: v.id.split('.')[0] ?? '',
+      });
+    }
+    const developers = [];
+    for (const d of accounts) {
+      developers.push({
+        ...d,
+        publisher: await market.publisherOf(d.id),
+        extensions: new Set((await market.mine(d.id)).map((v) => v.id)).size,
+        ban: await devs.banOf(d.id),
+      });
+    }
     return {
       email: session.email,
       username: session.username,
       csrf: hashToken(`csrf:${token}`),
       endsAt: `${new Date(session.expiresAt).toISOString().slice(11, 16)} UTC`,
-      waiting: market.waiting().map((v) => ({
-        version: v,
-        current: market.current(v.id),
-        publisher: v.id.split('.')[0] ?? '',
-      })),
-      published: market.search('', '', 'newest'),
-      developers: accounts.map((d) => ({
-        ...d,
-        publisher: market.publisherOf(d.id),
-        extensions: new Set(market.mine(d.id).map((v) => v.id)).size,
-        ban: devs.banOf(d.id),
-      })),
-      reviews: market.recentReviews(30),
-      activity: audit.recent(25),
+      waiting,
+      published: await market.search('', '', 'newest'),
+      developers,
+      reviews: await market.recentReviews(30),
+      activity: await audit.recent(25),
     };
   };
 
   /** Who is signed in, or the way back to the box. */
-  const current = (c: Context<Env>): { session: AdminSession; token: string } | undefined => {
+  const current = async (
+    c: Context<Env>,
+  ): Promise<{ session: AdminSession; token: string } | undefined> => {
     const token = getCookie(c, COOKIE);
-    const session = sessionOf(token);
+    const session = await sessionOf(token);
     return token === undefined || session === undefined ? undefined : { session, token };
   };
 
-  app.get('/package/:id/:version', (c) => {
-    if (current(c) === undefined) return c.redirect('/admin', 302);
+  app.get('/package/:id/:version', async (c) => {
+    if ((await current(c)) === undefined) return c.redirect('/admin', 302);
     const { id, version } = c.req.param();
-    const data = market.package({ userId: 'admin', isAdmin: true }, id, version);
+    const data = await market.package({ userId: 'admin', isAdmin: true }, id, version);
     return c.body(new Uint8Array(data), 200, {
       'content-type': 'application/zip',
       'content-disposition': `attachment; filename="${id}-${version}.chx"`,
@@ -141,10 +151,10 @@ export function adminRoutes(deps: Deps): Hono<Env> {
   });
 
   app.get('/:username', async (c) => {
-    const here = current(c);
+    const here = await current(c);
     // Another admin's page, or none: back to the box, with no hint which.
     if (here?.session.username !== c.req.param('username')) return c.redirect('/admin', 302);
-    return c.html(adminDashboard(dataFor(here.session, here.token)));
+    return c.html(adminDashboard(await dataFor(here.session, here.token)));
   });
 
   /** One thing an admin does: checked, done, written down, and the page shown again. */
@@ -153,10 +163,10 @@ export function adminRoutes(deps: Deps): Hono<Env> {
     run: (
       form: Record<string, unknown>,
       by: string,
-    ) => { action: string; target?: string; reason?: string },
+    ) => Promise<{ action: string; target?: string; reason?: string }>,
   ): void => {
     app.post(path, async (c) => {
-      const here = current(c);
+      const here = await current(c);
       if (here === undefined) return c.redirect('/admin', 302);
       const form = await c.req.parseBody();
       if (form.csrf !== hashToken(`csrf:${here.token}`)) {
@@ -164,54 +174,54 @@ export function adminRoutes(deps: Deps): Hono<Env> {
       }
       limit(`admin:${here.session.adminId}`, 120, 60_000);
       try {
-        const done = run(form, here.session.email);
-        audit.write(here.session.email, done.action, done.target, done.reason);
+        const done = await run(form, here.session.email);
+        await audit.write(here.session.email, done.action, done.target, done.reason);
       } catch (error) {
         if (!(error instanceof ApiError)) throw error;
-        return c.html(adminDashboard(dataFor(here.session, here.token), error.message), 400);
+        return c.html(adminDashboard(await dataFor(here.session, here.token), error.message), 400);
       }
       return c.redirect(`/admin/${here.session.username}`, 303);
     });
   };
 
   const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
-  act('/approve', (f) => {
-    market.approve(text(f.id), text(f.version));
+  act('/approve', async (f) => {
+    await market.approve(text(f.id), text(f.version));
     return { action: 'extension.approve', target: `${text(f.id)} ${text(f.version)}` };
   });
-  act('/reject', (f) => {
-    market.reject(text(f.id), text(f.version), text(f.reason));
+  act('/reject', async (f) => {
+    await market.reject(text(f.id), text(f.version), text(f.reason));
     return {
       action: 'extension.reject',
       target: `${text(f.id)} ${text(f.version)}`,
       reason: text(f.reason),
     };
   });
-  act('/revoke', (f) => {
-    market.revoke(text(f.id), null, text(f.reason));
+  act('/revoke', async (f) => {
+    await market.revoke(text(f.id), null, text(f.reason));
     return { action: 'extension.revoke', target: text(f.id), reason: text(f.reason) };
   });
-  act('/ban', (f, by) => {
+  act('/ban', async (f, by) => {
     const dev = text(f.dev);
-    if (devAccounts.list(10_000).every((d) => d.id !== dev)) {
+    if ((await devAccounts.list(10_000)).every((d) => d.id !== dev)) {
       throw new ApiError(404, 'NOT_FOUND', 'No such developer.');
     }
-    devs.ban(dev, text(f.reason), by);
-    market.removeDeveloper(dev, 'The developer was banned.');
+    await devs.ban(dev, text(f.reason), by);
+    await market.removeDeveloper(dev, 'The developer was banned.');
     return { action: 'developer.ban', target: dev, reason: text(f.reason) };
   });
-  act('/unban', (f) => {
-    devs.unban(text(f.dev));
+  act('/unban', async (f) => {
+    await devs.unban(text(f.dev));
     return { action: 'developer.unban', target: text(f.dev) };
   });
-  act('/review/remove', (f) => {
-    market.removeReviewByKey(text(f.id), text(f.key));
+  act('/review/remove', async (f) => {
+    await market.removeReviewByKey(text(f.id), text(f.key));
     return { action: 'review.remove', target: text(f.id) };
   });
 
-  app.post('/logout', (c) => {
+  app.post('/logout', async (c) => {
     const token = getCookie(c, COOKIE);
-    if (token !== undefined) admins.end(token);
+    if (token !== undefined) await admins.end(token);
     deleteCookie(c, COOKIE, { path: '/admin' });
     return c.redirect('/admin', 303);
   });

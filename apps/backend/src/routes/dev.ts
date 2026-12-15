@@ -77,7 +77,7 @@ export function devRoutes(deps: Deps): Hono<Env> {
   const signedIn = async (c: Context<Env>): Promise<Signed | undefined> => {
     const token = getCookie(c, COOKIE);
     if (token === undefined) return undefined;
-    const devId = devs.session(token);
+    const devId = await devs.session(token);
     if (devId === undefined) return undefined;
     const { email, name } = await devAccounts.profile(devId);
     if (email === '') return undefined;
@@ -94,7 +94,10 @@ export function devRoutes(deps: Deps): Hono<Env> {
   };
 
   const begin = async (c: Context<Env>, devId: string): Promise<Response> => {
-    setCookie(c, COOKIE, devs.startSession(devId), { ...cookie, maxAge: DEV_SESSION_MS / 1000 });
+    setCookie(c, COOKIE, await devs.startSession(devId), {
+      ...cookie,
+      maxAge: DEV_SESSION_MS / 1000,
+    });
     return c.redirect(`/dev/${await devAccounts.username(devId)}`, 303);
   };
 
@@ -131,7 +134,7 @@ export function devRoutes(deps: Deps): Hono<Env> {
     limit(`dev-login:${email.data.toLowerCase()}`, 10, 600_000);
     const devId = await devAccounts.checkPassword(email.data, password);
     if (devId === undefined) return fail('Wrong email or password.');
-    if (devs.banOf(devId) !== undefined) return fail('This account has been suspended.');
+    if ((await devs.banOf(devId)) !== undefined) return fail('This account has been suspended.');
     return begin(c, devId);
   });
 
@@ -183,7 +186,7 @@ export function devRoutes(deps: Deps): Hono<Env> {
   app.get('/continue', async (c) => {
     const session = await devAccounts.auth.api.getSession({ headers: c.req.raw.headers });
     if (session === null) return c.redirect('/dev/login?error=social', 302);
-    if (devs.banOf(session.user.id) !== undefined) {
+    if ((await devs.banOf(session.user.id)) !== undefined) {
       return c.html(
         devLoginPage('login', devAccounts.socialProviders, 'This account has been suspended.'),
         403,
@@ -221,29 +224,31 @@ export function devRoutes(deps: Deps): Hono<Env> {
   app.post('/logout', async (c) => {
     const here = await signedIn(c);
     const form = await c.req.parseBody();
-    if (here !== undefined && form.csrf === here.viewer.csrf) devs.endSession(here.token);
+    if (here !== undefined && form.csrf === here.viewer.csrf) await devs.endSession(here.token);
     deleteCookie(c, COOKIE, { path: '/dev' });
     return c.redirect('/dev', 303);
   });
 
-  const rowsFor = (devId: string) => rowsOf(market.mine(devId));
+  const rowsFor = async (devId: string) => rowsOf(await market.mine(devId));
 
   app.get('/:username', async (c) => {
     const here = await mine(c);
     if (here instanceof Response) return here;
-    return c.html(dashboardBody(here.viewer, market.publisherOf(here.devId), rowsFor(here.devId)));
+    return c.html(
+      dashboardBody(here.viewer, await market.publisherOf(here.devId), await rowsFor(here.devId)),
+    );
   });
 
-  const extensions = (here: Signed, extra: { error?: string; done?: string } = {}) =>
+  const extensions = async (here: Signed, extra: { error?: string; done?: string } = {}) =>
     extensionsBody(here.viewer, {
-      publisher: market.publisherOf(here.devId),
-      rows: rowsFor(here.devId),
+      publisher: await market.publisherOf(here.devId),
+      rows: await rowsFor(here.devId),
       ...extra,
     });
 
   app.get('/:username/extensions', async (c) => {
     const here = await mine(c);
-    return here instanceof Response ? here : c.html(extensions(here));
+    return here instanceof Response ? here : c.html(await extensions(here));
   });
 
   app.post('/:username/upload', async (c) => {
@@ -254,13 +259,13 @@ export function devRoutes(deps: Deps): Hono<Env> {
       const file = form.package;
       if (!(file instanceof File)) throw new ApiError(400, 'VALIDATION', 'Choose a .chx file.');
       limit(`publish:${here.devId}`, 20, 60 * 60_000);
-      const v = market.upload(person(here.devId), Buffer.from(await file.arrayBuffer()));
-      return await c.html(
-        extensions(here, { done: `${v.id} ${v.version} is waiting for approval.` }),
+      const v = await market.upload(person(here.devId), Buffer.from(await file.arrayBuffer()));
+      return c.html(
+        await extensions(here, { done: `${v.id} ${v.version} is waiting for approval.` }),
       );
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;
-      return c.html(extensions(here, { error: error.message }), 400);
+      return c.html(await extensions(here, { error: error.message }), 400);
     }
   });
 
@@ -268,7 +273,7 @@ export function devRoutes(deps: Deps): Hono<Env> {
     const here = await mine(c);
     return here instanceof Response
       ? here
-      : c.html(settingsBody(here.viewer, market.publisherOf(here.devId)));
+      : c.html(settingsBody(here.viewer, await market.publisherOf(here.devId)));
   });
 
   app.post('/:username/publisher', async (c) => {
@@ -276,10 +281,13 @@ export function devRoutes(deps: Deps): Hono<Env> {
     if (got instanceof Response) return got;
     const { here, form } = got;
     try {
-      market.claim(person(here.devId), field(form.name));
+      await market.claim(person(here.devId), field(form.name));
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;
-      return c.html(settingsBody(here.viewer, market.publisherOf(here.devId), error.message), 400);
+      return c.html(
+        settingsBody(here.viewer, await market.publisherOf(here.devId), error.message),
+        400,
+      );
     }
     return c.redirect(`/dev/${here.viewer.username}/settings`, 303);
   });
@@ -290,12 +298,16 @@ export function devRoutes(deps: Deps): Hono<Env> {
     const { here, form } = got;
     if (field(form.confirm).toLowerCase() !== 'delete') {
       return c.html(
-        settingsBody(here.viewer, market.publisherOf(here.devId), 'Type "delete" to confirm.'),
+        settingsBody(
+          here.viewer,
+          await market.publisherOf(here.devId),
+          'Type "delete" to confirm.',
+        ),
         400,
       );
     }
-    devs.endAll(here.devId);
-    market.forget(here.devId);
+    await devs.endAll(here.devId);
+    await market.forget(here.devId);
     await devAccounts.remove(here.devId);
     deleteCookie(c, COOKIE, { path: '/dev' });
     return c.redirect('/dev', 303);
@@ -310,10 +322,10 @@ export function devRoutes(deps: Deps): Hono<Env> {
     const got = await sent(c);
     if (got instanceof Response) return got;
     const { here } = got;
-    if (market.publisherOf(here.devId) === undefined) {
+    if ((await market.publisherOf(here.devId)) === undefined) {
       return c.html(tokensBody(here.viewer, undefined, 'Choose a publisher name first.'), 400);
     }
-    return c.html(tokensBody(here.viewer, market.newPublishToken(here.devId)));
+    return c.html(tokensBody(here.viewer, await market.newPublishToken(here.devId)));
   });
 
   app.get('/:username/trusted-publishers', async (c) => {
@@ -325,10 +337,10 @@ export function devRoutes(deps: Deps): Hono<Env> {
     const here = await mine(c);
     if (here instanceof Response) return here;
     const id = c.req.param('id');
-    const row = rowsFor(here.devId).find((r) => r.id === id);
+    const row = (await rowsFor(here.devId)).find((r) => r.id === id);
     if (row !== undefined) return c.html(ownExtensionBody(here.viewer, row));
     try {
-      const detail = market.detail(id, undefined);
+      const detail = await market.detail(id, undefined);
       return await c.html(publicExtensionBody(here.viewer, detail));
     } catch {
       return c.html(notFoundBody(here.viewer), 404);
@@ -339,7 +351,7 @@ export function devRoutes(deps: Deps): Hono<Env> {
     const here = await mine(c);
     if (here instanceof Response) return here;
     const { id, version } = c.req.param();
-    const data = market.package(person(here.devId), id, version);
+    const data = await market.package(person(here.devId), id, version);
     return c.body(new Uint8Array(data), 200, {
       'content-type': 'application/zip',
       'content-disposition': `attachment; filename="${id}-${version}.chx"`,

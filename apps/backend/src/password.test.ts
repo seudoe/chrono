@@ -5,8 +5,8 @@ let s: Awaited<ReturnType<typeof startServer>>;
 beforeAll(async () => {
   s = await startServer();
 });
-afterAll(() => {
-  s.stop();
+afterAll(async () => {
+  await s.stop();
 });
 
 /** Opens the sign-in page and returns the flow its forms carry. */

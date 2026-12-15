@@ -1,17 +1,16 @@
 /**
  * Who someone is (Better Auth: password, email code, Google,
  * GitHub) and the device tokens we issue after
- * that. Accounts live in their own SQLite file, which Better Auth manages.
+ * that. Accounts live in their own database (see `storage/`), whose tables Better Auth manages.
  */
 import { log } from './log.js';
 import { betterAuth } from 'better-auth';
 import { getMigrations } from 'better-auth/db/migration';
 import { emailOTP } from 'better-auth/plugins';
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
-import { join } from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
 import { usernameStore } from './usernames.js';
 import type { Config } from './config.js';
+import type { Storage } from './storage/index.js';
 import type { Session } from './data/devices.js';
 
 /** Sends a code. "admin" is a code for the admin page. */
@@ -30,9 +29,15 @@ export const consoleMailer: Mailer = (email, code) => {
 };
 
 // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types -- the shape is the contract
-export async function createAccounts(config: Config, mail: Mailer, kind: AccountKind = 'user') {
-  const database = new DatabaseSync(join(config.dataDir, `auth-${kind}.db`));
-  const names = usernameStore(database);
+export async function createAccounts(
+  config: Config,
+  mail: Mailer,
+  storage: Storage,
+  kind: AccountKind = 'user',
+) {
+  const scope = storage.scope(kind);
+  const names = await usernameStore(scope);
+  const model = (name: string): { modelName: string } => ({ modelName: `${scope.prefix}${name}` });
   const social = {
     ...(config.GOOGLE_CLIENT_ID !== undefined && config.GOOGLE_CLIENT_SECRET !== undefined
       ? {
@@ -64,7 +69,11 @@ export async function createAccounts(config: Config, mail: Mailer, kind: Account
       : {}),
   };
   const options = {
-    database,
+    database: scope.auth,
+    user: model('user'),
+    session: model('session'),
+    account: model('account'),
+    verification: model('verification'),
     secret: config.secret,
     baseURL: config.publicUrl,
     // Each kind answers its providers on its own address.
@@ -160,15 +169,18 @@ export async function createAccounts(config: Config, mail: Mailer, kind: Account
     },
     userOfUsername: names.userOf,
     /** The newest accounts first, for an admin's list. */
-    list(limit: number): { id: string; email: string; name: string; createdAt: number }[] {
-      const rows = database
-        .prepare('SELECT id, email, name, createdAt FROM user ORDER BY createdAt DESC LIMIT ?')
-        .all(limit) as { id: string; email: string; name: string; createdAt: string | number }[];
+    async list(
+      limit: number,
+    ): Promise<{ id: string; email: string; name: string; createdAt: number }[]> {
+      const rows = await scope.db.all(
+        `SELECT id, email, name, "createdAt" FROM "${scope.prefix}user" ORDER BY "createdAt" DESC LIMIT ?`,
+        [limit],
+      );
       return rows.map((r) => ({
-        id: r.id,
-        email: r.email,
-        name: r.name,
-        createdAt: typeof r.createdAt === 'number' ? r.createdAt : Date.parse(r.createdAt),
+        id: String(r.id),
+        email: String(r.email),
+        name: String(r.name),
+        createdAt: new Date(r.createdAt as string | number | Date).getTime(),
       }));
     },
     async remove(userId: string): Promise<void> {
@@ -176,9 +188,6 @@ export async function createAccounts(config: Config, mail: Mailer, kind: Account
       await context.internalAdapter.deleteUserSessions(userId);
       await context.internalAdapter.deleteAccounts(userId);
       await context.internalAdapter.deleteUser(userId);
-    },
-    close(): void {
-      database.close();
     },
   };
 }

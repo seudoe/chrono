@@ -1383,3 +1383,27 @@ pages and calendar address, dashboards, and removing the test admin and `/store`
 **Tested:** with made-up keys, each of the four sign-ins redirects to the right service with the right redirect address, the wrong service answers 404, and coming back without a session is an error. A real sign-in needs real keys and has not been tried.
 
 **Left:** add the keys and try each button.
+
+## Storage layer (database and files behind one interface)
+
+**Idea:** the user wants a universal file between the server and its database, so changing the database never changes the application. SQLite and Supabase (database and file storage only, not its sign-in) are both configured; Neon or Turso should be a setting or one new driver.
+
+**Built:**
+
+- `apps/backend/src/storage/`: `types.ts` (`Db`, `Blobs`, `Scope`, `Storage`), `sqlite.ts` (libSQL), `postgres.ts` (`pg`), `blobs.ts` (disk and Supabase Storage), `backup.ts`, `schema.ts` (tables, moved from `data/db.ts`) and `index.ts` (`openStorage`).
+- Everything else was converted to it: accounts, admins, people, developers, audit, usernames, devices, one-account data, sync, the extension store, and all routes. The sync merge needs a synchronous view, so the server loads what it needs and retries the (pure) merge when something is missing.
+- Settings: `CHRONO_DB`, `CHRONO_DATABASE_URL`, `CHRONO_FILES`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `CHRONO_STORAGE_BUCKET`, `CHRONO_BACKUP_MINUTES` (see `.env.example`).
+- Backup: with SQLite and Supabase files, the SQLite files are copied (gzipped, only when changed) every 10 minutes and on `SIGTERM`/`SIGINT`; a start on an empty disk restores them.
+- People's files, extension packages and the signing key use the same file storage; the on-disk names are unchanged, so existing data keeps working.
+- `pnpm --filter @chrono/backend test:pg` runs the server tests on Postgres.
+
+**Tested:** all 118 server tests pass on SQLite and on Postgres (PGlite, a real Postgres engine). 31 storage tests: the same contract on both drivers (placeholders, upserts, 64-bit numbers, JSON keys, transactions, lock-protected counters, rollback), disk and Supabase file storage (against a stand-in that answers like Supabase's HTTP interface, including retries and an existing bucket), and a wipe-and-restore round trip through the stand-in bucket.
+
+**Errors and fixes:**
+
+- The Postgres run found `ON CONFLICT … DO UPDATE SET seq = seq + 1` ambiguous on Postgres; columns are now qualified with the table name (sync counter and AI usage).
+- The SQLite library attaches a `_metadata` timing key to every row; the driver strips it.
+- A first version of `market.claim` threw instead of rejecting; it is now `async`.
+- PGlite starts slowly when many test files start it at once, so `test:pg` runs two files at a time with longer timeouts.
+
+**Left:** try it against a real Supabase project (database and bucket); the Supabase transaction pooler (port 6543) is untested; Turso would need a new driver; set `CHRONO_SECRET` on any host that wipes its disk.

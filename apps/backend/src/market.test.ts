@@ -38,8 +38,8 @@ beforeAll(async () => {
   second = await s.signIn('second@example.com');
   reader = await s.signIn('reader@example.com');
 });
-afterAll(() => {
-  s.stop();
+afterAll(async () => {
+  await s.stop();
 });
 
 const publish = async (data: Buffer, as = token) => {
@@ -62,25 +62,17 @@ interface Detail {
 }
 
 describe('marketplace', () => {
-  it('lets one account claim one name, and keeps "chrono" for admins', () => {
+  it('lets one account claim one name, and keeps "chrono" for admins', async () => {
     const { market } = s.server.deps;
     const person = (userId: string, isAdmin = false) => ({ userId, isAdmin });
     const other = 'another-developer';
-    expect(() => {
-      market.claim(person(devId), 'chrono');
-    }).toThrow('reserved');
-    expect(() => {
-      market.claim(person(devId), 'No Spaces');
-    }).toThrow('small letters');
-    market.claim(person(devId), 'acme');
-    expect(() => {
-      market.claim(person(devId), 'second');
-    }).toThrow('already');
-    expect(() => {
-      market.claim(person(other), 'acme');
-    }).toThrow('taken');
-    market.claim(person('an-admin', true), 'chrono');
-    token = market.newPublishToken(devId);
+    await expect(market.claim(person(devId), 'chrono')).rejects.toThrow('reserved');
+    await expect(market.claim(person(devId), 'No Spaces')).rejects.toThrow('small letters');
+    await market.claim(person(devId), 'acme');
+    await expect(market.claim(person(devId), 'second')).rejects.toThrow('already');
+    await expect(market.claim(person(other), 'acme')).rejects.toThrow('taken');
+    await market.claim(person('an-admin', true), 'chrono');
+    token = await market.newPublishToken(devId);
   });
 
   it('checks an upload before it can wait for approval', async () => {
@@ -110,7 +102,7 @@ describe('marketplace', () => {
   });
 
   it('signs what an admin approves', async () => {
-    s.server.deps.market.approve(ID, '1.0.0');
+    await s.server.deps.market.approve(ID, '1.0.0');
     const key = await reader.call<{ publicKey: string }>('GET', '/v1/market/key');
     const { body } = await reader.call<Detail>('GET', `/v1/market/extensions/${ID}`);
     const publicKey = createPublicKey({
@@ -147,7 +139,7 @@ describe('marketplace', () => {
     expect(body.reviewList[0]?.mine).toBe(true);
     expect(JSON.stringify(body.reviewList)).not.toContain('example.com');
 
-    s.server.deps.market.removeReviewByKey(ID, body.reviewList[0]?.key ?? '');
+    await s.server.deps.market.removeReviewByKey(ID, body.reviewList[0]?.key ?? '');
     ({ body } = await reader.call<Detail>('GET', path));
     expect(body.rating).toBeNull();
   });
@@ -181,7 +173,7 @@ describe('marketplace', () => {
 
   it('answers update checks only for copies that came from here', async () => {
     await publish(extensionPackage(ID, '1.1.0'));
-    const old = s.server.deps.market.version(ID, '1.0.0').sha256;
+    const old = (await s.server.deps.market.version(ID, '1.0.0')).sha256;
     const check = async (sha256: string) =>
       (
         await reader.call<{ updates: { revoked: string | null; latest: unknown }[] }>(
@@ -192,37 +184,35 @@ describe('marketplace', () => {
       ).body.updates;
 
     expect(await check(old)).toMatchObject([{ revoked: null, latest: null }]);
-    s.server.deps.market.approve(ID, '1.1.0');
+    await s.server.deps.market.approve(ID, '1.1.0');
     expect(await check(old)).toMatchObject([{ latest: { version: '1.1.0' } }]);
     expect(await check('someone elses build')).toEqual([]);
 
-    s.server.deps.market.revoke(ID, '1.0.0', 'Leaks data');
+    await s.server.deps.market.revoke(ID, '1.0.0', 'Leaks data');
     expect(await check(old)).toMatchObject([
       { revoked: 'Leaks data', latest: { version: '1.1.0' } },
     ]);
-    s.server.deps.market.revoke(ID, null, 'Gone');
+    await s.server.deps.market.revoke(ID, null, 'Gone');
     expect((await reader.call('GET', `/v1/market/extensions/${ID}`)).status).toBe(404);
   });
 
   it('rejects with a reason, and limits how many may wait', async () => {
     await publish(extensionPackage(ID, '2.0.0'));
-    s.server.deps.market.reject(ID, '2.0.0', 'Does too much');
-    expect(s.server.deps.market.mine(devId)[0]).toMatchObject({
+    await s.server.deps.market.reject(ID, '2.0.0', 'Does too much');
+    expect((await s.server.deps.market.mine(devId))[0]).toMatchObject({
       status: 'rejected',
       reason: 'Does too much',
     });
-    expect(() => {
-      s.server.deps.market.approve(ID, '2.0.0');
-    }).toThrow('not waiting');
+    await expect(s.server.deps.market.approve(ID, '2.0.0')).rejects.toThrow('not waiting');
     for (let i = 1; i <= 5; i++) await publish(extensionPackage(ID, `3.0.${String(i)}`));
     const full = await publish(extensionPackage(ID, '4.0.0'));
     expect(full.body.error?.message).toContain('waiting');
   });
 
   it('takes a deleted account out of reviews, counts and tokens', async () => {
-    s.server.deps.market.forget(devId);
+    await s.server.deps.market.forget(devId);
     expect((await publish(extensionPackage(ID, '9.0.0'))).status).toBe(401);
-    expect(s.server.deps.market.publisherOf(devId)).toBeUndefined();
+    expect(await s.server.deps.market.publisherOf(devId)).toBeUndefined();
   });
 });
 

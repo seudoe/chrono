@@ -3,10 +3,9 @@ import { MAX_PULL_LIMIT, MAX_PUSH_BYTES, PushRequestSchema } from '@chrono/sync'
 import { Hono } from 'hono';
 import { streamSSE } from 'hono/streaming';
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import { z } from 'zod';
 import type { Deps } from '../deps.js';
+import { eraseFiles, fileKey } from '../files.js';
 import { ApiError, jsonBody, maxBody, type Env } from '../http.js';
 import { pull, push } from '../sync.js';
 
@@ -19,11 +18,9 @@ const sha = z.string().regex(/^[0-9a-f]{64}$/);
 const extensionId = z.string().min(1).max(200);
 
 export function apiRoutes(deps: Deps): Hono<Env> {
-  const { devices, accounts, config, now, events } = deps;
+  const { devices, accounts, blobs, now, events } = deps;
   const app = new Hono<Env>();
   const small = maxBody(64 * 1024);
-  const filesOf = (userId: string) =>
-    join(config.dataDir, 'files', createHash('sha256').update(userId).digest('hex'));
 
   // ---- account and devices ----------------------------------------------------------------------
   app.get('/account', async (c) => {
@@ -31,7 +28,7 @@ export function apiRoutes(deps: Deps): Hono<Env> {
     return c.json({
       userId: user.userId,
       email: await accounts.email(user.userId),
-      storage: { usedBytes: user.filesBytes(), quotaBytes: FILE_QUOTA_BYTES },
+      storage: { usedBytes: await user.filesBytes(), quotaBytes: FILE_QUOTA_BYTES },
     });
   });
   app.get('/account/export', async (c) => {
@@ -39,7 +36,7 @@ export function apiRoutes(deps: Deps): Hono<Env> {
     return c.json({
       exportedAt: new Date(now()).toISOString(),
       email: await accounts.email(c.var.user.userId),
-      ...c.var.user.exportData(),
+      ...(await c.var.user.exportData()),
     });
   });
   app.delete('/account', small, async (c) => {
@@ -49,9 +46,9 @@ export function apiRoutes(deps: Deps): Hono<Env> {
     if (b.confirmEmail.trim().toLowerCase() !== email) {
       throw new ApiError(400, 'VALIDATION', 'Type the account email to confirm.');
     }
-    c.var.user.deleteEverything();
-    await rm(filesOf(userId), { recursive: true, force: true });
-    deps.market.forget(userId);
+    await eraseFiles(blobs, c.var.user);
+    await c.var.user.deleteEverything();
+    await deps.market.forget(userId);
     await accounts.remove(userId);
     return c.json({ deleted: true });
   });
@@ -64,10 +61,10 @@ export function apiRoutes(deps: Deps): Hono<Env> {
   const Layout = z
     .object({ sidebar: z.array(Container).max(60), panel: z.array(Container).max(60) })
     .strict();
-  app.get('/layout', (c) => c.json(c.var.user.layout() ?? { rev: 0, layout: null }));
+  app.get('/layout', async (c) => c.json((await c.var.user.layout()) ?? { rev: 0, layout: null }));
   app.put('/layout', small, async (c) => {
     const b = await jsonBody(c, z.object({ layout: Layout }));
-    return c.json({ rev: c.var.user.saveLayout(b.layout) });
+    return c.json({ rev: await c.var.user.saveLayout(b.layout) });
   });
   // Assistant conversations, so they are on every device. The apps own their shape; the server
   // never reads them. A change older than the stored one is ignored.
@@ -80,47 +77,47 @@ export function apiRoutes(deps: Deps): Hono<Env> {
       entries: z.array(z.unknown()).max(500),
     }),
   });
-  app.get('/assistant/threads', (c) => c.json({ threads: c.var.user.chats() }));
-  app.get('/assistant/threads/:id', (c) => {
-    const chat = c.var.user.chat(c.req.param('id'));
+  app.get('/assistant/threads', async (c) => c.json({ threads: await c.var.user.chats() }));
+  app.get('/assistant/threads/:id', async (c) => {
+    const chat = await c.var.user.chat(c.req.param('id'));
     if (chat === undefined) throw new ApiError(404, 'NOT_FOUND', 'That conversation is gone.');
     return c.json(chat);
   });
   app.put('/assistant/threads/:id', maxBody(4 * 1024 * 1024), async (c) => {
     const b = await jsonBody(c, Chat);
-    c.var.user.saveChat(ChatId.parse(c.req.param('id')), b.changedAt, b.data);
+    await c.var.user.saveChat(ChatId.parse(c.req.param('id')), b.changedAt, b.data);
     return c.json({ saved: true });
   });
-  app.delete('/assistant/threads/:id', (c) => {
+  app.delete('/assistant/threads/:id', async (c) => {
     const changedAt = Number(c.req.query('at') ?? now());
-    c.var.user.saveChat(
+    await c.var.user.saveChat(
       ChatId.parse(c.req.param('id')),
       Number.isSafeInteger(changedAt) ? changedAt : now(),
       null,
     );
     return c.json({ deleted: true });
   });
-  app.post('/auth/signout', (c) => {
-    c.var.user.revokeDevice(c.var.session.deviceId, false, now());
+  app.post('/auth/signout', async (c) => {
+    await c.var.user.revokeDevice(c.var.session.deviceId, false, now());
     return c.json({ signedOut: true });
   });
 
-  app.get('/devices', (c) =>
+  app.get('/devices', async (c) =>
     c.json({
       current: c.var.session.deviceId,
-      devices: c.var.user.devices(),
+      devices: await c.var.user.devices(),
     }),
   );
   app.patch('/devices/:id', small, async (c) => {
     const b = await jsonBody(c, z.object({ name: z.string().trim().min(1).max(60) }));
-    if (!c.var.user.renameDevice(c.req.param('id'), b.name)) {
+    if (!(await c.var.user.renameDevice(c.req.param('id'), b.name))) {
       throw new ApiError(404, 'NOT_FOUND', 'No such device.');
     }
     return c.json({ renamed: true });
   });
-  app.delete('/devices/:id', (c) => {
+  app.delete('/devices/:id', async (c) => {
     const wipe = c.req.query('wipe') === 'true';
-    if (!c.var.user.revokeDevice(c.req.param('id'), wipe, now())) {
+    if (!(await c.var.user.revokeDevice(c.req.param('id'), wipe, now()))) {
       throw new ApiError(404, 'NOT_FOUND', 'No such device.');
     }
     return c.json({ revoked: true });
@@ -129,7 +126,7 @@ export function apiRoutes(deps: Deps): Hono<Env> {
   // ---- sync -------------------------------------------------------------------------------------
   app.post('/sync/push', maxBody(MAX_PUSH_BYTES), async (c) => {
     const { ops } = await jsonBody(c, PushRequestSchema);
-    const results = push(c.var.user, c.var.session.deviceId, ops, now());
+    const results = await push(c.var.user, c.var.session.deviceId, ops, now());
     if (results.some((r) => r.status !== 'rejected')) {
       events.nudge(c.var.user.userId, c.var.session.deviceId);
     }
@@ -139,10 +136,10 @@ export function apiRoutes(deps: Deps): Hono<Env> {
     cursor: z.coerce.number().int().nonnegative().default(0),
     limit: z.coerce.number().int().min(1).max(MAX_PULL_LIMIT).default(500),
   });
-  app.get('/sync/pull', (c) => {
+  app.get('/sync/pull', async (c) => {
     const q = page.safeParse(c.req.query());
     if (!q.success) throw new ApiError(400, 'VALIDATION', 'Bad cursor.');
-    const result = pull(c.var.user, q.data.cursor, q.data.limit);
+    const result = await pull(c.var.user, q.data.cursor, q.data.limit);
     if (result === 'resync') {
       throw new ApiError(409, 'RESYNC_REQUIRED', 'Start again from the beginning.');
     }
@@ -163,7 +160,7 @@ export function apiRoutes(deps: Deps): Hono<Env> {
         wake();
       });
       await stream.writeSSE({ event: 'ready', data: '' });
-      while (!stream.aborted && devices.status(session) === 'active') {
+      while (!stream.aborted && (await devices.status(session)) === 'active') {
         if (!pending.changed) {
           await new Promise<void>((resolve) => {
             const timer = setTimeout(resolve, HEARTBEAT_MS);
@@ -182,7 +179,9 @@ export function apiRoutes(deps: Deps): Hono<Env> {
   });
 
   // ---- extensions -------------------------------------------------------------------------------
-  app.get('/installations', (c) => c.json({ installations: c.var.user.installations() }));
+  app.get('/installations', async (c) =>
+    c.json({ installations: await c.var.user.installations() }),
+  );
   app.put('/installations/:id', small, async (c) => {
     const id = extensionId.parse(c.req.param('id'));
     const b = await jsonBody(
@@ -197,12 +196,12 @@ export function apiRoutes(deps: Deps): Hono<Env> {
         })
         .strict(),
     );
-    c.var.user.putInstallation(id, b, now());
+    await c.var.user.putInstallation(id, b, now());
     events.nudge(c.var.user.userId, c.var.session.deviceId);
     return c.json({ saved: true });
   });
-  app.delete('/installations/:id', (c) => {
-    c.var.user.removeInstallation(c.req.param('id'));
+  app.delete('/installations/:id', async (c) => {
+    await c.var.user.removeInstallation(c.req.param('id'));
     return c.json({ removed: true });
   });
   app.post('/jobs/lease', small, async (c) => {
@@ -215,11 +214,17 @@ export function apiRoutes(deps: Deps): Hono<Env> {
       }),
     );
     const ttl = Math.min(b.intervalSec, 3600) * 1000;
-    const lease = c.var.user.lease(b.extensionId, b.jobId, c.var.session.deviceId, now(), ttl);
+    const lease = await c.var.user.lease(
+      b.extensionId,
+      b.jobId,
+      c.var.session.deviceId,
+      now(),
+      ttl,
+    );
     return c.json({ granted: lease.granted, leaseUntil: new Date(lease.expiresAt).toISOString() });
   });
 
-  // ---- files (on local disk for now) ------------------------------------------------------------
+  // ---- files (in file storage) ------------------------------------------------------------------
   app.put('/files/:sha256', maxBody(MAX_FILE_BYTES), async (c) => {
     const hash = sha.safeParse(c.req.param('sha256'));
     const mime = c.req.header('content-type') ?? '';
@@ -227,24 +232,24 @@ export function apiRoutes(deps: Deps): Hono<Env> {
       throw new ApiError(400, 'VALIDATION', 'Bad file name or type.');
     }
     const user = c.var.user;
-    if (user.file(hash.data) !== undefined) return c.json({ stored: true });
+    if ((await user.file(hash.data)) !== undefined) return c.json({ stored: true });
     const bytes = Buffer.from(await c.req.arrayBuffer());
     if (createHash('sha256').update(bytes).digest('hex') !== hash.data) {
       throw new ApiError(400, 'VALIDATION', 'The file does not match its checksum.');
     }
-    if (user.filesBytes() + bytes.length > FILE_QUOTA_BYTES) {
+    if ((await user.filesBytes()) + bytes.length > FILE_QUOTA_BYTES) {
       throw new ApiError(413, 'QUOTA_EXCEEDED', 'Your file storage is full.');
     }
-    await mkdir(filesOf(user.userId), { recursive: true });
-    await writeFile(join(filesOf(user.userId), hash.data), bytes);
-    user.addFile(hash.data, bytes.length, mime, now());
+    await blobs.put(fileKey(user.userId, hash.data), bytes);
+    await user.addFile(hash.data, bytes.length, mime, now());
     return c.json({ stored: true });
   });
   app.get('/files/:sha256', async (c) => {
     const hash = sha.safeParse(c.req.param('sha256'));
-    const meta = hash.success ? c.var.user.file(hash.data) : undefined;
+    const meta = hash.success ? await c.var.user.file(hash.data) : undefined;
     if (!hash.success || meta === undefined) throw new ApiError(404, 'NOT_FOUND', 'No such file.');
-    const bytes = await readFile(join(filesOf(c.var.user.userId), hash.data));
+    const bytes = await blobs.get(fileKey(c.var.user.userId, hash.data));
+    if (bytes === undefined) throw new ApiError(404, 'NOT_FOUND', 'No such file.');
     return c.body(new Uint8Array(bytes), 200, {
       'content-type': meta.mime,
       'content-disposition': 'attachment',

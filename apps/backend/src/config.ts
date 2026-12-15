@@ -20,6 +20,16 @@ const EnvSchema = z.object({
   CHRONO_DATA_DIR: z.string().default('data'),
   CHRONO_PUBLIC_URL: optional,
   CHRONO_SECRET: optional,
+  /** Where the database lives: a SQLite file here, or Postgres (Supabase, Neon …). */
+  CHRONO_DB: z.enum(['sqlite', 'postgres']).default('sqlite'),
+  CHRONO_DATABASE_URL: optional,
+  /** Where packages and the signing key live: this disk, or Supabase Storage. */
+  CHRONO_FILES: z.enum(['disk', 'supabase']).default('disk'),
+  SUPABASE_URL: optional,
+  SUPABASE_SERVICE_ROLE_KEY: optional,
+  CHRONO_STORAGE_BUCKET: z.string().default('kalends'),
+  /** How often SQLite files are copied to file storage; unset means 10 when that makes sense. */
+  CHRONO_BACKUP_MINUTES: optional,
   /** How often a public server calls itself; 0 turns that off. */
   CHRONO_KEEP_ALIVE_MINUTES: count(10),
   GOOGLE_CLIENT_ID: optional,
@@ -53,6 +63,8 @@ export type Config = Omit<z.infer<typeof EnvSchema>, 'CHRONO_DATA_DIR'> & {
   readonly dataDir: string;
   readonly publicUrl: string;
   readonly secret: string;
+  /** Minutes between database backups; 0 when none are made. */
+  readonly backupMinutes: number;
   /** The addresses of CHRONO_ADMIN_EMAILS, small letters. */
   readonly adminEmails: readonly string[];
   /** Neither listening to nor published for other computers. */
@@ -81,6 +93,22 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
   const firstListed = e.GROQ_API_KEYS?.split(',')[0]?.trim();
   const dataDir = resolve(e.CHRONO_DATA_DIR);
   mkdirSync(dataDir, { recursive: true });
+  const problems: string[] = [];
+  if (e.CHRONO_DB === 'postgres' && e.CHRONO_DATABASE_URL === undefined) {
+    problems.push('CHRONO_DB=postgres needs CHRONO_DATABASE_URL.');
+  }
+  if (e.CHRONO_FILES === 'supabase') {
+    if (e.SUPABASE_URL === undefined) problems.push('CHRONO_FILES=supabase needs SUPABASE_URL.');
+    if (e.SUPABASE_SERVICE_ROLE_KEY === undefined) {
+      problems.push('CHRONO_FILES=supabase needs SUPABASE_SERVICE_ROLE_KEY.');
+    }
+  }
+  const minutes =
+    e.CHRONO_BACKUP_MINUTES === undefined ? undefined : Number(e.CHRONO_BACKUP_MINUTES);
+  if (minutes !== undefined && !(Number.isInteger(minutes) && minutes >= 0)) {
+    problems.push('CHRONO_BACKUP_MINUTES must be a whole number of minutes (0 turns it off).');
+  }
+  if (problems.length > 0) throw new Error(`Invalid server settings.\n${problems.join('\n')}`);
   const publicUrl = e.CHRONO_PUBLIC_URL ?? `http://127.0.0.1:${String(e.CHRONO_PORT)}`;
   return {
     ...e,
@@ -91,6 +119,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
       ['127.0.0.1', 'localhost', '::1'].includes(h),
     ),
     secret: e.CHRONO_SECRET ?? storedSecret(dataDir),
+    backupMinutes: minutes ?? (e.CHRONO_DB === 'sqlite' && e.CHRONO_FILES === 'supabase' ? 10 : 0),
     adminEmails: (e.CHRONO_ADMIN_EMAILS ?? '')
       .split(',')
       .map((a) => a.trim().toLowerCase())

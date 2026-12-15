@@ -5,12 +5,22 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createServer, type Options } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
+import { startPostgres } from './postgres.js';
 
 export async function startServer(env: Record<string, string> = {}, options: Options = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'chrono-server-'));
   const codes = new Map<string, string>();
   const clock = { now: Date.parse('2026-06-01T12:00:00Z') };
-  const config = loadConfig({ CHRONO_DATA_DIR: dir, ...env });
+  // KALENDS_TEST_PG=1 runs the same tests on Postgres (an in-process engine) instead of SQLite.
+  const postgres =
+    process.env.KALENDS_TEST_PG === '1' && env.CHRONO_DB === undefined
+      ? await startPostgres()
+      : undefined;
+  const config = loadConfig({
+    CHRONO_DATA_DIR: dir,
+    ...(postgres === undefined ? {} : { CHRONO_DB: 'postgres', CHRONO_DATABASE_URL: postgres.url }),
+    ...env,
+  });
   const server = await createServer(config, {
     mail: (email, code) => {
       codes.set(email, code);
@@ -104,8 +114,9 @@ export async function startServer(env: Record<string, string> = {}, options: Opt
     form,
     authorize,
     signIn,
-    stop(): void {
-      server.close();
+    async stop(): Promise<void> {
+      await server.close();
+      await postgres?.stop();
       try {
         rmSync(dir, { recursive: true, force: true });
       } catch {

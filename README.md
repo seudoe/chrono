@@ -95,23 +95,25 @@ flowchart LR
 
 ### Where the data sits
 
-| Data                                        | Where                                      | Written by            |
-| ------------------------------------------- | ------------------------------------------ | --------------------- |
-| Your calendar (desktop)                     | `<user data>/profiles/<profile>/chrono.db` | the data process      |
-| Backups (desktop)                           | `backups/` beside that file                | the data process      |
-| Sign-in session (desktop)                   | `account.json` beside it, encrypted        | the main process      |
-| Installed extensions (desktop)              | `extensions/` beside it                    | the extension runtime |
-| Your calendar (web)                         | SQLite in the browser's private storage    | the data worker       |
-| Installed extensions (web)                  | the browser’s IndexedDB                    | the extension runtime |
-| Session and small settings (web)            | the browser's `localStorage`               | the page              |
-| Devices, synced copies, catalogue, AI usage | `apps/backend/data/chrono-server.db`       | the server            |
-| People, passwords, email codes              | `apps/backend/data/auth-user.db`           | the sign-in library   |
-| Developers (extension authors)              | `apps/backend/data/auth-dev.db`            | the sign-in library   |
-| Admins, their codes and one-hour sessions   | `apps/backend/data/auth-admin.db`          | `admins.ts`           |
-| Attached files, extension packages          | `apps/backend/data/files`, `packages`      | the server            |
-| Installers for the download page            | `apps/backend/data/releases`               | you                   |
+| Data                                            | Where                                                                         | Written by            |
+| ----------------------------------------------- | ----------------------------------------------------------------------------- | --------------------- |
+| Your calendar (desktop)                         | `<user data>/profiles/<profile>/chrono.db`                                    | the data process      |
+| Backups (desktop)                               | `backups/` beside that file                                                   | the data process      |
+| Sign-in session (desktop)                       | `account.json` beside it, encrypted                                           | the main process      |
+| Installed extensions (desktop)                  | `extensions/` beside it                                                       | the extension runtime |
+| Your calendar (web)                             | SQLite in the browser's private storage                                       | the data worker       |
+| Installed extensions (web)                      | the browser’s IndexedDB                                                       | the extension runtime |
+| Session and small settings (web)                | the browser's `localStorage`                                                  | the page              |
+| Devices, synced copies, catalogue, AI usage     | `apps/backend/data/chrono-server.db` (or Postgres)                            | the server            |
+| People, passwords, email codes                  | `apps/backend/data/auth-user.db`                                              | the sign-in library   |
+| Developers (extension authors)                  | `apps/backend/data/auth-dev.db`                                               | the sign-in library   |
+| Admins, their codes and one-hour sessions       | `apps/backend/data/auth-admin.db`                                             | `admins.ts`           |
+| Attached files, extension packages, signing key | `apps/backend/data/files`, `packages`, `market-key.pem` (or Supabase Storage) | the server            |
+| Installers for the download page                | `apps/backend/data/releases`                                                  | you                   |
 
-`CHRONO_DATA_DIR` moves the whole server data folder.
+The server's database and files are reached only through `src/storage/`, so where they live is a
+setting, not code (see [Storage](#storage-the-layer-between-the-server-and-its-data)).
+`CHRONO_DATA_DIR` moves the folder used for SQLite files and disk storage.
 
 ### Inside the server
 
@@ -146,12 +148,49 @@ flowchart LR
   Ai --> Gateway["providers.ts<br/>limits, fallback"] --> Models["Groq, Gemini"]
 ```
 
-- `data/db.ts` is the only file that touches the server's database driver (libSQL).
+- `storage/` is the only place that knows which database or file store is in use (see below).
 - `data/user.ts` puts the user's id into every query, so one account cannot read another.
 - The catalogue signs each approved package; apps check the signature before installing.
 - The website has three kinds of account that never mix: people (`/user`), developers (`/dev`) and
   admins (`/admin`). Each has its own cookie, which the other pages ignore. The catalogue has no accounts of
   its own; it reads the people's login.
+
+### Storage: the layer between the server and its data
+
+Nothing in the server imports a database driver. Everything goes through `src/storage/`, which
+offers two small interfaces: `Db` (`all`, `get`, `run`, `exec`, `transaction`) and `Blobs` (`put`,
+`get`, `delete`). A setting picks what stands behind them.
+
+```mermaid
+flowchart LR
+  Server["server code<br/>routes, sync, market, accounts"] --> Layer["storage/index.ts<br/>Db and Blobs"]
+  Layer --> Sqlite["sqlite.ts<br/>local files (libSQL)"]
+  Layer --> Pg["postgres.ts<br/>Supabase, Neon, any Postgres"]
+  Layer --> Disk["blobs.ts: disk<br/>data folder"]
+  Layer --> Sup["blobs.ts: Supabase Storage<br/>private bucket"]
+  Sqlite -. copied every few minutes .-> Backup["backup.ts"] -.-> Sup
+  Backup -. restored on an empty disk .-> Sqlite
+```
+
+| Setting                                                               | Meaning                                                                                            |
+| --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `CHRONO_DB=sqlite` (default)                                          | four SQLite files in `CHRONO_DATA_DIR`                                                             |
+| `CHRONO_DB=postgres` + `CHRONO_DATABASE_URL`                          | one Postgres database; tables are prefixed `u_`, `d_`, `a_` per kind of account                    |
+| `CHRONO_FILES=disk` (default)                                         | packages, people's files and the signing key in the data folder                                    |
+| `CHRONO_FILES=supabase` + `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | the same, in a private Supabase Storage bucket                                                     |
+| `CHRONO_BACKUP_MINUTES`                                               | SQLite files copied to file storage this often; default 10 when SQLite is used with Supabase files |
+
+- **Switching databases:** Neon works with the Postgres setting and no code change. Another database
+  (Turso, for example) needs one new driver file in `storage/` that implements `Db`.
+- **One SQL, two engines:** queries use `?` placeholders and the common subset of SQL. The few
+  differences (reading a JSON key, 64-bit numbers, auto-numbering) sit behind `Db`.
+- **Not used:** Supabase's sign-in. Google, LinkedIn and GitHub are set up directly (see Accounts).
+- **Backup trade-off:** with SQLite and a host that wipes its disk, up to one interval of changes can
+  be lost if the host stops without warning. A normal stop (`SIGTERM`) makes one last copy first.
+  Choose Postgres when that is not acceptable.
+- **Tests:** the same 118 server tests run on SQLite (`pnpm --filter @chrono/backend test`) and on
+  Postgres (`pnpm --filter @chrono/backend test:pg`, an in-process Postgres engine). Supabase Storage
+  is tested against a stand-in; neither it nor a real Supabase database has been tried.
 
 ### Inside the desktop app
 
@@ -327,7 +366,8 @@ pnpm dev:server    # run the server only, rebuilding on change
 ```
 
 Settings go in `apps/backend/.env.local`; `.env.example` lists them. Without an AI key the assistant
-gives placeholder replies. Data is kept in `apps/backend/data`; delete that folder to start over.
+gives placeholder replies. By default data is kept in `apps/backend/data`; delete that folder to start
+over. To keep it somewhere that survives a restart, set the storage options above.
 
 **Keeping a hosted server awake:** when `CHRONO_PUBLIC_URL` is a public address, the server calls its
 own `/v1/health` every 10 minutes (`CHRONO_KEEP_ALIVE_MINUTES`, 0 to turn off). It cannot wake a
@@ -442,6 +482,7 @@ Not started.
 ```sh
 pnpm run ci                          # types, lint, tests, build and the repository checks
 pnpm --filter @chrono/backend test   # one package
+pnpm --filter @chrono/backend test:pg   # the server tests again, on Postgres
 pnpm --filter @chrono/desktop e2e    # launches the built desktop app
 ```
 

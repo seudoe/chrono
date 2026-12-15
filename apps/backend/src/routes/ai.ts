@@ -75,30 +75,28 @@ export function aiRoutes(deps: Deps): Hono<Env> {
   app.use('*', maxBody(6 * 1024 * 1024));
   const today = () => new Date(now()).toISOString().slice(0, 10);
 
-  const checkSwitch = (): void => {
-    if (allUsersAiRequests(today()) >= config.AI_DAILY_ALL_USERS) {
+  const checkSwitch = async (): Promise<void> => {
+    if ((await allUsersAiRequests(today())) >= config.AI_DAILY_ALL_USERS) {
       log('AI is paused: the daily limit for all users was reached.');
       throw new ApiError(503, 'AI_UNAVAILABLE', 'AI is paused for today. Try again tomorrow.');
     }
   };
 
   /** Takes one unit of the day's allowance and says how many are left. */
-  const charge = (c: Context<Env>, bucket: string, limit: number): void => {
-    checkSwitch();
+  const charge = async (c: Context<Env>, bucket: string, limit: number): Promise<void> => {
+    await checkSwitch();
     const day = today();
-    const used = c.var.user.aiRequests(day, bucket);
-    if (used >= limit) {
+    const left = await c.var.user.aiCharge(day, bucket, limit);
+    if (left === undefined) {
       throw new ApiError(429, 'AI_QUOTA_EXCEEDED', "Today's AI limit is used up.", {
         resetsAt: `${day}T24:00:00Z`,
       });
     }
-    c.var.user.aiRecord(day, bucket, 1, 0, 0);
-    c.header('x-ai-quota-remaining', String(limit - used - 1));
+    c.header('x-ai-quota-remaining', String(left));
   };
 
-  const meter = (c: Context<Env>, bucket: string, input: number, output: number): void => {
+  const meter = (c: Context<Env>, bucket: string, input: number, output: number): Promise<void> =>
     c.var.user.aiRecord(today(), bucket, 0, input, output);
-  };
 
   const providerError = (error: unknown): ApiError => {
     if (error instanceof ProviderError) {
@@ -116,11 +114,11 @@ export function aiRoutes(deps: Deps): Hono<Env> {
     try {
       for await (const e of gateway.chat(request, c.req.raw.signal)) {
         if (e.type === 'text') text += e.text;
-        else if (e.type === 'usage') meter(c, bucket, e.inputTokens, e.outputTokens);
+        else if (e.type === 'usage') await meter(c, bucket, e.inputTokens, e.outputTokens);
       }
     } catch (error) {
       // No answer, so the request does not count against the day.
-      c.var.user.aiRecord(today(), bucket, -1, 0, 0);
+      await c.var.user.aiRecord(today(), bucket, -1, 0, 0);
       throw providerError(error);
     }
     if (request.schema === undefined) return { text };
@@ -136,13 +134,15 @@ export function aiRoutes(deps: Deps): Hono<Env> {
     const user = c.var.user;
     if (b.purpose === 'internal') {
       deps.limit(`ai-internal:${user.userId}`, 30, 60_000);
-      checkSwitch();
+      await checkSwitch();
     }
-    const call = user.aiTurn(b.turnId, now(), MAX_CALLS_PER_TURN, TURN_TTL_MS);
+    const call = await user.aiTurn(b.turnId, now(), MAX_CALLS_PER_TURN, TURN_TTL_MS);
     if (call === undefined) {
       throw new ApiError(429, 'AI_TURN_LIMIT', 'This request used all of its model calls.');
     }
-    if (b.purpose !== 'internal' && call === 1) charge(c, 'assistant', config.AI_DAILY_ASSISTANT);
+    if (b.purpose !== 'internal' && call === 1) {
+      await charge(c, 'assistant', config.AI_DAILY_ASSISTANT);
+    }
     const request: ChatRequest = {
       system: b.purpose === 'briefing' ? SYSTEM.briefing : SYSTEM.assistant,
       messages: b.messages,
@@ -156,7 +156,7 @@ export function aiRoutes(deps: Deps): Hono<Env> {
       });
       try {
         for await (const e of gateway.chat(request, abort.signal)) {
-          if (e.type === 'usage') meter(c, 'assistant', e.inputTokens, e.outputTokens);
+          if (e.type === 'usage') await meter(c, 'assistant', e.inputTokens, e.outputTokens);
           await stream.writeSSE({ event: e.type, data: JSON.stringify(e) });
         }
       } catch (error) {
@@ -171,12 +171,12 @@ export function aiRoutes(deps: Deps): Hono<Env> {
     if (deps.transcribe === undefined) {
       throw new ApiError(503, 'AI_CAPABILITY_UNAVAILABLE', 'Voice input is not set up here.');
     }
-    charge(c, 'voice', config.AI_DAILY_VOICE);
+    await charge(c, 'voice', config.AI_DAILY_VOICE);
     try {
       const audio = new Uint8Array(Buffer.from(b.audio, 'base64'));
       return c.json({ text: await deps.transcribe(audio, b.mime, c.req.raw.signal) });
     } catch (error) {
-      c.var.user.aiRecord(today(), 'voice', -1, 0, 0);
+      await c.var.user.aiRecord(today(), 'voice', -1, 0, 0);
       throw providerError(error);
     }
   });
@@ -191,7 +191,7 @@ export function aiRoutes(deps: Deps): Hono<Env> {
         'Reading images is not available with this AI setup.',
       );
     }
-    charge(c, 'capture', config.AI_DAILY_CAPTURE);
+    await charge(c, 'capture', config.AI_DAILY_CAPTURE);
     return c.json(
       await complete(c, 'capture', {
         system: SYSTEM.extract,
@@ -206,7 +206,7 @@ export function aiRoutes(deps: Deps): Hono<Env> {
   app.post('/complete', async (c) => {
     const b = await jsonBody(c, CompleteBody);
     const bucket = `ext:${b.extensionId}`;
-    charge(c, bucket, config.AI_DAILY_EXTENSION);
+    await charge(c, bucket, config.AI_DAILY_EXTENSION);
     return c.json(
       await complete(c, bucket, {
         system: SYSTEM.extension,
@@ -217,26 +217,26 @@ export function aiRoutes(deps: Deps): Hono<Env> {
     );
   });
 
-  app.get('/info', (c) => {
+  app.get('/info', async (c) => {
     const day = today();
-    const remaining = (bucket: string, limit: number) =>
-      Math.max(0, limit - c.var.user.aiRequests(day, bucket));
+    const remaining = async (bucket: string, limit: number): Promise<number> =>
+      Math.max(0, limit - (await c.var.user.aiRequests(day, bucket)));
     return c.json({
       providers: gateway.providers.map((p) => ({ id: p.id, model: p.model, vision: p.vision })),
-      paused: allUsersAiRequests(day) >= config.AI_DAILY_ALL_USERS,
+      paused: (await allUsersAiRequests(day)) >= config.AI_DAILY_ALL_USERS,
       voice: deps.transcribe !== undefined,
       quotas: {
         assistant: {
           limit: config.AI_DAILY_ASSISTANT,
-          remaining: remaining('assistant', config.AI_DAILY_ASSISTANT),
+          remaining: await remaining('assistant', config.AI_DAILY_ASSISTANT),
         },
         capture: {
           limit: config.AI_DAILY_CAPTURE,
-          remaining: remaining('capture', config.AI_DAILY_CAPTURE),
+          remaining: await remaining('capture', config.AI_DAILY_CAPTURE),
         },
         perExtension: { limit: config.AI_DAILY_EXTENSION },
       },
-      usage: c.var.user.aiUsage(day),
+      usage: await c.var.user.aiUsage(day),
     });
   });
 

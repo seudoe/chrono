@@ -349,7 +349,7 @@ export const ownExtensionBody = (v: DevViewer, row: Row, error?: string, done?: 
 };
 
 /** Someone else's published extension: what any visitor sees. */
-export const publicExtensionBody = (v: DevViewer, x: ReturnType<Market['detail']>): Part =>
+export const publicExtensionBody = (v: DevViewer, x: Awaited<ReturnType<Market['detail']>>): Part =>
   shell(
     v,
     x.name,

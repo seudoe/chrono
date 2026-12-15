@@ -5,8 +5,8 @@ let s: Awaited<ReturnType<typeof startServer>>;
 beforeAll(async () => {
   s = await startServer({ CHRONO_ADMIN_EMAILS: 'Boss@Example.com, second@example.com' });
 });
-afterAll(() => {
-  s.stop();
+afterAll(async () => {
+  await s.stop();
 });
 
 const cookieOf = (r: Response): string => r.headers.getSetCookie()[0]?.split(';')[0] ?? '';
@@ -54,7 +54,7 @@ describe('the admin page', () => {
     expect((await s.request('/admin', { headers: { cookie } })).headers.get('location')).toBe(
       '/admin/boss',
     );
-    expect(s.server.deps.audit.recent(1)[0]).toMatchObject({
+    expect((await s.server.deps.audit.recent(1))[0]).toMatchObject({
       actor: 'boss@example.com',
       action: 'admin.signin',
     });
@@ -139,7 +139,7 @@ describe('the three kinds of account', () => {
     const name = await accounts.username(person ?? '');
     expect(name).toBe('pat');
     expect(await devAccounts.username(developer ?? '')).toBe('pat');
-    expect(accounts.userOfUsername('pat')).toBe(person);
+    expect(await accounts.userOfUsername('pat')).toBe(person);
     const other = await accounts.register('Pat', 'pat@other.org', 'correct horse');
     expect(await accounts.username(other ?? '')).toBe('pat2');
     expect(accounts.kind).toBe('user');

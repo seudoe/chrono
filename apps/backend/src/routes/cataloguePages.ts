@@ -180,7 +180,7 @@ export function asks(m: Manifest, before?: Manifest): Part {
 
 export const extensionPage = (
   viewer: Viewer | undefined,
-  x: ReturnType<Market['detail']>,
+  x: Awaited<ReturnType<Market['detail']>>,
   error?: string,
 ): Part => {
   const mine = x.reviewList.find((r) => r.mine);
