@@ -36,6 +36,7 @@ import type { ChangeBatchDto } from '@chrono/app/ipc/contract';
 import { startAlerts, type AlertsController } from './alerts.js';
 import { DataClient } from './dataClient.js';
 import { defaultServer } from './defaultServer.js';
+import { nextZoom, savedZoom, zoomShortcut, ZOOM_SETTING } from './zoom.js';
 import { isolatedUserData, launchOptions, rendererQuery } from './devHost.js';
 import { appIcon } from './icon.js';
 import { setupUpdater } from './updater.js';
@@ -138,6 +139,24 @@ function hardenSession(): void {
   });
 }
 
+/** Ctrl and + / - / 0 zoom the window, and the level is kept for next time. */
+function enableZoom(win: BrowserWindow): void {
+  const { webContents } = win;
+  void data?.call('settings.getAll', {}).then((r) => {
+    if (r.ok && !win.isDestroyed()) {
+      webContents.setZoomLevel(savedZoom((r.value as Record<string, unknown>)[ZOOM_SETTING]));
+    }
+  });
+  webContents.on('before-input-event', (event, input) => {
+    const action = zoomShortcut(input, process.platform === 'darwin');
+    if (action === undefined) return;
+    event.preventDefault();
+    const level = nextZoom(webContents.getZoomLevel(), action);
+    webContents.setZoomLevel(level);
+    void data?.call('settings.set', { key: ZOOM_SETTING, value: level });
+  });
+}
+
 function createWindow(): BrowserWindow {
   const dark = nativeTheme.shouldUseDarkColors;
   const win = new BrowserWindow({
@@ -162,6 +181,7 @@ function createWindow(): BrowserWindow {
     webPreferences: { ...WEB_PREFERENCES, preload: join(__dirname, '..', 'preload', 'index.cjs') },
   });
   lockDownContents(win.webContents);
+  enableZoom(win);
   win.once('ready-to-show', () => {
     // Tests run with `--hidden-window`, which only a window with its own profile honours.
     if (options.isolated && process.argv.includes('--hidden-window')) return;
