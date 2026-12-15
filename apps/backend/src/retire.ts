@@ -10,9 +10,9 @@ const OLD = [
   'auth.db-wal',
   'auth.db-shm',
   'auth.db-journal',
-  'chrono-server.db',
-  'chrono-server.db-wal',
-  'chrono-server.db-shm',
+  'kalends-server.db',
+  'kalends-server.db-wal',
+  'kalends-server.db-shm',
   'packages',
   'files',
 ];

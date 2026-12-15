@@ -1,4 +1,4 @@
-import { type PlainDate, UTC } from '@chrono/core';
+import { type PlainDate, UTC } from '@kalends/core';
 import { memo, type ReactNode, useId } from 'react';
 import { useI18n } from '../i18n/I18nProvider.js';
 import {
@@ -85,7 +85,7 @@ export const MiniMonth = memo(function MiniMonth({
 
   return (
     <div className={styles.month}>
-      <div id={headingId} className={showHeading ? styles.monthHeading : 'chrono-visually-hidden'}>
+      <div id={headingId} className={showHeading ? styles.monthHeading : 'kalends-visually-hidden'}>
         {title}
       </div>
       {/* A table with grid semantics is the APG date-grid pattern. */}
@@ -98,7 +98,7 @@ export const MiniMonth = memo(function MiniMonth({
               return (
                 <th key={d} scope="col" className={styles.weekday}>
                   <span aria-hidden>{narrow.format(plainDateToUtc(d))}</span>
-                  <span className="chrono-visually-hidden">{long.format(plainDateToUtc(d))}</span>
+                  <span className="kalends-visually-hidden">{long.format(plainDateToUtc(d))}</span>
                 </th>
               );
             })}
@@ -140,7 +140,7 @@ export const MiniMonth = memo(function MiniMonth({
                     <span aria-hidden className={styles.number}>
                       {Number(d.slice(8, 10))}
                     </span>
-                    <span className="chrono-visually-hidden">{spoken}</span>
+                    <span className="kalends-visually-hidden">{spoken}</span>
                     {(marker === 'heat' ? level > 0 : count > 0) && (
                       <span aria-hidden className={styles.marker} />
                     )}

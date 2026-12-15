@@ -27,7 +27,7 @@ import {
   type RRule,
   type Recurrence,
   type Weekday,
-} from '@chrono/core';
+} from '@kalends/core';
 import type { Translator } from '../i18n/translator.js';
 
 export const REPEAT_UNITS = ['minutes', 'hours', 'days', 'weeks', 'months', 'years'] as const;

@@ -1,6 +1,6 @@
 /** The box every tab sits in: its header, its drag handle and its "Move to…" menu (prompt 15). */
 import { createContext, useContext, type ReactNode } from 'react';
-import { SidebarSection, SidebarView, type MenuEntry, type ViewHandle } from '@chrono/ui-kit';
+import { SidebarSection, SidebarView, type MenuEntry, type ViewHandle } from '@kalends/ui-kit';
 import type { MoveChoice } from '../layout/workbench.js';
 import { t } from './i18n.js';
 import { choicesFor, chooseMove, dropBeforeView } from './layoutActions.js';

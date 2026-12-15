@@ -21,7 +21,7 @@ if ((process.env.GROQ_API_KEYS ?? '').includes(',')) {
 const webDir = fileURLToPath(new URL('../../web/dist', import.meta.url));
 const hasWeb = existsSync(`${webDir}/index.html`);
 const server = await createServer(config, hasWeb ? { webDir } : {});
-serve({ fetch: server.app.fetch, hostname: config.CHRONO_HOST, port: config.CHRONO_PORT }, () => {
+serve({ fetch: server.app.fetch, hostname: config.KALENDS_HOST, port: config.KALENDS_PORT }, () => {
   const ai = [
     config.GROQ_API_KEY === undefined ? undefined : 'Groq',
     config.GEMINI_API_KEY === undefined ? undefined : 'Gemini',
@@ -34,15 +34,15 @@ serve({ fetch: server.app.fetch, hostname: config.CHRONO_HOST, port: config.CHRO
   log(`Extensions: ${config.publicUrl}/extensions`);
   log(
     config.adminEmails.length === 0
-      ? 'Admin page: no addresses listed (CHRONO_ADMIN_EMAILS); /admin signs nobody in.'
+      ? 'Admin page: no addresses listed (KALENDS_ADMIN_EMAILS); /admin signs nobody in.'
       : `Admin page: ${config.publicUrl}/admin (${String(config.adminEmails.length)} listed)`,
   );
   log(
     hasMailService(config)
-      ? `Mail: sent through ${config.CHRONO_SMTP_HOST ?? ''}`
+      ? `Mail: sent through ${config.KALENDS_SMTP_HOST ?? ''}`
       : config.localOnly
         ? 'Mail: not set; codes are printed here.'
-        : 'Mail: not set (CHRONO_SMTP_*); no codes can be sent.',
+        : 'Mail: not set (KALENDS_SMTP_*); no codes can be sent.',
   );
   for (const [kind, set] of [
     ['people', server.deps.accounts],
@@ -55,22 +55,22 @@ serve({ fetch: server.app.fetch, hostname: config.CHRONO_HOST, port: config.CHRO
     }
   }
   log(
-    config.CHRONO_DB === 'postgres'
-      ? 'Database: Postgres (CHRONO_DATABASE_URL)'
+    config.KALENDS_DB === 'postgres'
+      ? 'Database: Postgres (KALENDS_DATABASE_URL)'
       : `Database: SQLite files in ${config.dataDir}`,
   );
   log(
-    config.CHRONO_FILES === 'supabase'
-      ? `Files: Supabase Storage, bucket "${config.CHRONO_STORAGE_BUCKET}"`
+    config.KALENDS_FILES === 'supabase'
+      ? `Files: Supabase Storage, bucket "${config.KALENDS_STORAGE_BUCKET}"`
       : `Files: ${config.dataDir}`,
   );
   if (
     !config.localOnly &&
-    config.CHRONO_SECRET === undefined &&
-    (config.CHRONO_DB === 'postgres' || config.CHRONO_FILES === 'supabase')
+    config.KALENDS_SECRET === undefined &&
+    (config.KALENDS_DB === 'postgres' || config.KALENDS_FILES === 'supabase')
   ) {
     log(
-      'Warning: CHRONO_SECRET is not set, so it is made on this disk. If the host wipes the disk, everyone is signed out. Set CHRONO_SECRET.',
+      'Warning: KALENDS_SECRET is not set, so it is made on this disk. If the host wipes the disk, everyone is signed out. Set KALENDS_SECRET.',
     );
   }
   if (config.backupMinutes > 0) {

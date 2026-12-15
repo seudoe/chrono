@@ -1,4 +1,4 @@
-# @chrono/desktop
+# @kalends/desktop
 
 Electron desktop app.
 

@@ -1,4 +1,4 @@
 import { defineConfig } from 'vitest/config';
-import { chronoVitestConfig } from './vitest/preset.js';
+import { kalendsVitestConfig } from './vitest/preset.js';
 
-export default defineConfig(chronoVitestConfig({ name: '@chrono/config' }));
+export default defineConfig(kalendsVitestConfig({ name: '@kalends/config' }));

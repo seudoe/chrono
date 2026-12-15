@@ -27,18 +27,18 @@ afterAll(() => {
 });
 
 const supabaseEnv = {
-  CHRONO_FILES: 'supabase',
+  KALENDS_FILES: 'supabase',
   SUPABASE_URL: 'https://example.supabase.co',
   SUPABASE_SERVICE_ROLE_KEY: 'service-key',
-  CHRONO_STORAGE_BUCKET: 'kalends',
+  KALENDS_STORAGE_BUCKET: 'kalends',
 };
 
 describe('SQLite with its files and backup in Supabase Storage', () => {
   it('is on by default only when files are in Supabase, and can be set', () => {
-    expect(loadConfig({ CHRONO_DATA_DIR: temp() }).backupMinutes).toBe(0);
-    expect(loadConfig({ CHRONO_DATA_DIR: temp(), ...supabaseEnv }).backupMinutes).toBe(10);
+    expect(loadConfig({ KALENDS_DATA_DIR: temp() }).backupMinutes).toBe(0);
+    expect(loadConfig({ KALENDS_DATA_DIR: temp(), ...supabaseEnv }).backupMinutes).toBe(10);
     expect(
-      loadConfig({ CHRONO_DATA_DIR: temp(), ...supabaseEnv, CHRONO_BACKUP_MINUTES: '0' })
+      loadConfig({ KALENDS_DATA_DIR: temp(), ...supabaseEnv, KALENDS_BACKUP_MINUTES: '0' })
         .backupMinutes,
     ).toBe(0);
   });
@@ -47,7 +47,7 @@ describe('SQLite with its files and backup in Supabase Storage', () => {
     const bucket = fakeSupabase();
     vi.stubGlobal('fetch', bucket.fetch);
 
-    const first = await openStorage(loadConfig({ CHRONO_DATA_DIR: temp(), ...supabaseEnv }));
+    const first = await openStorage(loadConfig({ KALENDS_DATA_DIR: temp(), ...supabaseEnv }));
     await first.main.run('INSERT INTO audit_log (at, actor, action) VALUES (?, ?, ?)', [
       1,
       'me',
@@ -60,12 +60,12 @@ describe('SQLite with its files and backup in Supabase Storage', () => {
     await first.close();
     expect([...bucket.objects.keys()].sort()).toEqual([
       'backups/auth-user.db.gz',
-      'backups/chrono-server.db.gz',
+      'backups/kalends-server.db.gz',
       'market-key.pem',
     ]);
 
     // The host wiped the disk: a new folder, the same bucket.
-    const second = await openStorage(loadConfig({ CHRONO_DATA_DIR: temp(), ...supabaseEnv }));
+    const second = await openStorage(loadConfig({ KALENDS_DATA_DIR: temp(), ...supabaseEnv }));
     expect((await second.main.all('SELECT actor, action FROM audit_log')).length).toBe(1);
     expect((await second.scope('user').db.all('SELECT v FROM note')).map((r) => r.v)).toEqual([
       'kept',
@@ -75,7 +75,7 @@ describe('SQLite with its files and backup in Supabase Storage', () => {
   });
 
   it('keeps nothing extra when files stay on disk', async () => {
-    const storage = await openStorage(loadConfig({ CHRONO_DATA_DIR: temp() }));
+    const storage = await openStorage(loadConfig({ KALENDS_DATA_DIR: temp() }));
     expect(storage.blobs.kind).toBe('disk');
     expect(storage.dialect).toBe('sqlite');
     expect(await storage.backupNow()).toBe(0);

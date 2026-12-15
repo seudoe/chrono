@@ -4,13 +4,13 @@
  * `admin`. A synchronous registry mirrors the installations so the router's checks stay cheap;
  * every mutation updates the registry first (so a revoke is effective at once) and then persists.
  */
-import { aboutOf } from '@chrono/protocol';
+import { aboutOf } from '@kalends/protocol';
 import { randomBytes } from 'node:crypto';
 import { readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { domainError, err, ok, type Capability, type Result } from '@chrono/core';
-import { compareSemVer, parseSemVer, type Manifest } from '@chrono/protocol';
-import type { ExtensionInfoDto, PendingInstallDto } from '@chrono/app/ipc/contract';
+import { domainError, err, ok, type Capability, type Result } from '@kalends/core';
+import { compareSemVer, parseSemVer, type Manifest } from '@kalends/protocol';
+import type { ExtensionInfoDto, PendingInstallDto } from '@kalends/app/ipc/contract';
 import {
   checkApproval,
   escalation,
@@ -22,7 +22,7 @@ import {
   type Approval,
   type Package,
 } from './installer.js';
-import type { ExtState } from '@chrono/host/router';
+import type { ExtState } from '@kalends/host/router';
 import type { HostSupervisor } from './supervisor.js';
 
 /** The version folder of an installed package, for whoever serves or runs its files. */

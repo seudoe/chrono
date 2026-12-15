@@ -1,9 +1,9 @@
 /**
- * @chrono/api-client: the typed calls to the Kalends server. The only way an app reaches it.
+ * @kalends/api-client: the typed calls to the Kalends server. The only way an app reaches it.
  */
 
 /** Package identifier, used by smoke tests and diagnostics. */
-export const PACKAGE_NAME = '@chrono/api-client';
+export const PACKAGE_NAME = '@kalends/api-client';
 
 export {
   ApiError,

@@ -1,6 +1,6 @@
 /**
  * Which server a new install talks to. A person can still type another one in Settings.
- * In order: `CHRONO_SERVER`, the address packed into the installer (`KALENDS_SERVER` at package
+ * In order: `KALENDS_SERVER`, the address packed into the installer (`KALENDS_SERVER` at package
  * time), then the server on this computer.
  */
 import { readFileSync } from 'node:fs';
@@ -24,4 +24,4 @@ export function packedServer(appPath: string): string | undefined {
 }
 
 export const defaultServer = (env: NodeJS.ProcessEnv, appPath: string): string =>
-  env.CHRONO_SERVER ?? packedServer(appPath) ?? LOCAL_SERVER;
+  env.KALENDS_SERVER ?? packedServer(appPath) ?? LOCAL_SERVER;

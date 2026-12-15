@@ -1,4 +1,4 @@
-# @chrono/backend
+# @kalends/backend
 
 Hono API server.
 

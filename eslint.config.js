@@ -1,5 +1,5 @@
 // @ts-check
 import { fileURLToPath } from 'node:url';
-import { chronoEslintConfig } from '@chrono/config/eslint';
+import { kalendsEslintConfig } from '@kalends/config/eslint';
 
-export default chronoEslintConfig({ rootDir: fileURLToPath(new URL('.', import.meta.url)) });
+export default kalendsEslintConfig({ rootDir: fileURLToPath(new URL('.', import.meta.url)) });

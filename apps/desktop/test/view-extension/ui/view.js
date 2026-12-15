@@ -8,10 +8,10 @@ const call = (method, params = {}) =>
   new Promise((resolve) => {
     const id = ++next;
     pending.set(id, resolve);
-    window.chronoView.postMessage({ v: 1, id, method, params });
+    window.kalendsView.postMessage({ v: 1, id, method, params });
   });
 let init;
-window.chronoView.onMessage((m) => {
+window.kalendsView.onMessage((m) => {
   if (m.event === 'view.init') init = m.payload;
   else if (m.event === 'view.message') echoed(m.payload.message);
   else pending.get(m.id)?.(m);
@@ -27,7 +27,7 @@ const code = (r) => (r.error ? r.error.code : 'ok');
 
 (async () => {
   out.node = attempt(() => typeof require === 'function' || typeof process === 'object');
-  out.appApi = attempt(() => window.chrono !== undefined);
+  out.appApi = attempt(() => window.kalends !== undefined);
   out.parent = attempt(() => window.parent.document.body);
   out.top = attempt(() => {
     window.top.location = 'https://tracker.invalid/top';
@@ -47,7 +47,7 @@ const code = (r) => (r.error ? r.error.code : 'ok');
   out.network = code(await call('network.fetch', { url: 'https://tracker.invalid/' }));
   await call('views.postMessage', { viewId: 'attack.view.panel', message: 'ping' });
   out.worker = (await echo).echo === 'ping' ? 'ok' : 'wrong';
-  out.theme = getComputedStyle(document.documentElement).getPropertyValue('--chrono-text')
+  out.theme = getComputedStyle(document.documentElement).getPropertyValue('--kalends-text')
     ? 'ok'
     : 'missing';
   out.init =

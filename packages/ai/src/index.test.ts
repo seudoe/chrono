@@ -3,6 +3,6 @@ import { PACKAGE_NAME } from './index.js';
 
 describe('ai', () => {
   it('exports its package name', () => {
-    expect(PACKAGE_NAME).toBe('@chrono/ai');
+    expect(PACKAGE_NAME).toBe('@kalends/ai');
   });
 });

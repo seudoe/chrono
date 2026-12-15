@@ -23,8 +23,8 @@
     },
     "engines": {
       "type": "object",
-      "properties": { "chrono": { "type": "string" }, "api": { "type": "string" } },
-      "required": ["chrono", "api"],
+      "properties": { "kalends": { "type": "string" }, "api": { "type": "string" } },
+      "required": ["kalends", "api"],
       "additionalProperties": false
     },
     "main": { "type": "string", "minLength": 1, "maxLength": 256 },

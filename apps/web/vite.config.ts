@@ -8,10 +8,10 @@ const here = (path: string): string => fileURLToPath(new URL(path, import.meta.u
 export default defineConfig({
   plugins: [react()],
   resolve: {
-    conditions: ['@chrono/source'],
+    conditions: ['@kalends/source'],
     // The shared data rules were written for Node; these are the browser's versions.
     alias: [
-      { find: /^@chrono\/host\/db$/, replacement: here('src/platform/db.ts') },
+      { find: /^@kalends\/host\/db$/, replacement: here('src/platform/db.ts') },
       { find: /^node:crypto$/, replacement: here('src/platform/crypto.ts') },
       { find: /^node:fs$/, replacement: here('src/platform/fs.ts') },
       { find: /^node:path$/, replacement: here('src/platform/path.ts') },

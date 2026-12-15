@@ -8,17 +8,19 @@ import { loadConfig } from '../src/config.js';
 import { startPostgres } from './postgres.js';
 
 export async function startServer(env: Record<string, string> = {}, options: Options = {}) {
-  const dir = mkdtempSync(join(tmpdir(), 'chrono-server-'));
+  const dir = mkdtempSync(join(tmpdir(), 'kalends-server-'));
   const codes = new Map<string, string>();
   const clock = { now: Date.parse('2026-06-01T12:00:00Z') };
   // KALENDS_TEST_PG=1 runs the same tests on Postgres (an in-process engine) instead of SQLite.
   const postgres =
-    process.env.KALENDS_TEST_PG === '1' && env.CHRONO_DB === undefined
+    process.env.KALENDS_TEST_PG === '1' && env.KALENDS_DB === undefined
       ? await startPostgres()
       : undefined;
   const config = loadConfig({
-    CHRONO_DATA_DIR: dir,
-    ...(postgres === undefined ? {} : { CHRONO_DB: 'postgres', CHRONO_DATABASE_URL: postgres.url }),
+    KALENDS_DATA_DIR: dir,
+    ...(postgres === undefined
+      ? {}
+      : { KALENDS_DB: 'postgres', KALENDS_DATABASE_URL: postgres.url }),
     ...env,
   });
   const server = await createServer(config, {

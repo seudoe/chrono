@@ -85,7 +85,7 @@ export function KeyboardShortcut({
           </span>
         ))}
       </span>
-      <span className="chrono-visually-hidden">{spoken}</span>
+      <span className="kalends-visually-hidden">{spoken}</span>
     </span>
   );
 }

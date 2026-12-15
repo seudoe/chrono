@@ -9,8 +9,8 @@ interface PageWindow {
   postMessage(message: unknown, targetOrigin: string, transfer: unknown[]): void;
 }
 
-ipcRenderer.once('chrono-ext:port', (event, init: unknown) => {
-  (globalThis as unknown as PageWindow).postMessage({ type: 'chrono-ext-port', init }, '*', [
+ipcRenderer.once('kalends-ext:port', (event, init: unknown) => {
+  (globalThis as unknown as PageWindow).postMessage({ type: 'kalends-ext-port', init }, '*', [
     ...event.ports,
   ]);
 });

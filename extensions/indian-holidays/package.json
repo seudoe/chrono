@@ -1,27 +1,27 @@
 {
-  "name": "@chrono/ext-indian-holidays",
+  "name": "@kalends/ext-indian-holidays",
   "version": "1.0.0",
   "description": "First-party extension: Indian public holidays.",
   "private": true,
   "type": "module",
   "license": "UNLICENSED",
   "scripts": {
-    "build": "chrono build",
-    "dev": "chrono dev",
-    "validate": "chrono validate",
-    "package": "chrono package",
+    "build": "kalends build",
+    "dev": "kalends dev",
+    "validate": "kalends validate",
+    "package": "kalends package",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "eslint . --max-warnings=0",
     "test": "vitest run --coverage",
     "clean": "node ../../tools/scripts/rm.mjs dist coverage .turbo"
   },
   "dependencies": {
-    "@chrono/sdk": "workspace:*"
+    "@kalends/sdk": "workspace:*"
   },
   "devDependencies": {
-    "@chrono/cli": "workspace:*",
-    "@chrono/config": "workspace:*",
-    "@chrono/test": "workspace:*",
+    "@kalends/cli": "workspace:*",
+    "@kalends/config": "workspace:*",
+    "@kalends/test": "workspace:*",
     "@vitest/coverage-v8": "catalog:",
     "eslint": "catalog:",
     "typescript": "catalog:",

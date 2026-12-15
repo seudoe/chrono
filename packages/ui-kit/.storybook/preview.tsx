@@ -1,20 +1,20 @@
 import type { Decorator, Preview } from '@storybook/react-vite';
-import { ChronoProvider, type ThemePreference } from '../src/theme/ChronoProvider.js';
+import { KalendsProvider, type ThemePreference } from '../src/theme/KalendsProvider.js';
 import type { Density } from '../src/tokens/tokens.generated.js';
 import '../src/styles/index.css';
 
-const withChrono: Decorator = (Story, context) => {
+const withKalends: Decorator = (Story, context) => {
   const theme = (context.globals.theme ?? 'light') as ThemePreference;
   const density = (context.globals.density ?? 'compact') as Density;
   return (
-    <ChronoProvider theme={theme} density={density} locale="en-GB">
+    <KalendsProvider theme={theme} density={density} locale="en-GB">
       <Story />
-    </ChronoProvider>
+    </KalendsProvider>
   );
 };
 
 const preview: Preview = {
-  decorators: [withChrono],
+  decorators: [withKalends],
   globalTypes: {
     theme: {
       description: 'Colour theme',

@@ -50,7 +50,7 @@ const BORROW_FROM = [
   '.',
 ];
 const BINS: Record<string, string> = {
-  chrono: '@chrono/cli/dist/bin.js',
+  kalends: '@kalends/cli/dist/bin.js',
   eslint: 'eslint/bin/eslint.js',
   vitest: 'vitest/vitest.mjs',
   tsc: 'typescript/bin/tsc',
@@ -72,8 +72,8 @@ export function linkRepository(folder: string, repository: string): string[] {
   };
   const missing: string[] = [];
   for (const name of Object.keys({ ...pkg.dependencies, ...pkg.devDependencies })) {
-    const found = name.startsWith('@chrono/')
-      ? join(repo, 'packages', name.slice('@chrono/'.length))
+    const found = name.startsWith('@kalends/')
+      ? join(repo, 'packages', name.slice('@kalends/'.length))
       : BORROW_FROM.map((from) => join(repo, from, 'node_modules', name)).find((p) =>
           existsSync(p),
         );

@@ -3,7 +3,7 @@
  * Used by the recurrence engine's hot loops, where creating Temporal objects per candidate day
  * would be far too slow. Correctness is checked against Temporal by differential tests.
  *
- * Algorithms: Howard Hinnant, "chrono-Compatible Low-Level Date Algorithms".
+ * Algorithms: Howard Hinnant, "kalends-Compatible Low-Level Date Algorithms".
  */
 
 export const MS_PER_DAY = 86_400_000;

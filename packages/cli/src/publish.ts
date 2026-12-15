@@ -1,5 +1,5 @@
 /**
- * `chrono login` and `chrono publish` (prompt 12 §8). The token comes from the marketplace website
+ * `kalends login` and `kalends publish` (prompt 12 §8). The token comes from the marketplace website
  * and can only upload; it is kept in the person's home folder.
  */
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -11,7 +11,7 @@ export const DEFAULT_SERVER = 'http://127.0.0.1:8787';
 
 const fileIn = (env: NodeJS.ProcessEnv): string =>
   join(
-    env.CHRONO_CONFIG_DIR ?? join(env.USERPROFILE ?? env.HOME ?? homedir(), '.chrono'),
+    env.KALENDS_CONFIG_DIR ?? join(env.USERPROFILE ?? env.HOME ?? homedir(), '.kalends'),
     'publish.json',
   );
 
@@ -45,7 +45,7 @@ export async function publish(
 ): Promise<{ id: string; version: string; server: string }> {
   const file = fileIn(env);
   if (!existsSync(file)) {
-    throw new CliError('Sign in first: chrono login --token <token from the store website>');
+    throw new CliError('Sign in first: kalends login --token <token from the store website>');
   }
   const saved = JSON.parse(readFileSync(file, 'utf8')) as { server: string; token: string };
   const server = checkServer(saved.server);

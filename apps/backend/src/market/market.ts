@@ -5,10 +5,10 @@
  * live in file storage.
  */
 import { createPrivateKey, createPublicKey, generateKeyPairSync, sign } from 'node:crypto';
-import { DEFAULT_ARCHIVE_LIMITS } from '@chrono/host/archive';
-import { EXT_COMPAT_VERSION } from '@chrono/host/config';
-import { loadZip } from '@chrono/host/intake';
-import { compareSemVer, parseSemVer, type Manifest, type SemVer } from '@chrono/protocol';
+import { DEFAULT_ARCHIVE_LIMITS } from '@kalends/host/archive';
+import { EXT_COMPAT_VERSION } from '@kalends/host/config';
+import { loadZip } from '@kalends/host/intake';
+import { compareSemVer, parseSemVer, type Manifest, type SemVer } from '@kalends/protocol';
 import { hashToken, secretToken } from '../auth.js';
 import type { Blobs, Db, Row } from '../storage/index.js';
 import { ApiError } from '../http.js';
@@ -17,7 +17,7 @@ export const MAX_PACKAGE_BYTES = 10 * 1024 * 1024;
 export const MAX_REVIEW = 1000;
 const MAX_WAITING = 5;
 const MAX_DOC = 20_000;
-const RESERVED = 'chrono';
+const RESERVED = 'kalends';
 const PUBLISHER_NAME = /^[a-z][a-z0-9-]{1,38}$/;
 
 export interface Person {

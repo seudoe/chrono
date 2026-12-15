@@ -1,11 +1,11 @@
 // A real packaged extension, installed into the web runtime over the real data service.
 import '../src/platform/pageGlobals.js';
-import { buildHandlers } from '@chrono/app/data/handlers';
-import { handleCall } from '@chrono/app/data/rpc';
-import { DataService } from '@chrono/app/data/service';
-import type { HostLike } from '@chrono/app/extensions/supervisor';
-import type { ExtensionInfoDto, PendingInstallDto } from '@chrono/app/ipc/contract';
-import { ApiError, type ApiClient } from '@chrono/api-client';
+import { buildHandlers } from '@kalends/app/data/handlers';
+import { handleCall } from '@kalends/app/data/rpc';
+import { DataService } from '@kalends/app/data/service';
+import type { HostLike } from '@kalends/app/extensions/supervisor';
+import type { ExtensionInfoDto, PendingInstallDto } from '@kalends/app/ipc/contract';
+import { ApiError, type ApiClient } from '@kalends/api-client';
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -22,13 +22,13 @@ import { prepare } from '../src/platform/db.js';
 beforeAll(() => prepare({ memory: true }));
 
 const chx = readFileSync(
-  new URL('../../../extensions/indian-holidays/indian-holidays-1.0.0.chx', import.meta.url),
+  new URL('../../../extensions/indian-holidays/indian-holidays-1.1.0.chx', import.meta.url),
 );
 
 describe('extensions in the browser', () => {
   it('installs a package, starts it and removes it', async () => {
     const service = new DataService({
-      dir: '/chrono',
+      dir: '/kalends',
       appVersion: '0.0.0',
       platform: 'web',
       systemZone: 'UTC',
@@ -84,7 +84,7 @@ describe('extensions in the browser', () => {
     const { pending } = await call<{ pending: PendingInstallDto }>('extensions.pickPackage', {
       kind: 'zip',
     });
-    expect(pending.id).toBe('chrono.indian-holidays');
+    expect(pending.id).toBe('kalends.indian-holidays');
     await call('extensions.install', {
       token: pending.token,
       capabilities: pending.required,

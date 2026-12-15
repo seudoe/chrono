@@ -3,8 +3,8 @@
  * folder with an empty profile in a temporary directory, which is deleted afterwards.
  *
  * ```js
- * import { launchApp } from '@chrono/test/app';
- * const app = await launchApp();              // paths come from `chrono test --driver`
+ * import { launchApp } from '@kalends/test/app';
+ * const app = await launchApp();              // paths come from `kalends test --driver`
  * await app.executeCommand('me.thing.sync');
  * await app.waitForIdle();
  * expect(await app.items.list()).toHaveLength(2);
@@ -21,9 +21,9 @@ import { join, resolve } from 'node:path';
 import type { ElectronApplication, Frame, Page } from 'playwright';
 
 export interface LaunchOptions {
-  /** The app: its executable, or `apps/desktop` in a checkout. Default: `CHRONO_APP_PATH`. */
+  /** The app: its executable, or `apps/desktop` in a checkout. Default: `KALENDS_APP_PATH`. */
   readonly appPath?: string;
-  /** Your extension's folder, already built. Default: `CHRONO_EXTENSION_PATH`, then `.`. */
+  /** Your extension's folder, already built. Default: `KALENDS_EXTENSION_PATH`, then `.`. */
   readonly extensionPath?: string;
   /** Folders and items to start with. */
   readonly fixture?: string;
@@ -91,18 +91,18 @@ export function appCommand(appPath: string): { executablePath: string; args: str
 }
 
 export async function launchApp(options: LaunchOptions = {}): Promise<TestApp> {
-  const appPath = options.appPath ?? process.env.CHRONO_APP_PATH;
+  const appPath = options.appPath ?? process.env.KALENDS_APP_PATH;
   if (appPath === undefined || appPath === '') {
-    throw new Error('Set appPath, or run the tests with `chrono test --driver`.');
+    throw new Error('Set appPath, or run the tests with `kalends test --driver`.');
   }
-  const extension = resolve(options.extensionPath ?? process.env.CHRONO_EXTENSION_PATH ?? '.');
+  const extension = resolve(options.extensionPath ?? process.env.KALENDS_EXTENSION_PATH ?? '.');
   const manifest = JSON.parse(readFileSync(join(extension, 'manifest.json'), 'utf8')) as {
     id: string;
     contributes?: { views?: { id: string; title: string; entry: string }[] };
   };
   const timeout = options.timeoutMs ?? 30_000;
   const { _electron } = await import('playwright');
-  const data = mkdtempSync(join(tmpdir(), 'chrono-test-'));
+  const data = mkdtempSync(join(tmpdir(), 'kalends-test-'));
   const command = appCommand(appPath);
   const env = Object.fromEntries(
     Object.entries(process.env).filter(
@@ -120,7 +120,7 @@ export async function launchApp(options: LaunchOptions = {}): Promise<TestApp> {
       '--disable-features=CalculateNativeWinOcclusion',
       `--extensionDevelopmentPath=${extension}`,
       '--profile=test',
-      ...(process.env.CHRONO_HEADLESS === '1' ? ['--hidden-window'] : []),
+      ...(process.env.KALENDS_HEADLESS === '1' ? ['--hidden-window'] : []),
       ...(options.fixture === undefined ? [] : [`--seed=${resolve(options.fixture)}`]),
     ],
     env,
@@ -139,14 +139,14 @@ export async function launchApp(options: LaunchOptions = {}): Promise<TestApp> {
     const window = await electron.firstWindow({ timeout });
 
     const call = async (group: string, name: string, params: object): Promise<unknown> => {
-      // Runs in the page, where `chrono` is the app's own bridge.
+      // Runs in the page, where `kalends` is the app's own bridge.
       const reply = await window.evaluate(
         ([g, n, p]) =>
           (
             globalThis as unknown as {
-              chrono: Record<string, Record<string, (params: object) => Promise<Reply>>>;
+              kalends: Record<string, Record<string, (params: object) => Promise<Reply>>>;
             }
-          ).chrono[g]?.[n]?.(p),
+          ).kalends[g]?.[n]?.(p),
         [group, name, params] as const,
       );
       if (reply === undefined) throw new Error(`The app has no ${group}.${name}.`);
@@ -229,7 +229,7 @@ export async function launchApp(options: LaunchOptions = {}): Promise<TestApp> {
       getViewFrame: async (viewId) => {
         const view = manifest.contributes?.views?.find((v) => v.id === viewId);
         if (view === undefined) throw new Error(`The manifest has no view "${viewId}".`);
-        const url = `chrono-ext://${manifest.id}/${view.entry}`;
+        const url = `kalends-ext://${manifest.id}/${view.entry}`;
         const find = (): Frame | undefined => window.frames().find((f) => f.url().startsWith(url));
         if (find() === undefined) {
           // A dispatched click: the activity bar may keep an entry out of sight in a small window.

@@ -2,9 +2,9 @@
  * What a development window adds for the person writing the extension: a log of every call and
  * message, and a switch for the network (mocks, offline, delay). Never created in a normal window.
  */
-import { loadMocks, mockResolver, mockTransport, type NetworkMock } from '@chrono/host/mocks';
-import type { Resolver, Transport } from '@chrono/host/network';
-import type { DevEntryDto, DevStateDto } from '@chrono/app/ipc/contract';
+import { loadMocks, mockResolver, mockTransport, type NetworkMock } from '@kalends/host/mocks';
+import type { Resolver, Transport } from '@kalends/host/network';
+import type { DevEntryDto, DevStateDto } from '@kalends/app/ipc/contract';
 
 const MAX_ENTRIES = 500;
 const MAX_DETAIL = 2000;

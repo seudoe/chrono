@@ -1,4 +1,4 @@
-import type { Directory, DirectoryId } from '@chrono/core';
+import type { Directory, DirectoryId } from '@kalends/core';
 
 export interface DirectoryOption {
   readonly id: DirectoryId;

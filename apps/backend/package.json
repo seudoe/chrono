@@ -1,5 +1,5 @@
 {
-  "name": "@chrono/backend",
+  "name": "@kalends/backend",
   "version": "0.0.0",
   "description": "Accounts, sync, files and AI gateway server.",
   "private": true,
@@ -8,7 +8,7 @@
   "sideEffects": false,
   "exports": {
     ".": {
-      "@chrono/source": "./src/index.ts",
+      "@kalends/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
@@ -29,12 +29,12 @@
     "start": "node dist/server.js"
   },
   "dependencies": {
-    "@chrono/ai": "workspace:*",
-    "@chrono/config": "workspace:*",
-    "@chrono/core": "workspace:*",
-    "@chrono/host": "workspace:*",
-    "@chrono/protocol": "workspace:*",
-    "@chrono/sync": "workspace:*",
+    "@kalends/ai": "workspace:*",
+    "@kalends/config": "workspace:*",
+    "@kalends/core": "workspace:*",
+    "@kalends/host": "workspace:*",
+    "@kalends/protocol": "workspace:*",
+    "@kalends/sync": "workspace:*",
     "@fontsource-variable/fraunces": "^5.3.2",
     "@fontsource-variable/geist": "^5.3.1",
     "@fontsource-variable/geist-mono": "^5.3.1",

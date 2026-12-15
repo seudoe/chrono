@@ -3,6 +3,6 @@ import { PACKAGE_NAME } from './index.js';
 
 describe('desktop', () => {
   it('exports its package name', () => {
-    expect(PACKAGE_NAME).toBe('@chrono/desktop');
+    expect(PACKAGE_NAME).toBe('@kalends/desktop');
   });
 });

@@ -1,8 +1,8 @@
 {
   "product": "Kalends",
-  "scope": "chrono",
-  "cli": "chrono",
+  "scope": "kalends",
+  "cli": "kalends",
   "packageExtension": ".chx",
-  "protocol": "chrono-ext",
-  "appId": "dev.chrono.app"
+  "protocol": "kalends-ext",
+  "appId": "dev.kalends.app"
 }

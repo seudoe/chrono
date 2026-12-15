@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { describe, expect, it } from 'vitest';
-import type { TransportRequest } from '@chrono/host/network';
+import type { TransportRequest } from '@kalends/host/network';
 import type { Deps } from '../deps.js';
 import { ApiError, type Env } from '../http.js';
 import { extensionRoutes } from './extensions.js';

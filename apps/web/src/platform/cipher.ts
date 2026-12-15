@@ -2,7 +2,7 @@
  * Encrypts what extensions keep secret (tokens). The key is made here and can be used but never
  * read out, so copying the stored data elsewhere gives nothing.
  */
-import type { SecretCipher } from '@chrono/host/mainHandlers';
+import type { SecretCipher } from '@kalends/host/mainHandlers';
 import { Buffer } from './buffer.js';
 
 const IV_BYTES = 12;
@@ -44,7 +44,7 @@ export function storedKey(): () => Promise<CryptoKey> {
     });
   let found: Promise<CryptoKey> | undefined;
   const load = async (): Promise<CryptoKey> => {
-    const opening = indexedDB.open('chrono-key', 1);
+    const opening = indexedDB.open('kalends-key', 1);
     opening.onupgradeneeded = () => {
       opening.result.createObjectStore('key');
     };

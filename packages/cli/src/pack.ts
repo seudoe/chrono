@@ -1,5 +1,5 @@
 /**
- * `chrono package`: build, validate strictly, and write `<name>-<version>.chx`.
+ * `kalends package`: build, validate strictly, and write `<name>-<version>.chx`.
  */
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';

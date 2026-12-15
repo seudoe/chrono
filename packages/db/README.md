@@ -1,4 +1,4 @@
-# @chrono/db
+# @kalends/db
 
 Drizzle schemas and migrations: shared, local-only, cloud-only.
 

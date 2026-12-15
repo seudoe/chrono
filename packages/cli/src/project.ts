@@ -1,9 +1,9 @@
 /**
- * The extension project the CLI is working on: its `manifest.json` and `chrono.config.json`.
+ * The extension project the CLI is working on: its `manifest.json` and `kalends.config.json`.
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { validateManifest, type Manifest, type ManifestIssue } from '@chrono/protocol';
+import { validateManifest, type Manifest, type ManifestIssue } from '@kalends/protocol';
 import { z } from 'zod';
 import { CliError } from './output.js';
 
@@ -57,18 +57,18 @@ export function loadProject(cwd: string, env: NodeJS.ProcessEnv = {}): Project {
   const root = resolve(cwd);
   if (!existsSync(join(root, 'manifest.json'))) {
     throw new CliError(
-      `There is no manifest.json in ${root}.\nRun this inside your extension's folder, or create one with: npm create chrono-extension`,
+      `There is no manifest.json in ${root}.\nRun this inside your extension's folder, or create one with: npm create kalends-extension`,
     );
   }
-  const file = join(root, 'chrono.config.json');
+  const file = join(root, 'kalends.config.json');
   const parsed = ConfigSchema.safeParse(existsSync(file) ? readJson(file) : {});
   if (!parsed.success) {
     const lines = parsed.error.issues.map((i) => `  ${i.path.join('.') || '(top)'}: ${i.message}`);
-    throw new CliError(`chrono.config.json is not valid:\n${lines.join('\n')}`);
+    throw new CliError(`kalends.config.json is not valid:\n${lines.join('\n')}`);
   }
   const config = parsed.data;
-  if (env.CHRONO_APP_PATH !== undefined) config.appPath = env.CHRONO_APP_PATH;
-  if (env.CHRONO_DEV_PROFILE !== undefined) config.devProfile = env.CHRONO_DEV_PROFILE;
+  if (env.KALENDS_APP_PATH !== undefined) config.appPath = env.KALENDS_APP_PATH;
+  if (env.KALENDS_DEV_PROFILE !== undefined) config.devProfile = env.KALENDS_DEV_PROFILE;
 
   const entry = (
     config.entry === undefined ? ['src/extension.ts', 'src/extension.js'] : [config.entry]
@@ -77,7 +77,7 @@ export function loadProject(cwd: string, env: NodeJS.ProcessEnv = {}): Project {
     .find((p) => existsSync(p));
   if (entry === undefined) {
     throw new CliError(
-      `No entry file. Create ${config.entry ?? 'src/extension.ts (or .js)'}, or set "entry" in chrono.config.json.`,
+      `No entry file. Create ${config.entry ?? 'src/extension.ts (or .js)'}, or set "entry" in kalends.config.json.`,
     );
   }
   const uiDir = config.ui === false ? undefined : join(root, config.ui ?? 'ui');

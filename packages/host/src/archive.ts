@@ -5,7 +5,7 @@
  */
 import { createHash } from 'node:crypto';
 import { crc32, inflateRawSync } from 'node:zlib';
-import { domainError, err, ok, type Result } from '@chrono/core';
+import { domainError, err, ok, type Result } from '@kalends/core';
 import { HOST_PREFIX } from './config.js';
 
 export interface ArchiveLimits {

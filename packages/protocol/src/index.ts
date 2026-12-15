@@ -1,15 +1,15 @@
 /**
- * @chrono/protocol: the contract between Kalends and every extension (prompt 06 §3). Manifest
+ * @kalends/protocol: the contract between Kalends and every extension (prompt 06 §3). Manifest
  * schema, envelope, method catalogue, events, capabilities and error codes. Shared by the SDK,
  * the desktop host, the CLI and (later) the marketplace validator.
  */
 
 /** Package identifier, used by smoke tests and diagnostics. */
-export const PACKAGE_NAME = '@chrono/protocol';
+export const PACKAGE_NAME = '@kalends/protocol';
 
 // Stable error codes are part of the public SDK contract (prompt 01 §5.3). They are defined in
-// @chrono/core and bundled into this published package at build time (decision J2).
-export { ERROR_CODES, isErrorCode, type DomainError, type ErrorCode } from '@chrono/core';
+// @kalends/core and bundled into this published package at build time (decision J2).
+export { ERROR_CODES, isErrorCode, type DomainError, type ErrorCode } from '@kalends/core';
 
 export {
   API_VERSION,

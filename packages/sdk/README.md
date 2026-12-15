@@ -1,14 +1,14 @@
-# @chrono/sdk
+# @kalends/sdk
 
 Write Kalends extensions in TypeScript or JavaScript. It needs no other packages at run time and
 adds about 4 KB (gzipped) to a worker and 2 KB to a view.
 
-| Import                 | Use it for                                 |
-| ---------------------- | ------------------------------------------ |
-| `@chrono/sdk`          | types, `time`, `recurrence`, `ChronoError` |
-| `@chrono/sdk/runtime`  | `runExtension(module)` in your entry file  |
-| `@chrono/sdk/view`     | `acquireViewApi()` inside a view page      |
-| `@chrono/sdk/manifest` | `defineManifest()` for build tooling       |
+| Import                  | Use it for                                  |
+| ----------------------- | ------------------------------------------- |
+| `@kalends/sdk`          | types, `time`, `recurrence`, `KalendsError` |
+| `@kalends/sdk/runtime`  | `runExtension(module)` in your entry file   |
+| `@kalends/sdk/view`     | `acquireViewApi()` inside a view page       |
+| `@kalends/sdk/manifest` | `defineManifest()` for build tooling        |
 
 Start with [getting started](../../docs/dev/getting-started.md); the reference lists every
 [capability](../../docs/dev/reference/capabilities.md),
@@ -21,7 +21,7 @@ This is [`examples/codeforces.ts`](examples/codeforces.ts), which is type-checke
 
 ```ts
 /** The worked example from the README: keep upcoming Codeforces contests in the calendar. */
-import { time, type ExtensionContext } from '@chrono/sdk';
+import { time, type ExtensionContext } from '@kalends/sdk';
 
 interface Contest {
   id: number;
@@ -81,7 +81,7 @@ export function activate(ctx: ExtensionContext): void {
 try {
   await api.items.update(id, { title }, { expectedRevision });
 } catch (e) {
-  if (isChronoError(e, 'REVISION_CONFLICT')) return reload();
+  if (isKalendsError(e, 'REVISION_CONFLICT')) return reload();
   throw e;
 }
 ```

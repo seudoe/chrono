@@ -1,4 +1,4 @@
-import { createMockContext, type Mock } from '@chrono/test';
+import { createMockContext, type Mock } from '@kalends/test';
 import { afterEach, describe, expect, it } from 'vitest';
 import { activate, kinds } from '../src/extension.js';
 
@@ -33,7 +33,7 @@ function host(first: object[]): {
     show: (next) => {
       body.result = next;
     },
-    sync: () => made.host.commands.execute('chrono.codeforces.sync'),
+    sync: () => made.host.commands.execute('kalends.codeforces.sync'),
   };
 }
 
@@ -108,7 +108,7 @@ describe('codeforces', () => {
     const t = host([contest(1, 'Round (Div. 2)')]);
     await t.sync();
     t.show(undefined as unknown as object[]);
-    await expect(t.mock.host.commands.execute('chrono.codeforces.sync')).rejects.toThrow();
+    await expect(t.mock.host.commands.execute('kalends.codeforces.sync')).rejects.toThrow();
     expect(t.mock.host.items.list()).toHaveLength(1);
   });
 });

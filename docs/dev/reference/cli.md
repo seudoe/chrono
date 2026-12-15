@@ -2,13 +2,13 @@
 
 # Command line
 
-`chrono <command>`. Every command also takes `--help`. Exit code 0 is success, 1 a failed check, 2 a wrong command.
+`kalends <command>`. Every command also takes `--help`. Exit code 0 is success, 1 a failed check, 2 a wrong command.
 
 ## dev
 
 Build on every change and run your extension in a separate development window.
 
-`chrono dev`
+`kalends dev`
 
 | Option             | What it does                  |
 | ------------------ | ----------------------------- |
@@ -23,13 +23,13 @@ Build on every change and run your extension in a separate development window.
 
 Production build into dist/.
 
-`chrono build`
+`kalends build`
 
 ## validate
 
 Check the manifest and the code the way the app will.
 
-`chrono validate`
+`kalends validate`
 
 | Option       | What it does                     |
 | ------------ | -------------------------------- |
@@ -41,7 +41,7 @@ Check the manifest and the code the way the app will.
 
 Build, validate strictly and write <name>-<version>.chx.
 
-`chrono package`
+`kalends package`
 
 | Option             | What it does                |
 | ------------------ | --------------------------- |
@@ -53,7 +53,7 @@ Build, validate strictly and write <name>-<version>.chx.
 
 Run unit tests (mock host), then driver and UI tests in the real app.
 
-`chrono test`
+`kalends test`
 
 | Option               | What it does                                    |
 | -------------------- | ----------------------------------------------- |
@@ -68,7 +68,7 @@ Run unit tests (mock host), then driver and UI tests in the real app.
 
 Check your setup and say how to fix what is wrong.
 
-`chrono doctor`
+`kalends doctor`
 
 | Option         | What it does            |
 | -------------- | ----------------------- |
@@ -78,7 +78,7 @@ Check your setup and say how to fix what is wrong.
 
 Show the resolved settings, versions and paths.
 
-`chrono info`
+`kalends info`
 
 | Option         | What it does            |
 | -------------- | ----------------------- |
@@ -88,7 +88,7 @@ Show the resolved settings, versions and paths.
 
 Open the app to install a .chx file, to try the packaged extension.
 
-`chrono install <file.chx>`
+`kalends install <file.chx>`
 
 | Option             | What it does              |
 | ------------------ | ------------------------- |
@@ -99,13 +99,13 @@ Open the app to install a .chx file, to try the packaged extension.
 
 Upload a package to the marketplace, where it waits for approval.
 
-`chrono publish [file.chx]`
+`kalends publish [file.chx]`
 
 ## login
 
 Save the publishing token you made on the store website.
 
-`chrono login --token <token>`
+`kalends login --token <token>`
 
 | Option            | What it does                                        |
 | ----------------- | --------------------------------------------------- |

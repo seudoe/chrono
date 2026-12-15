@@ -10,7 +10,7 @@ const manifest = {
   displayName: 'Surfaces',
   version: '1.0.0',
   description: 'Uses every surface.',
-  engines: { chrono: '^1.0.0', api: '^1.0.0' },
+  engines: { kalends: '^1.0.0', api: '^1.0.0' },
   main: 'dist/extension.js',
   platforms: ['desktop'],
   capabilities: {
@@ -128,7 +128,7 @@ describe('mock surfaces', () => {
   });
 
   it('signs in with the device flow answered by network mocks', async () => {
-    dir = mkdtempSync(join(tmpdir(), 'chrono-mock-'));
+    dir = mkdtempSync(join(tmpdir(), 'kalends-mock-'));
     writeFileSync(
       join(dir, 'auth.json'),
       JSON.stringify([
@@ -189,7 +189,7 @@ describe('mock surfaces', () => {
         displayName: 'Writer',
         version: '1.0.0',
         description: 'Only creates.',
-        engines: { chrono: '>=0.0.0', api: '^1.0.0' },
+        engines: { kalends: '>=0.0.0', api: '^1.0.0' },
         main: 'dist/extension.js',
         platforms: ['desktop'],
         capabilities: { required: ['items.create'] },

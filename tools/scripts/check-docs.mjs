@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const docs = join(root, 'docs', 'dev');
-// Inside packages/test, where @chrono/sdk and the Node types resolve.
+// Inside packages/test, where @kalends/sdk and the Node types resolve.
 const out = join(root, 'packages', 'test', '.docs-check');
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
@@ -29,7 +29,7 @@ writeFileSync(
       noEmit: true,
       rootDir: '../../..',
       lib: ['es2023', 'dom'],
-      paths: { '@chrono/test': ['../src/index.ts'], '@chrono/test/app': ['../src/app.ts'] },
+      paths: { '@kalends/test': ['../src/index.ts'], '@kalends/test/app': ['../src/app.ts'] },
     },
     include: ['*.ts'],
   }),

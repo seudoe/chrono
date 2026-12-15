@@ -25,7 +25,7 @@ import {
   type OpsState,
   type RecurrenceException,
   type TrackerLink,
-} from '@chrono/core';
+} from '@kalends/core';
 import type { z } from 'zod';
 import type { Db, Row, SqlValue } from './db.js';
 

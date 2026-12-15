@@ -1,7 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useI18n } from '../i18n/I18nProvider.js';
-import { ChronoProvider, useAppearance } from './ChronoProvider.js';
+import { KalendsProvider, useAppearance } from './KalendsProvider.js';
 import { getSystemTheme, subscribeSystemTheme } from './system-theme.js';
 
 function Probe() {
@@ -33,13 +33,13 @@ afterEach(() => {
   document.documentElement.removeAttribute('data-density');
 });
 
-describe('ChronoProvider', () => {
+describe('KalendsProvider', () => {
   it('applies explicit theme and density to <html> and restores them on unmount', () => {
     document.documentElement.setAttribute('data-density', 'comfortable');
     const { unmount } = render(
-      <ChronoProvider theme="dark" density="compact">
+      <KalendsProvider theme="dark" density="compact">
         <Probe />
-      </ChronoProvider>,
+      </KalendsProvider>,
     );
     expect(document.documentElement.dataset.theme).toBe('dark');
     expect(document.documentElement.dataset.density).toBe('compact');
@@ -53,9 +53,9 @@ describe('ChronoProvider', () => {
     const media = mockMatchMedia(false);
     document.documentElement.setAttribute('data-theme', 'light');
     const { unmount } = render(
-      <ChronoProvider>
+      <KalendsProvider>
         <Probe />
-      </ChronoProvider>,
+      </KalendsProvider>,
     );
     expect(document.documentElement.hasAttribute('data-theme')).toBe(false);
     expect(screen.getByRole('status').textContent).toBe('system/light/compact/2 items');
@@ -71,7 +71,7 @@ describe('ChronoProvider', () => {
   it('can target another root element and pass locale and messages', () => {
     const root = document.createElement('div');
     render(
-      <ChronoProvider
+      <KalendsProvider
         theme="light"
         density="comfortable"
         root={root}
@@ -79,7 +79,7 @@ describe('ChronoProvider', () => {
         messages={{ 'count.items': 'n={count}' }}
       >
         <Probe />
-      </ChronoProvider>,
+      </KalendsProvider>,
     );
     expect(root.dataset.theme).toBe('light');
     expect(root.dataset.density).toBe('comfortable');

@@ -1,6 +1,6 @@
 /** The files of each template. Pure: names in, text out. */
 import { deflateSync } from 'node:zlib';
-import { ManifestSchema } from '@chrono/protocol';
+import { ManifestSchema } from '@kalends/protocol';
 import { z } from 'zod';
 
 export const TEMPLATES = {
@@ -43,7 +43,7 @@ function manifestFor(p: Project): Record<string, unknown> {
     icon: 'assets/icon.png',
     license: 'MIT',
     // While Kalends is unreleased every build of it is 0.0.0.
-    engines: { chrono: '>=0.0.0', api: '^1.0.0' },
+    engines: { kalends: '>=0.0.0', api: '^1.0.0' },
     main: 'dist/extension.js',
     platforms: ['desktop'],
   };
@@ -136,10 +136,10 @@ function manifestFor(p: Project): Record<string, unknown> {
 function sourceFor(p: Project): string {
   const ts = p.language === 'ts';
   const id = `${p.publisher}.${p.name}`;
-  const head = ts ? "import type { ExtensionContext } from '@chrono/sdk';\n" : '';
+  const head = ts ? "import type { ExtensionContext } from '@kalends/sdk';\n" : '';
   const open = ts
     ? 'export function activate(ctx: ExtensionContext): void {'
-    : "/** @param {import('@chrono/sdk').ExtensionContext} ctx */\nexport function activate(ctx) {";
+    : "/** @param {import('@kalends/sdk').ExtensionContext} ctx */\nexport function activate(ctx) {";
 
   switch (p.template) {
     case 'minimal':
@@ -155,11 +155,11 @@ ${open}
 }
 `;
     case 'item-provider':
-      return `${ts ? "import { time, type ExtensionContext } from '@chrono/sdk';" : "import { time } from '@chrono/sdk';"}
+      return `${ts ? "import { time, type ExtensionContext } from '@kalends/sdk';" : "import { time } from '@kalends/sdk';"}
 
 const SOURCE = 'https://api.example.com/events';
 ${ts ? '\ninterface RemoteEvent {\n  id: string;\n  name: string;\n  start: string;\n  end: string;\n}\n' : ''}
-${ts ? 'async function sync(ctx: ExtensionContext): Promise<void> {' : "/** @param {import('@chrono/sdk').ExtensionContext} ctx */\nasync function sync(ctx) {"}
+${ts ? 'async function sync(ctx: ExtensionContext): Promise<void> {' : "/** @param {import('@kalends/sdk').ExtensionContext} ctx */\nasync function sync(ctx) {"}
   const response = await ctx.api.network.fetch(SOURCE);
   if (!response.ok) throw new Error(\`The service answered \${String(response.status)}\`);
   const events = ${ts ? '(await response.json()) as RemoteEvent[]' : 'await response.json()'};
@@ -204,7 +204,7 @@ ${open}
 `;
     case 'oauth':
       return `${head}
-${ts ? 'async function showAccount(ctx: ExtensionContext): Promise<void> {' : "/** @param {import('@chrono/sdk').ExtensionContext} ctx */\nasync function showAccount(ctx) {"}
+${ts ? 'async function showAccount(ctx: ExtensionContext): Promise<void> {' : "/** @param {import('@kalends/sdk').ExtensionContext} ctx */\nasync function showAccount(ctx) {"}
   const session = await ctx.api.auth.getSession('github');
   if (session === null) {
     await ctx.api.statusBar.update('${id}.account', { text: 'Sign in' });
@@ -216,7 +216,7 @@ ${ts ? 'async function showAccount(ctx: ExtensionContext): Promise<void> {' : "/
   await ctx.api.statusBar.update('${id}.account', { text: user.login });
 }
 
-${ts ? 'export async function activate(ctx: ExtensionContext): Promise<void> {' : "/** @param {import('@chrono/sdk').ExtensionContext} ctx */\nexport async function activate(ctx) {"}
+${ts ? 'export async function activate(ctx: ExtensionContext): Promise<void> {' : "/** @param {import('@kalends/sdk').ExtensionContext} ctx */\nexport async function activate(ctx) {"}
   ctx.subscriptions.push(
     ctx.api.commands.register('${id}.connect', async () => {
       await ctx.api.auth.connect('github');
@@ -232,7 +232,7 @@ ${ts ? 'export async function activate(ctx: ExtensionContext): Promise<void> {' 
 function testFor(p: Project): string {
   const id = `${p.publisher}.${p.name}`;
   const x = p.language === 'ts' ? 'ts' : 'js';
-  const head = `import { createMockContext } from '@chrono/test';
+  const head = `import { createMockContext } from '@kalends/test';
 import { afterEach, describe, expect, it } from 'vitest';
 import { activate } from '../../src/extension.${x === 'ts' ? 'js' : x}';
 
@@ -303,7 +303,7 @@ function driverTestFor(p: Project): string {
     expect(calls).toContain('statusBar.update');`,
   }[p.template];
   const expects = p.template !== 'view';
-  return `${p.template === 'item-provider' ? "import { readFileSync } from 'node:fs';\n" : ''}import { launchApp } from '@chrono/test/app';
+  return `${p.template === 'item-provider' ? "import { readFileSync } from 'node:fs';\n" : ''}import { launchApp } from '@kalends/test/app';
 import { ${expects ? 'afterAll, expect, it' : 'afterAll, it'} } from 'vitest';
 
 const app = await launchApp();
@@ -331,20 +331,20 @@ function viewFiles(p: Project): Record<string, string> {
   </body>
 </html>
 `,
-    [`ui/main.${x}`]: `import { acquireViewApi } from '@chrono/sdk/view';
+    [`ui/main.${x}`]: `import { acquireViewApi } from '@kalends/sdk/view';
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './style.css';
 
-const chrono = acquireViewApi();
+const kalends = acquireViewApi();
 
 function Panel() {
   const [count, setCount] = useState(0);
   useEffect(() => {
-    const subscription = chrono.onMessage((message) => {
+    const subscription = kalends.onMessage((message) => {
       setCount(${ts ? '(message as { count: number }).count' : 'message.count'});
     });
-    void chrono.postMessage('load');
+    void kalends.postMessage('load');
     return () => {
       subscription.dispose();
     };
@@ -352,7 +352,7 @@ function Panel() {
   return (
     <main>
       <p aria-live="polite">Clicked {count} times</p>
-      <button type="button" onClick={() => void chrono.postMessage('add')}>
+      <button type="button" onClick={() => void kalends.postMessage('add')}>
         Add one
       </button>
     </main>
@@ -365,8 +365,8 @@ if (root) createRoot(root).render(<Panel />);
     'ui/style.css': `body {
   margin: 0;
   padding: 12px;
-  font: var(--chrono-font, 13px system-ui);
-  color: var(--chrono-foreground, inherit);
+  font: var(--kalends-font, 13px system-ui);
+  color: var(--kalends-foreground, inherit);
 }
 `,
     ...(ts ? { 'ui/style.d.ts': "declare module '*.css';\n" } : {}),
@@ -421,9 +421,9 @@ function toolingFiles(p: Project): Record<string, string> {
   const ts = p.language === 'ts';
   const view = p.template === 'view';
   const dev: Record<string, string> = {
-    '@chrono/cli': '^0.0.0',
-    '@chrono/eslint-plugin': '^0.0.0',
-    '@chrono/test': '^0.0.0',
+    '@kalends/cli': '^0.0.0',
+    '@kalends/eslint-plugin': '^0.0.0',
+    '@kalends/test': '^0.0.0',
     playwright: '^1.50.0',
     '@eslint/js': '^10.0.0',
     eslint: '^10.0.0',
@@ -453,12 +453,12 @@ function toolingFiles(p: Project): Record<string, string> {
     include: view ? ['src', 'ui', 'test'] : ['src', 'test'],
   };
   const eslint = `import js from '@eslint/js';
-import chrono from '@chrono/eslint-plugin';
+import kalends from '@kalends/eslint-plugin';
 ${view ? "import a11y from 'eslint-plugin-jsx-a11y';\n" : ''}${ts ? "import tseslint from 'typescript-eslint';\n" : ''}
 export default [
   { ignores: ['dist/**'] },
   js.configs.recommended,
-${ts ? '  ...tseslint.configs.recommended,\n' : ''}  { files: ['src/**'], ...chrono.configs.recommended },
+${ts ? '  ...tseslint.configs.recommended,\n' : ''}  { files: ['src/**'], ...kalends.configs.recommended },
 ${
   view
     ? `  {
@@ -478,16 +478,16 @@ ${ts ? '' : '    languageOptions: { parserOptions: { ecmaFeatures: { jsx: true }
       type: 'module',
       license: 'MIT',
       scripts: {
-        dev: 'chrono dev',
-        build: 'chrono build',
-        validate: 'chrono validate',
-        test: 'chrono test --unit',
-        'test:app': 'chrono test --driver',
+        dev: 'kalends dev',
+        build: 'kalends build',
+        validate: 'kalends validate',
+        test: 'kalends test --unit',
+        'test:app': 'kalends test --driver',
         lint: 'eslint .',
-        package: 'chrono package',
+        package: 'kalends package',
       },
       dependencies: {
-        '@chrono/sdk': '^0.0.0',
+        '@kalends/sdk': '^0.0.0',
         ...(view ? { react: '^19.0.0', 'react-dom': '^19.0.0' } : {}),
       },
       devDependencies: Object.fromEntries(
@@ -497,13 +497,13 @@ ${ts ? '' : '    languageOptions: { parserOptions: { ecmaFeatures: { jsx: true }
     }),
     [ts ? 'tsconfig.json' : 'jsconfig.json']: json(compiler),
     'eslint.config.js': eslint,
-    'chrono.config.json': json({ entry: `src/extension.${ts ? 'ts' : 'js'}` }),
+    'kalends.config.json': json({ entry: `src/extension.${ts ? 'ts' : 'js'}` }),
   };
 }
 
 function editorFiles(p: Project): Record<string, string> {
   const schema = z.toJSONSchema(ManifestSchema, { io: 'input', unrepresentable: 'any' });
-  const origin = `chrono-ext://${p.publisher}.${p.name}`;
+  const origin = `kalends-ext://${p.publisher}.${p.name}`;
   const attach = (name: string, urlFilter: string, extra: object = {}): object => ({
     name,
     type: 'chrome',
@@ -524,7 +524,7 @@ function editorFiles(p: Project): Record<string, string> {
       version: '0.2.0',
       configurations: [
         // Your code runs in a worker of a hidden page; the debugger follows it from the page.
-        attach('Debug extension', `${origin}/__host/*`, { preLaunchTask: 'chrono: dev' }),
+        attach('Debug extension', `${origin}/__host/*`, { preLaunchTask: 'kalends: dev' }),
         ...(p.template === 'view' ? [attach('Debug view', `${origin}/dist/ui/*`)] : []),
       ],
     }),
@@ -532,12 +532,12 @@ function editorFiles(p: Project): Record<string, string> {
       version: '2.0.0',
       tasks: [
         {
-          label: 'chrono: dev',
+          label: 'kalends: dev',
           type: 'npm',
           script: 'dev',
           isBackground: true,
           problemMatcher: {
-            owner: 'chrono',
+            owner: 'kalends',
             fileLocation: ['relative', '${workspaceFolder}'],
             pattern: {
               regexp: '^(.+?):(\\d+):(\\d+): (error|warning): (.*)$',
@@ -549,8 +549,8 @@ function editorFiles(p: Project): Record<string, string> {
             },
             background: {
               activeOnStart: true,
-              beginsPattern: '\\[chrono\\] build started',
-              endsPattern: '\\[chrono\\] build finished',
+              beginsPattern: '\\[kalends\\] build started',
+              endsPattern: '\\[kalends\\] build finished',
             },
           },
         },

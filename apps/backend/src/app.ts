@@ -1,7 +1,7 @@
 /** Puts the server together. Tests build one with a fake clock, mailer and provider. */
 import { log } from './log.js';
-import type { AiProvider } from '@chrono/ai';
-import { EXT_COMPAT_VERSION } from '@chrono/host/config';
+import type { AiProvider } from '@kalends/ai';
+import { EXT_COMPAT_VERSION } from '@kalends/host/config';
 import { Hono } from 'hono';
 import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';

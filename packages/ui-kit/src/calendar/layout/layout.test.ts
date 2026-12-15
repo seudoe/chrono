@@ -1,4 +1,4 @@
-import type { IanaZone, PlainDate } from '@chrono/core';
+import type { IanaZone, PlainDate } from '@kalends/core';
 import { describe, expect, it } from 'vitest';
 import { allDay, timed } from '../fixtures.js';
 import { layoutAllDayLane } from './all-day.js';

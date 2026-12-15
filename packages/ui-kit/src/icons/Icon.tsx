@@ -1,4 +1,4 @@
-import type { Availability, Priority, SemanticType } from '@chrono/core';
+import type { Availability, Priority, SemanticType } from '@kalends/core';
 import {
   AlarmClock,
   ArrowDown,

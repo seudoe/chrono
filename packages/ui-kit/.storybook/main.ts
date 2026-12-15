@@ -10,7 +10,7 @@ const config: StorybookConfig = {
   viteFinal: (vite) => ({
     ...vite,
     // Workspace packages resolve to their TypeScript sources, as in tests.
-    resolve: { ...vite.resolve, conditions: ['@chrono/source', ...defaultClientConditions] },
+    resolve: { ...vite.resolve, conditions: ['@kalends/source', ...defaultClientConditions] },
   }),
 };
 

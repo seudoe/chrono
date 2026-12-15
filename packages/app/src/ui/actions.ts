@@ -2,8 +2,8 @@
  * User actions as plain async functions over the generated API. Commands, menus, drag handlers
  * and shortcuts all call these (prompt 04 §9: every action is a command).
  */
-import type { Directory } from '@chrono/core';
-import { createToastQueue, TOAST_TIMEOUT_MS, type ToastContentData } from '@chrono/ui-kit';
+import type { Directory } from '@kalends/core';
+import { createToastQueue, TOAST_TIMEOUT_MS, type ToastContentData } from '@kalends/ui-kit';
 import { api, ApiError, unwrap } from './api.js';
 import { t } from './i18n.js';
 import { queryClient } from './queries.js';

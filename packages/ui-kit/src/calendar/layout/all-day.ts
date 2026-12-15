@@ -1,4 +1,4 @@
-import type { PlainDate } from '@chrono/core';
+import type { PlainDate } from '@kalends/core';
 import { diffDays } from '../dates.js';
 import type { CalendarEntry } from '../model.js';
 

@@ -1,6 +1,6 @@
 /** The page's side of the data worker. */
-import type { ChangeBatchDto } from '@chrono/app/ipc/contract';
-import type { IpcResult } from '@chrono/app/ipc/define';
+import type { ChangeBatchDto } from '@kalends/app/ipc/contract';
+import type { IpcResult } from '@kalends/app/ipc/define';
 import type { FromWorker, ToWorker } from './protocol.js';
 
 export interface WorkerLike {

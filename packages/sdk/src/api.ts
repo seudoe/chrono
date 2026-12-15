@@ -2,9 +2,9 @@
  * `ctx.api`: a typed face on the RPC. Nothing here has any power of its own; the host checks every
  * call against what the user allowed.
  */
-import type { Capability } from '@chrono/protocol';
+import type { Capability } from '@kalends/protocol';
 import { emitter, type Disposable } from './emitter.js';
-import { ChronoError } from './errors.js';
+import { KalendsError } from './errors.js';
 import type { Call, CallOptions } from './rpc.js';
 import type {
   Directory,
@@ -106,10 +106,10 @@ export function chunks<V>(entries: readonly V[], max = 500, maxChars = 600_000):
 function needs(method: string, input: unknown): void {
   const i = input as Partial<ItemInput> | null | undefined;
   if (typeof i?.title !== 'string' || i.title.trim() === '') {
-    throw new ChronoError('VALIDATION_FAILED', `${method}: 'title' is required.`);
+    throw new KalendsError('VALIDATION_FAILED', `${method}: 'title' is required.`);
   }
   if (typeof i.temporal !== 'object') {
-    throw new ChronoError(
+    throw new KalendsError(
       'VALIDATION_FAILED',
       `${method}: 'temporal' is required — use time.moment(), time.interval() or time.allDay().`,
     );
@@ -172,7 +172,7 @@ function toResponse(r: WireResponse): FetchResponse {
 
 let progressCount = 0;
 
-// eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types -- ChronoApi is derived from this, so docs and code cannot drift
+// eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types -- KalendsApi is derived from this, so docs and code cannot drift
 export function createApi(call: Call, events: Events, handlers: Handlers) {
   const run = async <R>(method: string, params?: object, options?: CallOptions): Promise<R> =>
     (await call(method, params, options)) as R;
@@ -223,7 +223,7 @@ export function createApi(call: Call, events: Events, handlers: Handlers) {
         for (const e of entries) needs('items.upsertMany', e);
         const parts = chunks(entries);
         if (options.atomic === true && parts.length > 1) {
-          throw new ChronoError(
+          throw new KalendsError(
             'PAYLOAD_TOO_LARGE',
             'An atomic upsertMany takes up to 500 entries and 600 KB.',
           );
@@ -450,4 +450,4 @@ export function createApi(call: Call, events: Events, handlers: Handlers) {
 }
 
 /** Everything under `ctx.api`. */
-export type ChronoApi = ReturnType<typeof createApi>;
+export type KalendsApi = ReturnType<typeof createApi>;

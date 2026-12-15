@@ -1,26 +1,26 @@
 /**
- * The extension runtime both apps run (prompt 05): it connects the rules in `@chrono/host` to the
+ * The extension runtime both apps run (prompt 05): it connects the rules in `@kalends/host` to the
  * data service. Everything that differs between a desktop and a browser is in `Platform`; picking a
  * package to install is in each app's subclass.
  */
-import { err, ok, type Result } from '@chrono/core';
-import type { ApiClient } from '@chrono/api-client';
-import { API_VERSION, methodDef } from '@chrono/protocol';
-import { AuthBroker } from '@chrono/host/auth';
-import { DEFAULT_LIMITS, EXT_COMPAT_VERSION } from '@chrono/host/config';
-import { ContributionRegistry } from '@chrono/host/contributions';
-import { extError } from '@chrono/host/errors';
-import { isDataMethod } from '@chrono/host/extData';
-import { AUTH_KEY_PREFIX, mainHandlers, type SecretCipher } from '@chrono/host/mainHandlers';
-import { NetworkBroker, type Resolver, type Transport } from '@chrono/host/network';
-import { RpcRouter } from '@chrono/host/router';
+import { err, ok, type Result } from '@kalends/core';
+import type { ApiClient } from '@kalends/api-client';
+import { API_VERSION, methodDef } from '@kalends/protocol';
+import { AuthBroker } from '@kalends/host/auth';
+import { DEFAULT_LIMITS, EXT_COMPAT_VERSION } from '@kalends/host/config';
+import { ContributionRegistry } from '@kalends/host/contributions';
+import { extError } from '@kalends/host/errors';
+import { isDataMethod } from '@kalends/host/extData';
+import { AUTH_KEY_PREFIX, mainHandlers, type SecretCipher } from '@kalends/host/mainHandlers';
+import { NetworkBroker, type Resolver, type Transport } from '@kalends/host/network';
+import { RpcRouter } from '@kalends/host/router';
 import {
   ExtScheduler,
   parseDuration,
   type JobSpec,
   type JobState,
   type JobStore,
-} from '@chrono/host/scheduler';
+} from '@kalends/host/scheduler';
 import type {
   ChangeBatchDto,
   DevEntryDto,

@@ -18,7 +18,7 @@ const NOW = Date.parse('2026-12-15T10:00:00Z');
 describe('starting fresh', () => {
   it('moves the old accounts and data aside and keeps the secret and the release files', () => {
     const dir = folder();
-    for (const f of ['auth.db', 'chrono-server.db', 'chrono-server.db-wal', 'secret']) {
+    for (const f of ['auth.db', 'kalends-server.db', 'kalends-server.db-wal', 'secret']) {
       writeFileSync(join(dir, f), 'x');
     }
     mkdirSync(join(dir, 'packages'));

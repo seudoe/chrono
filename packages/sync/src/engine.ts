@@ -2,7 +2,7 @@
  * The device side of sync: send what is waiting, then take what changed. The same engine runs in
  * the desktop and in the simulator that tests it.
  */
-import type { Operation } from '@chrono/core';
+import type { Operation } from '@kalends/core';
 import {
   MAX_OPS_PER_PUSH,
   MAX_PUSH_BYTES,

@@ -4,13 +4,13 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { ApiClient, MarketUpdate } from '@chrono/api-client';
-import { createSequentialIdGenerator, err, ok } from '@chrono/core';
-import { adminOp } from '@chrono/app/data/extAdmin';
-import { DataService } from '@chrono/app/data/service';
-import { ExtensionManager } from '@chrono/app/extensions/manager';
-import { ExtensionStore } from '@chrono/app/extensions/store';
-import { type HostSupervisor } from '@chrono/app/extensions/supervisor';
+import type { ApiClient, MarketUpdate } from '@kalends/api-client';
+import { createSequentialIdGenerator, err, ok } from '@kalends/core';
+import { adminOp } from '@kalends/app/data/extAdmin';
+import { DataService } from '@kalends/app/data/service';
+import { ExtensionManager } from '@kalends/app/extensions/manager';
+import { ExtensionStore } from '@kalends/app/extensions/store';
+import { type HostSupervisor } from '@kalends/app/extensions/supervisor';
 import { makeZip } from '../../test/zip.js';
 
 const ID = 'acme.sync';
@@ -24,7 +24,7 @@ const pkg = (version: string, required: string[] = [], origins = ['https://api.a
         displayName: 'Acme Sync',
         version,
         description: 'Syncs.',
-        engines: { chrono: '^1.0.0', api: '^1.0.0' },
+        engines: { kalends: '^1.0.0', api: '^1.0.0' },
         main: 'main.js',
         platforms: ['desktop'],
         capabilities: {
@@ -99,7 +99,7 @@ beforeEach(() => {
   told = [];
   now = 1_000_000;
   signedIn = true;
-  dir = mkdtempSync(join(tmpdir(), 'chrono-store-'));
+  dir = mkdtempSync(join(tmpdir(), 'kalends-store-'));
   svc = new DataService({
     dir: join(dir, 'data'),
     appVersion: '1.0.0',

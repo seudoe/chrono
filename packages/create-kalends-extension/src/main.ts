@@ -16,7 +16,7 @@ export interface Io {
   readonly cwd: string;
 }
 
-const HELP = `Usage: npm create chrono-extension <folder> [options]
+const HELP = `Usage: npm create kalends-extension <folder> [options]
 
   --template <name>    ${Object.keys(TEMPLATES).join(', ')}
   --language <ts|js>

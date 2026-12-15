@@ -18,7 +18,7 @@ import {
   type SemanticType,
   type Status,
   type Availability,
-} from '@chrono/core';
+} from '@kalends/core';
 import {
   AlertsEditor,
   AvailabilityPicker,
@@ -35,7 +35,7 @@ import {
   TextField,
   temporalIssues,
   type Anchor,
-} from '@chrono/ui-kit';
+} from '@kalends/ui-kit';
 import { createDirectory } from './actions.js';
 import { t } from './i18n.js';
 import type { Viewer } from './viewer.js';

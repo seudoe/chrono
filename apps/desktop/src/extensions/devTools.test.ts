@@ -1,4 +1,4 @@
-import type { TransportRequest } from '@chrono/host/network';
+import type { TransportRequest } from '@kalends/host/network';
 import { describe, expect, it, vi } from 'vitest';
 import { DevTools } from './devTools.js';
 

@@ -7,7 +7,7 @@ import {
   type SemanticType,
   STATUS_MATRIX,
   type Status,
-} from '@chrono/core';
+} from '@kalends/core';
 import type { ReactNode } from 'react';
 import { type Option, Select } from '../forms/Select.js';
 import { useI18n } from '../i18n/I18nProvider.js';

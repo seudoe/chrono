@@ -1,5 +1,5 @@
 import { storybookTest } from '@storybook/addon-vitest/vitest-plugin';
-import { chronoVitestConfig } from '@chrono/config/vitest';
+import { kalendsVitestConfig } from '@kalends/config/vitest';
 import { playwright } from '@vitest/browser-playwright';
 import { defineConfig } from 'vitest/config';
 
@@ -10,8 +10,8 @@ import { defineConfig } from 'vitest/config';
  *   theme × density modes, running its play function (interaction test) and axe (any violation
  *   fails). Contrast problems that only show in one mode are caught there.
  */
-const base = chronoVitestConfig({
-  name: '@chrono/ui-kit',
+const base = kalendsVitestConfig({
+  name: '@kalends/ui-kit',
   environment: 'jsdom',
   thresholds: { lines: 90, branches: 85, functions: 90, statements: 90 },
 });

@@ -1,5 +1,5 @@
 /**
- * create-chrono-extension: `npm create chrono-extension`.
+ * create-kalends-extension: `npm create kalends-extension`.
  */
 export { checkName, linkRepository, ScaffoldError, scaffold } from './scaffold.js';
 export {
@@ -11,4 +11,4 @@ export {
 } from './templates.js';
 
 /** Package identifier, used by smoke tests and diagnostics. */
-export const PACKAGE_NAME = 'create-chrono-extension';
+export const PACKAGE_NAME = 'create-kalends-extension';

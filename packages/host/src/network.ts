@@ -5,8 +5,8 @@
  * network and the production transport pins the address it was given.
  */
 import { isIPv4, isIPv6 } from 'node:net';
-import { wildcardMatches } from '@chrono/protocol';
-import { err, ok } from '@chrono/core';
+import { wildcardMatches } from '@kalends/protocol';
+import { err, ok } from '@kalends/core';
 import { extError, type ExtError, type ExtResult } from './errors.js';
 
 // ---- address classification -------------------------------------------------------------------

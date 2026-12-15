@@ -13,8 +13,8 @@ import {
   type Directory,
   type EntityType,
   type Item,
-} from '@chrono/core';
-import type { Change, Conflict, Write } from '@chrono/sync';
+} from '@kalends/core';
+import type { Change, Conflict, Write } from '@kalends/sync';
 import type { z } from 'zod';
 import type { Db, Row } from '../storage/index.js';
 

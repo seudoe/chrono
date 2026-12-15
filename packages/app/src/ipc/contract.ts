@@ -1,5 +1,5 @@
-import type { ExtensionAbout } from '@chrono/protocol';
-import type { MarketDetail, MarketListing } from '@chrono/api-client';
+import type { ExtensionAbout } from '@kalends/protocol';
+import type { MarketDetail, MarketListing } from '@kalends/api-client';
 import type {
   Alert,
   Counters,
@@ -8,9 +8,9 @@ import type {
   FilterSpec,
   Item,
   RecurrenceException,
-} from '@chrono/core';
-import type { ExtensionPromptDto, ExtensionUiDto, ExtensionUiEvent } from '@chrono/host/uiTypes';
-import { INSIGHT_KINDS, ShadesSchema } from '@chrono/core';
+} from '@kalends/core';
+import type { ExtensionPromptDto, ExtensionUiDto, ExtensionUiEvent } from '@kalends/host/uiTypes';
+import { INSIGHT_KINDS, ShadesSchema } from '@kalends/core';
 import { z } from 'zod';
 import type {
   AccessRow,
@@ -860,6 +860,6 @@ export const contract = {
 } as const;
 
 export type AppContract = typeof contract;
-export type ChronoApi = ClientApi<Omit<AppContract, 'xhost'>>;
+export type KalendsApi = ClientApi<Omit<AppContract, 'xhost'>>;
 
 export type { ExtensionPromptDto, ExtensionUiDto, ExtensionUiEvent };

@@ -1,4 +1,4 @@
-# @chrono/api-client
+# @kalends/api-client
 
 Typed backend client generated from the OpenAPI spec.
 

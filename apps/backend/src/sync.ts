@@ -1,6 +1,6 @@
 /** Server side of sync (prompt 08 §5): apply a device's changes, hand out what is new. */
 import { log } from './log.js';
-import type { Directory, EntityType, Item, Operation } from '@chrono/core';
+import type { Directory, EntityType, Item, Operation } from '@kalends/core';
 import {
   type Change,
   mergeOp,
@@ -10,7 +10,7 @@ import {
   type PushResult,
   type PushStatus,
   type SyncView,
-} from '@chrono/sync';
+} from '@kalends/sync';
 import { randomUUID } from 'node:crypto';
 import { isValidEntity, type Lookups, type UserData, type UserRecords } from './data/user.js';
 

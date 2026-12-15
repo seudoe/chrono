@@ -1,5 +1,5 @@
 /** What passes between the capture windows, the main process and the settings (prompt 10). */
-import type { CaptureDraft } from '@chrono/core';
+import type { CaptureDraft } from '@kalends/core';
 
 export type CaptureSource = 'screen' | 'clipboard' | 'file' | 'text';
 
@@ -135,7 +135,7 @@ export type CaptureWindowInit =
   | { readonly role: 'overlay'; readonly overlay: OverlayInit }
   | { readonly role: 'card'; readonly view: CardView };
 
-/** `window.chronoCapture`, as the capture preload defines it. */
+/** `window.kalendsCapture`, as the capture preload defines it. */
 export interface CaptureBridge {
   init(): Promise<CaptureWindowInit | null>;
   /** The overlay's picture is on screen: the window can be shown. */

@@ -3,8 +3,8 @@
  * data process holds the outbox and applies what comes back. Nothing here needs Electron, so the
  * whole flow runs in tests.
  */
-import { ApiError, createApiClient, type ApiClient, type Tokens } from '@chrono/api-client';
-import { syncOnce, type LocalStore, type PullPage, type PushResult } from '@chrono/sync';
+import { ApiError, createApiClient, type ApiClient, type Tokens } from '@kalends/api-client';
+import { syncOnce, type LocalStore, type PullPage, type PushResult } from '@kalends/sync';
 import type { AccountDevices, AccountState, OtherExtension, SyncProblems } from '../ipc/account.js';
 import type { Session, SessionStore, SignInAttempt } from './stores.js';
 import type { IpcResult } from '../ipc/define.js';

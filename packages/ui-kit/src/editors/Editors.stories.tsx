@@ -7,7 +7,7 @@ import type {
   ItemTemporal,
   PlainDate,
   Recurrence,
-} from '@chrono/core';
+} from '@kalends/core';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { type ComponentType, type ReactElement, type ReactNode, useState } from 'react';
 import { expect, fn, userEvent, within } from 'storybook/test';

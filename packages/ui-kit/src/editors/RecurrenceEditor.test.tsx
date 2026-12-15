@@ -5,7 +5,7 @@ import {
   type ItemId,
   type PlainDate,
   type Recurrence,
-} from '@chrono/core';
+} from '@kalends/core';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';

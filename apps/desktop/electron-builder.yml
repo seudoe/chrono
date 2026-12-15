@@ -2,7 +2,7 @@
 #   Windows: CSC_LINK, CSC_KEY_PASSWORD (or WIN_CSC_LINK / WIN_CSC_KEY_PASSWORD)
 #   macOS:   CSC_LINK, CSC_KEY_PASSWORD, APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD, APPLE_TEAM_ID
 # Unsigned builds work for the prototype; they just cannot auto-update (see src/main/updater.ts).
-appId: app.chrono.desktop
+appId: app.kalends.desktop
 productName: Kalends
 copyright: Copyright © Kalends contributors
 directories:
@@ -25,7 +25,7 @@ asarUnpack:
 npmRebuild: false
 protocols:
   - name: Kalends
-    schemes: [chrono]
+    schemes: [kalends]
 afterPack: scripts/fuses.cjs
 win:
   target: [{ target: nsis, arch: [x64] }]
@@ -45,4 +45,4 @@ linux:
   category: Office
 publish:
   provider: generic
-  url: https://updates.invalid/chrono # placeholder: the real feed is configured per release channel
+  url: https://updates.invalid/kalends # placeholder: the real feed is configured per release channel

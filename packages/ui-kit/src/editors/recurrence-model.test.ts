@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parsePlainDate, parseZone, type Recurrence } from '@chrono/core';
+import { parsePlainDate, parseZone, type Recurrence } from '@kalends/core';
 import { createTranslator } from '../i18n/translator.js';
 import {
   defaultDraft,

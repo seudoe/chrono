@@ -3,8 +3,8 @@
  * from its manifest; at run time it may only update the values (status text, badge, title) and
  * ask the user a question. Nothing here adds a new contribution point.
  */
-import { err, ok, type Capability } from '@chrono/core';
-import type { Manifest } from '@chrono/protocol';
+import { err, ok, type Capability } from '@kalends/core';
+import type { Manifest } from '@kalends/protocol';
 import type { ExtensionPromptDto, ExtensionUiDto, ExtensionUiEvent } from './uiTypes.js';
 import { extError } from './errors.js';
 import type { Handler } from './router.js';
@@ -24,7 +24,7 @@ export interface ContributionDeps {
 }
 
 /** Status text may not pose as the system or as the app itself. */
-const RESERVED = /^\s*(system|chrono|sync)\b/i;
+const RESERVED = /^\s*(system|kalends|sync)\b/i;
 // Control characters, zero-width marks and bidirectional overrides could disguise a string.
 const UNSAFE: readonly (readonly [number, number])[] = [
   [0x00, 0x1f],

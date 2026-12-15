@@ -4,7 +4,7 @@
  */
 import { useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Button, IconButton, InlineMessage, TextField } from '@chrono/ui-kit';
+import { Button, IconButton, InlineMessage, TextField } from '@kalends/ui-kit';
 import { api, unwrap } from './api.js';
 import { attempt, notify } from './actions.js';
 import { KEY, refresh } from './ExtensionsView.js';

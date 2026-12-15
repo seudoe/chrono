@@ -3,11 +3,11 @@ import { loadConfig } from './config.js';
 import { hasMailService, mailerFor, type Message } from './mail.js';
 
 const config = (env: Record<string, string>) =>
-  loadConfig({ CHRONO_DATA_DIR: 'data/test-mail', ...env });
+  loadConfig({ KALENDS_DATA_DIR: 'data/test-mail', ...env });
 const SMTP = {
-  CHRONO_SMTP_HOST: 'smtp.example.com',
-  CHRONO_SMTP_USER: 'kalends@example.com',
-  CHRONO_SMTP_PASSWORD: 'app-password',
+  KALENDS_SMTP_HOST: 'smtp.example.com',
+  KALENDS_SMTP_USER: 'kalends@example.com',
+  KALENDS_SMTP_PASSWORD: 'app-password',
 };
 
 describe('mail', () => {
@@ -29,7 +29,7 @@ describe('mail', () => {
   it('uses the sender named in the settings, and survives a failure without leaking the code', async () => {
     const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
     const sent: Message[] = [];
-    const named = mailerFor(config({ ...SMTP, CHRONO_MAIL_FROM: 'Kalends <hi@example.com>' }), {
+    const named = mailerFor(config({ ...SMTP, KALENDS_MAIL_FROM: 'Kalends <hi@example.com>' }), {
       sendMail: (m) => Promise.resolve(sent.push(m)),
     });
     await named('a@example.com', '111111');
@@ -44,7 +44,7 @@ describe('mail', () => {
     expect(hasMailService(config({}))).toBe(false);
     expect(() => mailerFor(config({}))('a@example.com', '1')).not.toThrow();
     expect(() =>
-      mailerFor(config({ CHRONO_HOST: '0.0.0.0', CHRONO_PUBLIC_URL: 'https://k.example.com' }))(
+      mailerFor(config({ KALENDS_HOST: '0.0.0.0', KALENDS_PUBLIC_URL: 'https://k.example.com' }))(
         'a@example.com',
         '1',
       ),

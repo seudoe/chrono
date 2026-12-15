@@ -1,5 +1,5 @@
-import { pathOf, treeOf, type Directory, type IanaZone } from '@chrono/core';
-import { toCalendarEntry, type CalendarEntry } from '@chrono/ui-kit';
+import { pathOf, treeOf, type Directory, type IanaZone } from '@kalends/core';
+import { toCalendarEntry, type CalendarEntry } from '@kalends/ui-kit';
 import type { WindowEntryDto } from '../ipc/index.js';
 import { folderLook, itemLook } from './folderLook.js';
 

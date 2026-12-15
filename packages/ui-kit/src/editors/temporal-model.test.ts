@@ -4,7 +4,7 @@ import {
   type Instant,
   type ItemTemporal,
   type PlainDate,
-} from '@chrono/core';
+} from '@kalends/core';
 import { describe, expect, it } from 'vitest';
 import {
   convertShape,

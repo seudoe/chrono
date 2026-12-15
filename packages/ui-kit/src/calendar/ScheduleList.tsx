@@ -1,4 +1,4 @@
-import { dateInZone, instantFromEpochMs, type PlainDate } from '@chrono/core';
+import { dateInZone, instantFromEpochMs, type PlainDate } from '@kalends/core';
 import { defaultRangeExtractor, useVirtualizer } from '@tanstack/react-virtual';
 import {
   type KeyboardEvent,

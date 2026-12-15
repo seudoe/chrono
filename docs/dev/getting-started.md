@@ -6,7 +6,7 @@ run `pnpm install` and `pnpm build` once, then point the scaffolder at it with `
 ## 1. Create
 
 ```sh
-node <repo>/packages/create-chrono-extension/dist/bin.js my-extension --link <repo>
+node <repo>/packages/create-kalends-extension/dist/bin.js my-extension --link <repo>
 cd my-extension
 ```
 
@@ -34,7 +34,7 @@ from `test/fixtures/profile.json`), never syncs, and reloads your extension when
 `manifest.json` says what the extension is and what it may ask for. `src/extension.ts` is the code:
 
 ```ts
-import { time, type ExtensionContext } from '@chrono/sdk';
+import { time, type ExtensionContext } from '@kalends/sdk';
 
 export function activate({ api, subscriptions, mount }: ExtensionContext): void {
   subscriptions.push(
@@ -59,7 +59,7 @@ npm run validate       # what the app and the marketplace will refuse
 npm run package        # a .chx file to share
 ```
 
-`chrono install` opens the app on that file with the same permission screen your users see.
+`kalends install` opens the app on that file with the same permission screen your users see.
 
 ## What to read next
 

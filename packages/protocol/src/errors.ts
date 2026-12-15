@@ -2,7 +2,7 @@
  * Error code registry (prompt 06 §3.5): a superset of core's `DomainError` codes. Codes are never
  * renamed or reused (prompt 01 §5.3).
  */
-import { ERROR_CODES as CORE_ERROR_CODES } from '@chrono/core';
+import { ERROR_CODES as CORE_ERROR_CODES } from '@kalends/core';
 
 export const PROTOCOL_ERROR_CODES = [
   'CAPABILITY_MISSING',

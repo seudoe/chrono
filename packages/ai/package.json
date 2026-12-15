@@ -1,5 +1,5 @@
 {
-  "name": "@chrono/ai",
+  "name": "@kalends/ai",
   "version": "0.0.0",
   "description": "Pure AI parts: provider interface, normalised types, tool schemas, prompts, evals. Provider adapters live in apps/backend.",
   "private": true,
@@ -8,7 +8,7 @@
   "sideEffects": false,
   "exports": {
     ".": {
-      "@chrono/source": "./src/index.ts",
+      "@kalends/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
@@ -27,11 +27,11 @@
     "clean": "node ../../tools/scripts/rm.mjs dist coverage .turbo"
   },
   "dependencies": {
-    "@chrono/core": "workspace:*",
+    "@kalends/core": "workspace:*",
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@chrono/config": "workspace:*",
+    "@kalends/config": "workspace:*",
     "@vitest/coverage-v8": "catalog:",
     "eslint": "catalog:",
     "tsup": "catalog:",

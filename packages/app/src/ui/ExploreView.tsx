@@ -1,7 +1,7 @@
 /** Ratings from the store (prompt 12 §5). What a reviewer wrote is shown as plain text. */
 import { useState, type ReactNode } from 'react';
-import { Button, TextField } from '@chrono/ui-kit';
-import type { MarketDetail } from '@chrono/api-client';
+import { Button, TextField } from '@kalends/ui-kit';
+import type { MarketDetail } from '@kalends/api-client';
 import { api, unwrap } from './api.js';
 import { attempt } from './actions.js';
 import { t } from './i18n.js';
@@ -10,7 +10,7 @@ import { queryClient } from './queries.js';
 export const KEY = ['store'] as const;
 
 const card = {
-  border: '1px solid var(--chrono-color-border, #8884)',
+  border: '1px solid var(--kalends-color-border, #8884)',
   borderRadius: 8,
   padding: 12,
   display: 'grid',

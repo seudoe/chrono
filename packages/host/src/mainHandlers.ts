@@ -3,7 +3,7 @@
  * capability, rate and parameter shape; these only do the work. Methods with no handler here and
  * none in the data service are reported to the extension as not available.
  */
-import { err, ok, type Capability } from '@chrono/core';
+import { err, ok, type Capability } from '@kalends/core';
 import { extError } from './errors.js';
 import type { AuthBroker } from './auth.js';
 import type { NetworkBroker, FetchParams } from './network.js';

@@ -380,21 +380,21 @@ const PickOption = memo(function PickOption({
           <Highlighted text={item.label} ranges={ranges} />
           {item.description !== undefined && (
             <>
-              <span className="chrono-visually-hidden">{t('list.separator')}</span>
+              <span className="kalends-visually-hidden">{t('list.separator')}</span>
               <span className={styles.description}>{item.description}</span>
             </>
           )}
         </span>
         {secondLine !== undefined && (
           <span className={styles.detail}>
-            <span className="chrono-visually-hidden">{t('list.separator')}</span>
+            <span className="kalends-visually-hidden">{t('list.separator')}</span>
             {secondLine}
           </span>
         )}
       </span>
       {item.shortcut !== undefined && (
         <span className={styles.shortcut}>
-          <span className="chrono-visually-hidden">{t('list.separator')}</span>
+          <span className="kalends-visually-hidden">{t('list.separator')}</span>
           <KeyboardShortcut keys={item.shortcut} />
         </span>
       )}

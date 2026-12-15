@@ -36,15 +36,15 @@ import {
   type Principal,
   type ProjectedItem,
   type UserId,
-} from '@chrono/core';
+} from '@kalends/core';
 import {
   METHODS,
   type ItemInput,
   type ItemPatch,
   type MethodName,
   type QueryOptions,
-} from '@chrono/protocol';
-import { err, ok } from '@chrono/core';
+} from '@kalends/protocol';
+import { err, ok } from '@kalends/core';
 import { extError, type ExtError, type ExtResult } from './errors.js';
 import {
   authorizeOps,

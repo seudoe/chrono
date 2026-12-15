@@ -5,14 +5,14 @@
 import { createHash } from 'node:crypto';
 import { lstat, readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { domainError, err, ok, type Result } from '@chrono/core';
+import { domainError, err, ok, type Result } from '@kalends/core';
 import {
   API_VERSION,
   satisfies,
   validateManifest,
   type Manifest,
   type ManifestIssue,
-} from '@chrono/protocol';
+} from '@kalends/protocol';
 import {
   DEFAULT_ARCHIVE_LIMITS,
   checkEntryName,
@@ -69,9 +69,9 @@ function fromFiles(
       ),
     );
   }
-  if (!satisfies(opts.appVersion, manifest.engines.chrono)) {
+  if (!satisfies(opts.appVersion, manifest.engines.kalends)) {
     return bad(
-      `This extension needs Kalends ${manifest.engines.chrono}; you have ${opts.appVersion}.`,
+      `This extension needs Kalends ${manifest.engines.kalends}; you have ${opts.appVersion}.`,
       { reason: 'app_version' },
     );
   }

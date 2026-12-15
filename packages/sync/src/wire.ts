@@ -10,7 +10,7 @@ import {
   PrincipalSchema,
   type EntityType,
   type Operation,
-} from '@chrono/core';
+} from '@kalends/core';
 import { z } from 'zod';
 
 export const ENTITY_TYPES = [

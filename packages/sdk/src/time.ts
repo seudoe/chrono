@@ -3,10 +3,10 @@
  * Bad input throws `VALIDATION_FAILED` before anything is sent. They use the platform's `Intl`
  * time zone data, so they add nothing to your bundle.
  */
-import { ChronoError } from './errors.js';
+import { KalendsError } from './errors.js';
 import type { Instant, PlainDate, Recurrence, Temporal, Zone } from './types.js';
 
-const invalid = (message: string): ChronoError => new ChronoError('VALIDATION_FAILED', message);
+const invalid = (message: string): KalendsError => new KalendsError('VALIDATION_FAILED', message);
 const DAY = 86_400_000;
 const formats = new Map<Zone, Intl.DateTimeFormat>();
 

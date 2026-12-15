@@ -1,5 +1,5 @@
 {
-  "name": "@chrono/core",
+  "name": "@kalends/core",
   "version": "0.0.0",
   "description": "Pure domain logic: items, time, recurrence, ACL, ops, merge.",
   "private": true,
@@ -8,7 +8,7 @@
   "sideEffects": false,
   "exports": {
     ".": {
-      "@chrono/source": "./src/index.ts",
+      "@kalends/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
@@ -28,7 +28,7 @@
     "clean": "node ../../tools/scripts/rm.mjs dist coverage .turbo"
   },
   "dependencies": {
-    "@chrono/config": "workspace:*",
+    "@kalends/config": "workspace:*",
     "zod": "catalog:",
     "temporal-polyfill": "catalog:"
   },

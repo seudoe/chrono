@@ -2,10 +2,10 @@
  * Signing in from the browser: the same PKCE flow as a device. The page leaves for the server's
  * sign-in page and comes back to `/callback`, so what it needs then waits in this tab's storage.
  */
-import type { SignInAttempt } from '@chrono/app/control/stores';
+import type { SignInAttempt } from '@kalends/app/control/stores';
 import type { KeyValue } from './stores.js';
 
-const KEY = 'chrono.signin';
+const KEY = 'kalends.signin';
 
 interface Pending {
   readonly server: string;

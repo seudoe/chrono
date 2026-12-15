@@ -2,8 +2,8 @@
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { AiChatBody, AiEvent } from '@chrono/api-client';
-import { createSequentialIdGenerator, type IanaZone, type Instant } from '@chrono/core';
+import type { AiChatBody, AiEvent } from '@kalends/api-client';
+import { createSequentialIdGenerator, type IanaZone, type Instant } from '@kalends/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { assistantOp } from '../data/assistantOps.js';
 import { DataService } from '../data/service.js';
@@ -29,7 +29,7 @@ let remote: Map<string, { changedAt: number; data: object | null }>;
 beforeEach(() => {
   // 14:30 on Wednesday 9 December in Kolkata
   clock = Date.parse('2026-12-09T09:00:00Z');
-  dir = mkdtempSync(join(tmpdir(), 'chrono-assistant-'));
+  dir = mkdtempSync(join(tmpdir(), 'kalends-assistant-'));
   svc = new DataService({
     dir,
     appVersion: '0.0.0',

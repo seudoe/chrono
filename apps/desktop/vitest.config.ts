@@ -1,12 +1,12 @@
-import { chronoVitestConfig } from '@chrono/config/vitest';
+import { kalendsVitestConfig } from '@kalends/config/vitest';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig(
-  chronoVitestConfig({
-    name: '@chrono/desktop',
+  kalendsVitestConfig({
+    name: '@kalends/desktop',
     // Shells that need a real Electron (windows, tray, IPC wiring). They are
     // covered by `pnpm e2e` against the packaged app; the logic behind them lives
-    // in @chrono/app and stays under the coverage gate.
+    // in @kalends/app and stays under the coverage gate.
     coverageExclude: [
       'src/renderer/main.tsx',
       'src/main/{alerts,captureShell,dataClient,icon,protocol,router}.ts',

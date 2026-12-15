@@ -129,7 +129,7 @@ export function AppShell({
       )}
       {sidebar !== undefined && (
         <aside
-          id="chrono-primary-sidebar"
+          id="kalends-primary-sidebar"
           className={styles.sidebarArea}
           aria-label={sidebarLabel ?? t('shell.primarySidebar')}
           data-region="sidebar"
@@ -142,7 +142,7 @@ export function AppShell({
         <div className={styles.split1}>
           <Splitter
             label={t('shell.resizePrimary')}
-            controls="chrono-primary-sidebar"
+            controls="kalends-primary-sidebar"
             paneSide="start"
             size={sidebarState.size}
             min={sidebarLimits.min}
@@ -169,7 +169,7 @@ export function AppShell({
         <div className={styles.split2}>
           <Splitter
             label={t('shell.resizePanel')}
-            controls="chrono-panel"
+            controls="kalends-panel"
             paneSide="end"
             orientation={panelPosition === 'right' ? 'vertical' : 'horizontal'}
             size={panelState.size}
@@ -187,7 +187,7 @@ export function AppShell({
       )}
       {panel !== undefined && (
         <aside
-          id="chrono-panel"
+          id="kalends-panel"
           className={styles.panelArea}
           aria-label={panelLabel ?? t('shell.panel')}
           data-region="panel"

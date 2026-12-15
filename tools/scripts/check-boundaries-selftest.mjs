@@ -49,7 +49,7 @@ const PROBES = [
   ],
   [
     `extensions/codeforces/src/${NAME}`,
-    "import { PACKAGE_NAME } from '@chrono/protocol';\nexport const p = PACKAGE_NAME;\n",
+    "import { PACKAGE_NAME } from '@kalends/protocol';\nexport const p = PACKAGE_NAME;\n",
     'no unresolvable imports',
   ],
   [`packages/protocol/src/${NAME}`, "import { z } from 'zod';\nexport const p = z;\n", null],

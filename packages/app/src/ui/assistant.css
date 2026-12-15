@@ -1,5 +1,5 @@
 /* The assistant tab: a header, a conversation that scrolls, and a message box that stays put. */
-.chrono-chat {
+.kalends-chat {
   position: relative;
   display: flex;
   flex: 1;
@@ -8,7 +8,7 @@
   min-block-size: 220px;
   overflow: clip;
 }
-.chrono-chat-head {
+.kalends-chat-head {
   display: flex;
   flex: none;
   align-items: center;
@@ -16,7 +16,7 @@
   padding: 4px 6px;
   border-block-end: 1px solid var(--divider-subtle);
 }
-.chrono-chat-title {
+.kalends-chat-title {
   flex: 1;
   min-inline-size: 0;
   margin: 0;
@@ -26,7 +26,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.chrono-chat-log {
+.kalends-chat-log {
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -36,10 +36,10 @@
   overflow: hidden auto;
   overscroll-behavior: contain;
 }
-.chrono-chat-log > * {
+.kalends-chat-log > * {
   flex: none;
 }
-.chrono-chat-user {
+.kalends-chat-user {
   align-self: flex-end;
   max-inline-size: 88%;
   padding: 7px 11px;
@@ -48,42 +48,42 @@
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
-.chrono-chat-answer {
+.kalends-chat-answer {
   display: grid;
   gap: 4px;
   min-inline-size: 0;
 }
-.chrono-chat-answer p,
-.chrono-chat-answer ul,
-.chrono-chat-answer ol,
-.chrono-chat-answer pre,
-.chrono-chat-answer blockquote,
-.chrono-chat-answer h2,
-.chrono-chat-answer h3,
-.chrono-chat-answer h4 {
+.kalends-chat-answer p,
+.kalends-chat-answer ul,
+.kalends-chat-answer ol,
+.kalends-chat-answer pre,
+.kalends-chat-answer blockquote,
+.kalends-chat-answer h2,
+.kalends-chat-answer h3,
+.kalends-chat-answer h4 {
   margin: 0 0 6px;
 }
-.chrono-chat-answer ul,
-.chrono-chat-answer ol {
+.kalends-chat-answer ul,
+.kalends-chat-answer ol {
   padding-inline-start: 18px;
 }
-.chrono-chat-answer h2,
-.chrono-chat-answer h3,
-.chrono-chat-answer h4 {
+.kalends-chat-answer h2,
+.kalends-chat-answer h3,
+.kalends-chat-answer h4 {
   font-size: 13px;
 }
-.chrono-chat-tools {
+.kalends-chat-tools {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
 }
-.chrono-chat-quiet {
+.kalends-chat-quiet {
   margin: 0;
   font-size: 12px;
   opacity: 0.7;
 }
-.chrono-chat-card {
+.kalends-chat-card {
   display: grid;
   gap: 6px;
   padding: 10px;
@@ -91,41 +91,41 @@
   border-radius: 10px;
   background: var(--surface-raised);
 }
-.chrono-chat-hello {
+.kalends-chat-hello {
   display: grid;
   justify-items: center;
   gap: 6px;
   padding: 16px 8px 4px;
   text-align: center;
 }
-.chrono-chat-hello strong {
+.kalends-chat-hello strong {
   font-size: 15px;
 }
-.chrono-chat-chips {
+.kalends-chat-chips {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 6px;
 }
-.chrono-chat-dots {
+.kalends-chat-dots {
   display: inline-flex;
   gap: 4px;
   padding: 4px 0;
 }
-.chrono-chat-dots i {
+.kalends-chat-dots i {
   inline-size: 6px;
   block-size: 6px;
   border-radius: 50%;
   background: currentcolor;
-  animation: chrono-chat-blink 1.2s infinite ease-in-out both;
+  animation: kalends-chat-blink 1.2s infinite ease-in-out both;
 }
-.chrono-chat-dots i:nth-child(2) {
+.kalends-chat-dots i:nth-child(2) {
   animation-delay: 0.15s;
 }
-.chrono-chat-dots i:nth-child(3) {
+.kalends-chat-dots i:nth-child(3) {
   animation-delay: 0.3s;
 }
-@keyframes chrono-chat-blink {
+@keyframes kalends-chat-blink {
   0%,
   80%,
   100% {
@@ -136,18 +136,18 @@
   }
 }
 
-.chrono-chat-foot {
+.kalends-chat-foot {
   display: grid;
   flex: none;
   gap: 4px;
   padding: 6px 8px 8px;
 }
-.chrono-chat-entry {
+.kalends-chat-entry {
   display: flex;
   align-items: flex-end;
   gap: 6px;
 }
-.chrono-chat-entry .chrono-chat-mic {
+.kalends-chat-entry .kalends-chat-mic {
   flex: none;
   inline-size: 40px;
   block-size: 40px;
@@ -155,7 +155,7 @@
   border-radius: 50%;
   background: var(--field-bg);
 }
-.chrono-chat-box {
+.kalends-chat-box {
   flex: 1;
   min-inline-size: 0;
   display: flex;
@@ -166,10 +166,10 @@
   border-radius: 14px;
   background: var(--field-bg);
 }
-.chrono-chat-box:focus-within {
+.kalends-chat-box:focus-within {
   border-color: var(--focus);
 }
-.chrono-chat-box textarea {
+.kalends-chat-box textarea {
   flex: 1;
   min-inline-size: 0;
   max-block-size: 120px;
@@ -185,14 +185,14 @@
 }
 
 /* The list of conversations slides over the chat from the side. */
-.chrono-chat-shade {
+.kalends-chat-shade {
   position: absolute;
   inset: 0;
   z-index: 2;
   border: 0;
   background: rgb(0 0 0 / 0.28);
 }
-.chrono-chat-drawer {
+.kalends-chat-drawer {
   position: absolute;
   inset-block: 0;
   inset-inline-start: 0;
@@ -203,14 +203,14 @@
   border-inline-end: 1px solid var(--divider-subtle);
   background: var(--surface);
   box-shadow: 4px 0 16px rgb(0 0 0 / 0.18);
-  animation: chrono-chat-slide var(--motion-fast) var(--ease-standard);
+  animation: kalends-chat-slide var(--motion-fast) var(--ease-standard);
 }
-@keyframes chrono-chat-slide {
+@keyframes kalends-chat-slide {
   from {
     transform: translateX(-100%);
   }
 }
-.chrono-chat-list {
+.kalends-chat-list {
   flex: 1;
   min-block-size: 0;
   margin: 0;
@@ -218,24 +218,24 @@
   overflow: hidden auto;
   list-style: none;
 }
-.chrono-chat-group {
+.kalends-chat-group {
   padding: 8px 8px 2px;
   font-size: 11px;
   font-weight: 600;
   opacity: 0.65;
   text-transform: uppercase;
 }
-.chrono-chat-row {
+.kalends-chat-row {
   display: flex;
   align-items: center;
   gap: 2px;
   border-radius: 6px;
 }
-.chrono-chat-row:hover,
-.chrono-chat-row[data-current] {
+.kalends-chat-row:hover,
+.kalends-chat-row[data-current] {
   background: var(--control-bg-hover);
 }
-.chrono-chat-pick {
+.kalends-chat-pick {
   flex: 1;
   min-inline-size: 0;
   padding: 6px 8px;
@@ -249,7 +249,7 @@
   white-space: nowrap;
   cursor: pointer;
 }
-.chrono-chat-row input {
+.kalends-chat-row input {
   flex: 1;
   min-inline-size: 0;
   margin: 2px 4px;
@@ -260,24 +260,24 @@
   color: inherit;
   font: inherit;
 }
-.chrono-chat-recording {
+.kalends-chat-recording {
   color: var(--danger);
-  animation: chrono-chat-blink 1.4s infinite ease-in-out;
+  animation: kalends-chat-blink 1.4s infinite ease-in-out;
 }
-.chrono-chat-spinning svg {
-  animation: chrono-chat-spin 0.9s linear infinite;
+.kalends-chat-spinning svg {
+  animation: kalends-chat-spin 0.9s linear infinite;
 }
-@keyframes chrono-chat-spin {
+@keyframes kalends-chat-spin {
   to {
     transform: rotate(360deg);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .chrono-chat-recording,
-  .chrono-chat-spinning svg,
-  .chrono-chat-drawer,
-  .chrono-chat-dots i {
+  .kalends-chat-recording,
+  .kalends-chat-spinning svg,
+  .kalends-chat-drawer,
+  .kalends-chat-dots i {
     animation: none;
   }
 }

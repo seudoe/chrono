@@ -5,7 +5,7 @@ import { Linter } from 'eslint';
 import { afterAll, describe, expect, it } from 'vitest';
 import plugin, { PACKAGE_NAME } from './index.js';
 
-const dir = mkdtempSync(join(tmpdir(), 'chrono-lint-'));
+const dir = mkdtempSync(join(tmpdir(), 'kalends-lint-'));
 writeFileSync(
   join(dir, 'manifest.json'),
   JSON.stringify({
@@ -25,7 +25,7 @@ const found = (code: string): string[] =>
     .verify(code, [{ files: ['**/*.js'] }, plugin.configs.recommended], {
       filename: join(dir, 'src', 'x.js'),
     })
-    .map((m) => (m.ruleId ?? m.message).replace('chrono/', ''));
+    .map((m) => (m.ruleId ?? m.message).replace('kalends/', ''));
 
 describe(PACKAGE_NAME, () => {
   it.each([

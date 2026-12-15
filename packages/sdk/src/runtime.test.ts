@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ENVELOPE_VERSION } from '@chrono/protocol';
-import { isChronoError, withRetry, type ChronoError } from './errors.js';
+import { ENVELOPE_VERSION } from '@kalends/protocol';
+import { isKalendsError, withRetry, type KalendsError } from './errors.js';
 import { createRpc, ENVELOPE } from './rpc.js';
 import { runExtension, type WorkerScope } from './runtime.js';
 import type { ExtensionContext, ExtensionModule } from './context.js';
@@ -146,7 +146,7 @@ describe('rpc client', () => {
     vi.useRealTimers();
   });
 
-  it('maps host errors to ChronoError with their data', async () => {
+  it('maps host errors to KalendsError with their data', async () => {
     const rpc = createRpc((m) => {
       const { id } = m as { id: number };
       queueMicrotask(() => {
@@ -162,8 +162,8 @@ describe('rpc client', () => {
       tries++;
       return rpc.call('items.query');
     }).catch((e: unknown) => e);
-    expect(isChronoError(failure, 'RATE_LIMITED')).toBe(true);
-    expect((failure as ChronoError).retryable).toBe(true);
+    expect(isKalendsError(failure, 'RATE_LIMITED')).toBe(true);
+    expect((failure as KalendsError).retryable).toBe(true);
     expect(tries).toBe(3);
   });
 

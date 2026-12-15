@@ -53,7 +53,7 @@ function Cues({ node, t }: { readonly node: TreeNode; readonly t: Translate }): 
       cues.push(
         <span key="count" className={styles.count}>
           <span aria-hidden>{node.count}</span>
-          <span className="chrono-visually-hidden">{t('count.items', { count: node.count })}</span>
+          <span className="kalends-visually-hidden">{t('count.items', { count: node.count })}</span>
         </span>,
       );
     }
@@ -99,14 +99,14 @@ function Cues({ node, t }: { readonly node: TreeNode; readonly t: Translate }): 
     }
     if (node.past) {
       cues.push(
-        <span key="past" className="chrono-visually-hidden">
+        <span key="past" className="kalends-visually-hidden">
           {t('state.past')}
         </span>,
       );
     }
     if (node.cancelled) {
       cues.push(
-        <span key="cx" className="chrono-visually-hidden">
+        <span key="cx" className="kalends-visually-hidden">
           {t('state.cancelled')}
         </span>,
       );

@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode, useEffect } from 'react';
-import type { Directory, PlainDate, Status } from '@chrono/core';
+import type { Directory, PlainDate, Status } from '@kalends/core';
 import {
   Checkbox,
   CounterStrip,
@@ -10,7 +10,7 @@ import {
   type CounterKind,
   type MenuEntry,
   type TreeNode,
-} from '@chrono/ui-kit';
+} from '@kalends/ui-kit';
 import type { ItemRow } from '../ipc/index.js';
 import {
   createDirectory,

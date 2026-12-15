@@ -1,23 +1,23 @@
 {
-  "name": "@chrono/test",
+  "name": "@kalends/test",
   "version": "0.0.0",
   "description": "Mock extension context and test runner for extension authors.",
   "type": "module",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/chrono-calendar/chrono.git",
+    "url": "https://github.com/kalends-calendar/kalends.git",
     "directory": "packages/test"
   },
   "sideEffects": false,
   "exports": {
     ".": {
-      "@chrono/source": "./src/index.ts",
+      "@kalends/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
     "./app": {
-      "@chrono/source": "./src/app.ts",
+      "@kalends/source": "./src/app.ts",
       "types": "./dist/app.d.ts",
       "import": "./dist/app.js"
     },
@@ -50,21 +50,21 @@
     "clean": "node ../../tools/scripts/rm.mjs dist coverage .turbo"
   },
   "dependencies": {
-    "@chrono/protocol": "workspace:*",
-    "@chrono/sdk": "workspace:*",
+    "@kalends/protocol": "workspace:*",
+    "@kalends/sdk": "workspace:*",
     "libsql": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@chrono/config": "workspace:*",
-    "@chrono/core": "workspace:*",
+    "@kalends/config": "workspace:*",
+    "@kalends/core": "workspace:*",
     "@vitest/coverage-v8": "catalog:",
     "eslint": "catalog:",
     "tsup": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:",
-    "@chrono/host": "workspace:*",
+    "@kalends/host": "workspace:*",
     "@types/node": "catalog:",
     "playwright": "catalog:"
   },

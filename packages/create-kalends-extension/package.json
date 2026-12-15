@@ -1,18 +1,18 @@
 {
-  "name": "create-chrono-extension",
+  "name": "create-kalends-extension",
   "version": "0.0.0",
-  "description": "Scaffolder: `pnpm create chrono-extension`.",
+  "description": "Scaffolder: `pnpm create kalends-extension`.",
   "type": "module",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/chrono-calendar/chrono.git",
-    "directory": "packages/create-chrono-extension"
+    "url": "https://github.com/kalends-calendar/kalends.git",
+    "directory": "packages/create-kalends-extension"
   },
   "sideEffects": false,
   "exports": {
     ".": {
-      "@chrono/source": "./src/index.ts",
+      "@kalends/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
@@ -30,7 +30,7 @@
     }
   },
   "bin": {
-    "create-chrono-extension": "./dist/bin.js"
+    "create-kalends-extension": "./dist/bin.js"
   },
   "files": [
     "dist"
@@ -44,11 +44,11 @@
     "clean": "node ../../tools/scripts/rm.mjs dist coverage .turbo"
   },
   "dependencies": {
-    "@chrono/protocol": "workspace:*",
+    "@kalends/protocol": "workspace:*",
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@chrono/config": "workspace:*",
+    "@kalends/config": "workspace:*",
     "@types/node": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "eslint": "catalog:",

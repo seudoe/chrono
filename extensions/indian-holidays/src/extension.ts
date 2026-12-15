@@ -1,5 +1,11 @@
 /** Holidays of India from Google's public calendar, as all-day entries. */
-import { isChronoError, time, withRetry, type ExtensionContext, type ItemInput } from '@chrono/sdk';
+import {
+  isKalendsError,
+  time,
+  withRetry,
+  type ExtensionContext,
+  type ItemInput,
+} from '@kalends/sdk';
 
 const FEED =
   'https://calendar.google.com/calendar/ical/en.indian%23holiday%40group.v.calendar.google.com/public/basic.ics';
@@ -95,7 +101,7 @@ async function sync(ctx: ExtensionContext): Promise<number> {
       try {
         await withRetry(() => ctx.api.items.delete([entry.id]));
       } catch (error) {
-        if (!isChronoError(error) || error.code !== 'NOT_FOUND') throw error;
+        if (!isKalendsError(error) || error.code !== 'NOT_FOUND') throw error;
       }
       Reflect.deleteProperty(seen, uid);
     }
@@ -110,7 +116,7 @@ async function say(ctx: ExtensionContext, text: string): Promise<void> {
   try {
     await ctx.api.window.showMessage(text);
   } catch (error) {
-    if (!isChronoError(error) || error.code !== 'RATE_LIMITED') throw error;
+    if (!isKalendsError(error) || error.code !== 'RATE_LIMITED') throw error;
   }
 }
 
@@ -128,7 +134,7 @@ export function activate(ctx: ExtensionContext): void {
   };
 
   ctx.subscriptions.push(
-    ctx.api.commands.register('chrono.indian-holidays.sync', async () => {
+    ctx.api.commands.register('kalends.indian-holidays.sync', async () => {
       const added = await run();
       await say(ctx, `Holidays are up to date. New: ${String(added)}.`);
     }),

@@ -8,7 +8,7 @@ import {
   type ChatEvent,
   type ChatRequest,
   type ToolCall,
-} from '@chrono/ai';
+} from '@kalends/ai';
 import type { Config } from './config.js';
 import { log } from './log.js';
 

@@ -1,6 +1,6 @@
 /** Choosing a directory's colour and, if wanted, how each status looks in it. */
 import { useState, type ReactNode } from 'react';
-import type { Directory } from '@chrono/core';
+import type { Directory } from '@kalends/core';
 import {
   Button,
   ColorSwatchPicker,
@@ -9,7 +9,7 @@ import {
   Select,
   useI18n,
   type ItemColorId,
-} from '@chrono/ui-kit';
+} from '@kalends/ui-kit';
 import { patchDirectory } from './actions.js';
 import { folderLook, type ShadeGroup, type Strength } from './folderLook.js';
 import { t } from './i18n.js';

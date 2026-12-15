@@ -7,7 +7,7 @@ import {
   type AlertTrigger,
   type IanaZone,
   type Instant,
-} from '@chrono/core';
+} from '@kalends/core';
 import type { ReactNode } from 'react';
 import { Button, IconButton } from '../forms/Button.js';
 import { SegmentedControl, Switch } from '../forms/Choices.js';

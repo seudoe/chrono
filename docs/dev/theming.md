@@ -16,73 +16,73 @@ change at any time.
 ```css
 body {
   margin: 0;
-  font-family: var(--chrono-font-family);
-  font-size: var(--chrono-font-size);
-  line-height: var(--chrono-line-height);
-  color: var(--chrono-text);
-  background: var(--chrono-surface);
+  font-family: var(--kalends-font-family);
+  font-size: var(--kalends-font-size);
+  line-height: var(--kalends-line-height);
+  color: var(--kalends-text);
+  background: var(--kalends-surface);
 }
 button {
-  min-block-size: var(--chrono-control-height);
-  border: 1px solid var(--chrono-control-border);
-  border-radius: var(--chrono-radius-control);
-  background: var(--chrono-control-bg);
-  color: var(--chrono-text);
+  min-block-size: var(--kalends-control-height);
+  border: 1px solid var(--kalends-control-border);
+  border-radius: var(--kalends-radius-control);
+  background: var(--kalends-control-bg);
+  color: var(--kalends-text);
 }
 :focus-visible {
-  outline: var(--chrono-focus-width) solid var(--chrono-focus);
+  outline: var(--kalends-focus-width) solid var(--kalends-focus);
 }
 ```
 
 Every text pair below (text, text-muted, accent, the status colours and their -bg variants)
-meets WCAG 2.2 AA in both themes. Keep it that way: don't put `--chrono-text-muted` on an
+meets WCAG 2.2 AA in both themes. Keep it that way: don't put `--kalends-text-muted` on an
 accent fill. Honour `forced-colors: active` and `prefers-reduced-motion` in your own styles.
 
 | Variable | Use | Light / compact | Dark / comfortable |
 |---|---|---|---|
-| `--chrono-canvas` | Page background behind panels. | `#eceef3` | `#101524` |
-| `--chrono-surface` | Background of the view. | `#ffffff` | `#28324c` |
-| `--chrono-surface-raised` | Cards, popovers and menus above the surface. | `#ffffff` | `#313c5a` |
-| `--chrono-surface-sunken` | Inset areas such as wells and code blocks. | `#e3e6ed` | `#0b101d` |
-| `--chrono-text` | Primary text. | `#1e212a` | `#f6f7f9` |
-| `--chrono-text-muted` | Secondary text. Still meets 4.5:1. | `#565d6f` | `#c1c7d5` |
-| `--chrono-text-disabled` | Disabled text only (exempt from contrast). | `#878fa3` | `#878fa3` |
-| `--chrono-divider` | Decorative separators. Not for control boundaries. | `#2e333f17` | `#f6f7f917` |
-| `--chrono-control-border` | Boundaries of inputs and buttons (3:1). | `#6c7488` | `#a3abbd` |
-| `--chrono-control-bg` | Background of inputs and secondary buttons. | `#eceef3` | `#313c5a` |
-| `--chrono-control-bg-hover` | Hovered control background. | `#e3e6ed` | `#3a4668` |
-| `--chrono-field-bg` | Recessed background of text inputs, selects and date fields. | `#ffffff` | `#0b101d` |
-| `--chrono-field-bg-hover` | Hovered text input background. | `#f6f7f9` | `#151b2c` |
-| `--chrono-accent` | Primary actions, links, checked controls. | `#1853c6` | `#aac8ff` |
-| `--chrono-accent-hover` | Hovered primary action. | `#093da1` | `#cddfff` |
-| `--chrono-on-accent` | Text and icons on the accent colour. | `#ffffff` | `#0e1016` |
-| `--chrono-focus` | Focus ring colour. | `#1853c6` | `#aac8ff` |
-| `--chrono-selection-bg` | Selected row or item background. | `#e6efff` | `#032a78` |
-| `--chrono-selection-text` | Text on the selection background. | `#1e212a` | `#f6f7f9` |
-| `--chrono-danger` | Errors and destructive actions (text and outlines). | `#b00a1d` | `#ffb0a8` |
-| `--chrono-danger-bg` | Background of error messages. | `#fff4f3` | `#470005` |
-| `--chrono-warning` | Warnings (text and icons). | `#653e00` | `#f6bb75` |
-| `--chrono-warning-bg` | Background of warning messages. | `#fff5ea` | `#321c00` |
-| `--chrono-success` | Success (text and icons). | `#005725` | `#95dba4` |
-| `--chrono-success-bg` | Background of success messages. | `#eefbf0` | `#002a0e` |
-| `--chrono-info` | Information (text and icons). | `#1853c6` | `#aac8ff` |
-| `--chrono-info-bg` | Background of information messages. | `#f2f7ff` | `#011b55` |
-| `--chrono-font-family` | UI font stack. | `"Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif` | same |
-| `--chrono-font-family-mono` | Monospace font stack. | `ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace` | same |
-| `--chrono-font-size` | Base UI font size (follows density). | compact `0.8125rem` | comfortable `0.875rem` |
-| `--chrono-line-height` | Base UI line height (follows density). | compact `1.125rem` | comfortable `1.25rem` |
-| `--chrono-space-1` | Spacing step 1 (smallest; follows density). | compact `0.125rem` | comfortable `0.25rem` |
-| `--chrono-space-2` | Spacing step 2. | compact `0.25rem` | comfortable `0.5rem` |
-| `--chrono-space-3` | Spacing step 3. | compact `0.375rem` | comfortable `0.75rem` |
-| `--chrono-space-4` | Spacing step 4. | compact `0.5rem` | comfortable `1rem` |
-| `--chrono-space-5` | Spacing step 5. | compact `0.75rem` | comfortable `1.5rem` |
-| `--chrono-space-6` | Spacing step 6. | compact `1rem` | comfortable `2rem` |
-| `--chrono-space-7` | Spacing step 7. | compact `1.5rem` | comfortable `3rem` |
-| `--chrono-space-8` | Spacing step 8 (largest). | compact `2rem` | comfortable `4rem` |
-| `--chrono-radius-control` | Corner radius of controls. | `0.25rem` | same |
-| `--chrono-radius-panel` | Corner radius of panels and cards. | `0.375rem` | same |
-| `--chrono-control-height` | Height of buttons and inputs (follows density). | compact `1.75rem` | comfortable `2.75rem` |
-| `--chrono-row-height` | Height of list rows (follows density). | compact `1.5rem` | comfortable `2rem` |
-| `--chrono-focus-width` | Focus ring width. | `2px` | same |
+| `--kalends-canvas` | Page background behind panels. | `#eceef3` | `#101524` |
+| `--kalends-surface` | Background of the view. | `#ffffff` | `#28324c` |
+| `--kalends-surface-raised` | Cards, popovers and menus above the surface. | `#ffffff` | `#313c5a` |
+| `--kalends-surface-sunken` | Inset areas such as wells and code blocks. | `#e3e6ed` | `#0b101d` |
+| `--kalends-text` | Primary text. | `#1e212a` | `#f6f7f9` |
+| `--kalends-text-muted` | Secondary text. Still meets 4.5:1. | `#565d6f` | `#c1c7d5` |
+| `--kalends-text-disabled` | Disabled text only (exempt from contrast). | `#878fa3` | `#878fa3` |
+| `--kalends-divider` | Decorative separators. Not for control boundaries. | `#2e333f17` | `#f6f7f917` |
+| `--kalends-control-border` | Boundaries of inputs and buttons (3:1). | `#6c7488` | `#a3abbd` |
+| `--kalends-control-bg` | Background of inputs and secondary buttons. | `#eceef3` | `#313c5a` |
+| `--kalends-control-bg-hover` | Hovered control background. | `#e3e6ed` | `#3a4668` |
+| `--kalends-field-bg` | Recessed background of text inputs, selects and date fields. | `#ffffff` | `#0b101d` |
+| `--kalends-field-bg-hover` | Hovered text input background. | `#f6f7f9` | `#151b2c` |
+| `--kalends-accent` | Primary actions, links, checked controls. | `#1853c6` | `#aac8ff` |
+| `--kalends-accent-hover` | Hovered primary action. | `#093da1` | `#cddfff` |
+| `--kalends-on-accent` | Text and icons on the accent colour. | `#ffffff` | `#0e1016` |
+| `--kalends-focus` | Focus ring colour. | `#1853c6` | `#aac8ff` |
+| `--kalends-selection-bg` | Selected row or item background. | `#e6efff` | `#032a78` |
+| `--kalends-selection-text` | Text on the selection background. | `#1e212a` | `#f6f7f9` |
+| `--kalends-danger` | Errors and destructive actions (text and outlines). | `#b00a1d` | `#ffb0a8` |
+| `--kalends-danger-bg` | Background of error messages. | `#fff4f3` | `#470005` |
+| `--kalends-warning` | Warnings (text and icons). | `#653e00` | `#f6bb75` |
+| `--kalends-warning-bg` | Background of warning messages. | `#fff5ea` | `#321c00` |
+| `--kalends-success` | Success (text and icons). | `#005725` | `#95dba4` |
+| `--kalends-success-bg` | Background of success messages. | `#eefbf0` | `#002a0e` |
+| `--kalends-info` | Information (text and icons). | `#1853c6` | `#aac8ff` |
+| `--kalends-info-bg` | Background of information messages. | `#f2f7ff` | `#011b55` |
+| `--kalends-font-family` | UI font stack. | `"Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif` | same |
+| `--kalends-font-family-mono` | Monospace font stack. | `ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace` | same |
+| `--kalends-font-size` | Base UI font size (follows density). | compact `0.8125rem` | comfortable `0.875rem` |
+| `--kalends-line-height` | Base UI line height (follows density). | compact `1.125rem` | comfortable `1.25rem` |
+| `--kalends-space-1` | Spacing step 1 (smallest; follows density). | compact `0.125rem` | comfortable `0.25rem` |
+| `--kalends-space-2` | Spacing step 2. | compact `0.25rem` | comfortable `0.5rem` |
+| `--kalends-space-3` | Spacing step 3. | compact `0.375rem` | comfortable `0.75rem` |
+| `--kalends-space-4` | Spacing step 4. | compact `0.5rem` | comfortable `1rem` |
+| `--kalends-space-5` | Spacing step 5. | compact `0.75rem` | comfortable `1.5rem` |
+| `--kalends-space-6` | Spacing step 6. | compact `1rem` | comfortable `2rem` |
+| `--kalends-space-7` | Spacing step 7. | compact `1.5rem` | comfortable `3rem` |
+| `--kalends-space-8` | Spacing step 8 (largest). | compact `2rem` | comfortable `4rem` |
+| `--kalends-radius-control` | Corner radius of controls. | `0.25rem` | same |
+| `--kalends-radius-panel` | Corner radius of panels and cards. | `0.375rem` | same |
+| `--kalends-control-height` | Height of buttons and inputs (follows density). | compact `1.75rem` | comfortable `2.75rem` |
+| `--kalends-row-height` | Height of list rows (follows density). | compact `1.5rem` | comfortable `2rem` |
+| `--kalends-focus-width` | Focus ring width. | `2px` | same |
 
-The machine-readable list is `@chrono/ui-kit/public-tokens.json`.
+The machine-readable list is `@kalends/ui-kit/public-tokens.json`.

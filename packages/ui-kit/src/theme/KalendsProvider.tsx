@@ -27,7 +27,7 @@ const AppearanceContext = createContext<Appearance>({
   density: 'compact',
 });
 
-export interface ChronoProviderProps {
+export interface KalendsProviderProps {
   readonly theme?: ThemePreference | undefined;
   readonly density?: Density | undefined;
   readonly locale?: string | undefined;
@@ -45,14 +45,14 @@ export interface ChronoProviderProps {
  * `system`, so the stylesheet follows the OS) and `data-density` to the root element, restoring
  * the previous values on unmount.
  */
-export function ChronoProvider({
+export function KalendsProvider({
   theme = 'system',
   density = 'compact',
   locale = 'en-GB',
   messages,
   root,
   children,
-}: ChronoProviderProps): ReactNode {
+}: KalendsProviderProps): ReactNode {
   const system = useSyncExternalStore(subscribeSystemTheme, getSystemTheme, () => 'light' as const);
 
   useLayoutEffect(() => {

@@ -4,7 +4,7 @@ import { keepAlive } from './keepAlive.js';
 const config = {
   publicUrl: 'https://kalends.example',
   localOnly: false,
-  CHRONO_KEEP_ALIVE_MINUTES: 10,
+  KALENDS_KEEP_ALIVE_MINUTES: 10,
 };
 const TEN_MINUTES = 600_000;
 
@@ -42,7 +42,7 @@ describe('keep-alive', () => {
   it('does nothing on a local server or when turned off', async () => {
     const get = vi.fn(() => Promise.resolve({ status: 200 }));
     keepAlive({ ...config, localOnly: true }, get);
-    keepAlive({ ...config, CHRONO_KEEP_ALIVE_MINUTES: 0 }, get);
+    keepAlive({ ...config, KALENDS_KEEP_ALIVE_MINUTES: 0 }, get);
     await vi.advanceTimersByTimeAsync(TEN_MINUTES);
     expect(get).not.toHaveBeenCalled();
   });

@@ -1,5 +1,5 @@
 /**
- * Performance budgets of @chrono/core (prompt 02 §16), enforced in CI by `pnpm bench`.
+ * Performance budgets of @kalends/core (prompt 02 §16), enforced in CI by `pnpm bench`.
  *
  * Measured on the BUILT package (`dist`, what ships) in a fresh Node process, as the MEDIAN of
  * timed samples after warm-up. Why not the mean inside the vitest worker (decision log N16):
@@ -8,7 +8,7 @@
  *
  * Usage: node bench/budgets.mjs   (after `pnpm build`)
  */
-import { expand, instantFromEpochMs, instantToEpochMs } from '@chrono/core';
+import { expand, instantFromEpochMs, instantToEpochMs } from '@kalends/core';
 
 const HOUR = 3_600_000;
 const ZONES = ['America/New_York', 'Europe/London', 'Asia/Kolkata'];

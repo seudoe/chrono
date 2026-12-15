@@ -1,7 +1,7 @@
 /**
- * @chrono/ui-kit: the design system every Kalends screen is built from (prompt 03).
+ * @kalends/ui-kit: the design system every Kalends screen is built from (prompt 03).
  * Importing the package loads the global stylesheet (tokens + base layer); the built package also
- * ships it, with every component's styles, as `@chrono/ui-kit/styles.css`.
+ * ships it, with every component's styles, as `@kalends/ui-kit/styles.css`.
  */
 import './styles/index.css';
 
@@ -16,12 +16,12 @@ export {
   type Translator,
 } from './i18n/translator.js';
 export {
-  ChronoProvider,
+  KalendsProvider,
   useAppearance,
   type Appearance,
-  type ChronoProviderProps,
+  type KalendsProviderProps,
   type ThemePreference,
-} from './theme/ChronoProvider.js';
+} from './theme/KalendsProvider.js';
 export { getSystemTheme, subscribeSystemTheme } from './theme/system-theme.js';
 export {
   COLOR_ROLES,

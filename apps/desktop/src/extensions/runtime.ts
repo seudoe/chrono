@@ -17,16 +17,16 @@ import {
   shell,
   BrowserWindow,
 } from 'electron';
-import { ok, err, type Capability, type Result } from '@chrono/core';
+import { ok, err, type Capability, type Result } from '@kalends/core';
 import {
   ExtensionRuntime as SharedRuntime,
   type Platform,
   type RuntimeDeps as SharedDeps,
-} from '@chrono/app/extensions/runtime';
-import type { DevPanelDto, DevRequest, PendingInstallDto } from '@chrono/app/ipc/contract';
-import { EXT_SCHEME } from '@chrono/host/config';
-import { loadMocks, type NetworkMock } from '@chrono/host/mocks';
-import { nodeTransport } from '@chrono/host/nodeTransport';
+} from '@kalends/app/extensions/runtime';
+import type { DevPanelDto, DevRequest, PendingInstallDto } from '@kalends/app/ipc/contract';
+import { EXT_SCHEME } from '@kalends/host/config';
+import { loadMocks, type NetworkMock } from '@kalends/host/mocks';
+import { nodeTransport } from '@kalends/host/nodeTransport';
 import { buildStamp, triggersReload } from '../main/devHost.js';
 import { createHostWindow } from './hostWindow.js';
 import { resolveRequest, respond } from './serve.js';
@@ -227,7 +227,7 @@ export class ExtensionRuntime extends SharedRuntime {
       kind === 'zip'
         ? {
             properties: ['openFile' as const],
-            filters: [{ name: 'Kalends extension', extensions: ['chx', 'zip', 'chronoext'] }],
+            filters: [{ name: 'Kalends extension', extensions: ['chx', 'zip', 'kalendsext'] }],
           }
         : { properties: ['openDirectory' as const] };
     const win = this.desktop.getWindow();

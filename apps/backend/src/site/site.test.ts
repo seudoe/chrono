@@ -8,7 +8,7 @@ import { siteRoutes } from './routes.js';
 const here = (path: string): string => fileURLToPath(new URL(path, import.meta.url));
 
 function site() {
-  const releases = join(mkdtempSync(join(tmpdir(), 'chrono-site-')), 'releases');
+  const releases = join(mkdtempSync(join(tmpdir(), 'kalends-site-')), 'releases');
   const app = siteRoutes({
     assets: here('../../site'),
     docs: here('../../../../docs/dev'),

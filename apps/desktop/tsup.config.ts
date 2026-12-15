@@ -18,11 +18,11 @@ export default defineConfig({
   dts: false,
   sourcemap: true,
   clean: false,
-  // The trusted bootstrap files are plain assets served by chrono-ext://<id>/__host/.
+  // The trusted bootstrap files are plain assets served by kalends-ext://<id>/__host/.
   onSuccess: 'node scripts/copy-host.mjs',
   external: ['electron', 'libsql'],
-  noExternal: [/^@chrono\//, 'zod', 'drizzle-orm'],
+  noExternal: [/^@kalends\//, 'zod', 'drizzle-orm'],
   esbuildOptions(options) {
-    options.conditions = ['@chrono/source', 'import', 'module'];
+    options.conditions = ['@kalends/source', 'import', 'module'];
   },
 });

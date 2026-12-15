@@ -1,6 +1,6 @@
 /** The places tabs live in: the sidebar and the panel, and the box every tab sits in (prompt 15). */
 import type { ReactNode } from 'react';
-import { ActivityBar, ContainerBody, PanelBar, type ActivityItem } from '@chrono/ui-kit';
+import { ActivityBar, ContainerBody, PanelBar, type ActivityItem } from '@kalends/ui-kit';
 import type { Container, Place } from '../layout/model.js';
 import { t } from './i18n.js';
 import {

@@ -11,7 +11,7 @@ import {
   type Recurrence,
   type RecurrenceException,
   type Weekday,
-} from '@chrono/core';
+} from '@kalends/core';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Button } from '../forms/Button.js';
 import { Checkbox, SegmentedControl } from '../forms/Choices.js';

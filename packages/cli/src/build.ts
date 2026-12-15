@@ -34,7 +34,7 @@ function nodeGuard(root: string): esbuild.Plugin {
     setup(build) {
       const parents = new Map<string, string>();
       build.onResolve({ filter: /.*/ }, async (args) => {
-        if (args.pluginData === 'chrono-guard') return undefined;
+        if (args.pluginData === 'kalends-guard') return undefined;
         if (isBuiltin(args.path)) {
           const chain = [args.path];
           let at: string | undefined = args.importer;
@@ -58,10 +58,10 @@ function nodeGuard(root: string): esbuild.Plugin {
           importer: args.importer,
           resolveDir: args.resolveDir,
           kind: args.kind,
-          pluginData: 'chrono-guard',
+          pluginData: 'kalends-guard',
         });
-        if (resolved.errors.length > 0 && args.path === '@chrono/sdk/runtime') {
-          return { errors: [{ text: 'The SDK is not installed. Run: npm install @chrono/sdk' }] };
+        if (resolved.errors.length > 0 && args.path === '@kalends/sdk/runtime') {
+          return { errors: [{ text: 'The SDK is not installed. Run: npm install @kalends/sdk' }] };
         }
         if (resolved.errors.length === 0 && args.importer !== '') {
           if (!parents.has(resolved.path)) parents.set(resolved.path, args.importer);
@@ -74,7 +74,7 @@ function nodeGuard(root: string): esbuild.Plugin {
 
 const WRAPPER = (entry: string): string =>
   `import * as extension from ${JSON.stringify(entry)};
-import { runExtension } from '@chrono/sdk/runtime';
+import { runExtension } from '@kalends/sdk/runtime';
 runExtension(extension);
 `;
 
@@ -92,7 +92,7 @@ export function bundleOptions(project: Project, opts: BundleOptions): esbuild.Bu
     stdin: {
       contents: WRAPPER(`./${slash(relative(root, project.entry))}`),
       resolveDir: root,
-      sourcefile: 'chrono-entry.js',
+      sourcefile: 'kalends-entry.js',
       loader: 'js',
     },
     outfile: join(project.outDir, 'extension.js'),
@@ -230,10 +230,10 @@ export interface Watcher {
 export async function watch(project: Project, report: (text: string) => void): Promise<Watcher> {
   let builds = 0;
   const announce: esbuild.Plugin = {
-    name: 'chrono-announce',
+    name: 'kalends-announce',
     setup(b) {
       b.onStart(() => {
-        report('[chrono] build started');
+        report('[kalends] build started');
       });
       b.onEnd((result) => {
         for (const e of result.errors) {
@@ -246,7 +246,7 @@ export async function watch(project: Project, report: (text: string) => void): P
         }
         if (result.errors.length === 0)
           writeBuildId(project, `${String(Date.now())}-${String(++builds)}`);
-        report(`[chrono] build finished with ${String(result.errors.length)} errors`);
+        report(`[kalends] build finished with ${String(result.errors.length)} errors`);
       });
     },
   };

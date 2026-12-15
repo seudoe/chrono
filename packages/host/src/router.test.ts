@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { Capability } from '@chrono/core';
-import { ok, err } from '@chrono/core';
+import type { Capability } from '@kalends/core';
+import { ok, err } from '@kalends/core';
 import { DEFAULT_LIMITS } from './config.js';
 import { extError } from './errors.js';
 import { RpcRouter, type Conn, type ExtState, type Handler, type RouterDeps } from './router.js';
@@ -162,7 +162,7 @@ describe('@security RpcRouter', () => {
   });
 
   it('proposed APIs need a development install that lists them', async () => {
-    const proposal = Object.entries((await import('@chrono/protocol')).METHODS).find(
+    const proposal = Object.entries((await import('@kalends/protocol')).METHODS).find(
       ([, d]) => d.proposal !== undefined,
     );
     if (proposal === undefined) return;
@@ -270,13 +270,13 @@ describe('@security RpcRouter', () => {
 
   it('maps handler exceptions to INTERNAL with no stack, path or message from the throw', async () => {
     const { router } = make({
-      data: () => Promise.reject(new Error('C:\\Users\\secret\\chrono.db is locked')),
+      data: () => Promise.reject(new Error('C:\\Users\\secret\\kalends.db is locked')),
     });
     const r = (await router.handle(W, req('items.get', { id: 'a' }))) as {
       error: { code: string; message: string };
     };
     expect(r.error.code).toBe('INTERNAL');
-    expect(JSON.stringify(r)).not.toMatch(/secret|chrono\.db|Error:|\.ts/);
+    expect(JSON.stringify(r)).not.toMatch(/secret|kalends\.db|Error:|\.ts/);
   });
 
   it('passes handler errors through with their code and records audit entries without params', async () => {

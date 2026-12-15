@@ -1,6 +1,6 @@
 /**
  * The PUBLIC theme contract for extension views (decision H8, prompt 03 §9). The host injects
- * these `--chrono-*` variables into extension iframes and pushes updates on theme or density
+ * these `--kalends-*` variables into extension iframes and pushes updates on theme or density
  * change.
  *
  * These names are a stable contract, versioned with the SDK (SemVer): renaming or removing one
@@ -9,7 +9,7 @@
 import type { ColorRole } from './semantic.ts';
 
 export interface PublicToken {
-  /** Name without the `--chrono-` prefix. */
+  /** Name without the `--kalends-` prefix. */
   readonly name: string;
   /** The internal token it mirrors. */
   readonly source: { readonly color: ColorRole } | { readonly token: string };

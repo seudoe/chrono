@@ -3,12 +3,12 @@
  * message and let it do the writing.
  */
 import { emitter, type Disposable } from './emitter.js';
-import { ChronoError } from './errors.js';
+import { KalendsError } from './errors.js';
 import { createRpc, ENVELOPE } from './rpc.js';
 import type { Instant, ProjectedItem, QueryOptions } from './types.js';
 
 export type { Disposable, ProjectedItem, QueryOptions };
-export { ChronoError, isChronoError } from './errors.js';
+export { KalendsError, isKalendsError } from './errors.js';
 
 /** The transport the app injects before your page runs. */
 export interface ViewTransport {
@@ -36,7 +36,7 @@ let acquired = false;
 /** Call once per page. */
 // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types -- ViewApi is derived from this
 export function acquireViewApi(
-  transport = (globalThis as unknown as { chronoView?: ViewTransport }).chronoView,
+  transport = (globalThis as unknown as { kalendsView?: ViewTransport }).kalendsView,
 ) {
   if (acquired) throw new Error('acquireViewApi() may only be called once.');
   if (transport === undefined) throw new Error('This page is not running inside a Kalends view.');
@@ -135,13 +135,13 @@ export function acquireViewApi(
     /** Up to 64 KB of JSON. */
     setState(value: unknown): void {
       if (JSON.stringify([value]).length > MAX_STATE) {
-        throw new ChronoError('PAYLOAD_TOO_LARGE', 'View state is limited to 64 KB.');
+        throw new KalendsError('PAYLOAD_TOO_LARGE', 'View state is limited to 64 KB.');
       }
       state = value;
-      transport.postMessage({ type: 'chrono-view-state', state: value });
+      transport.postMessage({ type: 'kalends-view-state', state: value });
     },
     theme: {
-      /** The public `--chrono-*` values, already applied to your page as CSS variables. */
+      /** The public `--kalends-*` values, already applied to your page as CSS variables. */
       get tokens(): Record<string, string> {
         return tokens;
       },

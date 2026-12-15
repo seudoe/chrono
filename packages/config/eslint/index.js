@@ -49,7 +49,7 @@ const UI = [
  * @param {{ rootDir: string }} options rootDir = absolute path of the repo root (for typed linting)
  * @returns {import('typescript-eslint').ConfigArray}
  */
-export function chronoEslintConfig({ rootDir }) {
+export function kalendsEslintConfig({ rootDir }) {
   return tseslint.config(
     {
       ignores: [

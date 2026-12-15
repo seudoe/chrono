@@ -3,7 +3,7 @@ import { ERROR_CODES, PACKAGE_NAME, isErrorCode } from './index.js';
 
 describe('protocol', () => {
   it('exports its package name', () => {
-    expect(PACKAGE_NAME).toBe('@chrono/protocol');
+    expect(PACKAGE_NAME).toBe('@kalends/protocol');
   });
 
   it('re-exports the stable error codes', () => {

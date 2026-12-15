@@ -75,7 +75,7 @@ for (const f of files.filter((p) => p.endsWith('.module.d.css.ts') && !expected.
   else unlinkSync(f);
 }
 if (check && stale > 0) {
-  console.error('Run `pnpm --filter @chrono/ui-kit tokens` and commit the result.');
+  console.error('Run `pnpm --filter @kalends/ui-kit tokens` and commit the result.');
   process.exitCode = 1;
 } else if (!check) {
   console.log(`css-types: ${String(modules.length)} modules, ${String(stale)} updated`);

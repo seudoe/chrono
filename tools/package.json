@@ -1,5 +1,5 @@
 {
-  "name": "@chrono/tools",
+  "name": "@kalends/tools",
   "version": "0.0.0",
   "description": "Repo scripts: boundary/browser/published/template checks, cleaning, dev profile.",
   "private": true,
@@ -10,7 +10,7 @@
     "clean": "node scripts/rm.mjs .turbo"
   },
   "devDependencies": {
-    "@chrono/config": "workspace:*",
+    "@kalends/config": "workspace:*",
     "dependency-cruiser": "catalog:",
     "esbuild": "catalog:",
     "eslint": "catalog:"

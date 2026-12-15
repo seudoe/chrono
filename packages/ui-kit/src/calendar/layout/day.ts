@@ -6,7 +6,7 @@ import {
   type PlainDate,
   startOfDay,
   toZoned,
-} from '@chrono/core';
+} from '@kalends/core';
 
 const MINUTE = 60_000;
 

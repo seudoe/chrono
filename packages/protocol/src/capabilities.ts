@@ -2,7 +2,7 @@
  * Capabilities with the plain-language text the consent dialogs show (prompt 06 §3.1). The ids
  * come from core (`CAPABILITIES`), because the ACL engine uses them as its ceiling.
  */
-import { CAPABILITIES, type Capability } from '@chrono/core';
+import { CAPABILITIES, type Capability } from '@kalends/core';
 
 export { CAPABILITIES, type Capability };
 

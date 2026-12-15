@@ -26,7 +26,7 @@ describe('usernames', () => {
 
   it('are kept: one per account, the same each time, and found again by name', async () => {
     const storage = await openStorage({
-      ...loadConfig({ CHRONO_DATA_DIR: mkdtempSync(join(tmpdir(), 'chrono-names-')) }),
+      ...loadConfig({ KALENDS_DATA_DIR: mkdtempSync(join(tmpdir(), 'kalends-names-')) }),
     });
     const names = await usernameStore(storage.scope('user'));
     expect(await names.forUser('u1', 'a@gmail.com')).toBe('a');

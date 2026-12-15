@@ -1,4 +1,4 @@
-import type { Result } from '@chrono/core';
+import type { Result } from '@kalends/core';
 import { methodsOf, type IpcError, type IpcResult } from '../ipc/define.js';
 import { contract } from '../ipc/contract.js';
 import type { DataService } from './service.js';

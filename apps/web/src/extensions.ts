@@ -5,13 +5,13 @@
  * open.
  */
 import './platform/pageGlobals.js';
-import type { ApiClient } from '@chrono/api-client';
-import { ApiError } from '@chrono/api-client';
-import { handleExtensionsIpc } from '@chrono/app/extensions/ipc';
-import { ExtensionRuntime, type Platform, type RuntimeDeps } from '@chrono/app/extensions/runtime';
-import type { PendingInstallDto } from '@chrono/app/ipc/contract';
-import { err, ok, type Result } from '@chrono/core';
-import type { Transport } from '@chrono/host/network';
+import type { ApiClient } from '@kalends/api-client';
+import { ApiError } from '@kalends/api-client';
+import { handleExtensionsIpc } from '@kalends/app/extensions/ipc';
+import { ExtensionRuntime, type Platform, type RuntimeDeps } from '@kalends/app/extensions/runtime';
+import type { PendingInstallDto } from '@kalends/app/ipc/contract';
+import { err, ok, type Result } from '@kalends/core';
+import type { Transport } from '@kalends/host/network';
 import type { Handle } from './bridge.js';
 import { Buffer } from './platform/buffer.js';
 import { viewDocument } from './viewDocument.js';

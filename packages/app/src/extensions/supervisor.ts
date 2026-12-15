@@ -4,10 +4,10 @@
  * queue, crash accounting with quarantine (3 crashes in 10 minutes), memory polling, and kill
  * switches. The window factory is injected so all of it is tested without Electron.
  */
-import { eventMessage } from '@chrono/protocol';
-import { ok } from '@chrono/core';
-import type { ExtensionLimits } from '@chrono/host/config';
-import type { Conn, Handler, RpcRouter } from '@chrono/host/router';
+import { eventMessage } from '@kalends/protocol';
+import { ok } from '@kalends/core';
+import type { ExtensionLimits } from '@kalends/host/config';
+import type { Conn, Handler, RpcRouter } from '@kalends/host/router';
 
 export interface HostLike {
   pid(): number;

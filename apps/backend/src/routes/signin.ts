@@ -41,7 +41,7 @@ const redirectUri = (publicUrl: string) =>
     .max(200)
     .refine(
       (v) =>
-        v === 'chrono://auth/callback' ||
+        v === 'kalends://auth/callback' ||
         /^http:\/\/127\.0\.0\.1:\d{1,5}\/callback$/.test(v) ||
         v === `${publicUrl}/callback`,
       'Unknown redirect address.',

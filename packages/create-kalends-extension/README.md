@@ -1,12 +1,12 @@
-# create-chrono-extension
+# create-kalends-extension
 
-Unscoped on purpose: `npm create chrono-extension` resolves to the npm package `create-chrono-extension` (prompt 07). It is the one exception to the `@chrono/<folder>` naming rule.
+Unscoped on purpose: `npm create kalends-extension` resolves to the npm package `create-kalends-extension` (prompt 07). It is the one exception to the `@kalends/<folder>` naming rule.
 
-Scaffolder: `npm create chrono-extension`.
+Scaffolder: `npm create kalends-extension`.
 
 **Status:** scaffold only. Implemented by prompt 07 (`PROMPTS/`).
 
-**Published** to npm. Never depends on a private `@chrono/*` package at install time (decision J2).
+**Published** to npm. Never depends on a private `@kalends/*` package at install time (decision J2).
 
 ## Scripts
 

@@ -1,17 +1,17 @@
 /**
- * @chrono/eslint-plugin: lint rules for extension authors.
+ * @kalends/eslint-plugin: lint rules for extension authors.
  *
  * ```js
  * // eslint.config.js
- * import chrono from '@chrono/eslint-plugin';
- * export default [chrono.configs.recommended];
+ * import kalends from '@kalends/eslint-plugin';
+ * export default [kalends.configs.recommended];
  * ```
  */
 import type { ESLint, Linter } from 'eslint';
 import { rules } from './rules.js';
 
 /** Package identifier, used by smoke tests and diagnostics. */
-export const PACKAGE_NAME = '@chrono/eslint-plugin';
+export const PACKAGE_NAME = '@kalends/eslint-plugin';
 
 const severity: Record<keyof typeof rules, 'error' | 'warn'> = {
   'no-node-builtins': 'error',
@@ -25,9 +25,9 @@ const severity: Record<keyof typeof rules, 'error' | 'warn'> = {
 };
 
 const recommended: Linter.Config = {
-  name: 'chrono/recommended',
+  name: 'kalends/recommended',
   rules: Object.fromEntries(
-    Object.entries(severity).map(([name, level]) => [`chrono/${name}`, level]),
+    Object.entries(severity).map(([name, level]) => [`kalends/${name}`, level]),
   ),
 };
 
@@ -36,7 +36,7 @@ const plugin: ESLint.Plugin & { configs: { recommended: Linter.Config } } = {
   rules,
   configs: { recommended },
 };
-recommended.plugins = { chrono: plugin };
+recommended.plugins = { kalends: plugin };
 
 export { rules };
 export default plugin;

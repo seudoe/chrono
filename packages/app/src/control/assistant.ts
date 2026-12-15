@@ -13,8 +13,8 @@ import {
   type ChatMessage,
   type ToolCall,
   type WriteRequest,
-} from '@chrono/ai';
-import type { ApiClient, AiInfo } from '@chrono/api-client';
+} from '@kalends/ai';
+import type { ApiClient, AiInfo } from '@kalends/api-client';
 import type {
   AssistantEvent,
   AssistantSettings,

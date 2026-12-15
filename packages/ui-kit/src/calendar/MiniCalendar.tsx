@@ -1,4 +1,4 @@
-import { dateInZone, instantFromEpochMs, type PlainDate } from '@chrono/core';
+import { dateInZone, instantFromEpochMs, type PlainDate } from '@kalends/core';
 import { type ReactNode, useRef, useState } from 'react';
 import { IconButton } from '../forms/Button.js';
 import { useI18n } from '../i18n/I18nProvider.js';

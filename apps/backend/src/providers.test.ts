@@ -1,4 +1,4 @@
-import { ProviderError, type ChatEvent, type ChatRequest } from '@chrono/ai';
+import { ProviderError, type ChatEvent, type ChatRequest } from '@kalends/ai';
 import { describe, expect, it } from 'vitest';
 import { loadConfig } from './config.js';
 import { Gateway, configuredProviders, openAiCompatible, transcriber } from './providers.js';
@@ -196,7 +196,7 @@ describe('gateway', () => {
   });
 
   it('uses the placeholder only when no key is set', () => {
-    const base = { CHRONO_DATA_DIR: process.env.TEMP ?? '.', CHRONO_SECRET: 's' };
+    const base = { KALENDS_DATA_DIR: process.env.TEMP ?? '.', KALENDS_SECRET: 's' };
     expect(configuredProviders(loadConfig(base)).map((p) => p.id)).toEqual(['fake']);
     const both = loadConfig({ ...base, GROQ_API_KEY: 'a', GEMINI_API_KEY: 'b' });
     expect(configuredProviders(both).map((p) => p.id)).toEqual(['groq', 'gemini', 'gemini-lite']);

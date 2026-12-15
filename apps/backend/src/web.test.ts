@@ -7,7 +7,7 @@ import type { Env } from './http.js';
 import { serveWeb } from './web.js';
 
 function server(): Hono<Env> {
-  const outer = mkdtempSync(join(tmpdir(), 'chrono-web-'));
+  const outer = mkdtempSync(join(tmpdir(), 'kalends-web-'));
   const dir = join(outer, 'dist');
   mkdirSync(join(dir, 'assets'), { recursive: true });
   writeFileSync(join(outer, 'secret.txt'), 'secret');

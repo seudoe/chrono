@@ -3,7 +3,7 @@
  * through `html`, which shows it as text, or through `userMarkdown` for their read me.
  */
 import { html, raw } from 'hono/html';
-import { CAPABILITY_INFO, type Capability, type Manifest } from '@chrono/protocol';
+import { CAPABILITY_INFO, type Capability, type Manifest } from '@kalends/protocol';
 import { MAX_REVIEW, type Listing, type Market, type Sort } from '../market/market.js';
 import { sitePage } from '../site/layout.js';
 import { userMarkdown } from '../site/userText.js';

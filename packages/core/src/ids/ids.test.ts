@@ -136,11 +136,11 @@ describe('createSequentialIdGenerator', () => {
 
 describe('isInstallationId', () => {
   it('accepts publisher.name', () => {
-    expect(isInstallationId('chrono.codeforces')).toBe(true);
+    expect(isInstallationId('kalends.codeforces')).toBe(true);
     expect(isInstallationId('acme-labs.github-sync')).toBe(true);
   });
 
-  it.each(['codeforces', 'Chrono.Codeforces', 'a.b.c', '.x', 'x.', '-a.b'])('rejects %j', (v) => {
+  it.each(['codeforces', 'Kalends.Codeforces', 'a.b.c', '.x', 'x.', '-a.b'])('rejects %j', (v) => {
     expect(isInstallationId(v)).toBe(false);
   });
 });

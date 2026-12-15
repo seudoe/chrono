@@ -3,7 +3,7 @@
   "changelog": "@changesets/cli/changelog",
   "commit": false,
   "fixed": [],
-  "linked": [["@chrono/sdk", "@chrono/protocol", "@chrono/test"]],
+  "linked": [["@kalends/sdk", "@kalends/protocol", "@kalends/test"]],
   "access": "public",
   "baseBranch": "main",
   "updateInternalDependencies": "patch",

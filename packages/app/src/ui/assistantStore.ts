@@ -2,7 +2,7 @@
 import { create } from 'zustand';
 import { revealView } from './layoutActions.js';
 
-const LAST = 'chrono.assistant.thread';
+const LAST = 'kalends.assistant.thread';
 /** Absent where this is imported outside a window. */
 const storage = typeof localStorage === 'undefined' ? undefined : localStorage;
 

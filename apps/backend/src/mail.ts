@@ -21,9 +21,9 @@ const SUBJECTS = {
 
 /** Whether the settings name a mail service. */
 export const hasMailService = (config: Config): boolean =>
-  config.CHRONO_SMTP_HOST !== undefined &&
-  config.CHRONO_SMTP_USER !== undefined &&
-  config.CHRONO_SMTP_PASSWORD !== undefined;
+  config.KALENDS_SMTP_HOST !== undefined &&
+  config.KALENDS_SMTP_USER !== undefined &&
+  config.KALENDS_SMTP_PASSWORD !== undefined;
 
 /**
  * With a mail service: sends the code. Without one, on a server for this computer: prints it in
@@ -35,20 +35,20 @@ export function mailerFor(config: Config, transport?: Transport): Mailer {
     if (config.localOnly) return consoleMailer;
     return () => {
       log(
-        'No mail service is set (CHRONO_SMTP_HOST, _USER, _PASSWORD): a sign-in code was not sent.',
+        'No mail service is set (KALENDS_SMTP_HOST, _USER, _PASSWORD): a sign-in code was not sent.',
       );
     };
   }
-  const port = config.CHRONO_SMTP_PORT;
+  const port = config.KALENDS_SMTP_PORT;
   const sender: Transport =
     transport ??
     nodemailer.createTransport({
-      host: config.CHRONO_SMTP_HOST,
+      host: config.KALENDS_SMTP_HOST,
       port,
       secure: port === 465,
-      auth: { user: config.CHRONO_SMTP_USER, pass: config.CHRONO_SMTP_PASSWORD },
+      auth: { user: config.KALENDS_SMTP_USER, pass: config.KALENDS_SMTP_PASSWORD },
     });
-  const from = config.CHRONO_MAIL_FROM ?? config.CHRONO_SMTP_USER ?? '';
+  const from = config.KALENDS_MAIL_FROM ?? config.KALENDS_SMTP_USER ?? '';
   return async (email, code, purpose = 'sign-in') => {
     try {
       await sender.sendMail({

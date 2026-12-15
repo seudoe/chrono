@@ -6,8 +6,8 @@ import {
   type IanaZone,
   type Instant,
   type PlainDate,
-} from '@chrono/core';
-import { ITEM_COLOR_HEX, ITEM_COLOR_IDS, type ItemColorId } from '@chrono/ui-kit';
+} from '@kalends/core';
+import { ITEM_COLOR_HEX, ITEM_COLOR_IDS, type ItemColorId } from '@kalends/ui-kit';
 
 export const nowInstant = (): Instant => instantFromEpochMs(Date.now());
 export const todayIn = (zone: IanaZone): PlainDate => dateInZone(nowInstant(), zone);

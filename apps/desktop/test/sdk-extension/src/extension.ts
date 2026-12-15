@@ -1,12 +1,12 @@
 /** Uses the SDK the way an extension author would, and records what happened. */
-import { isChronoError, recurrence, time, type ExtensionContext } from '@chrono/sdk';
+import { isKalendsError, recurrence, time, type ExtensionContext } from '@kalends/sdk';
 
 const code = async (call: () => Promise<unknown>): Promise<string> => {
   try {
     await call();
     return 'ok';
   } catch (e) {
-    return isChronoError(e) ? e.code : String(e);
+    return isKalendsError(e) ? e.code : String(e);
   }
 };
 

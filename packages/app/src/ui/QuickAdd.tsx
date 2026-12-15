@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { addDays, type Directory, type ItemTemporal } from '@chrono/core';
-import { Button, Dialog, InlineMessage, Select, TextField, useI18n } from '@chrono/ui-kit';
+import { addDays, type Directory, type ItemTemporal } from '@kalends/core';
+import { Button, Dialog, InlineMessage, Select, TextField, useI18n } from '@kalends/ui-kit';
 import { api, unwrap } from './api.js';
 import { attempt, notify } from './actions.js';
 import { t } from './i18n.js';

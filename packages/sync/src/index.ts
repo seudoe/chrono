@@ -1,9 +1,9 @@
 /**
- * @chrono/sync: the wire format, the merge rules and the device-side sync engine (prompt 08 §5).
+ * @kalends/sync: the wire format, the merge rules and the device-side sync engine (prompt 08 §5).
  */
 
 /** Package identifier, used by smoke tests and diagnostics. */
-export const PACKAGE_NAME = '@chrono/sync';
+export const PACKAGE_NAME = '@kalends/sync';
 
 export {
   nextBatch,

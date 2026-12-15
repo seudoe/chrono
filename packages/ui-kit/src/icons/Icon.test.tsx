@@ -1,5 +1,5 @@
 import { render } from '@testing-library/react';
-import { AVAILABILITIES, PRIORITIES, SEMANTIC_TYPES } from '@chrono/core';
+import { AVAILABILITIES, PRIORITIES, SEMANTIC_TYPES } from '@kalends/core';
 import { describe, expect, it } from 'vitest';
 import {
   availabilityGlyph,

@@ -2,7 +2,7 @@
  * The engine and the wire format. The merge rules are tested against the real server and the
  * multi-device simulator in apps/backend.
  */
-import type { Operation } from '@chrono/core';
+import type { Operation } from '@kalends/core';
 import { describe, expect, it } from 'vitest';
 import { nextBatch, syncOnce, type LocalStore, type Transport } from './engine.js';
 import { mergeOp, type SyncView } from './merge.js';

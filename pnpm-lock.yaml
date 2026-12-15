@@ -401,7 +401,7 @@ importers:
       '@changesets/cli':
         specifier: 'catalog:'
         version: 3.1.0
-      '@chrono/config':
+      '@kalends/config':
         specifier: workspace:*
         version: link:packages/config
       '@commitlint/cli':
@@ -437,22 +437,22 @@ importers:
 
   apps/backend:
     dependencies:
-      '@chrono/ai':
+      '@kalends/ai':
         specifier: workspace:*
         version: link:../../packages/ai
-      '@chrono/config':
+      '@kalends/config':
         specifier: workspace:*
         version: link:../../packages/config
-      '@chrono/core':
+      '@kalends/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@chrono/host':
+      '@kalends/host':
         specifier: workspace:*
         version: link:../../packages/host
-      '@chrono/protocol':
+      '@kalends/protocol':
         specifier: workspace:*
         version: link:../../packages/protocol
-      '@chrono/sync':
+      '@kalends/sync':
         specifier: workspace:*
         version: link:../../packages/sync
       '@fontsource-variable/fraunces':
@@ -528,34 +528,34 @@ importers:
 
   apps/desktop:
     dependencies:
-      '@chrono/ai':
+      '@kalends/ai':
         specifier: workspace:*
         version: link:../../packages/ai
-      '@chrono/api-client':
+      '@kalends/api-client':
         specifier: workspace:*
         version: link:../../packages/api-client
-      '@chrono/app':
+      '@kalends/app':
         specifier: workspace:*
         version: link:../../packages/app
-      '@chrono/config':
+      '@kalends/config':
         specifier: workspace:*
         version: link:../../packages/config
-      '@chrono/core':
+      '@kalends/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@chrono/db':
+      '@kalends/db':
         specifier: workspace:*
         version: link:../../packages/db
-      '@chrono/host':
+      '@kalends/host':
         specifier: workspace:*
         version: link:../../packages/host
-      '@chrono/protocol':
+      '@kalends/protocol':
         specifier: workspace:*
         version: link:../../packages/protocol
-      '@chrono/sync':
+      '@kalends/sync':
         specifier: workspace:*
         version: link:../../packages/sync
-      '@chrono/ui-kit':
+      '@kalends/ui-kit':
         specifier: workspace:*
         version: link:../../packages/ui-kit
       '@tanstack/react-query':
@@ -589,10 +589,10 @@ importers:
         specifier: 'catalog:'
         version: 5.1.0(@types/react@19.3.3)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
     devDependencies:
-      '@chrono/cli':
+      '@kalends/cli':
         specifier: workspace:*
         version: link:../../packages/cli
-      '@chrono/sdk':
+      '@kalends/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
       '@electron/fuses':
@@ -637,11 +637,11 @@ importers:
 
   apps/marketplace-web:
     dependencies:
-      '@chrono/core':
+      '@kalends/core':
         specifier: workspace:*
         version: link:../../packages/core
     devDependencies:
-      '@chrono/config':
+      '@kalends/config':
         specifier: workspace:*
         version: link:../../packages/config
       '@types/react':
@@ -677,19 +677,19 @@ importers:
 
   apps/web:
     dependencies:
-      '@chrono/api-client':
+      '@kalends/api-client':
         specifier: workspace:*
         version: link:../../packages/api-client
-      '@chrono/app':
+      '@kalends/app':
         specifier: workspace:*
         version: link:../../packages/app
-      '@chrono/config':
+      '@kalends/config':
         specifier: workspace:*
         version: link:../../packages/config
-      '@chrono/core':
+      '@kalends/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@chrono/host':
+      '@kalends/host':
         specifier: workspace:*
         version: link:../../packages/host
       '@noble/hashes':
@@ -741,17 +741,17 @@ importers:
 
   extensions/codeforces:
     dependencies:
-      '@chrono/sdk':
+      '@kalends/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
     devDependencies:
-      '@chrono/cli':
+      '@kalends/cli':
         specifier: workspace:*
         version: link:../../packages/cli
-      '@chrono/config':
+      '@kalends/config':
         specifier: workspace:*
         version: link:../../packages/config
-      '@chrono/test':
+      '@kalends/test':
         specifier: workspace:*
         version: link:../../packages/test
       '@vitest/coverage-v8':
@@ -772,17 +772,17 @@ importers:
 
   extensions/github:
     dependencies:
-      '@chrono/sdk':
+      '@kalends/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
     devDependencies:
-      '@chrono/cli':
+      '@kalends/cli':
         specifier: workspace:*
         version: link:../../packages/cli
-      '@chrono/config':
+      '@kalends/config':
         specifier: workspace:*
         version: link:../../packages/config
-      '@chrono/test':
+      '@kalends/test':
         specifier: workspace:*
         version: link:../../packages/test
       '@vitest/coverage-v8':
@@ -803,17 +803,17 @@ importers:
 
   extensions/indian-holidays:
     dependencies:
-      '@chrono/sdk':
+      '@kalends/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
     devDependencies:
-      '@chrono/cli':
+      '@kalends/cli':
         specifier: workspace:*
         version: link:../../packages/cli
-      '@chrono/config':
+      '@kalends/config':
         specifier: workspace:*
         version: link:../../packages/config
-      '@chrono/test':
+      '@kalends/test':
         specifier: workspace:*
         version: link:../../packages/test
       '@vitest/coverage-v8':
@@ -834,7 +834,7 @@ importers:
 
   packages/_template:
     dependencies:
-      '@chrono/config':
+      '@kalends/config':
         specifier: workspace:*
         version: link:../config
     devDependencies:
@@ -859,14 +859,14 @@ importers:
 
   packages/ai:
     dependencies:
-      '@chrono/core':
+      '@kalends/core':
         specifier: workspace:*
         version: link:../core
       zod:
         specifier: 'catalog:'
         version: 4.6.7
     devDependencies:
-      '@chrono/config':
+      '@kalends/config':
         specifier: workspace:*
         version: link:../config
       '@vitest/coverage-v8':
@@ -894,7 +894,7 @@ importers:
         specifier: 'catalog:'
         version: 4.6.7
     devDependencies:
-      '@chrono/config':
+      '@kalends/config':
         specifier: workspace:*
         version: link:../config
       '@vitest/coverage-v8':
@@ -918,28 +918,28 @@ importers:
 
   packages/app:
     dependencies:
-      '@chrono/ai':
+      '@kalends/ai':
         specifier: workspace:*
         version: link:../ai
-      '@chrono/api-client':
+      '@kalends/api-client':
         specifier: workspace:*
         version: link:../api-client
-      '@chrono/config':
+      '@kalends/config':
         specifier: workspace:*
         version: link:../config
-      '@chrono/core':
+      '@kalends/core':
         specifier: workspace:*
         version: link:../core
-      '@chrono/host':
+      '@kalends/host':
         specifier: workspace:*
         version: link:../host
-      '@chrono/protocol':
+      '@kalends/protocol':
         specifier: workspace:*
         version: link:../protocol
-      '@chrono/sync':
+      '@kalends/sync':
         specifier: workspace:*
         version: link:../sync
-      '@chrono/ui-kit':
+      '@kalends/ui-kit':
         specifier: workspace:*
         version: link:../ui-kit
       '@tanstack/react-query':
@@ -991,7 +991,7 @@ importers:
 
   packages/cli:
     dependencies:
-      '@chrono/protocol':
+      '@kalends/protocol':
         specifier: workspace:*
         version: link:../protocol
       '@jridgewell/trace-mapping':
@@ -1013,7 +1013,7 @@ importers:
         specifier: 'catalog:'
         version: 4.6.7
     devDependencies:
-      '@chrono/config':
+      '@kalends/config':
         specifier: workspace:*
         version: link:../config
       '@types/node':
@@ -1095,7 +1095,7 @@ importers:
 
   packages/core:
     dependencies:
-      '@chrono/config':
+      '@kalends/config':
         specifier: workspace:*
         version: link:../config
       temporal-polyfill:
@@ -1127,16 +1127,16 @@ importers:
         specifier: 'catalog:'
         version: 5.1.2(@types/node@26.6.11)(@vitest/browser-playwright@5.1.2)(@vitest/browser@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.0.1(@noble/hashes@1.8.2))(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
-  packages/create-chrono-extension:
+  packages/create-kalends-extension:
     dependencies:
-      '@chrono/protocol':
+      '@kalends/protocol':
         specifier: workspace:*
         version: link:../protocol
       zod:
         specifier: 'catalog:'
         version: 4.6.7
     devDependencies:
-      '@chrono/config':
+      '@kalends/config':
         specifier: workspace:*
         version: link:../config
       '@types/node':
@@ -1163,14 +1163,14 @@ importers:
 
   packages/db:
     dependencies:
-      '@chrono/core':
+      '@kalends/core':
         specifier: workspace:*
         version: link:../core
       drizzle-orm:
         specifier: 'catalog:'
         version: 0.45.4(kysely@0.29.9)
     devDependencies:
-      '@chrono/config':
+      '@kalends/config':
         specifier: workspace:*
         version: link:../config
       '@vitest/coverage-v8':
@@ -1194,11 +1194,11 @@ importers:
 
   packages/eslint-plugin:
     dependencies:
-      '@chrono/protocol':
+      '@kalends/protocol':
         specifier: workspace:*
         version: link:../protocol
     devDependencies:
-      '@chrono/config':
+      '@kalends/config':
         specifier: workspace:*
         version: link:../config
       '@types/node':
@@ -1225,10 +1225,10 @@ importers:
 
   packages/host:
     dependencies:
-      '@chrono/core':
+      '@kalends/core':
         specifier: workspace:*
         version: link:../core
-      '@chrono/protocol':
+      '@kalends/protocol':
         specifier: workspace:*
         version: link:../protocol
       libsql:
@@ -1238,7 +1238,7 @@ importers:
         specifier: 'catalog:'
         version: 4.6.7
     devDependencies:
-      '@chrono/config':
+      '@kalends/config':
         specifier: workspace:*
         version: link:../config
       '@types/node':
@@ -1265,11 +1265,11 @@ importers:
 
   packages/interop:
     dependencies:
-      '@chrono/core':
+      '@kalends/core':
         specifier: workspace:*
         version: link:../core
     devDependencies:
-      '@chrono/config':
+      '@kalends/config':
         specifier: workspace:*
         version: link:../config
       '@vitest/coverage-v8':
@@ -1297,10 +1297,10 @@ importers:
         specifier: 'catalog:'
         version: 4.6.7
     devDependencies:
-      '@chrono/config':
+      '@kalends/config':
         specifier: workspace:*
         version: link:../config
-      '@chrono/core':
+      '@kalends/core':
         specifier: workspace:*
         version: link:../core
       '@vitest/coverage-v8':
@@ -1324,11 +1324,11 @@ importers:
 
   packages/sdk:
     dependencies:
-      '@chrono/protocol':
+      '@kalends/protocol':
         specifier: workspace:*
         version: link:../protocol
     devDependencies:
-      '@chrono/config':
+      '@kalends/config':
         specifier: workspace:*
         version: link:../config
       '@vitest/coverage-v8':
@@ -1352,17 +1352,17 @@ importers:
 
   packages/sync:
     dependencies:
-      '@chrono/core':
+      '@kalends/core':
         specifier: workspace:*
         version: link:../core
-      '@chrono/protocol':
+      '@kalends/protocol':
         specifier: workspace:*
         version: link:../protocol
       zod:
         specifier: 'catalog:'
         version: 4.6.7
     devDependencies:
-      '@chrono/config':
+      '@kalends/config':
         specifier: workspace:*
         version: link:../config
       '@vitest/coverage-v8':
@@ -1386,10 +1386,10 @@ importers:
 
   packages/test:
     dependencies:
-      '@chrono/protocol':
+      '@kalends/protocol':
         specifier: workspace:*
         version: link:../protocol
-      '@chrono/sdk':
+      '@kalends/sdk':
         specifier: workspace:*
         version: link:../sdk
       libsql:
@@ -1399,13 +1399,13 @@ importers:
         specifier: 'catalog:'
         version: 4.6.7
     devDependencies:
-      '@chrono/config':
+      '@kalends/config':
         specifier: workspace:*
         version: link:../config
-      '@chrono/core':
+      '@kalends/core':
         specifier: workspace:*
         version: link:../core
-      '@chrono/host':
+      '@kalends/host':
         specifier: workspace:*
         version: link:../host
       '@types/node':
@@ -1435,7 +1435,7 @@ importers:
 
   packages/ui-kit:
     dependencies:
-      '@chrono/core':
+      '@kalends/core':
         specifier: workspace:*
         version: link:../core
       '@internationalized/date':
@@ -1454,7 +1454,7 @@ importers:
         specifier: 'catalog:'
         version: 1.23.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
     devDependencies:
-      '@chrono/config':
+      '@kalends/config':
         specifier: workspace:*
         version: link:../config
       '@storybook/addon-a11y':
@@ -1532,7 +1532,7 @@ importers:
 
   tools:
     devDependencies:
-      '@chrono/config':
+      '@kalends/config':
         specifier: workspace:*
         version: link:../packages/config
       dependency-cruiser:

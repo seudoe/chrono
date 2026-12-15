@@ -1,4 +1,4 @@
-import type { PlainDate } from '@chrono/core';
+import type { PlainDate } from '@kalends/core';
 import { parseDate } from '@internationalized/date';
 import { useMemo, useState, type ReactNode } from 'react';
 import {

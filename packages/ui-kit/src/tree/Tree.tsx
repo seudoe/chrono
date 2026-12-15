@@ -13,7 +13,7 @@ import {
 import { useI18n } from '../i18n/I18nProvider.js';
 import { useContextMenu } from '../menus/ContextMenu.js';
 import type { MenuEntry } from '../menus/Menu.js';
-import { useAppearance } from '../theme/ChronoProvider.js';
+import { useAppearance } from '../theme/KalendsProvider.js';
 import { SHADE_PERCENT } from '../calendar/model.js';
 import { ITEM_COLOR_HEX } from '../tokens/tokens.generated.js';
 import { cx } from '../utils/props.js';
@@ -41,7 +41,7 @@ export interface TreeCreating {
 }
 
 /** The row that holds the name field of a directory not made yet. */
-const NEW_ID = 'chrono:new-directory';
+const NEW_ID = 'kalends:new-directory';
 
 /** The roots with that row first among the directories of its parent. */
 function withNewRow(roots: readonly TreeNode[], parentId: string | null): readonly TreeNode[] {

@@ -1,5 +1,11 @@
 /** Upcoming Codeforces contests as events, with a reminder before each. */
-import { isChronoError, time, withRetry, type ExtensionContext, type ItemInput } from '@chrono/sdk';
+import {
+  isKalendsError,
+  time,
+  withRetry,
+  type ExtensionContext,
+  type ItemInput,
+} from '@kalends/sdk';
 
 const LIST = 'https://codeforces.com/api/contest.list?gym=false';
 const STATE = 'contests';
@@ -54,7 +60,7 @@ async function remove(ctx: ExtensionContext, id: string): Promise<void> {
   try {
     await withRetry(() => ctx.api.items.delete([id]));
   } catch (error) {
-    if (!isChronoError(error) || error.code !== 'NOT_FOUND') throw error;
+    if (!isKalendsError(error) || error.code !== 'NOT_FOUND') throw error;
   }
 }
 
@@ -85,7 +91,7 @@ async function sync(ctx: ExtensionContext): Promise<number> {
         await withRetry(() => ctx.api.alerts.set(item.id, alerts));
       } catch (error) {
         // The person deleted this contest: leave it be.
-        if (!isChronoError(error) || error.code !== 'NOT_FOUND') throw error;
+        if (!isKalendsError(error) || error.code !== 'NOT_FOUND') throw error;
       }
       seen[key] = { id: item.id, hash, start };
       if (before === undefined) added += 1;
@@ -108,7 +114,7 @@ async function say(ctx: ExtensionContext, text: string): Promise<void> {
   try {
     await ctx.api.window.showMessage(text);
   } catch (error) {
-    if (!isChronoError(error) || error.code !== 'RATE_LIMITED') throw error;
+    if (!isKalendsError(error) || error.code !== 'RATE_LIMITED') throw error;
   }
 }
 
@@ -127,7 +133,7 @@ export function activate(ctx: ExtensionContext): void {
   };
 
   ctx.subscriptions.push(
-    ctx.api.commands.register('chrono.codeforces.sync', async () => {
+    ctx.api.commands.register('kalends.codeforces.sync', async () => {
       const added = await run();
       await say(ctx, `Codeforces is up to date. New: ${String(added)}.`);
     }),

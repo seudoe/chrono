@@ -4,7 +4,7 @@
  */
 import { readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
-import type { Session, SessionStore, SignInAttempt } from '@chrono/app/control/stores';
+import type { Session, SessionStore, SignInAttempt } from '@kalends/app/control/stores';
 
 export interface Cipher {
   available(): Promise<boolean>;

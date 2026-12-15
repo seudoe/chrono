@@ -1,6 +1,6 @@
-import { zip } from '@chrono/cli';
+import { zip } from '@kalends/cli';
 import { describe, expect, it } from 'vitest';
-import { loadZip } from '@chrono/app/extensions/installer';
+import { loadZip } from '@kalends/app/extensions/installer';
 
 describe('a package written by the CLI', () => {
   it('passes every check the app makes on install', () => {
@@ -10,7 +10,7 @@ describe('a package written by the CLI', () => {
       displayName: 'Demo',
       version: '1.0.0',
       description: 'A demo.',
-      engines: { chrono: '>=0.0.0', api: '^1.0.0' },
+      engines: { kalends: '>=0.0.0', api: '^1.0.0' },
       main: 'dist/extension.js',
       platforms: ['desktop'],
       capabilities: { required: [] },

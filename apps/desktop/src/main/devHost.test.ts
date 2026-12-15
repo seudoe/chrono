@@ -55,7 +55,7 @@ describe('development host launch options', () => {
   });
 
   it('has the same stamp until a build or the manifest changes', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'chrono-stamp-'));
+    const dir = mkdtempSync(join(tmpdir(), 'kalends-stamp-'));
     expect(buildStamp(dir)).toBeUndefined();
     mkdirSync(join(dir, 'dist'));
     writeFileSync(join(dir, 'dist', '.build-id'), '1');

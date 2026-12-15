@@ -21,7 +21,7 @@ const bundle = await build({
   format: 'esm',
   platform: 'neutral',
   mainFields: ['module', 'main'],
-  conditions: ['@chrono/source', 'import'],
+  conditions: ['@kalends/source', 'import'],
   logLevel: 'silent',
 });
 const protocol = await import(
@@ -60,9 +60,9 @@ const page = (title, intro, body) =>
 const pages = {
   'cli.md': page(
     'Command line',
-    '`chrono <command>`. Every command also takes `--help`. Exit code 0 is success, 1 a failed check, 2 a wrong command.',
+    '`kalends <command>`. Every command also takes `--help`. Exit code 0 is success, 1 a failed check, 2 a wrong command.',
     cli.COMMANDS.map((c) => {
-      const usage = `\`chrono ${c.usage ?? c.name}\``;
+      const usage = `\`kalends ${c.usage ?? c.name}\``;
       const options = c.options.map((o) => [
         `\`--${o.name}${o.value === undefined ? '' : ` <${o.value}>`}\``,
         o.help.replaceAll('|', '\\|'),
@@ -72,12 +72,12 @@ const pages = {
   ),
   'lint-rules.md': page(
     'Lint rules',
-    '`@chrono/eslint-plugin`. `configs.recommended` turns all of them on.',
+    '`@kalends/eslint-plugin`. `configs.recommended` turns all of them on.',
     table(
       ['Rule', 'Level', 'What it catches'],
       Object.entries(lint.rules).map(([name, rule]) => [
-        `\`chrono/${name}\``,
-        lint.default.configs.recommended.rules[`chrono/${name}`],
+        `\`kalends/${name}\``,
+        lint.default.configs.recommended.rules[`kalends/${name}`],
         rule.meta.docs.description,
       ]),
     ),
@@ -107,7 +107,7 @@ const pages = {
   ),
   'errors.md': page(
     'Errors',
-    'Every failed call throws `ChronoError` with one of these codes. Codes are never renamed.',
+    'Every failed call throws `KalendsError` with one of these codes. Codes are never renamed.',
     table(
       ['Code', 'Try again later?', 'Meaning'],
       protocol.RPC_ERROR_CODES.map((c) => [

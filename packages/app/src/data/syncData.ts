@@ -25,12 +25,18 @@ import {
   type Item,
   type Operation,
   type Principal,
-} from '@chrono/core';
-import { mergeOp, type PullPage, type PushResult, type SyncView, type Write } from '@chrono/sync';
+} from '@kalends/core';
+import { mergeOp, type PullPage, type PushResult, type SyncView, type Write } from '@kalends/sync';
 import type { z } from 'zod';
-import type { Db, SqlValue } from '@chrono/host/db';
-import type { ChangeBatch } from '@chrono/host/pipeline';
-import { parseDirectory, parseItem, putDirectory, putItem, type Changed } from '@chrono/host/store';
+import type { Db, SqlValue } from '@kalends/host/db';
+import type { ChangeBatch } from '@kalends/host/pipeline';
+import {
+  parseDirectory,
+  parseItem,
+  putDirectory,
+  putItem,
+  type Changed,
+} from '@kalends/host/store';
 
 const SCHEMAS: Record<EntityType, z.ZodType> = {
   item: ItemSchema,

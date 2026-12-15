@@ -1,6 +1,6 @@
 /** What a conversation is made of: messages, suggestions to confirm, and things worth a look. */
 import { useState, type ReactNode } from 'react';
-import { Button, IconButton, InlineMessage } from '@chrono/ui-kit';
+import { Button, IconButton, InlineMessage } from '@kalends/ui-kit';
 import type { Insight, Proposal, ThreadEntry } from '../ipc/assistant.js';
 import { attempt, notify } from './actions.js';
 import { api, unwrap } from './api.js';
@@ -48,25 +48,25 @@ function Card({
   };
   const { rows } = proposal.preview;
   return (
-    <section className="chrono-chat-card" aria-label={proposal.title}>
+    <section className="kalends-chat-card" aria-label={proposal.title}>
       <strong>{proposal.title}</strong>
       {proposal.rationale !== undefined && (
-        <p className="chrono-chat-quiet">{proposal.rationale}</p>
+        <p className="kalends-chat-quiet">{proposal.rationale}</p>
       )}
       <ul style={{ margin: 0, paddingInlineStart: 16, display: 'grid', gap: 4 }}>
         {rows.slice(0, 30).map((r, i) => (
           <li key={i}>
             <span>
-              {r.title} <span className="chrono-chat-quiet">{r.detail}</span>
+              {r.title} <span className="kalends-chat-quiet">{r.detail}</span>
             </span>
             {r.changes.map((c) => (
-              <div key={c.field} className="chrono-chat-quiet">
+              <div key={c.field} className="kalends-chat-quiet">
                 {t('ai.field', { field: c.field })} <del>{c.before}</del>{' '}
                 {t('ai.becomes', { value: c.after })}
               </div>
             ))}
             {r.conflicts.length > 0 && (
-              <div className="chrono-chat-quiet">
+              <div className="kalends-chat-quiet">
                 {t('ai.overlaps', { titles: r.conflicts.join(', ') })}
               </div>
             )}
@@ -74,7 +74,7 @@ function Card({
         ))}
       </ul>
       {rows.length > 30 && (
-        <p className="chrono-chat-quiet">{t('ai.more', { count: rows.length - 30 })}</p>
+        <p className="kalends-chat-quiet">{t('ai.more', { count: rows.length - 30 })}</p>
       )}
       {proposal.error !== undefined && (
         <InlineMessage tone="danger">{proposal.error}</InlineMessage>
@@ -82,7 +82,7 @@ function Card({
       {confirming && proposal.warning !== undefined && (
         <InlineMessage tone="warning">{proposal.warning}</InlineMessage>
       )}
-      <div className="chrono-chat-tools">
+      <div className="kalends-chat-tools">
         {proposal.status === 'pending' ? (
           <>
             <Button
@@ -104,7 +104,7 @@ function Card({
           </>
         ) : (
           <>
-            <span role="status" className="chrono-chat-quiet">
+            <span role="status" className="kalends-chat-quiet">
               {t(`ai.status_${proposal.status}`)}
             </span>
             {proposal.status === 'applied' && (
@@ -140,19 +140,19 @@ export function Entry({
   switch (entry.type) {
     case 'user':
       return (
-        <div className="chrono-chat-user">
+        <div className="kalends-chat-user">
           {entry.context !== undefined && (
-            <p className="chrono-chat-quiet">{t('ai.about', { title: entry.context })}</p>
+            <p className="kalends-chat-quiet">{t('ai.about', { title: entry.context })}</p>
           )}
           {entry.text}
         </div>
       );
     case 'assistant':
       return (
-        <div className="chrono-chat-answer">
+        <div className="kalends-chat-answer">
           <Answer text={entry.text} />
-          {entry.note !== undefined && <p className="chrono-chat-quiet">{t(NOTES[entry.note])}</p>}
-          <div className="chrono-chat-tools">
+          {entry.note !== undefined && <p className="kalends-chat-quiet">{t(NOTES[entry.note])}</p>}
+          <div className="kalends-chat-tools">
             {entry.refs?.map((r) => (
               <Button
                 key={r.id}
@@ -180,10 +180,10 @@ export function Entry({
       return <Card threadId={threadId} proposal={entry.proposal} />;
     case 'error':
       return (
-        <div className="chrono-chat-answer">
+        <div className="kalends-chat-answer">
           <InlineMessage tone="danger">{entry.message}</InlineMessage>
           {onRetry !== undefined && (
-            <div className="chrono-chat-tools">
+            <div className="kalends-chat-tools">
               <Button onPress={onRetry}>{t('ai.retry')}</Button>
             </div>
           )}
@@ -239,10 +239,10 @@ export function Insights({
     <section style={{ display: 'grid', gap: 6 }} aria-label={t('ai.insights')}>
       <strong>{t('ai.insights')}</strong>
       {insights.map((i) => (
-        <div key={i.id} className="chrono-chat-card">
+        <div key={i.id} className="kalends-chat-card">
           <span>{i.title}</span>
-          <p className="chrono-chat-quiet">{i.body}</p>
-          <div className="chrono-chat-tools">
+          <p className="kalends-chat-quiet">{i.body}</p>
+          <div className="kalends-chat-tools">
             {i.action !== undefined && (
               <Button
                 onPress={() => {

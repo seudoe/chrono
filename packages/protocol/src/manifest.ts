@@ -61,7 +61,13 @@ export const ICON_NAMES = [
 ] as const;
 
 /** Prefixes extensions may not use in status text (prompt 05 §9). */
-export const RESERVED_STATUS_PREFIXES = ['system', 'chrono', 'sync', 'security', 'update'] as const;
+export const RESERVED_STATUS_PREFIXES = [
+  'system',
+  'kalends',
+  'sync',
+  'security',
+  'update',
+] as const;
 
 const CommandSchema = z
   .object({
@@ -186,7 +192,7 @@ export const ManifestSchema = z
     keywords: z.array(text(30)).max(10).optional(),
     engines: z
       .object({
-        chrono: z.string().refine(isValidRange, 'Use a version range such as ^1.0.0'),
+        kalends: z.string().refine(isValidRange, 'Use a version range such as ^1.0.0'),
         api: z.string().refine(isValidRange, 'Use a version range such as ^1.0.0'),
       })
       .strict(),

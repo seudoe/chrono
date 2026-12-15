@@ -46,10 +46,10 @@ import {
   type RecurrenceException,
   type Result,
   type UserId,
-} from '@chrono/core';
-import { DEFAULT_LIMITS } from '@chrono/host/config';
+} from '@kalends/core';
+import { DEFAULT_LIMITS } from '@kalends/host/config';
 import { SyncData } from './syncData.js';
-import { ExtData } from '@chrono/host/extData';
+import { ExtData } from '@kalends/host/extData';
 import type { IpcError, IpcResult } from '../ipc/define.js';
 import type {
   AlertFireDto,
@@ -58,16 +58,16 @@ import type {
   SavedView,
   VirtualFolder,
 } from '../ipc/contract.js';
-import { openDb, type Db } from '@chrono/host/db';
+import { openDb, type Db } from '@kalends/host/db';
 import { redo, undo, canRedo, canUndo, type HistoryDeps } from './history.js';
 import {
   CURRENT_SCHEMA_VERSION,
   migrate,
   pendingMigrations,
   schemaVersion,
-} from '@chrono/host/migrations';
-import type { Seeder } from '@chrono/host/fixtures';
-import { applyOperations, type ChangeBatch, type PipelineDeps } from '@chrono/host/pipeline';
+} from '@kalends/host/migrations';
+import type { Seeder } from '@kalends/host/fixtures';
+import { applyOperations, type ChangeBatch, type PipelineDeps } from '@kalends/host/pipeline';
 import {
   exceptionsFor,
   selectionClosure,
@@ -77,9 +77,9 @@ import {
   search,
   specFor,
   trashed,
-} from '@chrono/host/queries';
+} from '@kalends/host/queries';
 import { buildDoc, parseDoc, toIcs } from './exchange.js';
-import { parseItem } from '@chrono/host/store';
+import { parseItem } from '@kalends/host/store';
 
 export interface ServiceOptions {
   readonly dir: string;
@@ -117,7 +117,7 @@ export class DataService {
   constructor(readonly opts: ServiceOptions) {
     mkdirSync(opts.dir, { recursive: true });
     mkdirSync(join(opts.dir, 'backups'), { recursive: true });
-    this.db = openDb(join(opts.dir, 'chrono.db'));
+    this.db = openDb(join(opts.dir, 'kalends.db'));
     this.nowFn = opts.now ?? (() => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z') as Instant);
     this.ids =
       opts.ids ??
@@ -917,12 +917,12 @@ export class DataService {
     const stamp = now.slice(0, 10);
     if (p.format === 'ics')
       return ok({
-        filename: `chrono-${stamp}.ics`,
+        filename: `kalends-${stamp}.ics`,
         content: toIcs(items, now),
         count: items.length,
       });
     return ok({
-      filename: `chrono-${stamp}.json`,
+      filename: `kalends-${stamp}.json`,
       content: JSON.stringify(buildDoc(dirs, items, now), null, 2),
       count: items.length,
     });

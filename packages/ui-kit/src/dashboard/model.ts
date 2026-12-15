@@ -1,8 +1,8 @@
-import type { Status } from '@chrono/core';
+import type { Status } from '@kalends/core';
 
 /**
  * Dashboard data shapes (prompt 03 §5.3). They are ui-kit-local (decision N36) because
- * `@chrono/core` has no counters or tracker-progress model yet: the app computes these values
+ * `@kalends/core` has no counters or tracker-progress model yet: the app computes these values
  * from core state and passes them in.
  */
 

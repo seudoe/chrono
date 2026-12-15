@@ -2,12 +2,12 @@ import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createSequentialIdGenerator, ok, err } from '@chrono/core';
+import { createSequentialIdGenerator, ok, err } from '@kalends/core';
 import { makeZip } from '../../test/zip.js';
-import { adminOp } from '@chrono/app/data/extAdmin';
-import { DataService } from '@chrono/app/data/service';
-import { ExtensionManager } from '@chrono/app/extensions/manager';
-import { type HostSupervisor } from '@chrono/app/extensions/supervisor';
+import { adminOp } from '@kalends/app/data/extAdmin';
+import { DataService } from '@kalends/app/data/service';
+import { ExtensionManager } from '@kalends/app/extensions/manager';
+import { type HostSupervisor } from '@kalends/app/extensions/supervisor';
 
 let dir: string;
 let svc: DataService;
@@ -21,7 +21,7 @@ const manifest = (over: Record<string, unknown> = {}): Record<string, unknown> =
   displayName: 'Acme Sync',
   version: '1.0.0',
   description: 'Syncs.',
-  engines: { chrono: '^1.0.0', api: '^1.0.0' },
+  engines: { kalends: '^1.0.0', api: '^1.0.0' },
   main: 'dist/extension.js',
   platforms: ['desktop'],
   capabilities: {
@@ -51,7 +51,7 @@ const must = <T>(r: { ok: true; value: T } | { ok: false; error: { message: stri
 };
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'chrono-mgr-'));
+  dir = mkdtempSync(join(tmpdir(), 'kalends-mgr-'));
   stopped = [];
   svc = new DataService({
     dir: join(dir, 'data'),

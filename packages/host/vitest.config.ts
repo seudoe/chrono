@@ -1,10 +1,10 @@
-import { chronoVitestConfig } from '@chrono/config/vitest';
+import { kalendsVitestConfig } from '@kalends/config/vitest';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig(
-  chronoVitestConfig({
-    name: '@chrono/host',
-    // Exercised through a real database in apps/desktop (extData, service) and by @chrono/test.
+  kalendsVitestConfig({
+    name: '@kalends/host',
+    // Exercised through a real database in apps/desktop (extData, service) and by @kalends/test.
     coverageExclude: [
       'src/nodeTransport.ts',
       // Tested with hostile packages in apps/desktop and apps/backend.

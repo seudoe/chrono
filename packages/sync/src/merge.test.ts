@@ -1,5 +1,5 @@
 /** Each merge rule on its own, over an in-memory account. */
-import type { Directory, Item, Operation } from '@chrono/core';
+import type { Directory, Item, Operation } from '@kalends/core';
 import { describe, expect, it } from 'vitest';
 import { mergeOp, type Merged, type SyncView, type Write } from './merge.js';
 

@@ -6,7 +6,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { satisfies } from '@chrono/protocol';
+import { satisfies } from '@kalends/protocol';
 import { CliError } from './output.js';
 
 export interface AppLocation {
@@ -47,7 +47,7 @@ export function standardPaths(
     ];
   }
   return [
-    join(home, '.local/bin/chrono-app'),
+    join(home, '.local/bin/kalends-app'),
     '/opt/Kalends/kalends',
     join(home, 'Applications/Kalends.AppImage'),
   ];
@@ -58,7 +58,7 @@ function repository(dir: string): AppLocation | undefined {
   const pkgFile = join(dir, 'package.json');
   if (!existsSync(pkgFile)) return undefined;
   const pkg = JSON.parse(readFileSync(pkgFile, 'utf8')) as { name?: string; version?: string };
-  if (pkg.name !== '@chrono/desktop') return undefined;
+  if (pkg.name !== '@kalends/desktop') return undefined;
   if (!existsSync(join(dir, 'dist', 'main', 'index.cjs'))) {
     throw new CliError(`The desktop app in ${dir} is not built. Run: pnpm build:app`);
   }
@@ -89,7 +89,7 @@ function at(path: string): AppLocation | undefined {
 }
 
 export function locateApp(opts: LocateOptions): AppLocation {
-  const asked = [opts.flag, opts.env.CHRONO_APP_PATH, opts.configured].find(
+  const asked = [opts.flag, opts.env.KALENDS_APP_PATH, opts.configured].find(
     (p) => p !== undefined && p !== '',
   );
   if (asked !== undefined) {
@@ -115,14 +115,14 @@ export function locateApp(opts: LocateOptions): AppLocation {
     dir = dirname(dir);
   }
   throw new CliError(
-    'Kalends was not found. Install the app, or point to it with --app <path>, the CHRONO_APP_PATH variable, or "appPath" in chrono.config.json.',
+    'Kalends was not found. Install the app, or point to it with --app <path>, the KALENDS_APP_PATH variable, or "appPath" in kalends.config.json.',
   );
 }
 
 export function checkVersion(app: AppLocation, range: string): void {
   if (app.version !== undefined && !satisfies(app.version, range)) {
     throw new CliError(
-      `Your manifest needs Kalends ${range}, but ${app.path} is ${app.version}.\nUpdate the app, or change engines.chrono in manifest.json.`,
+      `Your manifest needs Kalends ${range}, but ${app.path} is ${app.version}.\nUpdate the app, or change engines.kalends in manifest.json.`,
     );
   }
 }

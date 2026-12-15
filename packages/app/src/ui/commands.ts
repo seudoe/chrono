@@ -1,5 +1,5 @@
 /** Every user action is a command (prompt 04 §9): menus, shortcuts and the palette share this list. */
-import { stepDate, type PaletteCommand } from '@chrono/ui-kit';
+import { stepDate, type PaletteCommand } from '@kalends/ui-kit';
 import { attempt, exportData, importData, redo, undo } from './actions.js';
 import { api, unwrap } from './api.js';
 import { openAssistant, useAssistant } from './assistantStore.js';

@@ -1,8 +1,8 @@
 import { defineConfig } from 'tsup';
 
-// Published package (decision J2): bundles @chrono/core, @chrono/interop and @chrono/config so it
+// Published package (decision J2): bundles @kalends/core, @kalends/interop and @kalends/config so it
 // never depends on a private package at install time. CI verifies the packed tarball.
-const BUNDLED = /^@chrono\/(core|interop|config)(\/.*)?$/;
+const BUNDLED = /^@kalends\/(core|interop|config)(\/.*)?$/;
 
 export default defineConfig({
   entry: ['src/index.ts'],
@@ -14,6 +14,6 @@ export default defineConfig({
   clean: true,
   noExternal: [BUNDLED],
   esbuildOptions(options) {
-    options.conditions = ['@chrono/source'];
+    options.conditions = ['@kalends/source'];
   },
 });

@@ -2,7 +2,7 @@
  * One hidden, sandboxed frame per running extension. The frame has no origin and no network; the
  * app holds one end of the port to it, and that port is who the caller is.
  */
-import type { HostLike } from '@chrono/app/extensions/supervisor';
+import type { HostLike } from '@kalends/app/extensions/supervisor';
 
 export interface FrameRequest {
   readonly id: string;
@@ -37,7 +37,7 @@ export function hostFrame(request: FrameRequest, parent: HTMLElement): HostLike 
           else {
             const { id, pingEveryMs } = request;
             frame.contentWindow?.postMessage(
-              { type: 'chrono-ext-port', id, code, pingEveryMs },
+              { type: 'kalends-ext-port', id, code, pingEveryMs },
               '*',
               [channel.port2],
             );

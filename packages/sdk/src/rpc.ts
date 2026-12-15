@@ -2,7 +2,7 @@
  * The request/response half of the protocol, shared by the worker runtime and the view API.
  * It holds no authority: the host decides what every message may do.
  */
-import { ChronoError, type ChronoErrorCode } from './errors.js';
+import { KalendsError, type KalendsErrorCode } from './errors.js';
 
 export const ENVELOPE = 1;
 const MAX_IN_FLIGHT = 64;
@@ -19,14 +19,14 @@ export interface Rpc {
   receive(message: unknown): boolean;
 }
 
-const cancelled = (): ChronoError => new ChronoError('CANCELLED', 'The call was cancelled.');
+const cancelled = (): KalendsError => new KalendsError('CANCELLED', 'The call was cancelled.');
 
 /** Calls that wait for a person have no deadline. */
 const waitsForUser = (method: string): boolean =>
   method.startsWith('window.show') || method === 'permissions.request' || method === 'auth.connect';
 
 export function createRpc(post: (message: unknown) => void, defaultTimeoutMs = 30_000): Rpc {
-  const waiting = new Map<number, (error: ChronoError | undefined, result?: unknown) => void>();
+  const waiting = new Map<number, (error: KalendsError | undefined, result?: unknown) => void>();
   const queue: (() => void)[] = [];
   let next = 0;
   let active = 0;
@@ -36,7 +36,7 @@ export function createRpc(post: (message: unknown) => void, defaultTimeoutMs = 3
       const id = ++next;
       const { signal } = options;
       const limit = options.timeoutMs ?? (method === 'network.fetch' ? 35_000 : defaultTimeoutMs);
-      const giveUp = (error: ChronoError): void => {
+      const giveUp = (error: KalendsError): void => {
         post({ v: ENVELOPE, cancel: id });
         waiting.get(id)?.(error);
       };
@@ -46,7 +46,7 @@ export function createRpc(post: (message: unknown) => void, defaultTimeoutMs = 3
       const timer = waitsForUser(method)
         ? undefined
         : setTimeout(() => {
-            giveUp(new ChronoError('NETWORK_TIMEOUT', `${method} took too long.`));
+            giveUp(new KalendsError('NETWORK_TIMEOUT', `${method} took too long.`));
           }, limit);
       waiting.set(id, (error, result) => {
         waiting.delete(id);
@@ -62,7 +62,7 @@ export function createRpc(post: (message: unknown) => void, defaultTimeoutMs = 3
         post({ v: ENVELOPE, id, method, params });
       } catch {
         waiting.get(id)?.(
-          new ChronoError('VALIDATION_FAILED', `${method}: arguments must be plain data.`),
+          new KalendsError('VALIDATION_FAILED', `${method}: arguments must be plain data.`),
         );
       }
     });
@@ -78,12 +78,12 @@ export function createRpc(post: (message: unknown) => void, defaultTimeoutMs = 3
       const m = message as {
         id?: unknown;
         result?: unknown;
-        error?: { code: ChronoErrorCode; message: string; data?: Record<string, unknown> };
+        error?: { code: KalendsErrorCode; message: string; data?: Record<string, unknown> };
       } | null;
       if (typeof m?.id !== 'number') return false;
       const done = waiting.get(m.id);
       if (m.error === undefined) done?.(undefined, m.result);
-      else done?.(new ChronoError(m.error.code, m.error.message, m.error.data));
+      else done?.(new KalendsError(m.error.code, m.error.message, m.error.data));
       return true;
     },
   };

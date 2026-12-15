@@ -1,7 +1,7 @@
 /**
  * Runs the backend's server tests on Postgres instead of SQLite: each test server gets its own
  * in-process Postgres engine (PGlite) behind a socket. Slower than the normal run, so it is its own
- * command: `pnpm --filter @chrono/backend test:pg`.
+ * command: `pnpm --filter @kalends/backend test:pg`.
  */
 import { spawnSync } from 'node:child_process';
 

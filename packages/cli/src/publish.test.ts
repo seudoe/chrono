@@ -5,8 +5,8 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { login, publish } from './publish.js';
 
-const dir = mkdtempSync(join(tmpdir(), 'chrono-publish-'));
-const env = { CHRONO_CONFIG_DIR: join(dir, 'config') };
+const dir = mkdtempSync(join(tmpdir(), 'kalends-publish-'));
+const env = { KALENDS_CONFIG_DIR: join(dir, 'config') };
 const file = join(dir, 'x.chx');
 let server: Server;
 let url = '';
@@ -38,14 +38,14 @@ afterAll(() => {
 
 describe('publishing', () => {
   it('asks for a sign-in first, and keeps tokens away from unencrypted servers', async () => {
-    await expect(publish(env, file)).rejects.toThrow('chrono login');
+    await expect(publish(env, file)).rejects.toThrow('kalends login');
     expect(() => login(env, 'password', url)).toThrow('not a publishing token');
     expect(() => login(env, 'chx_good', 'http://example.com')).toThrow('https');
   });
 
   it('uploads the file with the saved token', async () => {
     login(env, 'chx_good', `${url}/store/publish`);
-    expect(readFileSync(join(env.CHRONO_CONFIG_DIR, 'publish.json'), 'utf8')).toContain(url);
+    expect(readFileSync(join(env.KALENDS_CONFIG_DIR, 'publish.json'), 'utf8')).toContain(url);
     expect(await publish(env, file)).toMatchObject({ id: 'acme.x', version: '1.0.0' });
     expect(got).toBe('POST /v1/market/publish package bytes');
   });

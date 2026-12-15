@@ -1,4 +1,4 @@
-import { createMockContext, type Mock } from '@chrono/test';
+import { createMockContext, type Mock } from '@kalends/test';
 import { afterEach, describe, expect, it } from 'vitest';
 import manifest from '../manifest.json';
 import { activate } from '../src/extension.js';
@@ -59,7 +59,7 @@ function host(): {
   return {
     mock: made,
     lists,
-    run: (command) => made.host.commands.execute(`chrono.github.${command}`),
+    run: (command) => made.host.commands.execute(`kalends.github.${command}`),
   };
 }
 
@@ -67,7 +67,7 @@ describe('github', () => {
   it('says how to set up while there is no client id', async () => {
     mock = createMockContext({ manifest });
     activate(mock.ctx);
-    await mock.host.commands.execute('chrono.github.signIn');
+    await mock.host.commands.execute('kalends.github.signIn');
     expect(mock.host.messages[0]?.text).toContain('client ID');
     await mock.host.scheduler.runJob('refresh');
     expect(mock.host.network.requests).toEqual([]);

@@ -13,8 +13,8 @@ import {
   parseInbound,
   type MethodDef,
   type RpcErrorCode,
-} from '@chrono/protocol';
-import type { Capability } from '@chrono/core';
+} from '@kalends/protocol';
+import type { Capability } from '@kalends/core';
 import type { ExtensionLimits } from './config.js';
 import { extError, type ExtError, type ExtResult } from './errors.js';
 import { RateLimiter } from './rate.js';

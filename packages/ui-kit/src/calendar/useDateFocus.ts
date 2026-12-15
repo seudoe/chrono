@@ -1,4 +1,4 @@
-import type { PlainDate } from '@chrono/core';
+import type { PlainDate } from '@kalends/core';
 import { type KeyboardEvent, type RefObject, useLayoutEffect, useRef, useState } from 'react';
 import { dateGridTarget, logicalArrow } from './views.js';
 

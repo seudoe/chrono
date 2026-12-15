@@ -21,7 +21,7 @@ for (const { name, code, kb } of BUDGETS) {
     minify: true,
     format: 'esm',
     platform: 'browser',
-    conditions: ['@chrono/source', 'import'],
+    conditions: ['@kalends/source', 'import'],
     logLevel: 'silent',
   });
   const size = gzipSync(r.outputFiles[0].contents).length;

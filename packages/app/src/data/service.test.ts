@@ -2,9 +2,9 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createSequentialIdGenerator, type Instant } from '@chrono/core';
+import { createSequentialIdGenerator, type Instant } from '@kalends/core';
 import { DataService } from './service.js';
-import type { ChangeBatch } from '@chrono/host/pipeline';
+import type { ChangeBatch } from '@kalends/host/pipeline';
 
 let dir: string;
 let svc: DataService;
@@ -13,7 +13,7 @@ const batches: ChangeBatch[] = [];
 const tick = () => new Date((clock += 1000)).toISOString().replace('.000Z', 'Z') as Instant;
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'chrono-svc-'));
+  dir = mkdtempSync(join(tmpdir(), 'kalends-svc-'));
   svc = new DataService({
     dir,
     appVersion: '0.0.0',

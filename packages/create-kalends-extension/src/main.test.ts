@@ -1,13 +1,13 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { validateManifest } from '@chrono/protocol';
+import { validateManifest } from '@kalends/protocol';
 import { afterAll, describe, expect, it } from 'vitest';
 import { main, type Io } from './main.js';
 import { linkRepository, scaffold } from './scaffold.js';
 import { projectFiles, TEMPLATES, type Template } from './templates.js';
 
-const root = mkdtempSync(join(tmpdir(), 'chrono-create-'));
+const root = mkdtempSync(join(tmpdir(), 'kalends-create-'));
 afterAll(() => {
   rmSync(root, { recursive: true, force: true });
 });
@@ -83,10 +83,15 @@ describe('main', () => {
     const repo = resolve(import.meta.dirname, '..', '..', '..');
     expect(await main(['linked', '--yes', '--link', repo], run)).toBe(0);
     const modules = join(root, 'linked', 'node_modules');
-    expect(existsSync(join(modules, '@chrono', 'sdk', 'package.json'))).toBe(true);
-    expect(existsSync(join(modules, '.bin', 'chrono.cmd'))).toBe(true);
+    expect(existsSync(join(modules, '@kalends', 'sdk', 'package.json'))).toBe(true);
+    expect(existsSync(join(modules, '.bin', 'kalends.cmd'))).toBe(true);
     // Remove the links before the folder, so cleaning up never follows one.
-    for (const name of ['@chrono/sdk', '@chrono/cli', '@chrono/test', '@chrono/eslint-plugin']) {
+    for (const name of [
+      '@kalends/sdk',
+      '@kalends/cli',
+      '@kalends/test',
+      '@kalends/eslint-plugin',
+    ]) {
       rmSync(join(modules, name), { force: true });
     }
     rmSync(modules, { recursive: true, force: true });

@@ -1,5 +1,5 @@
 /**
- * @chrono/core: pure domain logic (prompt 02). Explicit exports only: every public name is
+ * @kalends/core: pure domain logic (prompt 02). Explicit exports only: every public name is
  * listed here on purpose (no `export *`).
  */
 export {

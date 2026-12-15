@@ -1,5 +1,5 @@
 {
-  "name": "@chrono/web",
+  "name": "@kalends/web",
   "version": "0.0.0",
   "description": "The calendar in a browser, served by the Kalends server.",
   "private": true,
@@ -14,14 +14,14 @@
     "clean": "node ../../tools/scripts/rm.mjs dist coverage .turbo"
   },
   "dependencies": {
-    "@chrono/api-client": "workspace:*",
-    "@chrono/app": "workspace:*",
-    "@chrono/core": "workspace:*",
+    "@kalends/api-client": "workspace:*",
+    "@kalends/app": "workspace:*",
+    "@kalends/core": "workspace:*",
     "@noble/hashes": "catalog:",
     "buffer": "catalog:",
     "fflate": "catalog:",
-    "@chrono/config": "workspace:*",
-    "@chrono/host": "workspace:*",
+    "@kalends/config": "workspace:*",
+    "@kalends/host": "workspace:*",
     "@sqlite.org/sqlite-wasm": "catalog:"
   },
   "devDependencies": {

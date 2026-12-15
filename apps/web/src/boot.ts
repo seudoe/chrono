@@ -1,10 +1,10 @@
 /** Puts the web app together: database, account, assistant, reminders, then the screens. */
-import { AccountController } from '@chrono/app/control/account';
-import { handleAccountIpc } from '@chrono/app/control/accountIpc';
-import { startAlerts, type AlertsController } from '@chrono/app/control/alerts';
-import { AssistantController } from '@chrono/app/control/assistant';
-import { handleAssistantIpc } from '@chrono/app/control/assistantIpc';
-import viewBootstrap from '@chrono/app/view-bootstrap?raw';
+import { AccountController } from '@kalends/app/control/account';
+import { handleAccountIpc } from '@kalends/app/control/accountIpc';
+import { startAlerts, type AlertsController } from '@kalends/app/control/alerts';
+import { AssistantController } from '@kalends/app/control/assistant';
+import { handleAssistantIpc } from '@kalends/app/control/assistantIpc';
+import viewBootstrap from '@kalends/app/view-bootstrap?raw';
 import { createBridge, type WebBridge } from './bridge.js';
 import { dataClient, type WorkerLike } from './dataClient.js';
 import {
@@ -22,7 +22,7 @@ import { openLink, pickPackageFile, saveFile, shell } from './shell.js';
 import { redirectSignIn, returnPath, returned } from './signIn.js';
 import { sessionStore, textStore } from './stores.js';
 
-const WELCOMED = 'chrono.welcomed';
+const WELCOMED = 'kalends.welcomed';
 
 function browserName(agent: string): string {
   if (agent.includes('Edg/')) return 'Edge';
@@ -35,7 +35,7 @@ function browserName(agent: string): string {
 async function ownTheDatabase(root: HTMLElement): Promise<void> {
   const hold = (options: LockOptions): Promise<boolean> =>
     new Promise((resolve) => {
-      void navigator.locks.request('chrono', options, (lock) => {
+      void navigator.locks.request('kalends', options, (lock) => {
         resolve(lock !== null);
         // Held until the tab closes.
         return lock === null ? undefined : new Promise<never>(() => undefined);
@@ -125,7 +125,7 @@ export async function boot(root: HTMLElement, worker: WorkerLike): Promise<void>
     data: aiData,
     api: () => controller.api(),
     account: () => controller.userId(),
-    store: textStore(localStorage, 'chrono.assistant'),
+    store: textStore(localStorage, 'kalends.assistant'),
     zone,
     emit: (event) => {
       late.web?.emit({ type: 'assistant', payload: event });
@@ -200,7 +200,7 @@ export async function boot(root: HTMLElement, worker: WorkerLike): Promise<void>
     },
   });
   late.web = bridge;
-  Object.assign(window, { chrono: bridge.bridge });
+  Object.assign(window, { kalends: bridge.bridge });
 
   await controller.start();
   const answer = returned(sessionStorage, new URL(location.href));
@@ -239,13 +239,13 @@ export async function boot(root: HTMLElement, worker: WorkerLike): Promise<void>
   // The screens ask what is installed as soon as they open. Failing here must not stop them.
   await extensions.manager.refresh().catch(() => undefined);
 
-  const { start } = await import('@chrono/app/ui');
+  const { start } = await import('@kalends/app/ui');
   root.replaceChildren();
   start(root);
   // Joining an account with data already here needs an answer, which the account page asks for.
   if (controller.state().phase === 'choose') {
     setTimeout(() => {
-      bridge.emit({ type: 'navigate', payload: 'chrono://settings/account' });
+      bridge.emit({ type: 'navigate', payload: 'kalends://settings/account' });
     }, 500);
   }
 

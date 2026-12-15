@@ -79,12 +79,12 @@ export const DEFAULT_LIMITS: ExtensionLimits = {
   },
 };
 
-/** Reserved path inside every `chrono-ext://<id>/` origin for our trusted bootstrap files. */
+/** Reserved path inside every `kalends-ext://<id>/` origin for our trusted bootstrap files. */
 export const HOST_PREFIX = '/__host/';
-export const EXT_SCHEME = 'chrono-ext';
+export const EXT_SCHEME = 'kalends-ext';
 
 /**
- * What `engines.chrono` in a manifest is compared with. The app itself is still unreleased
+ * What `engines.kalends` in a manifest is compared with. The app itself is still unreleased
  * (0.0.0), so the extension platform states its own compatibility version.
  */
 export const EXT_COMPAT_VERSION = '1.0.0';

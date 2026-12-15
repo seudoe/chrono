@@ -1,7 +1,7 @@
 /** Kalends JSON documents and iCalendar (RFC 5545) export. Pure functions; no database access. */
-import type { Directory, Item } from '@chrono/core';
+import type { Directory, Item } from '@kalends/core';
 
-export const EXCHANGE_FORMAT = 'chrono-export';
+export const EXCHANGE_FORMAT = 'kalends-export';
 export const EXCHANGE_VERSION = 1;
 
 export interface ExchangeDoc {
@@ -114,7 +114,7 @@ const STATUS: Record<string, string> = {
 
 export function itemToVevent(item: Item, stamp: string): string[] {
   const t = item.temporal;
-  const lines = ['BEGIN:VEVENT', `UID:${item.id}@chrono`, `DTSTAMP:${utc(stamp)}`];
+  const lines = ['BEGIN:VEVENT', `UID:${item.id}@kalends`, `DTSTAMP:${utc(stamp)}`];
   if (t.shape === 'moment') {
     lines.push(dateTime('DTSTART', t.at, t.zone));
   } else if (t.shape === 'interval') {

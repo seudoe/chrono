@@ -1,18 +1,18 @@
 {
-  "name": "@chrono/eslint-plugin",
+  "name": "@kalends/eslint-plugin",
   "version": "0.0.0",
   "description": "Lint rules for extension authors.",
   "type": "module",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/chrono-calendar/chrono.git",
+    "url": "https://github.com/kalends-calendar/kalends.git",
     "directory": "packages/eslint-plugin"
   },
   "sideEffects": false,
   "exports": {
     ".": {
-      "@chrono/source": "./src/index.ts",
+      "@kalends/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
@@ -41,10 +41,10 @@
     "clean": "node ../../tools/scripts/rm.mjs dist coverage .turbo"
   },
   "dependencies": {
-    "@chrono/protocol": "workspace:*"
+    "@kalends/protocol": "workspace:*"
   },
   "devDependencies": {
-    "@chrono/config": "workspace:*",
+    "@kalends/config": "workspace:*",
     "@types/node": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "eslint": "catalog:",

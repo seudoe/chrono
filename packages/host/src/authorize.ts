@@ -22,7 +22,7 @@ import {
   type OpsState,
   type Principal,
   type PrincipalState,
-} from '@chrono/core';
+} from '@kalends/core';
 import type { Db } from './db.js';
 import { parseDirectory } from './store.js';
 

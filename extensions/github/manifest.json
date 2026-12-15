@@ -1,13 +1,13 @@
 {
   "manifestVersion": 1,
-  "id": "chrono.github",
+  "id": "kalends.github",
   "displayName": "GitHub",
   "version": "1.0.0",
   "description": "Your GitHub issues, pull requests and reviews as tasks.",
   "icon": "assets/icon.png",
   "license": "UNLICENSED",
   "engines": {
-    "chrono": ">=0.0.0",
+    "kalends": ">=0.0.0",
     "api": "^1.0.0"
   },
   "main": "dist/extension.js",
@@ -44,25 +44,25 @@
   "activationEvents": [
     "onInstall",
     "onSettingChanged",
-    "onCommand:chrono.github.sync",
+    "onCommand:kalends.github.sync",
     "onJob:refresh",
-    "onCommand:chrono.github.signIn",
-    "onCommand:chrono.github.signOut"
+    "onCommand:kalends.github.signIn",
+    "onCommand:kalends.github.signOut"
   ],
   "contributes": {
     "commands": [
       {
-        "id": "chrono.github.signIn",
+        "id": "kalends.github.signIn",
         "category": "GitHub",
         "title": "Sign in"
       },
       {
-        "id": "chrono.github.sync",
+        "id": "kalends.github.sync",
         "category": "GitHub",
         "title": "Update now"
       },
       {
-        "id": "chrono.github.signOut",
+        "id": "kalends.github.signOut",
         "category": "GitHub",
         "title": "Sign out"
       }

@@ -2,7 +2,7 @@
  * An extension's settings, dynamic jobs and scheduled notifications. They live in `extension_kv`
  * under scopes that `storage.*` cannot name, so uninstall removes them with everything else.
  */
-import { err, ok } from '@chrono/core';
+import { err, ok } from '@kalends/core';
 import { extError, type ExtResult } from './errors.js';
 import type { Db } from './db.js';
 

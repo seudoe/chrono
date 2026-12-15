@@ -1,5 +1,5 @@
 {
-  "name": "@chrono/api-client",
+  "name": "@kalends/api-client",
   "version": "0.0.0",
   "description": "Typed backend client generated from the OpenAPI spec.",
   "private": true,
@@ -8,7 +8,7 @@
   "sideEffects": false,
   "exports": {
     ".": {
-      "@chrono/source": "./src/index.ts",
+      "@kalends/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
@@ -30,7 +30,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@chrono/config": "workspace:*",
+    "@kalends/config": "workspace:*",
     "@vitest/coverage-v8": "catalog:",
     "eslint": "catalog:",
     "tsup": "catalog:",

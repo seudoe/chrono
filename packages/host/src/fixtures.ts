@@ -20,7 +20,7 @@ import {
   type Operation,
   type Principal,
   type UserId,
-} from '@chrono/core';
+} from '@kalends/core';
 import { z } from 'zod';
 import { applyOperations, type PipelineDeps } from './pipeline.js';
 import { listDirectories } from './queries.js';

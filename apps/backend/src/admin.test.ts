@@ -3,7 +3,7 @@ import { startServer } from '../test/harness.js';
 
 let s: Awaited<ReturnType<typeof startServer>>;
 beforeAll(async () => {
-  s = await startServer({ CHRONO_ADMIN_EMAILS: 'Boss@Example.com, second@example.com' });
+  s = await startServer({ KALENDS_ADMIN_EMAILS: 'Boss@Example.com, second@example.com' });
 });
 afterAll(async () => {
   await s.stop();

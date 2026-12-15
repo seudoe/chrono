@@ -1,6 +1,6 @@
 /** What the assistant tab and the AI settings show (prompt 09 §8, §10). */
 import type { Preview } from '../data/assistantWrites.js';
-import type { Insight, InsightKind } from '@chrono/core';
+import type { Insight, InsightKind } from '@kalends/core';
 
 export type { Preview, PreviewRow } from '../data/assistantWrites.js';
 export type { AccessLevel, AiCapabilities } from '../data/assistantAccess.js';

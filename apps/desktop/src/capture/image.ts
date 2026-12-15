@@ -1,5 +1,5 @@
 /** Cuts, blacks out and re-encodes a picture before it leaves the device (prompt 10 §5). */
-import type { Box } from '@chrono/app/capture';
+import type { Box } from '@kalends/app/capture';
 
 export const MAX_EDGE = 2048;
 export const MAX_BYTES = 4 * 1024 * 1024;

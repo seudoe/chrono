@@ -1,6 +1,6 @@
-import { chronoVitestConfig } from '@chrono/config/vitest';
+import { kalendsVitestConfig } from '@kalends/config/vitest';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig(
-  chronoVitestConfig({ name: '@chrono/marketplace-web', environment: 'node' }),
+  kalendsVitestConfig({ name: '@kalends/marketplace-web', environment: 'node' }),
 );

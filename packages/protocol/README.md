@@ -1,10 +1,10 @@
-# @chrono/protocol
+# @kalends/protocol
 
 RPC message schemas shared by the SDK and the extension host.
 
 **Status:** scaffold only. Implemented by prompt 06 (`PROMPTS/`).
 
-**Published** to npm. Never depends on a private `@chrono/*` package at install time (decision J2).
+**Published** to npm. Never depends on a private `@kalends/*` package at install time (decision J2).
 
 ## Scripts
 

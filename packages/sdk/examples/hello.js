@@ -1,8 +1,8 @@
 // @ts-check
 // Plain JavaScript gets the same completions and checks through JSDoc.
-import { time } from '@chrono/sdk';
+import { time } from '@kalends/sdk';
 
-/** @param {import('@chrono/sdk').ExtensionContext} ctx */
+/** @param {import('@kalends/sdk').ExtensionContext} ctx */
 export function activate({ api, subscriptions }) {
   subscriptions.push(
     api.commands.register('example.hello.add', async () => {

@@ -1,6 +1,6 @@
 /** Reminders as operating system notifications, re-checked after sleep (prompt 04 §7). */
 import { Notification, powerMonitor } from 'electron';
-import { startAlerts as startShared, type AlertsController } from '@chrono/app/control/alerts';
+import { startAlerts as startShared, type AlertsController } from '@kalends/app/control/alerts';
 import type { DataClient } from './dataClient.js';
 
 export type { AlertsController };

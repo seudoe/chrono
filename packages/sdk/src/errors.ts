@@ -1,7 +1,7 @@
 /** Errors an extension can catch. Codes are stable and never renamed. */
-import type { RpcErrorCode } from '@chrono/protocol';
+import type { RpcErrorCode } from '@kalends/protocol';
 
-export type ChronoErrorCode = RpcErrorCode;
+export type KalendsErrorCode = RpcErrorCode;
 
 const RETRYABLE: ReadonlySet<string> = new Set([
   'RATE_LIMITED',
@@ -13,17 +13,17 @@ const RETRYABLE: ReadonlySet<string> = new Set([
 ]);
 
 /** Thrown by every `api.*` call that fails. */
-export class ChronoError extends Error {
+export class KalendsError extends Error {
   /** Stable machine-readable code, for example `CAPABILITY_MISSING`. */
-  readonly code: ChronoErrorCode;
+  readonly code: KalendsErrorCode;
   /** Extra detail: `capability`, `retryAfterMs`, `currentRevision`, `origin`. */
   readonly data: Readonly<Record<string, unknown>>;
   /** True when trying again later can succeed. */
   readonly retryable: boolean;
 
-  constructor(code: ChronoErrorCode, message: string, data: Record<string, unknown> = {}) {
+  constructor(code: KalendsErrorCode, message: string, data: Record<string, unknown> = {}) {
     super(message);
-    this.name = 'ChronoError';
+    this.name = 'KalendsError';
     this.code = code;
     this.data = data;
     this.retryable = RETRYABLE.has(code);
@@ -31,8 +31,8 @@ export class ChronoError extends Error {
 }
 
 /** Narrows an unknown error, optionally to one code. */
-export function isChronoError(error: unknown, code?: ChronoErrorCode): error is ChronoError {
-  return error instanceof ChronoError && (code === undefined || error.code === code);
+export function isKalendsError(error: unknown, code?: KalendsErrorCode): error is KalendsError {
+  return error instanceof KalendsError && (code === undefined || error.code === code);
 }
 
 /**
@@ -42,14 +42,14 @@ export function isChronoError(error: unknown, code?: ChronoErrorCode): error is 
  */
 export async function withRetry<T>(
   fn: () => Promise<T>,
-  options: { retries?: number; on?: readonly ChronoErrorCode[]; delayMs?: number } = {},
+  options: { retries?: number; on?: readonly KalendsErrorCode[]; delayMs?: number } = {},
 ): Promise<T> {
   const { retries = 2, on = ['RATE_LIMITED', 'NETWORK_TIMEOUT'], delayMs = 1000 } = options;
   for (let attempt = 0; ; attempt++) {
     try {
       return await fn();
     } catch (e) {
-      if (attempt >= retries || !isChronoError(e) || !on.includes(e.code)) throw e;
+      if (attempt >= retries || !isKalendsError(e) || !on.includes(e.code)) throw e;
       const wait = e.data.retryAfterMs;
       await new Promise((r) => setTimeout(r, typeof wait === 'number' ? wait : delayMs));
     }

@@ -13,10 +13,10 @@ import {
   type Principal,
   type Result,
   type UndoConflict,
-} from '@chrono/core';
-import type { Db } from '@chrono/host/db';
-import { applyOperations, type Applied, type PipelineDeps } from '@chrono/host/pipeline';
-import { loadState, newTouched, touch } from '@chrono/host/store';
+} from '@kalends/core';
+import type { Db } from '@kalends/host/db';
+import { applyOperations, type Applied, type PipelineDeps } from '@kalends/host/pipeline';
+import { loadState, newTouched, touch } from '@kalends/host/store';
 
 const UNDO_WINDOW_MS = 24 * 3600_000;
 

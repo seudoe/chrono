@@ -11,7 +11,7 @@ import {
   KeyboardShortcut,
   TitleBar,
   type EditorTab,
-} from '@chrono/ui-kit';
+} from '@kalends/ui-kit';
 import { HOME, keepLoaded } from '../layout/tabs.js';
 import { api, unwrap } from './api.js';
 import { CalendarView } from './CalendarView.js';

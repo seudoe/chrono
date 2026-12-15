@@ -1,5 +1,5 @@
 {
-  "name": "@chrono/desktop",
+  "name": "@kalends/desktop",
   "version": "0.0.0",
   "description": "Electron desktop app.",
   "private": true,
@@ -8,7 +8,7 @@
   "sideEffects": false,
   "exports": {
     ".": {
-      "@chrono/source": "./src/index.ts",
+      "@kalends/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
@@ -31,15 +31,15 @@
     "package": "pnpm run build && node scripts/package.mjs",
     "package:dir": "pnpm run build && node scripts/package.mjs --dir",
     "e2e": "node e2e/smoke.mjs",
-    "perf": "CHRONO_PERF=1 vitest run src/data/perf.test.ts",
+    "perf": "KALENDS_PERF=1 vitest run src/data/perf.test.ts",
     "spike:sdb": "electron scripts/spike-sdb.cjs"
   },
   "dependencies": {
-    "@chrono/config": "workspace:*",
-    "@chrono/core": "workspace:*",
-    "@chrono/ui-kit": "workspace:*",
-    "@chrono/db": "workspace:*",
-    "@chrono/protocol": "workspace:*",
+    "@kalends/config": "workspace:*",
+    "@kalends/core": "workspace:*",
+    "@kalends/ui-kit": "workspace:*",
+    "@kalends/db": "workspace:*",
+    "@kalends/protocol": "workspace:*",
     "@tanstack/react-query": "catalog:",
     "chrono-node": "catalog:",
     "drizzle-orm": "catalog:",
@@ -50,14 +50,14 @@
     "electron-updater": "catalog:",
     "intl-messageformat": "catalog:",
     "zustand": "catalog:",
-    "@chrono/sync": "workspace:*",
-    "@chrono/api-client": "workspace:*",
-    "@chrono/ai": "workspace:*",
-    "@chrono/host": "workspace:*",
-    "@chrono/app": "workspace:*"
+    "@kalends/sync": "workspace:*",
+    "@kalends/api-client": "workspace:*",
+    "@kalends/ai": "workspace:*",
+    "@kalends/host": "workspace:*",
+    "@kalends/app": "workspace:*"
   },
   "devDependencies": {
-    "@chrono/cli": "workspace:*",
+    "@kalends/cli": "workspace:*",
     "@types/node": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "eslint": "catalog:",
@@ -71,7 +71,7 @@
     "@vitejs/plugin-react": "catalog:",
     "@electron/fuses": "catalog:",
     "electron-builder": "catalog:",
-    "@chrono/sdk": "workspace:*"
+    "@kalends/sdk": "workspace:*"
   },
   "main": "dist/main/index.cjs"
 }

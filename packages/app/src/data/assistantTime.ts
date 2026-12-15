@@ -10,7 +10,7 @@ import {
   type Instant,
   type ItemTemporal,
   type PlainDate,
-} from '@chrono/core';
+} from '@kalends/core';
 
 export type When =
   | { readonly kind: 'date'; readonly date: PlainDate }

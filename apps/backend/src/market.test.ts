@@ -62,16 +62,16 @@ interface Detail {
 }
 
 describe('marketplace', () => {
-  it('lets one account claim one name, and keeps "chrono" for admins', async () => {
+  it('lets one account claim one name, and keeps "kalends" for admins', async () => {
     const { market } = s.server.deps;
     const person = (userId: string, isAdmin = false) => ({ userId, isAdmin });
     const other = 'another-developer';
-    await expect(market.claim(person(devId), 'chrono')).rejects.toThrow('reserved');
+    await expect(market.claim(person(devId), 'kalends')).rejects.toThrow('reserved');
     await expect(market.claim(person(devId), 'No Spaces')).rejects.toThrow('small letters');
     await market.claim(person(devId), 'acme');
     await expect(market.claim(person(devId), 'second')).rejects.toThrow('already');
     await expect(market.claim(person(other), 'acme')).rejects.toThrow('taken');
-    await market.claim(person('an-admin', true), 'chrono');
+    await market.claim(person('an-admin', true), 'kalends');
     token = await market.newPublishToken(devId);
   });
 

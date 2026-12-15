@@ -2,10 +2,10 @@
  * Runs captures from "here is a picture or some text" to items in the calendar (prompt 10 §6–§8).
  * Nothing is added without a click, and nothing here writes to a log.
  */
-import { captureMessage } from '@chrono/ai';
-import { CAPTURE_JSON_SCHEMA, Temporal, type IanaZone, type Instant } from '@chrono/core';
-import { ApiError, type ApiClient } from '@chrono/api-client';
-import type { Review } from '@chrono/app/data/captureData';
+import { captureMessage } from '@kalends/ai';
+import { CAPTURE_JSON_SCHEMA, Temporal, type IanaZone, type Instant } from '@kalends/core';
+import { ApiError, type ApiClient } from '@kalends/api-client';
+import type { Review } from '@kalends/app/data/captureData';
 import type {
   CaptureSettings,
   CaptureState,
@@ -16,8 +16,8 @@ import type {
   CardView,
   FolderOption,
   ReviewEntry,
-} from '@chrono/app/capture';
-import type { IpcResult } from '@chrono/app/ipc/define';
+} from '@kalends/app/capture';
+import type { IpcResult } from '@kalends/app/ipc/define';
 import type { CaptureQueue, CaptureRequest } from './queue.js';
 import type { CaptureStore } from './store.js';
 

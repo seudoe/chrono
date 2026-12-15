@@ -3,11 +3,11 @@
  * Package dependency boundaries (prompt 01 §3 table, ADR 0002). Run: pnpm check:boundaries.
  *
  * Every row of the table in prompt 01 §3 is one entry in RULES below. Each entry lists:
- *   workspace: the @chrono packages the package may import (everything else is forbidden)
+ *   workspace: the @kalends packages the package may import (everything else is forbidden)
  *   external:  'any', or the only third-party packages it may import
  *   forbidExternal: third-party packages it must never import (when external is 'any')
  *   builtins:  whether Node built-ins are allowed
- * `@chrono/config` (brand tokens, redaction) is allowed everywhere: it is the floor every package
+ * `@kalends/config` (brand tokens, redaction) is allowed everywhere: it is the floor every package
  * stands on, and it is itself pure.
  *
  * Test files and tool config files are excluded: tests run in Node and may use dev tooling.
@@ -161,9 +161,9 @@ const RULES = [
     builtins: true,
   },
   {
-    name: 'create-chrono-extension',
-    from: '^packages/create-chrono-extension/',
-    workspace: ['create-chrono-extension', 'protocol', 'config'],
+    name: 'create-kalends-extension',
+    from: '^packages/create-kalends-extension/',
+    workspace: ['create-kalends-extension', 'protocol', 'config'],
     external: 'any',
     forbidExternal: [...ELECTRON, ...REACT],
     builtins: true,
@@ -243,7 +243,7 @@ forbidden.push(
   },
   {
     name: 'extensions: public SDK only',
-    comment: 'First-party extensions are built only with @chrono/sdk (prompt 01 §3, prompt 11).',
+    comment: 'First-party extensions are built only with @kalends/sdk (prompt 01 §3, prompt 11).',
     severity: 'error',
     from: { path: '^extensions/([^/]+)/' },
     to: { path: '^(?:packages|apps|extensions)/', pathNot: ['^packages/sdk/', '^extensions/$1/'] },
@@ -303,7 +303,7 @@ module.exports = {
     combinedDependencies: false,
     enhancedResolveOptions: {
       exportsFields: ['exports'],
-      conditionNames: ['@chrono/source', 'import', 'types', 'default'],
+      conditionNames: ['@kalends/source', 'import', 'types', 'default'],
       mainFields: ['module', 'main', 'types'],
       extensions: ['.ts', '.tsx', '.js', '.mjs', '.json'],
     },

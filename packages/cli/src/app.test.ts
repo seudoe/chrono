@@ -51,7 +51,7 @@ describe('finding the app', () => {
     const { root, app } = withApp();
     const base = { env: {}, from: root, home: root };
     expect(locateApp({ ...base, flag: app }).path).toBe(app);
-    expect(locateApp({ ...base, env: { CHRONO_APP_PATH: app } }).kind).toBe('installed');
+    expect(locateApp({ ...base, env: { KALENDS_APP_PATH: app } }).kind).toBe('installed');
     expect(locateApp({ ...base, configured: 'fake/Kalends.exe' }).path).toBe(app);
     expect(() => locateApp({ ...base, flag: 'nowhere' })).toThrow('no Kalends app');
   });
@@ -80,7 +80,7 @@ describe('finding the app', () => {
     };
     expect(() => {
       checkVersion(app, '^1.0.0');
-    }).toThrow('engines.chrono');
+    }).toThrow('engines.kalends');
     expect(() => {
       checkVersion(app, '>=0.0.0');
     }).not.toThrow();
@@ -92,8 +92,8 @@ describe('commands that use the app', () => {
     const { root, app } = withApp();
     const ran = await run(root, ['dev', '--app', app, '--clean-profile']);
     expect(ran.err).toBe('');
-    expect(ran.out).toContain('[chrono] build started');
-    expect(ran.out).toContain('[chrono] build finished with 0 errors');
+    expect(ran.out).toContain('[kalends] build started');
+    expect(ran.out).toContain('[kalends] build finished with 0 errors');
     expect(ran.launched[0]).toEqual([
       `--extensionDevelopmentPath=${root}`,
       '--profile=dev',
@@ -129,7 +129,7 @@ describe('commands that use the app', () => {
     const doctor = await run(root, ['doctor', '--app', app]);
     server.close();
     expect(doctor.out).toContain('FIX  Port 9333 is free');
-    expect(doctor.out).toContain('FIX  @chrono/test is not installed');
+    expect(doctor.out).toContain('FIX  @kalends/test is not installed');
     expect(doctor.code).toBe(1);
   });
 

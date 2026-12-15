@@ -14,6 +14,6 @@ What an extension cannot do, and why:
 - List every server in `network.origins`, and say in `privacy.transmits` what you send there.
 - Ask only for what you use. Put the rest in `capabilities.optional` and call
   `api.permissions.request` at the moment you need it.
-- Keep secrets in `api.secrets`, never in `storage` or in the package. `chrono package` refuses
+- Keep secrets in `api.secrets`, never in `storage` or in the package. `kalends package` refuses
   files that look like they contain a key.
 - Notifications are rate-limited, and a user who is annoyed turns the whole extension off.

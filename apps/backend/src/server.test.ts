@@ -1,6 +1,6 @@
-import { ProviderError, type AiProvider } from '@chrono/ai';
-import type { Item } from '@chrono/core';
-import type { PullPage, PushResult } from '@chrono/sync';
+import { ProviderError, type AiProvider } from '@kalends/ai';
+import type { Item } from '@kalends/core';
+import type { PullPage, PushResult } from '@kalends/sync';
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -134,7 +134,7 @@ describe('sync', () => {
     const b = await s.signIn('twin@example.com', 'B');
     const source = {
       kind: 'extension',
-      extensionId: 'chrono.leetcode',
+      extensionId: 'kalends.leetcode',
       externalId: 'lc-1',
     } as Item['source'];
     const first = item({ source });
@@ -405,13 +405,13 @@ describe('AI gateway', () => {
   it('takes the first of a list in GROQ_API_KEYS', () => {
     const config = loadConfig({
       GROQ_API_KEYS: ' a , b',
-      CHRONO_DATA_DIR: join(tmpdir(), 'chrono-config'),
+      KALENDS_DATA_DIR: join(tmpdir(), 'kalends-config'),
     });
     expect(config.GROQ_API_KEY).toBe('a');
   });
 
   it('refuses a list of keys', () => {
-    expect(() => loadConfig({ GROQ_API_KEY: 'a,b', CHRONO_DATA_DIR: 'unused' })).toThrow(
+    expect(() => loadConfig({ GROQ_API_KEY: 'a,b', KALENDS_DATA_DIR: 'unused' })).toThrow(
       /does not rotate/,
     );
   });

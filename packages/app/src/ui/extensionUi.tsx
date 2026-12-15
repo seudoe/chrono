@@ -4,8 +4,8 @@
  */
 import { useEffect, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Button, Dialog, JsonSchemaForm, type JsonSchemaFormProps } from '@chrono/ui-kit';
-import { CAPABILITY_INFO, type Capability } from '@chrono/protocol';
+import { Button, Dialog, JsonSchemaForm, type JsonSchemaFormProps } from '@kalends/ui-kit';
+import { CAPABILITY_INFO, type Capability } from '@kalends/protocol';
 import type { ExtensionPromptDto, ExtensionUiDto, ExtensionUiEvent } from '../ipc/index.js';
 import { api, unwrap } from './api.js';
 import { attempt, notify } from './actions.js';

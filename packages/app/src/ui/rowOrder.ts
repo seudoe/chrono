@@ -1,5 +1,5 @@
 /** The order of items inside a directory: by date, then time, then name. */
-import type { PlainDate } from '@chrono/core';
+import type { PlainDate } from '@kalends/core';
 import type { ItemRow } from '../ipc/index.js';
 
 type Dated = Pick<ItemRow, 'title' | 'startMs' | 'startDate'>;

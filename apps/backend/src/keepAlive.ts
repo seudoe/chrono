@@ -10,10 +10,10 @@ const TIMEOUT_MS = 30_000;
 
 /** Returns what stops it. Zero minutes, or a server only this computer can reach, does nothing. */
 export function keepAlive(
-  config: { publicUrl: string; localOnly: boolean; CHRONO_KEEP_ALIVE_MINUTES: number },
+  config: { publicUrl: string; localOnly: boolean; KALENDS_KEEP_ALIVE_MINUTES: number },
   get: Get = fetch,
 ): () => void {
-  const minutes = config.CHRONO_KEEP_ALIVE_MINUTES;
+  const minutes = config.KALENDS_KEEP_ALIVE_MINUTES;
   if (config.localOnly || minutes === 0) return () => undefined;
   const url = new URL('/v1/health', config.publicUrl).href;
   const ping = async (): Promise<void> => {

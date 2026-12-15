@@ -2,15 +2,15 @@
 
 # Lint rules
 
-`@chrono/eslint-plugin`. `configs.recommended` turns all of them on.
+`@kalends/eslint-plugin`. `configs.recommended` turns all of them on.
 
-| Rule                               | Level | What it catches                                   |
-| ---------------------------------- | ----- | ------------------------------------------------- |
-| `chrono/no-node-builtins`          | error | Extensions run in a sandbox without Node.js       |
-| `chrono/no-dynamic-code`           | error | The sandbox blocks code built from text           |
-| `chrono/no-raw-network`            | error | Network requests go through ctx.api.network       |
-| `chrono/declared-commands`         | error | Registered commands must be in the manifest       |
-| `chrono/declared-origins`          | error | Requests may only go to addresses in the manifest |
-| `chrono/no-await-in-activate-loop` | warn  | Slow activate() makes the app stop the extension  |
-| `chrono/dispose-subscriptions`     | warn  | Keep what listeners return, so they are removed   |
-| `chrono/prefer-upsert-external-id` | warn  | Imports should be safe to run twice               |
+| Rule                                | Level | What it catches                                   |
+| ----------------------------------- | ----- | ------------------------------------------------- |
+| `kalends/no-node-builtins`          | error | Extensions run in a sandbox without Node.js       |
+| `kalends/no-dynamic-code`           | error | The sandbox blocks code built from text           |
+| `kalends/no-raw-network`            | error | Network requests go through ctx.api.network       |
+| `kalends/declared-commands`         | error | Registered commands must be in the manifest       |
+| `kalends/declared-origins`          | error | Requests may only go to addresses in the manifest |
+| `kalends/no-await-in-activate-loop` | warn  | Slow activate() makes the app stop the extension  |
+| `kalends/dispose-subscriptions`     | warn  | Keep what listeners return, so they are removed   |
+| `kalends/prefer-upsert-external-id` | warn  | Imports should be safe to run twice               |

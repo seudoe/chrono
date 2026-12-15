@@ -4,15 +4,15 @@
  */
 import { useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Button, InlineMessage, Tabs } from '@chrono/ui-kit';
+import { Button, InlineMessage, Tabs } from '@kalends/ui-kit';
 import {
   aboutOf,
   CAPABILITY_INFO,
   ManifestSchema,
   type Capability,
   type ExtensionAbout,
-} from '@chrono/protocol';
-import type { MarketDetail } from '@chrono/api-client';
+} from '@kalends/protocol';
+import type { MarketDetail } from '@kalends/api-client';
 import type { ExtensionInfoDto } from '../ipc/index.js';
 import { api, unwrap } from './api.js';
 import { attempt, notify } from './actions.js';

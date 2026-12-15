@@ -4,7 +4,7 @@ import {
   type AlertId,
   type IanaZone,
   type ItemId,
-} from '@chrono/core';
+} from '@kalends/core';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';

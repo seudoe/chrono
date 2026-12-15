@@ -3,7 +3,7 @@
  * a dependency is found too, and its source map points back at the original file and line.
  */
 import { TraceMap, originalPositionFor } from '@jridgewell/trace-mapping';
-import { METHODS, wildcardMatches, type Manifest } from '@chrono/protocol';
+import { METHODS, wildcardMatches, type Manifest } from '@kalends/protocol';
 import { parse, type Node } from 'acorn';
 import { full } from 'acorn-walk';
 import { analyze } from 'eslint-scope';
@@ -51,7 +51,7 @@ function chain(node: Loose | undefined): string[] {
 
 /** Code that is not the author's to fix: the SDK itself. */
 const isSdk = (file: string): boolean =>
-  /(^|\/)(@chrono\/sdk|packages\/(sdk|protocol|core))\//.test(file) || file === 'chrono-entry.js';
+  /(^|\/)(@kalends\/sdk|packages\/(sdk|protocol|core))\//.test(file) || file === 'kalends-entry.js';
 const isDependency = (file: string): boolean => file.includes('node_modules/');
 
 export interface BundleFacts {
@@ -74,7 +74,10 @@ export function checkBundle(code: string, map: string, manifest: Manifest): Bund
       line: node.loc?.start.line ?? 1,
       column: node.loc?.start.column ?? 0,
     });
-    return { file: (at.source ?? 'chrono-entry.js').replace(/^(\.\.\/)+/, ''), line: at.line ?? 1 };
+    return {
+      file: (at.source ?? 'kalends-entry.js').replace(/^(\.\.\/)+/, ''),
+      line: at.line ?? 1,
+    };
   };
   const report = (
     node: Loose,

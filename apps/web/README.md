@@ -1,7 +1,7 @@
-# @chrono/web
+# @kalends/web
 
 Kalends in the browser: the same screens, data rules and extension runtime as the desktop app
-(`@chrono/app`), served by the Kalends server.
+(`@kalends/app`), served by the Kalends server.
 
 ## Run it
 

@@ -3,8 +3,8 @@
   "id": "attack.sdk",
   "displayName": "SDK probe",
   "version": "1.0.0",
-  "description": "Built with @chrono/sdk and run in the real host.",
-  "engines": { "chrono": "^1.0.0", "api": "^1.0.0" },
+  "description": "Built with @kalends/sdk and run in the real host.",
+  "engines": { "kalends": "^1.0.0", "api": "^1.0.0" },
   "main": "dist/extension.js",
   "platforms": ["desktop"],
   "capabilities": {

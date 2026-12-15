@@ -3,6 +3,6 @@ import { PACKAGE_NAME } from './index.js';
 
 describe('interop', () => {
   it('exports its package name', () => {
-    expect(PACKAGE_NAME).toBe('@chrono/interop');
+    expect(PACKAGE_NAME).toBe('@kalends/interop');
   });
 });

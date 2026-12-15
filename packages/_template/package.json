@@ -1,5 +1,5 @@
 {
-  "name": "@chrono/template",
+  "name": "@kalends/template",
   "version": "0.0.0",
   "description": "Copy this folder to add a package (see CONTRIBUTING.md).",
   "private": true,
@@ -8,7 +8,7 @@
   "sideEffects": false,
   "exports": {
     ".": {
-      "@chrono/source": "./src/index.ts",
+      "@kalends/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
@@ -27,7 +27,7 @@
     "clean": "node ../../tools/scripts/rm.mjs dist coverage .turbo"
   },
   "dependencies": {
-    "@chrono/config": "workspace:*"
+    "@kalends/config": "workspace:*"
   },
   "devDependencies": {
     "@vitest/coverage-v8": "catalog:",

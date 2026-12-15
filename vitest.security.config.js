@@ -8,8 +8,8 @@ import { defaultClientConditions, defaultServerConditions } from 'vite';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
-  resolve: { conditions: ['@chrono/source', ...defaultClientConditions] },
-  ssr: { resolve: { conditions: ['@chrono/source', ...defaultServerConditions] } },
+  resolve: { conditions: ['@kalends/source', ...defaultClientConditions] },
+  ssr: { resolve: { conditions: ['@kalends/source', ...defaultServerConditions] } },
   test: {
     name: '@security',
     include: [

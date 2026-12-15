@@ -1,4 +1,4 @@
-# @chrono/interop
+# @kalends/interop
 
 ICS / CSV / native JSON codecs.
 

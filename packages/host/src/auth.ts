@@ -7,8 +7,8 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { err, ok } from '@chrono/core';
-import type { Manifest } from '@chrono/protocol';
+import { err, ok } from '@kalends/core';
+import type { Manifest } from '@kalends/protocol';
 import { extError, type ExtResult } from './errors.js';
 
 export type AuthProvider = Manifest['contributes']['authProviders'][number];

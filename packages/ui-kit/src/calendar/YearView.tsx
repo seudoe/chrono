@@ -1,4 +1,4 @@
-import { dateInZone, instantFromEpochMs, type PlainDate } from '@chrono/core';
+import { dateInZone, instantFromEpochMs, type PlainDate } from '@kalends/core';
 import { type ReactNode, useRef, useState } from 'react';
 import { makeDate, yearOf } from './dates.js';
 import { MiniMonth } from './MiniMonth.js';

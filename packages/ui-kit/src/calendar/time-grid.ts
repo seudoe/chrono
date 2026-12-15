@@ -5,7 +5,7 @@ import {
   localToInstant,
   type PlainDate,
   toZoned,
-} from '@chrono/core';
+} from '@kalends/core';
 import { plusDays } from './dates.js';
 import type { LaneBar } from './layout/all-day.js';
 import type { TimedOverflow, TimedSegment } from './layout/timed.js';

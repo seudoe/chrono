@@ -1,4 +1,4 @@
-import type { Priority, SemanticType } from '@chrono/core';
+import type { Priority, SemanticType } from '@kalends/core';
 import type { IconName } from '../icons/Icon.js';
 import type { ItemColorId } from '../tokens/tokens.generated.js';
 

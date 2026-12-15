@@ -1,4 +1,4 @@
-import type { Directory, DirectoryId } from '@chrono/core';
+import type { Directory, DirectoryId } from '@kalends/core';
 import { describe, expect, it } from 'vitest';
 import { directoryOptions, isValidDirectoryName } from './directory-model.js';
 

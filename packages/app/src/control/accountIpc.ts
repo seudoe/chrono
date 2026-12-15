@@ -61,7 +61,7 @@ async function answer(
       return await server.layoutPut(p.layout);
     }
     case 'account.exportData':
-      return { saved: await saveFile('chrono-account.json', await account.exportAccount()) };
+      return { saved: await saveFile('kalends-account.json', await account.exportAccount()) };
     case 'account.deleteAccount':
       await account.deleteAccount(p.confirmEmail);
       return {};

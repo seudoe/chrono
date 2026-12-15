@@ -21,7 +21,7 @@
         }
         window.addEventListener('message', function (e) {
           var d = e.data;
-          if (started || e.source !== window.parent || !d || d.type !== 'chrono-ext-port') return;
+          if (started || e.source !== window.parent || !d || d.type !== 'kalends-ext-port') return;
           var port = e.ports[0];
           if (!port) return;
           started = true;

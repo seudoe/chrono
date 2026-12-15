@@ -279,7 +279,7 @@ export function createApiClient(options: ClientOptions) {
     removeDevice: (id: string, wipe: boolean) =>
       done('DELETE', `/v1/devices/${encodeURIComponent(id)}?wipe=${String(wipe)}`),
 
-    /** The sync answers are typed by the caller (`@chrono/sync`), which validates entities. */
+    /** The sync answers are typed by the caller (`@kalends/sync`), which validates entities. */
     push: async (ops: readonly unknown[]): Promise<unknown[]> =>
       (await json(z.object({ results: z.array(z.unknown()) }), 'POST', '/v1/sync/push', { ops }))
         .results,

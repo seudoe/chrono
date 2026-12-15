@@ -1,4 +1,4 @@
-# Chrono — progress log
+# Kalends — progress log
 
 Living log of what is built, what broke, and how it was fixed. Update it at the end of every
 component (and when something notable happens mid-way). Newest component last.
@@ -8,7 +8,7 @@ component (and when something notable happens mid-way). Newest component last.
 - **Prompts:** `../PROMPTS/01-…` to `10-…`, one per component.
 - **Commits:** Conventional Commits, one per verified step (`git log --oneline`).
 
-## What Chrono is
+## What Kalends is
 
 An **extension-based calendar**. The core app knows about items (events, tasks, deadlines,
 reminders, logs, calendar periods), directories, sharing and recurrence. Everything else
@@ -18,12 +18,12 @@ built on a public SDK.
 ```
 apps/        desktop (Electron), web, backend, marketplace-web, mobile
 packages/    core (domain library), interop (ICS/CSV/JSON), protocol, sdk, sync, db, ui-kit,
-             ai, api-client, cli, create-chrono-extension, eslint-plugin, test, config, _template
+             ai, api-client, cli, create-kalends-extension, eslint-plugin, test, config, _template
 extensions/  github, codeforces, indian-holidays (first-party)
 tools/       repo scripts + golden test generators (never shipped)
 ```
 
-`@chrono/core` is the heart: pure TypeScript, no I/O, runs in Node, Electron and browsers.
+`@kalends/core` is the heart: pure TypeScript, no I/O, runs in Node, Electron and browsers.
 Every other package builds on it.
 
 ## Status at a glance
@@ -64,13 +64,13 @@ and published packages are checked as real npm installs.
 - **Workspace:** pnpm 12 (install policy in `pnpm-workspace.yaml`, versions pinned through the
   catalog), turbo 2, TypeScript 6.0.3 strict (`tsconfig.base.json`), Node `.nvmrc` 26.14.0
   (engines also accept 24.11+).
-- **Source resolution:** each package exports an `@chrono/source` condition pointing at
+- **Source resolution:** each package exports an `@kalends/source` condition pointing at
   `src/index.ts`. tsconfig `customConditions` and vitest use it, so nothing needs building first.
   `publishConfig.exports` removes it for npm.
-- **`@chrono/config`:**
+- **`@kalends/config`:**
   - brand tokens
-  - shared ESLint config (`chronoEslintConfig`)
-  - vitest preset (`chronoVitestConfig`, with coverage thresholds)
+  - shared ESLint config (`kalendsEslintConfig`)
+  - vitest preset (`kalendsVitestConfig`, with coverage thresholds)
   - tsconfig presets (lib, node, react, electron-main)
   - redaction helpers for logs/secrets, a console logger, env loading (`loadConfig`)
 - **Lint rules:**
@@ -89,7 +89,7 @@ and published packages are checked as real npm installs.
 
 - **Checks:**
   - `check:browser`: browser packages bundle without Node built-ins
-  - `check:published`: sdk/protocol/test/cli/eslint-plugin/create-chrono-extension are packed,
+  - `check:published`: sdk/protocol/test/cli/eslint-plugin/create-kalends-extension are packed,
     installed standalone, imported and type-checked
 - **Git hooks:** lefthook pre-commit (prettier + lint) and commit-msg (commitlint), plus
   changesets.
@@ -105,11 +105,11 @@ and published packages are checked as real npm installs.
 | `jsx-no-literals` flagged `src` attributes                                                                                                | `ignoreProps: true` plus a `no-restricted-syntax` rule just for literal `aria-label`/`alt`/`title`/`placeholder`/`label`. Preset spreads moved before `files`.              |
 | ESLint `lintText` on virtual probe files failed                                                                                           | `allowDefaultProject` with an absolute `defaultProject`. The probe tsconfig needed at least one real input file.                                                            |
 | Coverage failed on `bin.ts` entry files                                                                                                   | Logic moved to `main.ts` (tested). `bin.ts` and `index.ts` (re-exports only) excluded from coverage, so no logic may live in `index.ts`.                                    |
-| tsup `.d.ts` didn't inline `@chrono/core` types into published packages                                                                   | Added a top-level `"types"` field to every library package (N-J2 bundling).                                                                                                 |
+| tsup `.d.ts` didn't inline `@kalends/core` types into published packages                                                                  | Added a top-level `"types"` field to every library package (N-J2 bundling).                                                                                                 |
 | dependency-cruiser: `extensionAlias` rejected; "unsafe regex" error                                                                       | Removed the option; rewrote the regex without nested quantifiers.                                                                                                           |
 | Excluding `node_modules` in depcruise **silently disabled every third-party rule**                                                        | Stopped excluding it, and added the self-test so a dead rule can never pass again.                                                                                          |
 | `check-published` printed a DEP0190 warning                                                                                               | Spawn a pre-quoted command string with `shell: true`.                                                                                                                       |
-| `npm create chrono-extension` needs an unscoped name                                                                                      | Package is `create-chrono-extension`, the one exception to `@chrono/*` (N2).                                                                                                |
+| `npm create kalends-extension` needs an unscoped name                                                                                     | Package is `create-kalends-extension`, the one exception to `@kalends/*` (N2).                                                                                              |
 | **`pnpm test:security` never ran:** the script named `vitest.security.config.ts`, the file is `.js` (found during 02, fixed in `e05af25`) | Script and comment fixed. 6 security tests now run in CI. Earlier "all green" reports did not include this step.                                                            |
 | `pnpm ci` runs pnpm's built-in clean install, not our script                                                                              | Use `pnpm run ci`.                                                                                                                                                          |
 
@@ -227,7 +227,7 @@ so a calendar computes identically everywhere:
 | **Benchmarks failed badly:** 7 ms for a daily year (budget 2), the 5 000-series month timed out after 120 s                     | Profiled with `--cpu-prof`, then fixed in steps:<br>• instants formatted/parsed with civil math instead of Temporal<br>• a memo of zone offset intervals<br>• no string re-parsing in the sort comparator<br>• month scans test only the listed days<br>• weekly days placed directly<br>• rule texts cached<br>• no Map lookup when there are no exceptions<br>• `seek` stops stepping back an extra period<br>• the engine became a class (no closures per series)<br>Result: 0.14 ms and ~38 ms. |
 | vitest 5 removed the global `bench()`                                                                                           | Use the `bench` test-context fixture; files must match `benchmark.include` and run via `vitest bench`.                                                                                                                                                                                                                                                                                                                                                                                              |
 | Same code measured 35–80 ms run-to-run **inside the vitest worker** (V8 pretenuring/GC there), so a threshold on it would flake | The gate is `bench/budgets.mjs`: median on the built `dist` in a fresh Node process. vitest bench is kept for reports (N16, PROPOSED).                                                                                                                                                                                                                                                                                                                                                              |
-| Benchmarking the TS source under vitest was ~3× slower than the bundle (module transform overhead)                              | Benchmarks import `@chrono/core` resolved to `dist`, which is what ships.                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Benchmarking the TS source under vitest was ~3× slower than the bundle (module transform overhead)                              | Benchmarks import `@kalends/core` resolved to `dist`, which is what ships.                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | depcruise flagged `vitest.bench.config.ts`; widening the regex hit its "unsafe regex" guard                                     | Excluded `bench/` and named `vitest.bench.config` explicitly.                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | Python edits on Windows: cp1252 decoding of UTF-8 files (`§`) and CRLF writes                                                   | Always `encoding='utf-8', newline='\n'`; git normalizes LF.                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 
@@ -272,7 +272,7 @@ keyboard contract. Each story runs under axe in four modes.
 - `build-tokens.ts` generates CSS variables (`data-theme`, `data-density`,
   `prefers-contrast: more`, `forced-colors`), TS constants, the extension theme and
   `docs/dev/theming.md`. `check-contrast.ts` gates **1 260/1 260** pairs at WCAG 2.2 AA.
-- `ChronoProvider` (theme preference incl. system, density, locale, messages) and the `t()`
+- `KalendsProvider` (theme preference incl. system, density, locale, messages) and the `t()`
   translator (ICU via `intl-messageformat`).
 - Storybook 11 with the a11y and vitest addons. 4 browser projects in vitest
   (`stories:<theme>-<density>`) plus a jsdom `unit` project.
@@ -459,7 +459,7 @@ and the budget was not loosened.
   320px. The second found a schedule-row overflow, fixed in `a987ef1`.
 - Visual regression (`6f44313`, `9b589a8`): every story is screenshotted in all four
   theme/density modes and compared with committed win32 Chromium baselines (344 PNGs).
-  `pnpm --filter @chrono/ui-kit test:visual:update` accepts reviewed diffs (N37, PROPOSED).
+  `pnpm --filter @kalends/ui-kit test:visual:update` accepts reviewed diffs (N37, PROPOSED).
 - A README for every component folder, with anatomy, states, keyboard and tokens (`6d1b6af`).
 
 ### Errors hit and how they were fixed (03, milestones 8–9)
@@ -485,13 +485,13 @@ An Electron app that makes everything below it usable: a sandboxed React rendere
 TanStack Query, Zustand), a thin main process (window, tray, scheduler, dialogs, updater), and a
 data `utilityProcess` that owns the libSQL database and the core reducers. The renderer never
 touches Node or the database. Every call is a zod-typed contract method that main verifies
-(sender and params) and forwards; committed changes come back as `chrono:change` events, so
+(sender and params) and forwards; committed changes come back as `kalends:change` events, so
 nothing polls.
 
 ### Done
 
 - **1 Skeleton** (`e344e24`): hardened window (sandbox, context isolation, CSP, navigation and
-  permission lockdown), `chrono-app://app` scheme, generated preload bindings, tray, single
+  permission lockdown), `kalends-app://app` scheme, generated preload bindings, tray, single
   instance, renderer released after 2 minutes hidden.
 - **2 Data service** (`f2e25f8`): schema and migrations, operation pipeline with oplog and
   outbox, undo and redo, FTS5 search, windows with recurrence expansion, counters, trash, backups.
@@ -508,7 +508,7 @@ nothing polls.
 - **8 Alerts** (`ec03cc1`): scheduler in main (48 h horizon, 24 h look-back, one timer plus a
   1-minute drift check, `powerMonitor` and change triggers), dedupe through `fired_alerts`,
   quiet hours and pause, OS notifications, in-app notification centre with snooze.
-- **9 Import and export** (`8ceb425`): Chrono JSON (round-trips, fresh ids, snapshot first) and
+- **9 Import and export** (`8ceb425`): Kalends JSON (round-trips, fresh ids, snapshot first) and
   iCalendar export, with open and save dialogs in main.
 - **10 Settings** (`d55601d`): schema-driven settings form, shortcut overrides with clash
   warnings, first-run dialog, native title-bar colours follow the theme.
@@ -541,11 +541,11 @@ nothing polls.
 - **`pnpm dev:app` (auto rebuild and restart).** How it is configured: `apps/desktop/scripts/dev.mjs`, registered as
   the `dev:app` script in `apps/desktop/package.json`. It (1) runs one full `pnpm run build` so Electron never starts
   on stale output; (2) starts `tsup --watch` (main, preload, data service) and `vite build --watch` (renderer; the
-  vite config resolves workspace packages through the `@chrono/source` condition, so edits in `ui-kit` and `core`
+  vite config resolves workspace packages through the `@kalends/source` condition, so edits in `ui-kit` and `core`
   rebuild too); (3) watches `apps/desktop/dist` recursively and, once it has been quiet for 900 ms, kills Electron
   and starts it again with `--profile=dev` (extra arguments after `--` are forwarded, `--profile=x` overrides).
-  Close any other Chrono instance first: the single-instance lock is shared. Why a restart and not hot reload: the
-  renderer is served by the `chrono-app://` protocol from built files, so there is no dev server to hot-swap.
+  Close any other Kalends instance first: the single-instance lock is shared. Why a restart and not hot reload: the
+  renderer is served by the `kalends-app://` protocol from built files, so there is no dev server to hot-swap.
   Run from `apps/desktop`: `pnpm dev:app`. Tested by touching a source file while it ran.
 - Gotchas: Windows `taskkill` of the script leaves its watchers running (stop them with Ctrl+C in the terminal);
   commitlint rejects a header over 100 characters.
@@ -595,12 +595,12 @@ prefix query 0.7 ms).
 pnpm install
 pnpm run ci              # typecheck + lint + test + build, boundaries, browser bundle, @security
 pnpm check:published     # published packages install and type-check standalone
-pnpm --filter @chrono/desktop e2e   # launches the built app and checks flows and budgets
-CHRONO_PERF=1 pnpm --filter @chrono/desktop exec vitest run src/data/perf.test.ts   # data budgets
+pnpm --filter @kalends/desktop e2e   # launches the built app and checks flows and budgets
+KALENDS_PERF=1 pnpm --filter @kalends/desktop exec vitest run src/data/perf.test.ts   # data budgets
 pnpm bench               # core budgets on the built package, then ui-kit perf stories on production React
 python tools/golden/generate.py   # regenerate the golden recurrence suite (needs requirements.txt)
-pnpm --filter @chrono/ui-kit storybook   # component workshop at http://localhost:6006
-pnpm --filter @chrono/ui-kit tokens      # after editing tokens/ or a *.module.css
+pnpm --filter @kalends/ui-kit storybook   # component workshop at http://localhost:6006
+pnpm --filter @kalends/ui-kit tokens      # after editing tokens/ or a *.module.css
 ```
 
 ---
@@ -684,10 +684,10 @@ sees the message protocol. The SDK has no power of its own: the host checks ever
 
 **Built.**
 
-- `@chrono/sdk`: typed `ctx.api`, `ChronoError` and `withRetry`, `time` and `recurrence` helpers.
-- `@chrono/sdk/runtime`: starts the extension, holds commands, jobs and view messages until
+- `@kalends/sdk`: typed `ctx.api`, `KalendsError` and `withRetry`, `time` and `recurrence` helpers.
+- `@kalends/sdk/runtime`: starts the extension, holds commands, jobs and view messages until
   `activate` finishes, handles deactivation, cancellation, timeouts and at most 64 calls at once.
-- `@chrono/sdk/view` (read-mostly API, saved state, theme) and `@chrono/sdk/manifest`.
+- `@kalends/sdk/view` (read-mostly API, saved state, theme) and `@kalends/sdk/manifest`.
 - Host support: identity and mount sent on start, `lifecycle.failed` (a broken update rolls back),
   `deactivate` before idle shutdown, sleep and wake events, `view.init` and view state.
 - Examples (TypeScript and checked JavaScript), `docs/dev/` guide and a generated reference.
@@ -804,11 +804,11 @@ Build, run, check, debug, test and package extensions the way VS Code authors do
 
 ### Built
 
-- `@chrono/host`: the app's extension rules, shared with the mock so they cannot differ.
-- `@chrono/test`: mock host (`createMockContext`) and a real-app driver (`@chrono/test/app`, Playwright).
-- `@chrono/eslint-plugin`: 8 rules.
-- `@chrono/cli`: `dev`, `build`, `validate`, `package`, `test`, `doctor`, `info`, `install`.
-- `create-chrono-extension`: `minimal`, `item-provider`, `view`, `oauth`, each in TypeScript and JavaScript.
+- `@kalends/host`: the app's extension rules, shared with the mock so they cannot differ.
+- `@kalends/test`: mock host (`createMockContext`) and a real-app driver (`@kalends/test/app`, Playwright).
+- `@kalends/eslint-plugin`: 8 rules.
+- `@kalends/cli`: `dev`, `build`, `validate`, `package`, `test`, `doctor`, `info`, `install`.
+- `create-kalends-extension`: `minimal`, `item-provider`, `view`, `oauth`, each in TypeScript and JavaScript.
   All 8 projects passed lint, test, validate and package; four of them also passed in the real app.
 - Desktop: development windows (own data, test data, install from the CLI) and a Development panel
   (call log, tight-loop warning, offline/delay/mock switches, reload, run a job, DevTools).
@@ -818,12 +818,12 @@ Build, run, check, debug, test and package extensions the way VS Code authors do
 
 ### Errors hit and fixes
 
-- React views were blank: the view frame has an opaque origin, so `chrono-ext` needed `corsEnabled`.
+- React views were blank: the view frame has an opaque origin, so `kalends-ext` needed `corsEnabled`.
 - A dev window started the extension, stopped it and started it again: skip it at startup and reload
   only when the build stamp changes.
 - `items.upsert` with only `items.create` said the item did not exist although it was saved.
 - The same capability could be listed twice.
-- `chrono validate` accepted an `engines.api` the app refuses to install.
+- `kalends validate` accepted an `engines.api` the app refuses to install.
 - The first-run dialog covered development windows; sidebar views were 150px tall.
 - The desktop main-process watcher does not watch `packages/host`: after a change there, run
   `pnpm exec tsup` in `apps/desktop`.
@@ -833,11 +833,11 @@ Build, run, check, debug, test and package extensions the way VS Code authors do
 - Not verified inside VS Code: F5, and whether breakpoints survive a reload. The attach path itself
   was proven over the debugging protocol (breakpoint hit in the TypeScript source).
 - Not measured: "time to first breakpoint" as a person would do it.
-- Not built: shared contract suite (mock against the real host), TypeDoc pages, `@chrono/sdk/proposed`,
+- Not built: shared contract suite (mock against the real host), TypeDoc pages, `@kalends/sdk/proposed`,
   previous-version compatibility test and release dry run, driver clock control, a permission
   simulator (the Extensions page does the job), call replay, fixture reset/load/export in the panel,
   UI test helpers, a CI matrix over operating systems and package managers.
-- The Chrono packages are unpublished, so new projects need `--link <repo>`.
+- The Kalends packages are unpublished, so new projects need `--link <repo>`.
 - One desktop test ("ends an endless loop and a memory hog") failed once and passed on rerun.
 
 ## Component 09: AI assistant and insights (built 2026-12-11, with gaps)
@@ -963,7 +963,7 @@ change.
 ## Component 13: web app (built 2026-12-11)
 
 **Idea.** One app, two shells: the browser runs the same screens, data rules and extension runtime as
-the desktop. The Chrono server serves it, so there is one address (user decisions: Google sign-in,
+the desktop. The Kalends server serves it, so there is one address (user decisions: Google sign-in,
 calendar + assistant + extensions, on this PC).
 
 **Run it.** `pnpm start:local`, then <http://127.0.0.1:8787/>. Google setup and the differences from
@@ -1030,7 +1030,7 @@ first email-code sign-in drops its password. Add verification before this is put
   `apps/marketplace-web` is still an empty placeholder.
 - App: Extensions → Explore, automatic updates that stop to ask for new permissions, taken-back
   versions turned off.
-- `chrono login` and `chrono publish`. Codeforces and Indian holidays use shared data.
+- `kalends login` and `kalends publish`. Codeforces and Indian holidays use shared data.
 
 **Errors and fixes**
 
@@ -1056,7 +1056,7 @@ go back, and a review on the website.
 
 **Changed after (user request): one test admin.** `admin@gmail.com` / `password`, created in the
 database when the server starts, password sign-in only, and only on a server limited to this
-computer. `CHRONO_ADMIN_EMAILS` is gone. Replace this before going online.
+computer. `KALENDS_ADMIN_EMAILS` is gone. Replace this before going online.
 
 ## Workbench layout (prompt 15)
 
@@ -1123,7 +1123,7 @@ a local server with the real providers: Hi, two lookups in one turn, adding an e
 delete, and a device with no local copy getting the conversation back.
 
 **Left.** The desktop window was not tried by hand; the Assistant was tried in the panel, not in the
-sidebar. Undo on a card made on another device can be refused. `@chrono/desktop` extension runtime
+sidebar. Undo on a card made on another device can be refused. `@kalends/desktop` extension runtime
 tests failed here while the development watcher was running.
 
 ### Voice input, sync button, question counter
@@ -1240,11 +1240,11 @@ filled `folder-filled`/`folder-open-filled` glyphs.
 
 ## Renamed to Kalends (N143)
 
-**Idea:** "Chrono" already names several software products. Kalends is the Roman first day of the
+**Idea:** "Kalends" already names several software products. Kalends is the Roman first day of the
 month, and the word "calendar" comes from it.
 
-**Built:** every name a person sees. Kept: `@chrono/*`, the `chrono` command, `engines.chrono`, the
-export format, `CHRONO_*` settings and stored keys.
+**Built:** every name a person sees. Kept: `@kalends/*`, the `kalends` command, `engines.kalends`, the
+export format, `KALENDS_*` settings and stored keys.
 
 **Errors and fixes:** a desktop test failed because the built server still had the old name; rebuilt.
 
@@ -1276,7 +1276,7 @@ the test admin before going online. The web app itself is not laid out for phone
 
 **Built:** an installer can carry the address of the server it talks to first
 (`KALENDS_SERVER`); a server with a public address calls its own `/v1/health` every 10 minutes
-(`CHRONO_KEEP_ALIVE_MINUTES`).
+(`KALENDS_KEEP_ALIVE_MINUTES`).
 
 **Left:** Linux and macOS installers (must be built on those systems); a real store admin for a
 public server; a mail service; a fixed address for the server.
@@ -1287,8 +1287,8 @@ public server; a mail service; a fixed address for the server.
 
 **Built:** `auth-user.db` and `auth-dev.db` (Better Auth, one each, with their own provider
 callback addresses; people get Google and LinkedIn, developers Google and GitHub); `auth-admin.db`
-(listed emails in `CHRONO_ADMIN_EMAILS`, emailed code, one-hour session) behind `/admin`;
-usernames (email part, number on a clash); Gmail SMTP mail sender (`CHRONO_SMTP_*`); an audit
+(listed emails in `KALENDS_ADMIN_EMAILS`, emailed code, one-hour session) behind `/admin`;
+usernames (email part, number on a clash); Gmail SMTP mail sender (`KALENDS_SMTP_*`); an audit
 log; and "start fresh": an old `auth.db` makes the server move its accounts and data into
 `data/old-<date>/` at the next start.
 
@@ -1313,7 +1313,7 @@ pages and calendar address, dashboards, and removing the test admin and `/store`
   Every action needs the page's own token and is written to the log.
 - A ban signs the developer out, blocks sign-in and upload, takes back approved versions and refuses
   waiting ones. Unbanning does not bring versions back.
-- Removed: the test admin, `CHRONO_ADMIN_EMAIL`, and publishing and approving on `/store`
+- Removed: the test admin, `KALENDS_ADMIN_EMAIL`, and publishing and approving on `/store`
   (`/store/publish` now goes to `/dev`). Publishing tokens now belong to developer accounts.
 
 **Errors and fixes:** seven lint findings (needless `async`, `==`, awaited returns), fixed.
@@ -1348,7 +1348,7 @@ pages and calendar address, dashboards, and removing the test admin and `/store`
 
 - The person's home page (`/user/<name>`): next up, the rest of the next seven days (each links to `?event=<id>`), hours booked this week, installed extensions and signed-in devices with when each last synced. Repeating events are left out on purpose; working out their days is the apps' job.
 - `/store` has no accounts of its own any more: it reads the `/user` login. `/store/signin` goes to `/user/login?next=/store`, and after logging in the person comes back to the store. Only `/store` pages are accepted as a return address.
-- Removed the store's own sessions (`market_sessions`, the `chrono_store` cookies, `/store/signed-in`).
+- Removed the store's own sessions (`market_sessions`, the `kalends_store` cookies, `/store/signed-in`).
 - README: address table, server diagram, data table and the publishing steps now describe `/user`, `/dev` and `/admin`.
 
 **Errors and fixes:** `/store/../v1` passed the first version of the return-address check; dot-dot is now refused.
@@ -1392,10 +1392,10 @@ pages and calendar address, dashboards, and removing the test admin and `/store`
 
 - `apps/backend/src/storage/`: `types.ts` (`Db`, `Blobs`, `Scope`, `Storage`), `sqlite.ts` (libSQL), `postgres.ts` (`pg`), `blobs.ts` (disk and Supabase Storage), `backup.ts`, `schema.ts` (tables, moved from `data/db.ts`) and `index.ts` (`openStorage`).
 - Everything else was converted to it: accounts, admins, people, developers, audit, usernames, devices, one-account data, sync, the extension store, and all routes. The sync merge needs a synchronous view, so the server loads what it needs and retries the (pure) merge when something is missing.
-- Settings: `CHRONO_DB`, `CHRONO_DATABASE_URL`, `CHRONO_FILES`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `CHRONO_STORAGE_BUCKET`, `CHRONO_BACKUP_MINUTES` (see `.env.example`).
+- Settings: `KALENDS_DB`, `KALENDS_DATABASE_URL`, `KALENDS_FILES`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `KALENDS_STORAGE_BUCKET`, `KALENDS_BACKUP_MINUTES` (see `.env.example`).
 - Backup: with SQLite and Supabase files, the SQLite files are copied (gzipped, only when changed) every 10 minutes and on `SIGTERM`/`SIGINT`; a start on an empty disk restores them.
 - People's files, extension packages and the signing key use the same file storage; the on-disk names are unchanged, so existing data keeps working.
-- `pnpm --filter @chrono/backend test:pg` runs the server tests on Postgres.
+- `pnpm --filter @kalends/backend test:pg` runs the server tests on Postgres.
 
 **Tested:** all 118 server tests pass on SQLite and on Postgres (PGlite, a real Postgres engine). 31 storage tests: the same contract on both drivers (placeholders, upserts, 64-bit numbers, JSON keys, transactions, lock-protected counters, rollback), disk and Supabase file storage (against a stand-in that answers like Supabase's HTTP interface, including retries and an existing bucket), and a wipe-and-restore round trip through the stand-in bucket.
 
@@ -1406,4 +1406,21 @@ pages and calendar address, dashboards, and removing the test admin and `/store`
 - A first version of `market.claim` threw instead of rejecting; it is now `async`.
 - PGlite starts slowly when many test files start it at once, so `test:pg` runs two files at a time with longer timeouts.
 
-**Left:** try it against a real Supabase project (database and bucket); the Supabase transaction pooler (port 6543) is untested; Turso would need a new driver; set `CHRONO_SECRET` on any host that wipes its disk.
+**Left:** try it against a real Supabase project (database and bucket); the Supabase transaction pooler (port 6543) is untested; Turso would need a new driver; set `KALENDS_SECRET` on any host that wipes its disk.
+
+## Rename: Chrono to Kalends
+
+**Idea:** the user wants no "chrono" anywhere, including the folder.
+
+**Built:** a case-aware replace over every tracked text file (523 files), then renamed `create-chrono-extension` to `create-kalends-extension`, `chrono.config.json` to `kalends.config.json` and `ChronoProvider` to `KalendsProvider`. Settings are now `KALENDS_*`; `apps/backend/.env.local` was rewritten with the new names, the same values, and every setting listed. The lockfile and workspace links were refreshed.
+
+**Kept on purpose:** the third-party `chrono-node` package (a date parser), and the GitHub address `seudoe/chrono` until the repository is renamed on GitHub.
+
+**Errors and fixes:**
+
+- The words "synchronous" and "chronological" contain "chrono"; the replace skips them.
+- Extension packages (`.chx`) built before the rename carry the old manifest key, so the web runtime test failed. They are build output and ignored by git; the bundled ones were rebuilt, and the test now reads the current `indian-holidays-1.1.0.chx` (the old 1.0.0 file was stale).
+- `lint-rules.md` is generated from names, so it was regenerated.
+- Under full parallel load the desktop and web tests timed out once each; with `--concurrency=3` all 29 tasks pass, and each package passes alone.
+
+**Left:** `check:published` fails in its throwaway consumer project (missing `@types/node`, and `@kalends/host/fixtures` not found); `check:template` points at a script that does not exist. Neither is part of `pnpm run ci`, and I did not check whether they failed before. Existing local data (the server's database file, the desktop profile folder) must be moved by hand.

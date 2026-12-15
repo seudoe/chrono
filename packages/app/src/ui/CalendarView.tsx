@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
-import { addDays, instantFromEpochMs, type Item, type PlainDate } from '@chrono/core';
+import { addDays, instantFromEpochMs, type Item, type PlainDate } from '@kalends/core';
 import {
   CalendarToolbar,
   MonthGrid,
@@ -10,8 +10,8 @@ import {
   useI18n,
   visibleRange,
   type CalendarEntry,
-} from '@chrono/ui-kit';
-import { Button } from '@chrono/ui-kit';
+} from '@kalends/ui-kit';
+import { Button } from '@kalends/ui-kit';
 import { api, unwrap } from './api.js';
 import { ExtensionMenu } from './extensionUi.js';
 import { t } from './i18n.js';

@@ -1,9 +1,9 @@
 // @ts-check
 /**
  * Shared Vitest preset (prompt 01 §4/§7). Each package's vitest.config.ts calls
- * `chronoVitestConfig(...)`.
+ * `kalendsVitestConfig(...)`.
  *
- * - Resolves workspace packages to their TypeScript sources through the `@chrono/source`
+ * - Resolves workspace packages to their TypeScript sources through the `@kalends/source`
  *   export condition, so tests never need a prior build.
  * - `*.security.test.ts` files are excluded here and run by the repo-level security project
  *   (vitest.security.config.js), which CI always runs.
@@ -11,7 +11,7 @@
  */
 import { defaultClientConditions, defaultServerConditions } from 'vite';
 
-export const SOURCE_CONDITION = '@chrono/source';
+export const SOURCE_CONDITION = '@kalends/source';
 
 /** Test files that belong to the separate `@security` project. */
 export const SECURITY_TEST_GLOB = '**/*.security.test.{ts,tsx}';
@@ -26,7 +26,7 @@ export const SECURITY_TEST_GLOB = '**/*.security.test.{ts,tsx}';
  * }} options
  * @returns {import('vite').UserConfig & { test: import('vitest/node').InlineConfig }}
  */
-export function chronoVitestConfig(options) {
+export function kalendsVitestConfig(options) {
   const {
     name,
     environment = 'node',

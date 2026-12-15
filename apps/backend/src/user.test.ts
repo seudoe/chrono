@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash, randomBytes } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { Instant, Item } from '@chrono/core';
+import type { Instant, Item } from '@kalends/core';
 import { builder, item } from '../test/fixtures.js';
 import { startServer } from '../test/harness.js';
 
@@ -339,7 +339,7 @@ describe('the pages are written as real markup', () => {
 describe('signing in with another service', () => {
   it('offers each side its own services and sends them to the right redirect address', async () => {
     const keys = {
-      CHRONO_PUBLIC_URL: 'https://kalends.test',
+      KALENDS_PUBLIC_URL: 'https://kalends.test',
       GOOGLE_CLIENT_ID: 'gid',
       GOOGLE_CLIENT_SECRET: 'gsecret',
       GITHUB_CLIENT_ID: 'hid',

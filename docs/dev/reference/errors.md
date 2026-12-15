@@ -2,7 +2,7 @@
 
 # Errors
 
-Every failed call throws `ChronoError` with one of these codes. Codes are never renamed.
+Every failed call throws `KalendsError` with one of these codes. Codes are never renamed.
 
 | Code                            | Try again later? | Meaning                                                                |
 | ------------------------------- | ---------------- | ---------------------------------------------------------------------- |

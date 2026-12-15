@@ -1,5 +1,5 @@
 {
-  "name": "@chrono/marketplace-web",
+  "name": "@kalends/marketplace-web",
   "version": "0.0.0",
   "description": "Extension marketplace website (phase 2). Placeholder only.",
   "private": true,
@@ -8,7 +8,7 @@
   "sideEffects": false,
   "exports": {
     ".": {
-      "@chrono/source": "./src/index.ts",
+      "@kalends/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
@@ -26,10 +26,10 @@
     "clean": "node ../../tools/scripts/rm.mjs dist coverage .turbo"
   },
   "dependencies": {
-    "@chrono/core": "workspace:*"
+    "@kalends/core": "workspace:*"
   },
   "devDependencies": {
-    "@chrono/config": "workspace:*",
+    "@kalends/config": "workspace:*",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@vitest/coverage-v8": "catalog:",

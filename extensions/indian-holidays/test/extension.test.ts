@@ -1,4 +1,4 @@
-import { createMockContext, type Mock } from '@chrono/test';
+import { createMockContext, type Mock } from '@kalends/test';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { activate, readCalendar } from '../src/extension.js';
 
@@ -48,7 +48,7 @@ describe('indian holidays', () => {
         .list()
         .map((i) => i.title)
         .sort();
-    const sync = (): Promise<unknown> => host.commands.execute('chrono.indian-holidays.sync');
+    const sync = (): Promise<unknown> => host.commands.execute('kalends.indian-holidays.sync');
 
     await sync();
     await sync();
@@ -70,6 +70,6 @@ describe('indian holidays', () => {
       network: { mocks: [{ url: 'https://calendar.google.com/*', body: '<html>' }] },
     });
     activate(mock.ctx);
-    await expect(mock.host.commands.execute('chrono.indian-holidays.sync')).rejects.toThrow();
+    await expect(mock.host.commands.execute('kalends.indian-holidays.sync')).rejects.toThrow();
   });
 });

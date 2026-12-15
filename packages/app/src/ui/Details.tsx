@@ -9,14 +9,14 @@ import {
   type ItemId,
   type ItemTemporal,
   type RecurrenceException,
-} from '@chrono/core';
+} from '@kalends/core';
 import {
   Button,
   IconButton,
   InlineMessage,
   RecurrenceScopeDialog,
   type EditScope,
-} from '@chrono/ui-kit';
+} from '@kalends/ui-kit';
 import { ExtensionFields, ExtensionMenu } from './extensionUi.js';
 import { api, ApiError, unwrap } from './api.js';
 import { attempt, deleteItems, notify } from './actions.js';

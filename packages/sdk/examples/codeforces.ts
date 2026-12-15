@@ -1,5 +1,5 @@
 /** The worked example from the README: keep upcoming Codeforces contests in the calendar. */
-import { time, type ExtensionContext } from '@chrono/sdk';
+import { time, type ExtensionContext } from '@kalends/sdk';
 
 interface Contest {
   id: number;

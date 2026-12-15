@@ -26,8 +26,8 @@ import type {
   CardView,
   OverlayInit,
   OverlayResult,
-} from '@chrono/app/capture';
-import type { IpcResult } from '@chrono/app/ipc/define';
+} from '@kalends/app/capture';
+import type { IpcResult } from '@kalends/app/ipc/define';
 import { APP_URL, WEB_PREFERENCES, isAppUrl } from './security.js';
 
 const CARD_WIDTH = 420;

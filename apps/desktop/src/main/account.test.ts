@@ -9,16 +9,16 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { buildHandlers } from '@chrono/app/data/handlers';
-import { handleCall } from '@chrono/app/data/rpc';
-import { DataService } from '@chrono/app/data/service';
-import { AccountController, serverAddress } from '@chrono/app/control/account';
+import { buildHandlers } from '@kalends/app/data/handlers';
+import { handleCall } from '@kalends/app/data/rpc';
+import { DataService } from '@kalends/app/data/service';
+import { AccountController, serverAddress } from '@kalends/app/control/account';
 import { loopbackSignIn, sessionFile } from './signIn.js';
 
 const SERVER = fileURLToPath(new URL('../../../backend/dist/server.js', import.meta.url));
 const dirs: string[] = [];
 const temp = (): string => {
-  const dir = mkdtempSync(join(tmpdir(), 'chrono-account-'));
+  const dir = mkdtempSync(join(tmpdir(), 'kalends-account-'));
   dirs.push(dir);
   return dir;
 };
@@ -129,8 +129,8 @@ it('says so, and opens no browser tab, when no server answers', async () => {
 
 it('accepts https and local servers only', () => {
   expect(serverAddress('http://127.0.0.1:8787/')).toBe('http://127.0.0.1:8787');
-  expect(serverAddress('https://chrono.example.com/x')).toBe('https://chrono.example.com');
-  expect(serverAddress('http://chrono.example.com')).toBeUndefined();
+  expect(serverAddress('https://kalends.example.com/x')).toBe('https://kalends.example.com');
+  expect(serverAddress('http://kalends.example.com')).toBeUndefined();
   expect(serverAddress('nonsense')).toBeUndefined();
 });
 
@@ -148,7 +148,7 @@ describe.skipIf(!existsSync(SERVER))('desktop sync against the real server', () 
     const cwd = temp();
     child = spawn(process.execPath, [SERVER], {
       cwd,
-      env: { ...process.env, CHRONO_PORT: String(port), CHRONO_DATA_DIR: cwd, GROQ_API_KEY: '' },
+      env: { ...process.env, KALENDS_PORT: String(port), KALENDS_DATA_DIR: cwd, GROQ_API_KEY: '' },
     });
     child.stdout?.on('data', (d) => (output += String(d)));
     child.stderr?.on('data', (d) => (output += String(d)));

@@ -1,14 +1,14 @@
 /**
- * Sandboxed preload. Exposes `window.chrono`: one function per contract method (generated from
+ * Sandboxed preload. Exposes `window.kalends`: one function per contract method (generated from
  * the contract, never hand-written channel strings) plus the change-event subscription. No raw
  * `ipcRenderer`, no generic invoke.
  */
 import { contextBridge, ipcRenderer } from 'electron';
-import { contract, type ChangeBatchDto } from '@chrono/app/ipc/contract';
-import { methodsOf } from '@chrono/app/ipc/define';
+import { contract, type ChangeBatchDto } from '@kalends/app/ipc/contract';
+import { methodsOf } from '@kalends/app/ipc/define';
 
-const CHANGE_CHANNEL = 'chrono:change';
-const EVENT_CHANNEL = 'chrono:event';
+const CHANGE_CHANNEL = 'kalends:change';
+const EVENT_CHANNEL = 'kalends:event';
 
 const api: Record<string, Record<string, (params?: unknown) => Promise<unknown>>> = {};
 for (const { domain, name, channel } of methodsOf(contract)) {
@@ -32,7 +32,7 @@ export interface AppEvent {
   readonly payload?: unknown;
 }
 
-contextBridge.exposeInMainWorld('chrono', {
+contextBridge.exposeInMainWorld('kalends', {
   ...api,
   platform: process.platform,
   onChange(cb: (batch: ChangeBatchDto) => void): () => void {

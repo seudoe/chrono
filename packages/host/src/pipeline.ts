@@ -21,7 +21,7 @@ import {
   type OpsState,
   type Principal,
   type Result,
-} from '@chrono/core';
+} from '@kalends/core';
 import type { Db } from './db.js';
 import {
   loadState,

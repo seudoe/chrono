@@ -12,14 +12,14 @@ import {
   type Item,
   type Level,
   type UserId,
-} from '@chrono/core';
-import { AuthBroker } from '@chrono/host/auth';
-import { DEFAULT_LIMITS } from '@chrono/host/config';
-import { ContributionRegistry } from '@chrono/host/contributions';
-import { openDb } from '@chrono/host/db';
-import { extError } from '@chrono/host/errors';
-import { ExtData, isDataMethod } from '@chrono/host/extData';
-import * as prefs from '@chrono/host/extPrefs';
+} from '@kalends/core';
+import { AuthBroker } from '@kalends/host/auth';
+import { DEFAULT_LIMITS } from '@kalends/host/config';
+import { ContributionRegistry } from '@kalends/host/contributions';
+import { openDb } from '@kalends/host/db';
+import { extError } from '@kalends/host/errors';
+import { ExtData, isDataMethod } from '@kalends/host/extData';
+import * as prefs from '@kalends/host/extPrefs';
 import {
   directoryPaths,
   grantDirectory,
@@ -27,25 +27,25 @@ import {
   type Fixture,
   type Seeder,
   trashItem,
-} from '@chrono/host/fixtures';
-import { AUTH_KEY_PREFIX, mainHandlers } from '@chrono/host/mainHandlers';
-import { migrate } from '@chrono/host/migrations';
-import { loadMocks, mockResolver, mockTransport, type NetworkMock } from '@chrono/host/mocks';
-import { NetworkBroker } from '@chrono/host/network';
-import type { ChangeBatch } from '@chrono/host/pipeline';
-import { listDirectories } from '@chrono/host/queries';
-import { RpcRouter, type ExtState } from '@chrono/host/router';
-import { ExtScheduler, parseDuration, type JobSpec, type JobState } from '@chrono/host/scheduler';
-import { parseItem } from '@chrono/host/store';
+} from '@kalends/host/fixtures';
+import { AUTH_KEY_PREFIX, mainHandlers } from '@kalends/host/mainHandlers';
+import { migrate } from '@kalends/host/migrations';
+import { loadMocks, mockResolver, mockTransport, type NetworkMock } from '@kalends/host/mocks';
+import { NetworkBroker } from '@kalends/host/network';
+import type { ChangeBatch } from '@kalends/host/pipeline';
+import { listDirectories } from '@kalends/host/queries';
+import { RpcRouter, type ExtState } from '@kalends/host/router';
+import { ExtScheduler, parseDuration, type JobSpec, type JobState } from '@kalends/host/scheduler';
+import { parseItem } from '@kalends/host/store';
 import {
   API_VERSION,
   errorResponse,
   validateManifest,
   type Manifest,
   type RpcErrorCode,
-} from '@chrono/protocol';
-import type { ChronoApi, ExtensionContext } from '@chrono/sdk';
-import { createApi, createEvents, createRpc, type Handlers } from '@chrono/sdk/testing';
+} from '@kalends/protocol';
+import type { KalendsApi, ExtensionContext } from '@kalends/sdk';
+import { createApi, createEvents, createRpc, type Handlers } from '@kalends/sdk/testing';
 
 export interface MockOptions {
   /** The manifest, or the path to it. Default: `manifest.json` in the working folder. */
@@ -451,7 +451,7 @@ export function createMockContext(options: MockOptions = {}): Mock {
     );
   });
 
-  const api: ChronoApi = createApi(rpc.call, events, handlers);
+  const api: KalendsApi = createApi(rpc.call, events, handlers);
   const ctx: ExtensionContext = {
     extension: {
       id,

@@ -1,8 +1,8 @@
 /** Permissions, uninstall and the install consent of extensions. */
 import { useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { AlertDialog, Button } from '@chrono/ui-kit';
-import { CAPABILITY_INFO, type Capability } from '@chrono/protocol';
+import { AlertDialog, Button } from '@kalends/ui-kit';
+import { CAPABILITY_INFO, type Capability } from '@kalends/protocol';
 import type { ExtensionInfoDto, PendingInstallDto } from '../ipc/index.js';
 import { api, unwrap } from './api.js';
 import { attempt, notify } from './actions.js';
@@ -18,7 +18,7 @@ const newTag = (): string => ` (${t('ext.new')})`;
 const joined = (a: string, b: string): string => `${a} — ${b}`;
 
 const card = {
-  border: '1px solid var(--chrono-color-border, #8884)',
+  border: '1px solid var(--kalends-color-border, #8884)',
   borderRadius: 8,
   padding: 12,
   display: 'grid',

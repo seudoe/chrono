@@ -17,7 +17,7 @@ export function updatesAllowed(
   env: NodeJS.ProcessEnv,
 ): boolean {
   if (!packaged) return false;
-  if (env.CHRONO_DISABLE_UPDATES === '1') return false;
+  if (env.KALENDS_DISABLE_UPDATES === '1') return false;
   return settings['updates.enabled'] !== false;
 }
 

@@ -1,4 +1,4 @@
-import type { IanaZone, PlainDate } from '@chrono/core';
+import type { IanaZone, PlainDate } from '@kalends/core';
 import type { Translate } from '../i18n/translator.js';
 import { plusDays } from './dates.js';
 import type { CalendarEntry } from './model.js';

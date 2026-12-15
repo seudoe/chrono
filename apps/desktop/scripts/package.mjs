@@ -3,7 +3,7 @@
  *   pnpm package        installers for this OS
  *   pnpm package:dir    an unpacked app in release/ (fast; what the e2e check can launch)
  *
- * The server the app talks to first is the one address the server itself uses: CHRONO_PUBLIC_URL,
+ * The server the app talks to first is the one address the server itself uses: KALENDS_PUBLIC_URL,
  * from the environment or from apps/backend/.env.local (or .env). Set it there once and the server,
  * its sign-in links and this installer all agree. KALENDS_SERVER or --server=<address> override
  * it for one build. With none of them the app uses the server on its own computer.
@@ -22,14 +22,14 @@ const here = fileURLToPath(new URL('..', import.meta.url));
 const stage = join(here, '.stage');
 const dirOnly = process.argv.includes('--dir');
 const serverArg = process.argv.find((a) => a.startsWith('--server='))?.slice('--server='.length);
-/** CHRONO_PUBLIC_URL as the server would read it: the environment first, then its env files. */
+/** KALENDS_PUBLIC_URL as the server would read it: the environment first, then its env files. */
 function publicUrlFromServerSettings() {
-  if (process.env.CHRONO_PUBLIC_URL) return process.env.CHRONO_PUBLIC_URL;
+  if (process.env.KALENDS_PUBLIC_URL) return process.env.KALENDS_PUBLIC_URL;
   for (const name of ['.env.local', '.env']) {
     try {
       const value = parseEnv(
         readFileSync(join(here, '..', 'backend', name), 'utf8'),
-      ).CHRONO_PUBLIC_URL;
+      ).KALENDS_PUBLIC_URL;
       if (value) return value;
     } catch {
       /* no such file */

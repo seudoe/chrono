@@ -18,11 +18,11 @@ import {
   type UserId,
   type DeviceId,
   type Level,
-} from '@chrono/core';
-import { loadAclContext } from '@chrono/host/authorize';
-import type { Db } from '@chrono/host/db';
-import { applyOperations, type PipelineDeps } from '@chrono/host/pipeline';
-import { listDirectories } from '@chrono/host/queries';
+} from '@kalends/core';
+import { loadAclContext } from '@kalends/host/authorize';
+import type { Db } from '@kalends/host/db';
+import { applyOperations, type PipelineDeps } from '@kalends/host/pipeline';
+import { listDirectories } from '@kalends/host/queries';
 
 export interface WriteDeps extends PipelineDeps {
   readonly userId: UserId;
@@ -77,7 +77,7 @@ const grant = (
   resource,
   level,
   effect,
-  grantedBy: { type: 'service', id: 'chrono' },
+  grantedBy: { type: 'service', id: 'kalends' },
   grantedAt: at,
 });
 

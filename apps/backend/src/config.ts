@@ -15,23 +15,23 @@ const singleKey = optional.refine((v) => v?.includes(',') !== true, {
 });
 
 const EnvSchema = z.object({
-  CHRONO_HOST: z.string().default('127.0.0.1'),
-  CHRONO_PORT: count(8787),
-  CHRONO_DATA_DIR: z.string().default('data'),
-  CHRONO_PUBLIC_URL: optional,
-  CHRONO_SECRET: optional,
+  KALENDS_HOST: z.string().default('127.0.0.1'),
+  KALENDS_PORT: count(8787),
+  KALENDS_DATA_DIR: z.string().default('data'),
+  KALENDS_PUBLIC_URL: optional,
+  KALENDS_SECRET: optional,
   /** Where the database lives: a SQLite file here, or Postgres (Supabase, Neon …). */
-  CHRONO_DB: z.enum(['sqlite', 'postgres']).default('sqlite'),
-  CHRONO_DATABASE_URL: optional,
+  KALENDS_DB: z.enum(['sqlite', 'postgres']).default('sqlite'),
+  KALENDS_DATABASE_URL: optional,
   /** Where packages and the signing key live: this disk, or Supabase Storage. */
-  CHRONO_FILES: z.enum(['disk', 'supabase']).default('disk'),
+  KALENDS_FILES: z.enum(['disk', 'supabase']).default('disk'),
   SUPABASE_URL: optional,
   SUPABASE_SERVICE_ROLE_KEY: optional,
-  CHRONO_STORAGE_BUCKET: z.string().default('kalends'),
+  KALENDS_STORAGE_BUCKET: z.string().default('kalends'),
   /** How often SQLite files are copied to file storage; unset means 10 when that makes sense. */
-  CHRONO_BACKUP_MINUTES: optional,
+  KALENDS_BACKUP_MINUTES: optional,
   /** How often a public server calls itself; 0 turns that off. */
-  CHRONO_KEEP_ALIVE_MINUTES: count(10),
+  KALENDS_KEEP_ALIVE_MINUTES: count(10),
   GOOGLE_CLIENT_ID: optional,
   GOOGLE_CLIENT_SECRET: optional,
   GITHUB_CLIENT_ID: optional,
@@ -39,12 +39,12 @@ const EnvSchema = z.object({
   LINKEDIN_CLIENT_ID: optional,
   LINKEDIN_CLIENT_SECRET: optional,
   /** Addresses that may sign in to /admin, comma separated. */
-  CHRONO_ADMIN_EMAILS: optional,
-  CHRONO_SMTP_HOST: optional,
-  CHRONO_SMTP_PORT: count(465),
-  CHRONO_SMTP_USER: optional,
-  CHRONO_SMTP_PASSWORD: optional,
-  CHRONO_MAIL_FROM: optional,
+  KALENDS_ADMIN_EMAILS: optional,
+  KALENDS_SMTP_HOST: optional,
+  KALENDS_SMTP_PORT: count(465),
+  KALENDS_SMTP_USER: optional,
+  KALENDS_SMTP_PASSWORD: optional,
+  KALENDS_MAIL_FROM: optional,
   GROQ_API_KEY: singleKey,
   GROQ_API_KEYS: optional,
   GROQ_MODEL: z.string().default('openai/gpt-oss-120b'),
@@ -59,13 +59,13 @@ const EnvSchema = z.object({
   AI_DAILY_ALL_USERS: count(2000),
 });
 
-export type Config = Omit<z.infer<typeof EnvSchema>, 'CHRONO_DATA_DIR'> & {
+export type Config = Omit<z.infer<typeof EnvSchema>, 'KALENDS_DATA_DIR'> & {
   readonly dataDir: string;
   readonly publicUrl: string;
   readonly secret: string;
   /** Minutes between database backups; 0 when none are made. */
   readonly backupMinutes: number;
-  /** The addresses of CHRONO_ADMIN_EMAILS, small letters. */
+  /** The addresses of KALENDS_ADMIN_EMAILS, small letters. */
   readonly adminEmails: readonly string[];
   /** Neither listening to nor published for other computers. */
   readonly localOnly: boolean;
@@ -91,36 +91,37 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
   }
   const e = parsed.data;
   const firstListed = e.GROQ_API_KEYS?.split(',')[0]?.trim();
-  const dataDir = resolve(e.CHRONO_DATA_DIR);
+  const dataDir = resolve(e.KALENDS_DATA_DIR);
   mkdirSync(dataDir, { recursive: true });
   const problems: string[] = [];
-  if (e.CHRONO_DB === 'postgres' && e.CHRONO_DATABASE_URL === undefined) {
-    problems.push('CHRONO_DB=postgres needs CHRONO_DATABASE_URL.');
+  if (e.KALENDS_DB === 'postgres' && e.KALENDS_DATABASE_URL === undefined) {
+    problems.push('KALENDS_DB=postgres needs KALENDS_DATABASE_URL.');
   }
-  if (e.CHRONO_FILES === 'supabase') {
-    if (e.SUPABASE_URL === undefined) problems.push('CHRONO_FILES=supabase needs SUPABASE_URL.');
+  if (e.KALENDS_FILES === 'supabase') {
+    if (e.SUPABASE_URL === undefined) problems.push('KALENDS_FILES=supabase needs SUPABASE_URL.');
     if (e.SUPABASE_SERVICE_ROLE_KEY === undefined) {
-      problems.push('CHRONO_FILES=supabase needs SUPABASE_SERVICE_ROLE_KEY.');
+      problems.push('KALENDS_FILES=supabase needs SUPABASE_SERVICE_ROLE_KEY.');
     }
   }
   const minutes =
-    e.CHRONO_BACKUP_MINUTES === undefined ? undefined : Number(e.CHRONO_BACKUP_MINUTES);
+    e.KALENDS_BACKUP_MINUTES === undefined ? undefined : Number(e.KALENDS_BACKUP_MINUTES);
   if (minutes !== undefined && !(Number.isInteger(minutes) && minutes >= 0)) {
-    problems.push('CHRONO_BACKUP_MINUTES must be a whole number of minutes (0 turns it off).');
+    problems.push('KALENDS_BACKUP_MINUTES must be a whole number of minutes (0 turns it off).');
   }
   if (problems.length > 0) throw new Error(`Invalid server settings.\n${problems.join('\n')}`);
-  const publicUrl = e.CHRONO_PUBLIC_URL ?? `http://127.0.0.1:${String(e.CHRONO_PORT)}`;
+  const publicUrl = e.KALENDS_PUBLIC_URL ?? `http://127.0.0.1:${String(e.KALENDS_PORT)}`;
   return {
     ...e,
     GROQ_API_KEY: e.GROQ_API_KEY ?? (firstListed === '' ? undefined : firstListed),
     dataDir,
     publicUrl,
-    localOnly: [e.CHRONO_HOST, new URL(publicUrl).hostname].every((h) =>
+    localOnly: [e.KALENDS_HOST, new URL(publicUrl).hostname].every((h) =>
       ['127.0.0.1', 'localhost', '::1'].includes(h),
     ),
-    secret: e.CHRONO_SECRET ?? storedSecret(dataDir),
-    backupMinutes: minutes ?? (e.CHRONO_DB === 'sqlite' && e.CHRONO_FILES === 'supabase' ? 10 : 0),
-    adminEmails: (e.CHRONO_ADMIN_EMAILS ?? '')
+    secret: e.KALENDS_SECRET ?? storedSecret(dataDir),
+    backupMinutes:
+      minutes ?? (e.KALENDS_DB === 'sqlite' && e.KALENDS_FILES === 'supabase' ? 10 : 0),
+    adminEmails: (e.KALENDS_ADMIN_EMAILS ?? '')
       .split(',')
       .map((a) => a.trim().toLowerCase())
       .filter((a) => a !== ''),

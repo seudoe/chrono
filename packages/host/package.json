@@ -1,5 +1,5 @@
 {
-  "name": "@chrono/host",
+  "name": "@kalends/host",
   "version": "0.0.0",
   "description": "The extension host's rules: data access, permissions and request routing.",
   "private": true,
@@ -8,7 +8,7 @@
   "sideEffects": false,
   "exports": {
     "./*": {
-      "@chrono/source": "./src/*.ts",
+      "@kalends/source": "./src/*.ts",
       "types": "./dist/*.d.ts",
       "import": "./dist/*.js"
     },
@@ -26,13 +26,13 @@
     "clean": "node ../../tools/scripts/rm.mjs dist coverage .turbo"
   },
   "dependencies": {
-    "@chrono/core": "workspace:*",
-    "@chrono/protocol": "workspace:*",
+    "@kalends/core": "workspace:*",
+    "@kalends/protocol": "workspace:*",
     "libsql": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@chrono/config": "workspace:*",
+    "@kalends/config": "workspace:*",
     "@vitest/coverage-v8": "catalog:",
     "eslint": "catalog:",
     "tsup": "catalog:",

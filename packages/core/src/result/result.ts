@@ -8,7 +8,7 @@
  */
 
 /**
- * Stable error codes. They are part of the public SDK contract: `@chrono/protocol` re-exports
+ * Stable error codes. They are part of the public SDK contract: `@kalends/protocol` re-exports
  * them and they are never renamed or reused (prompt 01 §5.3). Add new codes; never edit old ones.
  */
 export const ERROR_CODES = [

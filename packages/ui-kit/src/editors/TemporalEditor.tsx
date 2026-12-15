@@ -5,7 +5,7 @@ import {
   type Instant,
   type ItemTemporal,
   type PlainDate,
-} from '@chrono/core';
+} from '@kalends/core';
 import { useState, type ReactNode } from 'react';
 import { SegmentedControl, Switch } from '../forms/Choices.js';
 import { useI18n } from '../i18n/I18nProvider.js';

@@ -1,9 +1,9 @@
-import { chronoVitestConfig } from '@chrono/config/vitest';
+import { kalendsVitestConfig } from '@kalends/config/vitest';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
-const base = chronoVitestConfig({
-  name: '@chrono/web',
+const base = kalendsVitestConfig({
+  name: '@kalends/web',
   // The start-up wiring and DOM helpers need a real browser; they are checked there.
   coverageExclude: ['src/{main,boot,screens,shell,worker,hostFrame}.ts', 'src/platform/install.ts'],
 });
@@ -15,7 +15,7 @@ export default defineConfig({
     // As in the build: the data rules run on the browser's database.
     alias: [
       {
-        find: /^@chrono\/host\/db$/,
+        find: /^@kalends\/host\/db$/,
         replacement: fileURLToPath(new URL('src/platform/db.ts', import.meta.url)),
       },
     ],

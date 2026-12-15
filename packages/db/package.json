@@ -1,5 +1,5 @@
 {
-  "name": "@chrono/db",
+  "name": "@kalends/db",
   "version": "0.0.0",
   "description": "Drizzle schemas and migrations: shared, local-only, cloud-only.",
   "private": true,
@@ -8,7 +8,7 @@
   "sideEffects": false,
   "exports": {
     ".": {
-      "@chrono/source": "./src/index.ts",
+      "@kalends/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
@@ -27,11 +27,11 @@
     "clean": "node ../../tools/scripts/rm.mjs dist coverage .turbo"
   },
   "dependencies": {
-    "@chrono/core": "workspace:*",
+    "@kalends/core": "workspace:*",
     "drizzle-orm": "catalog:"
   },
   "devDependencies": {
-    "@chrono/config": "workspace:*",
+    "@kalends/config": "workspace:*",
     "@vitest/coverage-v8": "catalog:",
     "eslint": "catalog:",
     "tsup": "catalog:",

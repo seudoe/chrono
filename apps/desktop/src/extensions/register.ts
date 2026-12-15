@@ -1,5 +1,5 @@
 import { protocol } from 'electron';
-import { EXT_SCHEME } from '@chrono/host/config';
+import { EXT_SCHEME } from '@kalends/host/config';
 
 /** No `bypassCSP`: our CSP headers are the point. */
 export const EXTENSION_SCHEME_PRIVILEGES: Electron.CustomScheme = {

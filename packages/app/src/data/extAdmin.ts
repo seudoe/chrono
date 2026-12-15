@@ -3,13 +3,13 @@
  * Arguments are validated here again: the main process is trusted, but a typo must not corrupt
  * the installation table.
  */
-import { err, ok, domainError, type Capability, type Result } from '@chrono/core';
+import { err, ok, domainError, type Capability, type Result } from '@kalends/core';
 import { z } from 'zod';
 import type { IpcError } from '../ipc/define.js';
-import type { ExtError } from '@chrono/host/errors';
-import type { InstallStatus } from '@chrono/host/authorize';
-import * as prefs from '@chrono/host/extPrefs';
-import { seedFixture } from '@chrono/host/fixtures';
+import type { ExtError } from '@kalends/host/errors';
+import type { InstallStatus } from '@kalends/host/authorize';
+import * as prefs from '@kalends/host/extPrefs';
+import { seedFixture } from '@kalends/host/fixtures';
 import type { DataService } from './service.js';
 
 export const toIpc = (r: Result<unknown, ExtError>): Result<unknown, IpcError> =>

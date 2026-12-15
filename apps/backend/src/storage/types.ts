@@ -75,12 +75,12 @@ export interface Storage {
 /** The settings storage reads (a slice of the server's `Config`). */
 export interface StorageSettings {
   readonly dataDir: string;
-  readonly CHRONO_DB: Dialect;
-  readonly CHRONO_DATABASE_URL: string | undefined;
-  readonly CHRONO_FILES: 'disk' | 'supabase';
+  readonly KALENDS_DB: Dialect;
+  readonly KALENDS_DATABASE_URL: string | undefined;
+  readonly KALENDS_FILES: 'disk' | 'supabase';
   readonly SUPABASE_URL: string | undefined;
   readonly SUPABASE_SERVICE_ROLE_KEY: string | undefined;
-  readonly CHRONO_STORAGE_BUCKET: string;
+  readonly KALENDS_STORAGE_BUCKET: string;
   /** 0 when off. */
   readonly backupMinutes: number;
 }

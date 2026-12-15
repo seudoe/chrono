@@ -23,7 +23,7 @@ const missing = (path: string): Error =>
 /** Reads what was saved before. Without IndexedDB (tests) everything stays in memory. */
 export async function loadFiles(): Promise<void> {
   if (typeof indexedDB === 'undefined') return;
-  const opening = indexedDB.open('chrono-files', 1);
+  const opening = indexedDB.open('kalends-files', 1);
   opening.onupgradeneeded = () => {
     opening.result.createObjectStore('files');
   };

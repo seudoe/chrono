@@ -1,4 +1,4 @@
-import type { Directory } from '@chrono/core';
+import type { Directory } from '@kalends/core';
 import { describe, expect, it } from 'vitest';
 import { folderLook, itemLook } from './folderLook.js';
 import { fallbackColor, hexOfColor } from './time.js';

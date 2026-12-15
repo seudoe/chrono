@@ -31,7 +31,7 @@ describe('the server a new install uses', () => {
 
   it('prefers the environment, then the packed address, then this computer', () => {
     const dir = app('{"kalends":{"server":"https://kalends.example"}}');
-    expect(defaultServer({ CHRONO_SERVER: 'http://10.0.0.5:1' }, dir)).toBe('http://10.0.0.5:1');
+    expect(defaultServer({ KALENDS_SERVER: 'http://10.0.0.5:1' }, dir)).toBe('http://10.0.0.5:1');
     expect(defaultServer({}, dir)).toBe('https://kalends.example');
     expect(defaultServer({}, app('{}'))).toBe(LOCAL_SERVER);
   });

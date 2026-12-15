@@ -3,7 +3,7 @@
  * The request is the server's own: nothing about the person asking goes with it.
  */
 import { isIP } from 'node:net';
-import { isBlockedAddress, type Resolver, type Transport } from '@chrono/host/network';
+import { isBlockedAddress, type Resolver, type Transport } from '@kalends/host/network';
 
 export interface Reach {
   readonly resolve: Resolver;

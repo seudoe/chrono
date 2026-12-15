@@ -1,5 +1,5 @@
 {
-  "name": "chrono-monorepo",
+  "name": "kalends-monorepo",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@12.26.0",
@@ -9,8 +9,8 @@
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev --parallel",
-    "start:local": "turbo run build --filter=@chrono/backend --filter=@chrono/web && pnpm --filter @chrono/backend run start",
-    "dev:server": "turbo run build --filter=@chrono/backend^... && pnpm --filter @chrono/backend run dev",
+    "start:local": "turbo run build --filter=@kalends/backend --filter=@kalends/web && pnpm --filter @kalends/backend run start",
+    "dev:server": "turbo run build --filter=@kalends/backend^... && pnpm --filter @kalends/backend run dev",
     "typecheck": "turbo run typecheck",
     "lint": "turbo run lint",
     "test": "turbo run test && pnpm test:security",
@@ -35,7 +35,7 @@
   },
   "devDependencies": {
     "@changesets/cli": "catalog:",
-    "@chrono/config": "workspace:*",
+    "@kalends/config": "workspace:*",
     "@commitlint/cli": "catalog:",
     "@commitlint/config-conventional": "catalog:",
     "dependency-cruiser": "catalog:",

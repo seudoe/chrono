@@ -1,4 +1,4 @@
-import type { ExtensionContext } from '@chrono/sdk';
+import type { ExtensionContext } from '@kalends/sdk';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createMockContext, type Mock, type MockOptions } from './index.js';
 
@@ -8,7 +8,7 @@ const manifest = {
   displayName: 'Contests',
   version: '1.0.0',
   description: 'Adds contests to your calendar.',
-  engines: { chrono: '^1.0.0', api: '^1.0.0' },
+  engines: { kalends: '^1.0.0', api: '^1.0.0' },
   main: 'dist/extension.js',
   platforms: ['desktop'],
   capabilities: {
