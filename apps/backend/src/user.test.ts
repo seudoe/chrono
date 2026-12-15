@@ -290,3 +290,48 @@ describe('the home page and where login leads', () => {
     );
   });
 });
+
+describe('the pages are written as real markup', () => {
+  it('never shows an attribute as text, and marks the page you are on', async () => {
+    const riley = await register('Rae', 'rae@example.com');
+    const dev = await s.form('/dev/register', {
+      name: 'Dee',
+      email: 'dee@example.com',
+      password: 'correct horse battery',
+    });
+    const devCookie = dev.headers.getSetCookie()[0]?.split(';')[0] ?? '';
+    const pages: [string, string | undefined][] = [
+      ['/user', undefined],
+      ['/user/login', undefined],
+      ['/user/login?view=register', undefined],
+      ['/user/login?view=code', undefined],
+      ['/dev', undefined],
+      ['/dev/login', undefined],
+      ['/dev/login?tab=register', undefined],
+      ['/extensions', undefined],
+      ['/download', undefined],
+      ['/dev/docs/getting-started', undefined],
+      ['/user/rae', riley.cookie],
+      ['/user/rae/extensions', riley.cookie],
+      ['/user/rae/account-settings', riley.cookie],
+      ['/dev/dee', devCookie],
+      ['/dev/dee/extensions', devCookie],
+      ['/dev/dee/settings', devCookie],
+    ];
+    for (const [path, cookie] of pages) {
+      const res = await s.request(path, cookie === undefined ? {} : { headers: { cookie } });
+      expect(res.status, path).toBe(200);
+      const text = await res.text();
+      expect(text, path).not.toMatch(/=&quot;/);
+      expect(text, path).toMatch(/aria-current="page"|<h1/);
+    }
+    // A password box hides what is typed, and the side navigation shows the current page.
+    const login = await (await s.request('/user/login')).text();
+    expect(login).toContain('type="password"');
+    expect(login).toContain('type="email"');
+    const home = await (await tab(riley.cookie).get('/user/rae')).text();
+    expect(home).toMatch(/href="\/user\/rae"\s+aria-current="page"/);
+    const tabs = await (await s.request('/dev/login?tab=register')).text();
+    expect(tabs).toMatch(/aria-current="page"\s*>\s*Register/);
+  });
+});

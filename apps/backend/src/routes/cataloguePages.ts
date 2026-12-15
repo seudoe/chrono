@@ -50,7 +50,7 @@ export const layout = (
     body: html`<div class="page">
       <div class="wrap">
         <nav class="tabs" aria-label="Extensions">
-          <a href="/extensions">Browse</a>
+          <a href="/extensions" aria-current="page">Browse</a>
           <span class="grow"></span>
           ${
             viewer === undefined

@@ -7,6 +7,12 @@
   font-display: swap;
 }
 @font-face {
+  font-family: Fraunces;
+  src: url('/site/fraunces.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
   font-family: 'Geist Mono';
   src: url('/site/geist-mono.woff2') format('woff2');
   font-weight: 100 900;
@@ -15,56 +21,65 @@
 
 :root {
   color-scheme: dark;
-  --bg: #0f1527;
-  --panel: #182039;
-  --panel-2: #212b4b;
-  --line: #aac0ff22;
-  --line-strong: #aac0ff3d;
-  --text: #f3f4f7;
-  --muted: #aeb6d0;
-  --accent: #aac8ff;
-  --accent-2: #b79cff;
-  --accent-ink: #0c0e14;
+  --bg: #15132b;
+  --bg-deep: #0f0e20;
+  --panel: #201e3d;
+  --panel-2: #2b2852;
+  --line: #d9d0ff24;
+  --line-strong: #d9d0ff42;
+  --text: #f7f1e6;
+  --muted: #bdb8d6;
+  --accent: #ffc566;
+  --accent-2: #ff917c;
+  --accent-ink: #2a1a02;
+  --teal: #7fdccb;
   --danger: #ff9b9b;
   --danger-bg: #3a1418;
   --ok: #8fdcb0;
+  --glow: #ffc56626;
   --shadow: 0 30px 80px -30px #000000d9;
 }
 @media (prefers-color-scheme: light) {
   :root:not([data-theme='dark']) {
     color-scheme: light;
-    --bg: #fbfbfd;
-    --panel: #ffffff;
-    --panel-2: #f2f3f7;
-    --line: #10152417;
-    --line-strong: #1015242e;
-    --text: #12141b;
-    --muted: #545b6e;
-    --accent: #1853c6;
-    --accent-2: #693abb;
+    --bg: #fbf6ec;
+    --bg-deep: #f4ecdb;
+    --panel: #fffdf8;
+    --panel-2: #f3ead7;
+    --line: #3a2a1224;
+    --line-strong: #3a2a1242;
+    --text: #1f1a33;
+    --muted: #5c5772;
+    --accent: #b4500a;
+    --accent-2: #b3301c;
     --accent-ink: #ffffff;
+    --teal: #0b7a6c;
     --danger: #a40f22;
     --danger-bg: #fdeaec;
     --ok: #11693f;
-    --shadow: 0 30px 70px -35px #1a234055;
+    --glow: #e0902033;
+    --shadow: 0 30px 70px -35px #4a2f1055;
   }
 }
 :root[data-theme='light'] {
   color-scheme: light;
-  --bg: #fbfbfd;
-  --panel: #ffffff;
-  --panel-2: #f2f3f7;
-  --line: #10152417;
-  --line-strong: #1015242e;
-  --text: #12141b;
-  --muted: #545b6e;
-  --accent: #1853c6;
-  --accent-2: #693abb;
+  --bg: #fbf6ec;
+  --bg-deep: #f4ecdb;
+  --panel: #fffdf8;
+  --panel-2: #f3ead7;
+  --line: #3a2a1224;
+  --line-strong: #3a2a1242;
+  --text: #1f1a33;
+  --muted: #5c5772;
+  --accent: #b4500a;
+  --accent-2: #b3301c;
   --accent-ink: #ffffff;
+  --teal: #0b7a6c;
   --danger: #a40f22;
   --danger-bg: #fdeaec;
   --ok: #11693f;
-  --shadow: 0 30px 70px -35px #1a234055;
+  --glow: #e0902033;
+  --shadow: 0 30px 70px -35px #4a2f1055;
 }
 
 * {
@@ -78,7 +93,7 @@ body {
   background: var(--bg);
   color: var(--text);
   font:
-    400 16px/1.6 Geist,
+    400 16px/1.65 Geist,
     system-ui,
     sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -96,17 +111,21 @@ h2,
 h3 {
   margin: 0 0 0.6em;
   line-height: 1.15;
-  letter-spacing: -0.022em;
   font-weight: 600;
   text-wrap: balance;
 }
+h1,
+h2 {
+  font-family: Fraunces, Georgia, serif;
+  letter-spacing: -0.02em;
+}
 h1 {
-  font-size: clamp(2.5rem, 6vw, 4.5rem);
-  line-height: 1.03;
-  letter-spacing: -0.04em;
+  font-size: clamp(2.5rem, 5.6vw, 4.25rem);
+  line-height: 1.04;
+  letter-spacing: -0.03em;
 }
 h2 {
-  font-size: clamp(1.75rem, 3.4vw, 2.5rem);
+  font-size: clamp(1.75rem, 3.2vw, 2.375rem);
 }
 h3 {
   font-size: 1.125rem;
@@ -165,8 +184,9 @@ kbd {
   display: inline-flex;
   align-items: center;
   gap: 0.6rem;
-  font-weight: 600;
-  font-size: 1.125rem;
+  font-family: Fraunces, Georgia, serif;
+  font-weight: 650;
+  font-size: 1.3125rem;
   letter-spacing: -0.02em;
   text-decoration: none;
 }
@@ -183,12 +203,20 @@ kbd {
 .foot a {
   color: var(--muted);
   text-decoration: none;
-  font-size: 0.9375rem;
+  font-size: 1rem;
+}
+.top nav a {
+  padding: 0.35rem 0;
+  border-bottom: 2px solid transparent;
 }
 .top nav a:hover,
-.top nav a[aria-current],
 .foot a:hover {
   color: var(--text);
+}
+.top nav a[aria-current] {
+  color: var(--text);
+  font-weight: 600;
+  border-bottom-color: var(--accent);
 }
 .top .end {
   display: flex;
@@ -243,13 +271,14 @@ button:not(.icon-btn):hover {
 }
 .btn.primary,
 button.primary {
-  background: var(--text);
-  border-color: var(--text);
-  color: var(--bg);
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
 }
 .btn.primary:hover,
 button.primary:hover {
-  background: color-mix(in srgb, var(--text) 86%, var(--bg));
+  background: color-mix(in srgb, var(--accent) 88%, var(--text));
 }
 .btn.small {
   min-height: 2.25rem;
@@ -291,7 +320,24 @@ label select {
 
 /* Landing */
 .hero {
+  position: relative;
   padding: clamp(3.5rem, 8vw, 6rem) 0 3rem;
+  background: radial-gradient(60rem 28rem at 12% -8%, var(--glow), transparent 70%);
+}
+/* Ruled paper behind the headline; it fades out before the text under it. */
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 35%;
+  background:
+    linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 100% 3rem,
+    linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0 / 3rem 100%;
+  -webkit-mask-image: linear-gradient(#000, transparent);
+  mask-image: linear-gradient(#000, transparent);
+  pointer-events: none;
+}
+.hero > .wrap {
+  position: relative;
 }
 .hero h1 {
   max-width: 17ch;
@@ -356,7 +402,7 @@ label select {
   display: none;
 }
 .band {
-  padding: clamp(4rem, 9vw, 7rem) 0;
+  padding: clamp(3rem, 7vw, 5rem) 0;
   border-top: 1px solid var(--line);
 }
 .band.first {
@@ -1191,4 +1237,216 @@ form.row {
   margin: 0 0 1rem;
   display: grid;
   gap: 0.5rem;
+}
+
+/* ---- Character: type scale, eyebrows, tabs, signed-in pages ---- */
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 0 1.25rem;
+  font:
+    500 0.8125rem/1 'Geist Mono',
+    ui-monospace,
+    monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.eyebrow::before {
+  content: '';
+  width: 1.75rem;
+  height: 2px;
+  background: var(--accent);
+}
+.callout {
+  padding: 1.75rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--glow), transparent 60%), var(--panel);
+}
+.callout h3 {
+  font-family: Fraunces, Georgia, serif;
+  font-size: 1.5rem;
+  margin-bottom: 0.5rem;
+}
+.callout .eyebrow {
+  margin-bottom: 0.75rem;
+}
+.ruled > div {
+  border-top: 2px solid transparent;
+  transition: border-color 0.15s;
+}
+.ruled > div:hover {
+  border-top-color: var(--accent);
+}
+.lede {
+  font-size: 1.25rem;
+  line-height: 1.55;
+}
+.swatch {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+}
+.card:hover {
+  border-color: var(--accent);
+}
+.foot {
+  background: var(--bg-deep);
+}
+
+/* Tabs that show where you are. */
+.tabbar {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 1.5rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--bg-deep);
+}
+.tabbar a {
+  padding: 0.55rem 1.4rem;
+  border: 0;
+  border-radius: 9px;
+  font-weight: 500;
+  text-decoration: none;
+  color: var(--muted);
+}
+.tabbar a:hover {
+  color: var(--text);
+}
+.tabbar a[aria-current='page'] {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+.tabs a[aria-current='page'] {
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: 0 2px 0 var(--accent);
+}
+
+/* The signed-in pages: a calmer type scale than the landing pages. */
+.dash {
+  background: radial-gradient(50rem 22rem at 90% -10%, var(--glow), transparent 70%), var(--bg);
+}
+.dash-nav {
+  background: var(--bg-deep);
+}
+.dash-nav nav a {
+  font-size: 1rem;
+  border-left: 3px solid transparent;
+}
+.dash-nav nav a[aria-current='page'] {
+  border-left-color: var(--accent);
+  background: var(--panel);
+  color: var(--text);
+}
+.dash-main .title,
+.dash-main h1 {
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  margin-bottom: 1.25rem;
+}
+.dash-main h2 {
+  font-family: Fraunces, Georgia, serif;
+  font-size: 1.375rem;
+  margin: 2.25rem 0 0.75rem;
+}
+.dash-main .note {
+  font-size: 0.9375rem;
+}
+.stat {
+  position: relative;
+  padding: 1.1rem 1.2rem;
+  border-top: 3px solid var(--accent);
+  overflow: hidden;
+}
+.stat:nth-child(2) {
+  border-top-color: var(--accent-2);
+}
+.stat:nth-child(3) {
+  border-top-color: var(--teal);
+}
+.stat:nth-child(4) {
+  border-top-color: var(--text);
+}
+.stat strong {
+  font-family: Fraunces, Georgia, serif;
+  font-size: 2.25rem;
+  font-weight: 600;
+  line-height: 1.1;
+  margin-bottom: 0.15rem;
+}
+.stat {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+/* Numbered steps on the landing pages. */
+.steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 1rem;
+  margin: 2.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.steps li {
+  counter-increment: step;
+  padding: 1.1rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+}
+.steps li::before {
+  content: counter(step);
+  display: block;
+  margin-bottom: 0.4rem;
+  font:
+    600 1.75rem/1 Fraunces,
+    Georgia,
+    serif;
+  color: var(--accent);
+}
+
+/* Each side has its own accent: people amber, developers teal, admins coral. */
+html[data-side='dev'] {
+  --accent: #7fdccb;
+  --accent-ink: #062520;
+  --glow: #7fdccb24;
+}
+html[data-side='admin'] {
+  --accent: #ff917c;
+  --accent-ink: #2b0d07;
+  --glow: #ff917c24;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark'])[data-side='dev'] {
+    --accent: #0b6e61;
+    --accent-ink: #ffffff;
+    --glow: #0b6e6126;
+  }
+  :root:not([data-theme='dark'])[data-side='admin'] {
+    --accent: #b3301c;
+    --accent-ink: #ffffff;
+    --glow: #b3301c22;
+  }
+}
+:root[data-theme='light'][data-side='dev'] {
+  --accent: #0b6e61;
+  --accent-ink: #ffffff;
+  --glow: #0b6e6126;
+}
+:root[data-theme='light'][data-side='admin'] {
+  --accent: #b3301c;
+  --accent-ink: #ffffff;
+  --glow: #b3301c22;
+}
+.stat strong {
+  color: var(--text);
 }

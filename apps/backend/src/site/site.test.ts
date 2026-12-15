@@ -34,7 +34,14 @@ describe('the website', () => {
 
   it('serves its own files and nothing else', async () => {
     const { app } = site();
-    for (const path of ['site.css', 'theme.js', 'favicon.svg', 'geist.woff2', 'geist-mono.woff2']) {
+    for (const path of [
+      'site.css',
+      'theme.js',
+      'favicon.svg',
+      'geist.woff2',
+      'geist-mono.woff2',
+      'fraunces.woff2',
+    ]) {
       expect((await app.request(`/site/${path}`)).status, path).toBe(200);
     }
     for (const path of ['nope', '..%2Fpackage.json', 'shots/other.png']) {

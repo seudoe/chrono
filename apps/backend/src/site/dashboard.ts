@@ -1,5 +1,5 @@
 /** The page shape of the signed-in areas (developers, admins): a side navigation and a content area. */
-import { html } from 'hono/html';
+import { html, raw } from 'hono/html';
 import { head, logo, themeToggle, type Part } from './layout.js';
 
 export interface NavLink {
@@ -16,9 +16,11 @@ export const dashboardPage = (page: {
   /** Where the sign-out form goes, and its hidden value. */
   readonly signOut: { readonly action: string; readonly csrf: string };
   readonly body: unknown;
+  /** Whose area this is, for its accent colour; people by default. */
+  readonly side?: 'user' | 'dev' | 'admin';
 }): Part =>
   html`<!doctype html>
-    <html lang="en">
+    <html lang="en" data-side="${page.side ?? 'user'}">
       ${head(`${page.title} · Kalends`)}
       <body>
         <div class="dash">
@@ -27,7 +29,9 @@ export const dashboardPage = (page: {
             <nav aria-label="Sections">
               ${page.nav.map(
                 (n) =>
-                  html`<a href="${n.href}" ${n.href === page.current ? 'aria-current="page"' : ''}
+                  html`<a
+                    href="${n.href}"
+                    ${n.href === page.current ? raw('aria-current="page"') : ''}
                     >${n.label}</a
                   >`,
               )}

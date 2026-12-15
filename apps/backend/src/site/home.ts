@@ -40,6 +40,7 @@ export const homePage = (signedInAs: string | undefined): Part =>
       'Events, tasks and deadlines in one calendar that keeps your data on your computer and grows with extensions.',
     body: html`<section class="hero">
         <div class="wrap">
+          <p class="eyebrow">The first day of every month</p>
           <h1>One calendar for everything with a date on it.</h1>
           <div class="hero-row">
             <p class="lede">
@@ -101,7 +102,7 @@ export const homePage = (signedInAs: string | undefined): Part =>
             </div>
           </div>
           <div class="callout">
-            <p class="eyebrow">Free to try</p>
+            <p class="eyebrow">Before you install</p>
             <h3>Add only what you need.</h3>
             <p class="muted">
               Each extension lists what it may do before you install it, and its reviews are public.

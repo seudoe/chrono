@@ -11,7 +11,7 @@ type Page = ReturnType<typeof html>;
 
 const page = (title: string, content: unknown): Page =>
   html`<!doctype html>
-    <html lang="en">
+    <html lang="en" data-side="admin">
       ${head(`${title} · Kalends`)}
       <body>
         <div class="auth">
@@ -120,6 +120,7 @@ const reasonForm = (
 
 export const adminDashboard = (d: AdminData, error?: string): Part =>
   dashboardPage({
+    side: 'admin',
     title: 'Approvals',
     who: d.email,
     current: '',

@@ -1356,3 +1356,22 @@ pages and calendar address, dashboards, and removing the test admin and `/store`
 **Smoke test:** a built server on a spare port with an empty data folder answered every page (`/`, `/user`, `/user/login`, `/dev`, `/dev/login`, `/admin`, `/store`, `/download`); `/app` and a calendar address without a login go to `/user/login`.
 
 **Left:** looking at the pages in a real browser; the dark theme on the new pages; Google, LinkedIn and GitHub keys; a mail service; the installer on the download page predates all of this; `apps/marketplace-web` is still an empty folder.
+
+## Website restructure and redesign (after prompt 16)
+
+**Idea:** follow the user's notes in `WEB` exactly: two separate sides of the site, no `/store`, no `/app`, and a design with character.
+
+**Built:**
+
+- `/` redirects to `/user`. `/user` is the landing page (the old one, without SDK or documents). `/dev` is a separate developer landing page. Each side has its own header, footer and accent colour (people amber, developers teal, admins coral).
+- `/store` is replaced by the public catalogue at `/extensions` (`/extensions/<id>`); people log in with their `/user` account to write reviews. `/app` is gone, and so are `/store/publish` and `/store/signin`.
+- Developer docs moved to `/dev/docs`; the old `/docs` addresses redirect there. `/download` stays and is linked from the people's side only.
+- Design: warm amber and midnight palette (cream and paper in light), Fraunces for headings, a ruled-paper motif, numbered steps, clearer type scale, segmented tabs, a sidebar that marks the current page, and stat cards with their own colours.
+
+**Errors and fixes (real bugs found while looking at screenshots):**
+
+- Every attribute passed to the page builder as plain text was HTML-escaped. On the people's login and register pages the inputs lost their `type` (so passwords were shown in clear), `autocomplete`, `required` and `maxlength`. The side navigation and the login tabs lost `aria-current`, which is why no active tab showed. Both fixed, and a test now fetches 16 pages and fails on any `=&quot;`.
+- The people's login had a lone "." between its two links; removed.
+- The hero's grid faded the text under it; it is now behind the headline only.
+
+**Left:** looking at the pages with real data (extensions listed, reviews); the admin page in the new design; Google, LinkedIn and GitHub keys; a mail service; the installer on the download page predates all of this; `apps/marketplace-web` is still an empty folder.

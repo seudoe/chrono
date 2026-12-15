@@ -1,6 +1,6 @@
 # @chrono/marketplace-web
 
-Placeholder only. The marketplace website is served by the backend at `/store`.
+Placeholder only. The marketplace website is served by the backend at `/extensions`.
 
 **Status:** unused.
 

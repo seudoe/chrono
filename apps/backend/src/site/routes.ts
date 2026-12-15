@@ -34,6 +34,7 @@ export function siteRoutes(dirs: SiteDirs): Hono<Env> {
     ['favicon.svg', [() => join(dirs.assets, 'favicon.svg'), 'image/svg+xml']],
     ['geist.woff2', [() => font('geist'), 'font/woff2']],
     ['geist-mono.woff2', [() => font('geist-mono'), 'font/woff2']],
+    ['fraunces.woff2', [() => font('fraunces'), 'font/woff2']],
     ...['week', 'month'].flatMap((view) =>
       ['dark', 'light'].map(
         (theme) =>

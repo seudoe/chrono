@@ -19,21 +19,21 @@ All commands below run from this folder unless they say otherwise.
 Two terminals:
 
 ```sh
-pnpm start:local                      # 1. server: website, web app and extension store
+pnpm start:local                      # 1. server: website, web app and extensions catalogue
 pnpm --filter @chrono/desktop dev:app # 2. desktop app
 ```
 
-| What            | Where                                                   |
-| --------------- | ------------------------------------------------------- |
-| Website         | http://127.0.0.1:8787/                                  |
-| People          | http://127.0.0.1:8787/user (log in, dashboard)          |
-| Web app         | http://127.0.0.1:8787/user/\<name\>/calendar            |
-| Developers      | http://127.0.0.1:8787/dev                               |
-| Extension store | http://127.0.0.1:8787/store                             |
-| Developer docs  | http://127.0.0.1:8787/docs                              |
-| Downloads       | http://127.0.0.1:8787/download                          |
-| Admin           | http://127.0.0.1:8787/admin (type it in; nothing links) |
-| Desktop app     | its own window (from step 2)                            |
+| What           | Where                                                   |
+| -------------- | ------------------------------------------------------- |
+| Website        | http://127.0.0.1:8787/ (goes to /user)                  |
+| People         | http://127.0.0.1:8787/user (log in, dashboard)          |
+| Web app        | http://127.0.0.1:8787/user/\<name\>/calendar            |
+| Developers     | http://127.0.0.1:8787/dev                               |
+| Extensions     | http://127.0.0.1:8787/extensions (public catalogue)     |
+| Developer docs | http://127.0.0.1:8787/dev/docs                          |
+| Downloads      | http://127.0.0.1:8787/download                          |
+| Admin          | http://127.0.0.1:8787/admin (type it in; nothing links) |
+| Desktop app    | its own window (from step 2)                            |
 
 If a port or build is "already in use", an earlier copy is still running. Close it first.
 
@@ -73,15 +73,15 @@ flowchart LR
   end
 
   subgraph Server["Server (apps/backend)"]
-    API["API, website, store"]
+    API["API, website, catalogue"]
     ServerDB[("Server databases<br/>chrono-server.db, auth-user.db,<br/>auth-dev.db, auth-admin.db")]
     Files[("Data folder<br/>uploads, packages, releases")]
     API --> ServerDB
     API --> Files
   end
 
-  Desktop -- "sign in, sync, AI, store" --> API
-  Web -- "sign in, sync, AI, store" --> API
+  Desktop -- "sign in, sync, AI, catalogue" --> API
+  Web -- "sign in, sync, AI, catalogue" --> API
   API -- "model requests" --> AI["Groq or Gemini"]
   API -- "OAuth" --> IdP["Google, GitHub"]
   Desktop -- "extension requests" --> Sites["Sites an extension lists"]
@@ -89,27 +89,27 @@ flowchart LR
 ```
 
 - **The calendar lives on the device.** Each app has its own database and works without the server.
-- **The server is for what needs one:** accounts, copying data between devices, AI, and the store.
+- **The server is for what needs one:** accounts, copying data between devices, AI, and the extensions catalogue.
 - The two apps never talk to each other. Changes travel through the server.
 - AI keys and sign-in secrets stay on the server. Apps never hold them.
 
 ### Where the data sits
 
-| Data                                      | Where                                      | Written by            |
-| ----------------------------------------- | ------------------------------------------ | --------------------- |
-| Your calendar (desktop)                   | `<user data>/profiles/<profile>/chrono.db` | the data process      |
-| Backups (desktop)                         | `backups/` beside that file                | the data process      |
-| Sign-in session (desktop)                 | `account.json` beside it, encrypted        | the main process      |
-| Installed extensions (desktop)            | `extensions/` beside it                    | the extension runtime |
-| Your calendar (web)                       | SQLite in the browser's private storage    | the data worker       |
-| Installed extensions (web)                | the browser’s IndexedDB                    | the extension runtime |
-| Session and small settings (web)          | the browser's `localStorage`               | the page              |
-| Devices, synced copies, store, AI usage   | `apps/backend/data/chrono-server.db`       | the server            |
-| People, passwords, email codes            | `apps/backend/data/auth-user.db`           | the sign-in library   |
-| Developers (extension authors)            | `apps/backend/data/auth-dev.db`            | the sign-in library   |
-| Admins, their codes and one-hour sessions | `apps/backend/data/auth-admin.db`          | `admins.ts`           |
-| Attached files, extension packages        | `apps/backend/data/files`, `packages`      | the server            |
-| Installers for the download page          | `apps/backend/data/releases`               | you                   |
+| Data                                        | Where                                      | Written by            |
+| ------------------------------------------- | ------------------------------------------ | --------------------- |
+| Your calendar (desktop)                     | `<user data>/profiles/<profile>/chrono.db` | the data process      |
+| Backups (desktop)                           | `backups/` beside that file                | the data process      |
+| Sign-in session (desktop)                   | `account.json` beside it, encrypted        | the main process      |
+| Installed extensions (desktop)              | `extensions/` beside it                    | the extension runtime |
+| Your calendar (web)                         | SQLite in the browser's private storage    | the data worker       |
+| Installed extensions (web)                  | the browser’s IndexedDB                    | the extension runtime |
+| Session and small settings (web)            | the browser's `localStorage`               | the page              |
+| Devices, synced copies, catalogue, AI usage | `apps/backend/data/chrono-server.db`       | the server            |
+| People, passwords, email codes              | `apps/backend/data/auth-user.db`           | the sign-in library   |
+| Developers (extension authors)              | `apps/backend/data/auth-dev.db`            | the sign-in library   |
+| Admins, their codes and one-hour sessions   | `apps/backend/data/auth-admin.db`          | `admins.ts`           |
+| Attached files, extension packages          | `apps/backend/data/files`, `packages`      | the server            |
+| Installers for the download page            | `apps/backend/data/releases`               | you                   |
 
 `CHRONO_DATA_DIR` moves the whole server data folder.
 
@@ -121,7 +121,7 @@ flowchart LR
 
   App --> Site["site/<br/>landing, download, docs"]
   App --> WebFiles["web.ts<br/>web app at /user/name/calendar"]
-  App --> Store["/store<br/>browse and review"]
+  App --> Store["/extensions<br/>browse and review"]
   App --> People["routes/user.ts<br/>/user pages, website login"]
   App --> Dev["routes/dev.ts<br/>/dev uploads and status"]
   App --> SignIn["routes/signin<br/>device sign-in and tokens"]
@@ -148,9 +148,9 @@ flowchart LR
 
 - `data/db.ts` is the only file that touches the server's database driver (libSQL).
 - `data/user.ts` puts the user's id into every query, so one account cannot read another.
-- The store signs each approved package; apps check the signature before installing.
+- The catalogue signs each approved package; apps check the signature before installing.
 - The website has three kinds of account that never mix: people (`/user`), developers (`/dev`) and
-  admins (`/admin`). Each has its own cookie, which the other pages ignore. The store has no accounts of
+  admins (`/admin`). Each has its own cookie, which the other pages ignore. The catalogue has no accounts of
   its own; it reads the people's login.
 
 ### Inside the desktop app
@@ -319,7 +319,7 @@ An arrow here means "depends on". Only the main ones are drawn.
 
 ### Server (`apps/backend`)
 
-Accounts, sync, the AI gateway, the website and the extension store.
+Accounts, sync, the AI gateway, the website and the extensions catalogue.
 
 ```sh
 pnpm start:local   # build the server and web app, then run
@@ -369,16 +369,17 @@ pnpm dev:server
 pnpm --filter @chrono/web dev
 ```
 
-### Extension store
+### Extensions catalogue
 
-Part of the server, at `/store`.
+Part of the server, at `/extensions`. Anyone can browse it; people log in with their `/user` account to
+write reviews.
 
 1. Package an extension (below).
 2. Sign up at `/dev`, choose a publisher name under Settings and upload the `.chx` on the Extensions
    page. The name `chrono`, which the bundled extensions use, is reserved.
 3. An admin signs in at `/admin` (an address listed in `CHRONO_ADMIN_EMAILS`) and approves it.
 4. In the app (signed in), open Extensions → Explore and install it. Reviews are written on
-   `/store`, signed in with the same login as `/user`.
+   `/extensions`, signed in with the `/user` login.
 
 `apps/marketplace-web` is an empty placeholder.
 
@@ -401,7 +402,7 @@ cd ../my-extension
 npm run dev
 ```
 
-Publishing from the command line: on the store's Publish page make a token, then
+Publishing from the command line: on `/dev/<name>/access-tokens` make a token, then
 `chrono login --token <token>` once and `chrono publish` in the project. Inside this repository
 `chrono` is `node packages/cli/dist/bin.js`. Guides are in
 [`docs/dev`](docs/dev/getting-started.md).

@@ -24,17 +24,17 @@ const csrf = (v: DevViewer): Part => html`<input type="hidden" name="csrf" value
 export const devLanding = (signedInAs: string | undefined): Part =>
   sitePage({
     title: 'Build for Kalends',
-    description: 'Write extensions for Kalends and publish them to the store.',
-    section: 'docs',
+    description: 'Write extensions for Kalends and publish them to the extensions catalogue.',
     audience: 'dev',
     account:
       signedInAs === undefined ? undefined : { href: `/dev/${signedInAs}`, label: 'Dashboard' },
     body: html`<section class="hero">
       <div class="wrap">
+        <p class="eyebrow">For developers</p>
         <h1>Build for Kalends</h1>
         <p class="lede">
           Extensions add views, commands and ideas to the calendar. Write one with the SDK, upload
-          it, and once it is approved anyone can install it from the store.
+          it, and once it is approved anyone can install it from the extensions catalogue.
         </p>
         <div class="actions">
           ${
@@ -57,10 +57,11 @@ export const authPage = (
   title: string,
   content: unknown,
   aside: unknown = html`<strong>For people who build extensions.</strong> Publish to the Kalends
-    store.`,
+    extensions catalogue.`,
+  side: 'user' | 'dev' = 'dev',
 ): Part =>
   html`<!doctype html>
-    <html lang="en">
+    <html lang="en" data-side="${side}">
       ${head(`${title} · Kalends`)}
       <body>
         <div class="auth">
@@ -88,8 +89,8 @@ export const devLoginPage = (
   authPage(
     tab === 'login' ? 'Developer log in' : 'Create a developer account',
     html`<nav class="tabbar" aria-label="Log in or register">
-        <a href="/dev/login" ${tab === 'login' ? 'aria-current="page"' : ''}>Log in</a>
-        <a href="/dev/login?tab=register" ${tab === 'register' ? 'aria-current="page"' : ''}
+        <a href="/dev/login" ${tab === 'login' ? raw('aria-current="page"') : ''}>Log in</a>
+        <a href="/dev/login?tab=register" ${tab === 'register' ? raw('aria-current="page"') : ''}
           >Register</a
         >
       </nav>
@@ -175,6 +176,7 @@ const nav = (v: DevViewer): NavLink[] => [
 
 const shell = (v: DevViewer, title: string, current: string, body: unknown): Part =>
   dashboardPage({
+    side: 'dev',
     title,
     who: v.email,
     nav: nav(v),
@@ -400,7 +402,7 @@ export const settingsBody = (
       <h2>Delete this account</h2>
       <p>
         This removes your sign-in. Your publisher name stays taken, and the extensions you published
-        stay in the store until an admin takes them down.
+        stay in the catalogue until an admin takes them down.
       </p>
       <form class="row" method="post" action="${base(v)}/delete">
         ${csrf(v)}

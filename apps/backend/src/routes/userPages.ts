@@ -1,5 +1,5 @@
 /** The people's pages: landing, sign-in, and the signed-in dashboard, extensions and settings. */
-import { html } from 'hono/html';
+import { html, raw } from 'hono/html';
 import type { Upcoming } from '../data/user.js';
 import { dashboardPage, when, type NavLink } from '../site/dashboard.js';
 import { homePage } from '../site/home.js';
@@ -34,10 +34,11 @@ const TITLES: Record<LoginView, string> = {
   reset: 'Choose a new password',
 };
 
-const field = (name: string, label: string, extra = ''): Part =>
+/** `attrs` is fixed text written in this file; `value` is what a person typed, so it is escaped. */
+const field = (name: string, label: string, attrs = '', value?: string): Part =>
   html`<label
     >${label}
-    <input name="${name}" ${extra} />
+    <input name="${name}" ${raw(attrs)} ${value === undefined ? '' : html`value="${value}"`} />
   </label>`;
 
 export const userLoginPage = (
@@ -58,26 +59,26 @@ export const userLoginPage = (
     view === 'login'
       ? html`<form method="post" action="/user/login">
             ${next}
-            ${field('email', 'Email', `type="email" value="${email}" autocomplete="username" required`)}
+            ${field('email', 'Email', 'type="email" autocomplete="username" required', email)}
             ${field('password', 'Password', 'type="password" autocomplete="current-password" maxlength="128" required')}
             <button type="submit" class="primary">Log in</button>
           </form>
           <p class="links">
-            <a href="/user/login?view=code">Email me a code instead</a> ·
+            <a href="/user/login?view=code">Email me a code instead</a>
             <a href="/user/login?view=forgot">Forgot your password?</a>
           </p>`
       : view === 'register'
         ? html`<form method="post" action="/user/register">
             ${next}
-            ${field('name', 'Name', `value="${values.name ?? ''}" autocomplete="name" maxlength="80" required`)}
-            ${field('email', 'Email', `type="email" value="${email}" autocomplete="username" required`)}
+            ${field('name', 'Name', 'autocomplete="name" maxlength="80" required', values.name ?? '')}
+            ${field('email', 'Email', 'type="email" autocomplete="username" required', email)}
             ${field('password', `Password (at least ${String(MIN_PASSWORD)} characters)`, `type="password" autocomplete="new-password" minlength="${String(MIN_PASSWORD)}" maxlength="128" required`)}
             <button type="submit" class="primary">Create account</button>
           </form>`
         : view === 'code'
           ? html`<form method="post" action="/user/code">
                 ${next}
-                ${field('email', 'Email', `type="email" value="${email}" autocomplete="username" required`)}
+                ${field('email', 'Email', 'type="email" autocomplete="username" required', email)}
                 <button type="submit" class="primary">Email me a code</button>
               </form>
               <p class="links"><a href="/user/login">Use a password instead</a></p>`
@@ -91,7 +92,7 @@ export const userLoginPage = (
                 </form>`
             : view === 'forgot'
               ? html`<form method="post" action="/user/forgot">
-                    ${field('email', 'Email', `type="email" value="${email}" autocomplete="username" required`)}
+                    ${field('email', 'Email', 'type="email" autocomplete="username" required', email)}
                     <button type="submit" class="primary">Email me a code</button>
                   </form>
                   <p class="links"><a href="/user/login">Back to log in</a></p>`
@@ -109,12 +110,12 @@ export const userLoginPage = (
           ? html`<nav class="tabbar" aria-label="Log in or register">
               <a
                 href="/user/login${keep === '' ? '' : `?${keep.slice(1)}`}"
-                ${view === 'login' ? 'aria-current="page"' : ''}
+                ${view === 'login' ? raw('aria-current="page"') : ''}
                 >Log in</a
               >
               <a
                 href="/user/login?view=register${keep}"
-                ${view === 'register' ? 'aria-current="page"' : ''}
+                ${view === 'register' ? raw('aria-current="page"') : ''}
                 >Register</a
               >
             </nav>`
@@ -135,6 +136,7 @@ export const userLoginPage = (
       ${form}
       <p class="links"><a href="/user">About Kalends</a></p>`,
     html`<strong>Your calendar, on every device.</strong> Log in to open it in your browser.`,
+    'user',
   );
 };
 
