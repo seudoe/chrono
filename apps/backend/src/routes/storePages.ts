@@ -4,13 +4,7 @@
  */
 import { html, raw } from 'hono/html';
 import { CAPABILITY_INFO, type Capability, type Manifest } from '@chrono/protocol';
-import {
-  MAX_REVIEW,
-  type Listing,
-  type Market,
-  type Sort,
-  type Version,
-} from '../market/market.js';
+import { MAX_REVIEW, type Listing, type Market, type Sort } from '../market/market.js';
 import { sitePage } from '../site/layout.js';
 import { userMarkdown } from '../site/userText.js';
 
@@ -19,7 +13,6 @@ type Part = ReturnType<typeof html>;
 export interface Viewer {
   readonly userId: string;
   readonly email: string;
-  readonly isAdmin: boolean;
   /** Goes in every form, so only this site's pages can submit it. */
   readonly csrf: string;
 }
@@ -38,7 +31,7 @@ function sends(categories: readonly string[]): string {
 }
 
 /** The first letter, standing in for an icon: packages have none yet. */
-const monogram = (name: string, big = false): Part =>
+export const monogram = (name: string, big = false): Part =>
   html`<span class="mono ${big ? 'big' : ''}" aria-hidden="true"
     >${name.trim().charAt(0).toUpperCase()}</span
   >`;
@@ -57,8 +50,7 @@ export const layout = (
       <div class="wrap">
         <nav class="tabs" aria-label="Extensions">
           <a href="/store">Browse</a>
-          <a href="/store/publish">Publish</a>
-          ${viewer?.isAdmin === true ? html`<a href="/store/admin">Approvals</a>` : ''}
+          <a href="/dev">For developers</a>
           <span class="grow"></span>
           ${
             viewer === undefined
@@ -80,7 +72,7 @@ const csrfField = (viewer: Viewer): Part =>
 export const notice = (message: string | undefined): Part | string =>
   message === undefined ? '' : html`<p class="error" role="alert">${message}</p>`;
 
-const rating = (x: { rating: number | null; reviews: number; installs: number }): string => {
+export const rating = (x: { rating: number | null; reviews: number; installs: number }): string => {
   const stars = x.rating === null ? 'No ratings' : `★ ${String(x.rating)} (${String(x.reviews)})`;
   return `${stars} · ${String(x.installs)} installs`;
 };
@@ -139,7 +131,7 @@ export const listPage = (
   );
 
 /** What a package may do, marking what the compared version could not. */
-function asks(m: Manifest, before?: Manifest): Part {
+export function asks(m: Manifest, before?: Manifest): Part {
   const had = new Set<string>(
     before === undefined
       ? []
@@ -257,15 +249,6 @@ ${mine?.text ?? ''}</textarea>
               html`<article class="entry">
                 <div class="meta">${'★'.repeat(r.stars)} · ${r.author}</div>
                 <div>${r.text}</div>
-                ${
-                  viewer?.isAdmin === true
-                    ? html`<form method="post" action="/store/admin/review">
-                        ${csrfField(viewer)}<input type="hidden" name="id" value="${x.id}" />
-                        <input type="hidden" name="key" value="${r.key}" />
-                        <button>Remove as admin</button>
-                      </form>`
-                    : ''
-                }
               </article>`,
           )}
         </section>
@@ -285,121 +268,3 @@ ${mine?.text ?? ''}</textarea>
     </header>`,
   );
 };
-
-export const publishPage = (
-  viewer: Viewer,
-  state: {
-    readonly publisher: string | undefined;
-    readonly versions: readonly Version[];
-    readonly error?: string | undefined;
-    readonly done?: string | undefined;
-    /** Shown once, right after it is made. */
-    readonly token?: string | undefined;
-  },
-): Part =>
-  layout(
-    viewer,
-    'Publish',
-    html`${notice(state.error)} ${state.done === undefined ? '' : html`<p>${state.done}</p>`}
-    ${
-      state.publisher === undefined
-        ? html`<p>
-              Choose your publisher name. Extension ids start with it, as in
-              <code>yourname.weather</code>. It cannot be changed.
-            </p>
-            <form class="row" method="post" action="/store/publish/name">
-              ${csrfField(viewer)}<input name="name" required aria-label="Publisher name" />
-              <button class="primary">Take this name</button>
-            </form>`
-        : html`<p>You publish as <strong>${state.publisher}</strong>.</p>
-            <h2>Upload a version</h2>
-            <form
-              class="row"
-              method="post"
-              action="/store/publish/upload"
-              enctype="multipart/form-data"
-            >
-              ${csrfField(viewer)}<input
-                type="file"
-                name="package"
-                accept=".chx"
-                required
-                aria-label="Package"
-              />
-              <button class="primary">Upload</button>
-            </form>
-            <p class="meta">Make the file with <code>chrono package</code>.</p>
-            <h2>Your versions</h2>
-            ${state.versions.length === 0 ? html`<p>None yet.</p>` : ''}
-            <ul>
-              ${state.versions.map(
-                (v) =>
-                  html`<li>
-                    ${v.id} ${v.version}: ${v.status}${v.reason === null ? '' : ` — ${v.reason}`}
-                  </li>`,
-              )}
-            </ul>
-            <h2>Command line</h2>
-            ${
-              state.token === undefined
-                ? ''
-                : html`<p>Copy this now; it is not shown again.</p>
-                    <pre>chrono login --token ${state.token}</pre>`
-            }
-            <form method="post" action="/store/publish/token">
-              ${csrfField(viewer)}<button>Make a new publishing token</button>
-            </form>
-            <p class="meta">A new token ends the previous one.</p>`
-    }`,
-  );
-
-const reasonForm = (viewer: Viewer, action: string, v: { id: string; version: string }): Part =>
-  html`<form class="row" method="post" action="/store/admin/${action}">
-    ${csrfField(viewer)}<input type="hidden" name="id" value="${v.id}" />
-    <input type="hidden" name="version" value="${v.version}" />
-    <input name="reason" placeholder="Reason" aria-label="Reason" required />
-    <button>${action === 'reject' ? 'Reject' : 'Take back all versions'}</button>
-  </form>`;
-
-export const adminPage = (
-  viewer: Viewer,
-  waiting: readonly { version: Version; current: Version | undefined }[],
-  published: readonly Listing[],
-  error?: string,
-): Part =>
-  layout(
-    viewer,
-    'Approvals',
-    html`${notice(error)}
-      <h2>Waiting (${waiting.length})</h2>
-      ${waiting.length === 0 ? html`<p>Nothing is waiting.</p>` : ''}
-      ${waiting.map(
-        ({ version: v, current }) =>
-          html`<article class="entry">
-            <h3>${v.manifest.displayName}</h3>
-            <div class="meta">
-              ${v.id} · ${v.version} ·
-              ${current === undefined ? 'first version' : `now published: ${current.version}`} ·
-              ${Math.ceil(v.size / 1024)} KB ·
-              <a href="/store/package/${v.id}/${v.version}">download</a>
-            </div>
-            <p>${v.manifest.description}</p>
-            ${asks(v.manifest, current?.manifest)}
-            <form method="post" action="/store/admin/approve">
-              ${csrfField(viewer)}<input type="hidden" name="id" value="${v.id}" />
-              <input type="hidden" name="version" value="${v.version}" />
-              <button class="primary">Approve</button>
-            </form>
-            ${reasonForm(viewer, 'reject', v)}
-          </article>`,
-      )}
-      <h2>Published</h2>
-      ${published.map(
-        (x) =>
-          html`<article class="entry">
-            <h3><a href="/store/x/${x.id}">${x.name}</a></h3>
-            <div class="meta">${x.id} · ${x.version} · ${rating(x)}</div>
-            ${reasonForm(viewer, 'revoke', x)}
-          </article>`,
-      )}`,
-  );

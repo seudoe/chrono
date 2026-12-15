@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createAdmins } from './admins.js';
+import { devsStore } from './devs.js';
 import { auditLog } from './audit.js';
 import { createAccounts, readAccessToken, type Mailer } from './auth.js';
 import { mailerFor } from './mail.js';
@@ -25,6 +26,7 @@ import { marketRoutes, publishRoutes } from './routes/market.js';
 import { marketStore } from './market/market.js';
 import { sharedCache, type Reach } from './market/shared.js';
 import { adminRoutes } from './routes/admin.js';
+import { devRoutes } from './routes/dev.js';
 import { signInRoutes } from './routes/signin.js';
 import { storeRoutes } from './routes/store.js';
 import { siteRoutes } from './site/routes.js';
@@ -62,6 +64,7 @@ export async function createServer(config: Config, options: Options = {}) {
     accounts,
     devAccounts,
     admins,
+    devs: devsStore(db, now),
     audit: auditLog(db, now),
     devices: devicesStore(db),
     events: eventHub(),
@@ -117,6 +120,7 @@ export async function createServer(config: Config, options: Options = {}) {
     app.post(`/api/auth/${kind}/callback/*`, (c) => set.auth.handler(c.req.raw));
   }
   app.route('/admin', adminRoutes(deps));
+  app.route('/dev', devRoutes(deps));
   app.route('/v1', signInRoutes(deps));
   app.route('/store', storeRoutes(deps));
   // Takes a publishing token, so it comes before the device sign-in check.

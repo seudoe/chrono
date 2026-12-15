@@ -12,11 +12,11 @@ licences are collected into a notices file.
 
 ## Publishing
 
-1. Open `<your server>/store/publish`, sign in and choose your publisher name. Your extension ids
+1. Open `<your server>/dev`, sign up as a developer and choose your publisher name. Your extension ids
    start with it.
 2. Upload the `.chx` there, or make a publishing token and run `chrono login --token <token>` once,
    then `chrono publish` from the project.
-3. An admin approves each version. Rejections say why on the same page.
+3. An admin approves each version. Rejections say why on your extension's page under `/dev`.
 
 Installed copies update by themselves, unless a version adds a required permission or a website; then
 the user is asked first.

@@ -39,9 +39,10 @@ If a port or build is "already in use", an earlier copy is still running. Close 
 - **People:** on the sign-in page choose "create account" and give a name, email and password. There
   is no mail service, so any code ("Email me a code", "Forgot your password?") is printed in the
   server's terminal.
-- **Store admin (testing only):** `admin@gmail.com` / `password`. It is created when the server
-  starts, is the only admin, and signs in with the password only. It exists only while the server is
-  limited to this computer. Replace it before putting the server online.
+- **Developers:** `/dev` has its own sign-up and its own accounts. Anyone can sign up, claim a
+  publisher name and upload; an admin approves each extension and can ban a developer.
+- **Admins:** list their emails in `CHRONO_ADMIN_EMAILS`. They open `/admin` (linked from nowhere),
+  get a code by email, and stay signed in for one hour.
 - **Google and GitHub sign-in:** off. They appear only if their keys are set.
 
 ## The window

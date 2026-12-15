@@ -1018,3 +1018,169 @@ form.row {
     scroll-behavior: auto;
   }
 }
+
+/* Signed-in areas: developers and admins. */
+.dash {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  min-height: 100vh;
+  background: var(--bg);
+}
+.dash-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 22px 16px;
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  height: 100vh;
+}
+.dash-nav nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.dash-nav nav a {
+  padding: 8px 12px;
+  border-radius: 8px;
+  color: var(--muted);
+  text-decoration: none;
+}
+.dash-nav nav a:hover {
+  background: var(--panel-2);
+  color: var(--text);
+}
+.dash-nav nav a[aria-current='page'] {
+  background: var(--panel-2);
+  color: var(--accent);
+  font-weight: 600;
+}
+.dash-who {
+  margin-top: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.dash-who .meta {
+  flex-basis: 100%;
+  overflow-wrap: anywhere;
+}
+.dash-who form {
+  margin: 0;
+}
+.dash-main {
+  padding: 28px clamp(16px, 4vw, 48px) 64px;
+  max-width: 1040px;
+  width: 100%;
+}
+.dash-main h2 {
+  margin: 32px 0 12px;
+  font-size: 1.1rem;
+}
+.dash-main .note {
+  padding: 12px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--muted);
+}
+.cards-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  margin: 8px 0 8px;
+}
+.stat {
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+}
+.stat strong {
+  display: block;
+  font-size: 1.6rem;
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.table th,
+.table td {
+  padding: 10px 14px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+.table tr:last-child td {
+  border-bottom: 0;
+}
+.table th {
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 0.85rem;
+}
+.table-wrap {
+  overflow-x: auto;
+}
+.badge {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  background: var(--panel-2);
+  border: 1px solid var(--line-strong);
+}
+.badge.ok {
+  color: var(--ok);
+}
+.badge.wait {
+  color: var(--accent);
+}
+.badge.bad {
+  color: var(--danger);
+}
+.tabbar {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 16px;
+}
+.tabbar a {
+  padding: 8px 16px;
+  border-radius: 8px 8px 0 0;
+  text-decoration: none;
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+}
+.tabbar a[aria-current='page'] {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+.dash form.row,
+.dash-main form.inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+@media (max-width: 760px) {
+  .dash {
+    grid-template-columns: 1fr;
+  }
+  .dash-nav {
+    position: static;
+    height: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .dash-nav nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+}

@@ -457,7 +457,7 @@ const publishCommand: Command = {
     const sent = await publish(ctx.env, path);
     line(
       ctx.stdout,
-      `Uploaded ${sent.id} ${sent.version}. It appears in the store once approved: ${sent.server}/store/publish`,
+      `Uploaded ${sent.id} ${sent.version}. It appears in the store once approved: ${sent.server}/dev`,
     );
     return 0;
   },

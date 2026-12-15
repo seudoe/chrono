@@ -14,15 +14,6 @@ import { usernameStore } from './usernames.js';
 import type { Config } from './config.js';
 import type { Session } from './data/devices.js';
 
-/**
- * The only admin, for testing (decision N118). Made when the server starts, and only on a server
- * that stays on this computer, because the password is no secret.
- */
-export const ADMIN = { name: 'Admin', email: 'admin@gmail.com', password: 'password' } as const;
-
-/** The admin signs in with the password and no other way. */
-const isAdminEmail = (email: string): boolean => email.trim().toLowerCase() === ADMIN.email;
-
 /** Sends a code. "admin" is a code for the admin page. */
 export type Mailer = (
   email: string,
@@ -100,38 +91,15 @@ export async function createAccounts(config: Config, mail: Mailer, kind: Account
   await runMigrations();
   const auth = betterAuth(options);
 
-  if (kind === 'user' && config.localOnly) {
-    const context = await auth.$context;
-    const found = await context.internalAdapter.findUserByEmail(ADMIN.email, {
-      includeAccounts: true,
-    });
-    const id = found?.user.id ?? (await auth.api.signUpEmail({ body: ADMIN })).user.id;
-    await context.internalAdapter.updateUser(id, { emailVerified: true });
-    // Put back on every start, also over an account someone registered with this address earlier.
-    const hash = await context.password.hash(ADMIN.password);
-    if (found === null || found.accounts.some((a) => a.providerId === 'credential')) {
-      await context.internalAdapter.updatePassword(id, hash);
-    } else {
-      await context.internalAdapter.linkAccount({
-        userId: id,
-        providerId: 'credential',
-        accountId: id,
-        password: hash,
-      });
-    }
-  }
-
   return {
     auth,
     kind,
     socialProviders: Object.keys(social),
     sendCode: async (email: string): Promise<void> => {
-      if (isAdminEmail(email)) return;
       await auth.api.sendVerificationOTP({ body: { email, type: 'sign-in' } });
     },
     /** The user id for a correct code; undefined for a wrong, used or expired one. */
     async verifyCode(email: string, otp: string): Promise<string | undefined> {
-      if (isAdminEmail(email)) return undefined;
       try {
         const result = await auth.api.signInEmailOTP({ body: { email, otp } });
         return result.user.id;
@@ -155,11 +123,9 @@ export async function createAccounts(config: Config, mail: Mailer, kind: Account
     },
     /** Says nothing about whether the address has an account. */
     sendResetCode: async (email: string): Promise<void> => {
-      if (isAdminEmail(email)) return;
       await auth.api.requestPasswordResetEmailOTP({ body: { email } });
     },
     async resetPassword(email: string, otp: string, password: string): Promise<boolean> {
-      if (isAdminEmail(email)) return false;
       try {
         await auth.api.resetPasswordEmailOTP({ body: { email, otp, password } });
         return true;
@@ -187,6 +153,18 @@ export async function createAccounts(config: Config, mail: Mailer, kind: Account
       return names.forUser(userId, user?.email ?? '');
     },
     userOfUsername: names.userOf,
+    /** The newest accounts first, for an admin's list. */
+    list(limit: number): { id: string; email: string; name: string; createdAt: number }[] {
+      const rows = database
+        .prepare('SELECT id, email, name, createdAt FROM user ORDER BY createdAt DESC LIMIT ?')
+        .all(limit) as { id: string; email: string; name: string; createdAt: string | number }[];
+      return rows.map((r) => ({
+        id: r.id,
+        email: r.email,
+        name: r.name,
+        createdAt: typeof r.createdAt === 'number' ? r.createdAt : Date.parse(r.createdAt),
+      }));
+    },
     async remove(userId: string): Promise<void> {
       const context = await auth.$context;
       await context.internalAdapter.deleteUserSessions(userId);

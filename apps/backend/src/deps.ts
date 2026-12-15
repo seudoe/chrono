@@ -1,5 +1,6 @@
 /** What routes are given. */
 import type { Admins } from './admins.js';
+import type { Devs } from './devs.js';
 import type { auditLog } from './audit.js';
 import type { Accounts } from './auth.js';
 import type { Config } from './config.js';
@@ -36,6 +37,7 @@ export interface Deps {
   /** Developers: the authors of extensions. */
   readonly devAccounts: Accounts;
   readonly admins: Admins;
+  readonly devs: Devs;
   readonly audit: ReturnType<typeof auditLog>;
   readonly devices: DevicesStore;
   readonly events: ReturnType<typeof eventHub>;

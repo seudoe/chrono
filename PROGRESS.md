@@ -1297,3 +1297,25 @@ now checks LinkedIn and that GitHub is refused for people.
 
 **Left:** steps 2 to 4 of prompt 16: the `/dev` pages, the admin approvals page, the `/user`
 pages and calendar address, dashboards, and removing the test admin and `/store` sign-in.
+
+## Accounts, step 2 of prompt 16
+
+**Idea:** developers get their own pages at `/dev`, and admins review at `/admin`; `/store` only browses.
+
+**Built:**
+
+- `/dev`: landing, sign-in and sign-up (email, Google, GitHub), a dashboard, the extension list, one
+  page per extension (own version with upload and download, or a public view), settings (publisher
+  name, delete account), access tokens and trusted publishers (the last two are notes for later).
+- `devs.ts`: seven-day developer sessions in `dev_sessions`, and bans in `dev_bans`.
+- `/admin/<username>`: waiting versions (approve, reject with a reason, download), published
+  extensions (take back), developers (ban, unban), latest reviews (remove) and the activity log.
+  Every action needs the page's own token and is written to the log.
+- A ban signs the developer out, blocks sign-in and upload, takes back approved versions and refuses
+  waiting ones. Unbanning does not bring versions back.
+- Removed: the test admin, `CHRONO_ADMIN_EMAIL`, and publishing and approving on `/store`
+  (`/store/publish` now goes to `/dev`). Publishing tokens now belong to developer accounts.
+
+**Errors and fixes:** seven lint findings (needless `async`, `==`, awaited returns), fixed.
+
+**Left:** step 3 (people at `/user`, calendar at `/user/<name>/calendar`) and step 4 (dashboards, cleanup).

@@ -1,7 +1,6 @@
 import { createPublicKey, verify } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startServer } from '../test/harness.js';
-import { ADMIN } from './auth.js';
 import { SHARED_URL, extensionPackage, zip } from '../test/packages.js';
 import { signedText } from './market/market.js';
 
@@ -11,8 +10,8 @@ let asked: Record<string, string>[] = [];
 
 let s: Awaited<ReturnType<typeof startServer>>;
 type User = Awaited<ReturnType<typeof s.signIn>>;
-let admin: User;
-let dev: User;
+let devId = '';
+let second: User;
 let reader: User;
 let token = '';
 
@@ -33,8 +32,10 @@ beforeAll(async () => {
       },
     },
   );
-  admin = await s.signIn(ADMIN.email, 'Laptop', ADMIN.password);
-  dev = await s.signIn('dev@example.com');
+  // A developer is its own kind of account; people are the ones who read, install and review.
+  devId =
+    (await s.server.deps.devAccounts.register('Dev', 'dev@example.com', 'correct horse')) ?? '';
+  second = await s.signIn('second@example.com');
   reader = await s.signIn('reader@example.com');
 });
 afterAll(() => {
@@ -63,22 +64,23 @@ interface Detail {
 describe('marketplace', () => {
   it('lets one account claim one name, and keeps "chrono" for admins', () => {
     const { market } = s.server.deps;
-    const person = (u: User, isAdmin = false) => ({ userId: u.userId, isAdmin });
+    const person = (userId: string, isAdmin = false) => ({ userId, isAdmin });
+    const other = 'another-developer';
     expect(() => {
-      market.claim(person(dev), 'chrono');
+      market.claim(person(devId), 'chrono');
     }).toThrow('reserved');
     expect(() => {
-      market.claim(person(dev), 'No Spaces');
+      market.claim(person(devId), 'No Spaces');
     }).toThrow('small letters');
-    market.claim(person(dev), 'acme');
+    market.claim(person(devId), 'acme');
     expect(() => {
-      market.claim(person(dev), 'second');
+      market.claim(person(devId), 'second');
     }).toThrow('already');
     expect(() => {
-      market.claim(person(reader), 'acme');
+      market.claim(person(other), 'acme');
     }).toThrow('taken');
-    market.claim(person(admin, true), 'chrono');
-    token = market.newPublishToken(dev.userId);
+    market.claim(person('an-admin', true), 'chrono');
+    token = market.newPublishToken(devId);
   });
 
   it('checks an upload before it can wait for approval', async () => {
@@ -104,9 +106,7 @@ describe('marketplace', () => {
       url: SHARED_URL,
     });
     expect(shared.status).toBe(404);
-    // Whoever has to judge it can fetch it.
-    const theirs = await admin.call('GET', `/v1/market/extensions/${ID}/1.0.0/package`);
-    expect(theirs.status).toBe(200);
+    // Admins fetch it from their own page, which the admin tests cover.
   });
 
   it('signs what an admin approves', async () => {
@@ -138,11 +138,10 @@ describe('marketplace', () => {
     const path = `/v1/market/extensions/${ID}`;
     await reader.call('POST', `${path}/installed`);
     await reader.call('POST', `${path}/installed`);
-    await admin.call('POST', `${path}/installed`);
+    await second.call('POST', `${path}/installed`);
     await reader.call('PUT', `${path}/review`, { stars: 2, text: 'meh' });
     await reader.call('PUT', `${path}/review`, { stars: 5, text: 'good' });
     expect((await reader.call('PUT', `${path}/review`, { stars: 6, text: '' })).status).toBe(400);
-    expect((await dev.call('PUT', `${path}/review`, { stars: 5, text: '' })).status).toBe(400);
     let { body } = await reader.call<Detail>('GET', path);
     expect([body.installs, body.rating, body.reviewList.length]).toEqual([2, 5, 1]);
     expect(body.reviewList[0]?.mine).toBe(true);
@@ -181,7 +180,6 @@ describe('marketplace', () => {
   });
 
   it('answers update checks only for copies that came from here', async () => {
-    dev = await s.signIn('dev@example.com');
     await publish(extensionPackage(ID, '1.1.0'));
     const old = s.server.deps.market.version(ID, '1.0.0').sha256;
     const check = async (sha256: string) =>
@@ -209,7 +207,7 @@ describe('marketplace', () => {
   it('rejects with a reason, and limits how many may wait', async () => {
     await publish(extensionPackage(ID, '2.0.0'));
     s.server.deps.market.reject(ID, '2.0.0', 'Does too much');
-    expect(s.server.deps.market.mine(dev.userId)[0]).toMatchObject({
+    expect(s.server.deps.market.mine(devId)[0]).toMatchObject({
       status: 'rejected',
       reason: 'Does too much',
     });
@@ -222,9 +220,9 @@ describe('marketplace', () => {
   });
 
   it('takes a deleted account out of reviews, counts and tokens', async () => {
-    await dev.call('DELETE', '/v1/account', { confirmEmail: 'dev@example.com' });
+    s.server.deps.market.forget(devId);
     expect((await publish(extensionPackage(ID, '9.0.0'))).status).toBe(401);
-    expect(s.server.deps.market.publisherOf(dev.userId)).toBeUndefined();
+    expect(s.server.deps.market.publisherOf(devId)).toBeUndefined();
   });
 });
 

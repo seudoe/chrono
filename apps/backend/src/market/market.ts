@@ -466,6 +466,37 @@ export function marketStore(db: Db, dataDir: string, now: () => number) {
       db.run('DELETE FROM market_sessions WHERE hash = ?', [hashToken(token)]);
     },
 
+    /** A banned developer's versions come down: approved ones are taken back, waiting ones refused. */
+    removeDeveloper(userId: string, reason: string): void {
+      const publisher = publisherOf(userId);
+      if (publisher === undefined) return;
+      for (const e of db.all('SELECT id FROM market_extensions WHERE publisher = ?', [publisher])) {
+        for (const v of versions(String(e.id))) {
+          if (v.status !== 'approved' && v.status !== 'pending') continue;
+          db.run(
+            'UPDATE market_versions SET status = ?, reason = ? WHERE ext_id = ? AND version = ?',
+            [v.status === 'approved' ? 'revoked' : 'rejected', reason, v.id, v.version],
+          );
+        }
+      }
+      db.run('DELETE FROM market_tokens WHERE user_id = ?', [userId]);
+    },
+
+    /** The newest reviews, for an admin who may remove them. */
+    recentReviews(
+      limit: number,
+    ): { extId: string; key: string; author: string; stars: number; text: string }[] {
+      return db
+        .all('SELECT * FROM market_reviews ORDER BY updated_at DESC LIMIT ?', [limit])
+        .map((r) => ({
+          extId: String(r.ext_id),
+          key: hashToken(`review:${String(r.user_id)}`),
+          author: String(r.author),
+          stars: Number(r.stars),
+          text: String(r.text),
+        }));
+    },
+
     /** A deleted account takes its reviews and sign-ins; the name stays taken. */
     forget(userId: string): void {
       for (const table of [

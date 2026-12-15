@@ -1,10 +1,9 @@
 /** The marketplace as the apps and the command line use it (prompt 12). */
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { ADMIN } from '../auth.js';
 import type { Deps } from '../deps.js';
 import { ApiError, jsonBody, maxBody, type Env } from '../http.js';
-import { MAX_PACKAGE_BYTES, MAX_REVIEW, type Person, type Sort } from '../market/market.js';
+import { MAX_PACKAGE_BYTES, MAX_REVIEW, type Sort } from '../market/market.js';
 
 const Sorting = z.enum(['relevance', 'installs', 'rating', 'newest']).catch('relevance');
 const Installed = z.object({
@@ -15,18 +14,6 @@ const NewReview = z.object({
   text: z.string().max(MAX_REVIEW),
 });
 const Shared = z.object({ extensionId: z.string().max(100), url: z.string().max(500) });
-
-/**
- * An admin is a listed address that has been proved to belong to the person: the one in
- * CHRONO_ADMIN_EMAIL, or, on a server that stays on this computer, the test admin.
- */
-export async function personOf(deps: Deps, userId: string): Promise<Person> {
-  const { email, verified } = await deps.accounts.profile(userId);
-  const listed =
-    email === deps.config.CHRONO_ADMIN_EMAIL || (deps.config.localOnly && email === ADMIN.email);
-  const isAdmin = verified && email !== '' && listed;
-  return { userId, isAdmin };
-}
 
 export function marketRoutes(deps: Deps): Hono<Env> {
   const { market } = deps;
@@ -44,9 +31,8 @@ export function marketRoutes(deps: Deps): Hono<Env> {
     }),
   );
   app.get('/extensions/:id', (c) => c.json(market.detail(c.req.param('id'), c.var.session.userId)));
-  app.get('/extensions/:id/:version/package', async (c) => {
-    const person = await personOf(deps, c.var.session.userId);
-    const data = market.package(person, c.req.param('id'), c.req.param('version'));
+  app.get('/extensions/:id/:version/package', (c) => {
+    const data = market.package(undefined, c.req.param('id'), c.req.param('version'));
     return c.body(new Uint8Array(data), 200, { 'content-type': 'application/zip' });
   });
   app.post('/extensions/:id/installed', (c) => {
@@ -94,9 +80,12 @@ export function publishRoutes(deps: Deps): Hono<Env> {
     if (userId === undefined) {
       throw new ApiError(401, 'UNAUTHENTICATED', 'That publishing token is not valid.');
     }
+    if (deps.devs.banOf(userId) !== undefined) {
+      throw new ApiError(403, 'FORBIDDEN', 'This account has been suspended.');
+    }
     deps.limit(`publish:${userId}`, 20, 60 * 60_000);
     const data = Buffer.from(await c.req.arrayBuffer());
-    const v = deps.market.upload(await personOf(deps, userId), data);
+    const v = deps.market.upload({ userId, isAdmin: false }, data);
     return c.json({ id: v.id, version: v.version, status: v.status });
   });
   return app;

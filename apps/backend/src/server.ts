@@ -4,7 +4,6 @@ import { serve } from '@hono/node-server';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createServer } from './app.js';
-import { ADMIN } from './auth.js';
 import { loadConfig } from './config.js';
 import { keepAlive } from './keepAlive.js';
 import { hasMailService } from './mail.js';
@@ -31,13 +30,6 @@ serve({ fetch: server.app.fetch, hostname: config.CHRONO_HOST, port: config.CHRO
   log(`Website: ${config.publicUrl}/`);
   log(hasWeb ? `Web app: ${config.publicUrl}/app` : 'Web app: not built (pnpm start:local)');
   log(`Extensions store: ${config.publicUrl}/store`);
-  if (config.CHRONO_ADMIN_EMAIL !== undefined) {
-    log(`Store admin: ${config.CHRONO_ADMIN_EMAIL} (sign in at /store with an email code)`);
-  }
-  if (config.localOnly) log(`Store admin (testing): ${ADMIN.email} / ${ADMIN.password}`);
-  else if (config.CHRONO_ADMIN_EMAIL === undefined) {
-    log('No store admin: set CHRONO_ADMIN_EMAIL to approve extensions.');
-  }
   log(
     config.adminEmails.length === 0
       ? 'Admin page: no addresses listed (CHRONO_ADMIN_EMAILS); /admin signs nobody in.'

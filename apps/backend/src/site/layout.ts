@@ -84,7 +84,7 @@ export const sitePage = (page: {
               <a href="/app">Web app</a>
               <a href="/store">Extensions</a>
               <a href="/docs">Developer docs</a>
-              <a href="/store/publish">Publish</a>
+              <a href="/dev">Publish</a>
             </nav>
           </div>
         </footer>
