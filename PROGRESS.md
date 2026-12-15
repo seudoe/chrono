@@ -1280,3 +1280,20 @@ the test admin before going online. The web app itself is not laid out for phone
 
 **Left:** Linux and macOS installers (must be built on those systems); a real store admin for a
 public server; a mail service; a fixed address for the server.
+
+## Accounts, step 1 of prompt 16
+
+**Idea:** people, developers and admins are three separate kinds of account.
+
+**Built:** `auth-user.db` and `auth-dev.db` (Better Auth, one each, with their own provider
+callback addresses; people get Google and LinkedIn, developers Google and GitHub); `auth-admin.db`
+(listed emails in `CHRONO_ADMIN_EMAILS`, emailed code, one-hour session) behind `/admin`;
+usernames (email part, number on a clash); Gmail SMTP mail sender (`CHRONO_SMTP_*`); an audit
+log; and "start fresh": an old `auth.db` makes the server move its accounts and data into
+`data/old-<date>/` at the next start.
+
+**Errors and fixes:** the provider test expected GitHub for people, which is now developer-only; it
+now checks LinkedIn and that GitHub is refused for people.
+
+**Left:** steps 2 to 4 of prompt 16: the `/dev` pages, the admin approvals page, the `/user`
+pages and calendar address, dashboards, and removing the test admin and `/store` sign-in.

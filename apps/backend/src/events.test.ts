@@ -10,7 +10,12 @@ import { pull } from './sync.js';
 
 let s: Awaited<ReturnType<typeof startServer>>;
 beforeAll(async () => {
-  s = await startServer({ GITHUB_CLIENT_ID: 'id', GITHUB_CLIENT_SECRET: 'secret' });
+  s = await startServer({
+    LINKEDIN_CLIENT_ID: 'id',
+    LINKEDIN_CLIENT_SECRET: 'secret',
+    GITHUB_CLIENT_ID: 'gid',
+    GITHUB_CLIENT_SECRET: 'gsecret',
+  });
 });
 afterAll(() => {
   s.stop();
@@ -66,15 +71,18 @@ describe('provider sign-in', () => {
     const page = await s.request(`/v1/desktop/authorize?${query.toString()}`);
     const text = await page.text();
     expect(page.headers.get('content-security-policy')).toContain("default-src 'none'");
-    expect(text).toContain('Continue with GitHub');
+    expect(text).toContain('Continue with LinkedIn');
     expect(text).not.toContain('google');
     expect(text).not.toContain('<img src=x>');
     const flow = /name="flow" value="([^"]+)"/.exec(text)?.[1] ?? '';
 
-    const go = await s.request(`/v1/desktop/social/github?flow=${flow}`);
+    const go = await s.request(`/v1/desktop/social/linkedin?flow=${flow}`);
     expect(go.status).toBe(302);
-    expect(go.headers.get('location')).toContain('github.com/login/oauth/authorize');
+    expect(go.headers.get('location')).toContain('linkedin.com/oauth');
     expect((await s.request(`/v1/desktop/social/google?flow=${flow}`)).status).toBe(404);
+    // GitHub belongs to developers, so people are not offered it.
+    expect((await s.request(`/v1/desktop/social/github?flow=${flow}`)).status).toBe(404);
+    expect(s.server.deps.devAccounts.socialProviders).toEqual(['github']);
     expect((await s.request(`/v1/desktop/continue?flow=${flow}`)).status).toBe(401);
 
     const bad = await s.form('/v1/desktop/email', { flow, email: 'nope' });

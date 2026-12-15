@@ -7,6 +7,7 @@ import { createServer } from './app.js';
 import { ADMIN } from './auth.js';
 import { loadConfig } from './config.js';
 import { keepAlive } from './keepAlive.js';
+import { hasMailService } from './mail.js';
 
 // A value already set is kept, so .env.local wins over .env.
 for (const file of ['.env.local', '.env']) {
@@ -36,6 +37,28 @@ serve({ fetch: server.app.fetch, hostname: config.CHRONO_HOST, port: config.CHRO
   if (config.localOnly) log(`Store admin (testing): ${ADMIN.email} / ${ADMIN.password}`);
   else if (config.CHRONO_ADMIN_EMAIL === undefined) {
     log('No store admin: set CHRONO_ADMIN_EMAIL to approve extensions.');
+  }
+  log(
+    config.adminEmails.length === 0
+      ? 'Admin page: no addresses listed (CHRONO_ADMIN_EMAILS); /admin signs nobody in.'
+      : `Admin page: ${config.publicUrl}/admin (${String(config.adminEmails.length)} listed)`,
+  );
+  log(
+    hasMailService(config)
+      ? `Mail: sent through ${config.CHRONO_SMTP_HOST ?? ''}`
+      : config.localOnly
+        ? 'Mail: not set; codes are printed here.'
+        : 'Mail: not set (CHRONO_SMTP_*); no codes can be sent.',
+  );
+  for (const [kind, set] of [
+    ['people', server.deps.accounts],
+    ['developers', server.deps.devAccounts],
+  ] as const) {
+    for (const provider of set.socialProviders) {
+      log(
+        `Redirect address for ${provider} (${kind}): ${config.publicUrl}/api/auth/${set.kind}/callback/${provider}`,
+      );
+    }
   }
   log(`Data: ${config.dataDir}`);
   log(`AI: ${ai.join(', then ') || 'placeholder replies (no key set)'}`);

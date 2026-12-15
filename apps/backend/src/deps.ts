@@ -1,4 +1,6 @@
 /** What routes are given. */
+import type { Admins } from './admins.js';
+import type { auditLog } from './audit.js';
 import type { Accounts } from './auth.js';
 import type { Config } from './config.js';
 import type { DevicesStore } from './data/devices.js';
@@ -29,7 +31,12 @@ export function eventHub() {
 
 export interface Deps {
   readonly config: Config;
+  /** People: the calendar's users. */
   readonly accounts: Accounts;
+  /** Developers: the authors of extensions. */
+  readonly devAccounts: Accounts;
+  readonly admins: Admins;
+  readonly audit: ReturnType<typeof auditLog>;
   readonly devices: DevicesStore;
   readonly events: ReturnType<typeof eventHub>;
   readonly gateway: Gateway;

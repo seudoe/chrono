@@ -7,7 +7,11 @@ export const MAX_PASSWORD = 128;
 
 type Page = ReturnType<typeof html>;
 
-const NAMES: Record<string, string> = { google: 'Google', github: 'GitHub' };
+const NAMES: Record<string, string> = {
+  google: 'Google',
+  github: 'GitHub',
+  linkedin: 'LinkedIn',
+};
 
 const page = (title: string, content: unknown) =>
   html`<!doctype html>

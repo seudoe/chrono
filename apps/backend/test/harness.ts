@@ -12,7 +12,9 @@ export async function startServer(env: Record<string, string> = {}, options: Opt
   const clock = { now: Date.parse('2026-06-01T12:00:00Z') };
   const config = loadConfig({ CHRONO_DATA_DIR: dir, ...env });
   const server = await createServer(config, {
-    mail: (email, code) => codes.set(email, code),
+    mail: (email, code) => {
+      codes.set(email, code);
+    },
     now: () => clock.now,
     ...options,
   });

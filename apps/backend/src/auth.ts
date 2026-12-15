@@ -10,6 +10,7 @@ import { emailOTP } from 'better-auth/plugins';
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { usernameStore } from './usernames.js';
 import type { Config } from './config.js';
 import type { Session } from './data/devices.js';
 
@@ -22,7 +23,15 @@ export const ADMIN = { name: 'Admin', email: 'admin@gmail.com', password: 'passw
 /** The admin signs in with the password and no other way. */
 const isAdminEmail = (email: string): boolean => email.trim().toLowerCase() === ADMIN.email;
 
-export type Mailer = (email: string, code: string) => void;
+/** Sends a code. "admin" is a code for the admin page. */
+export type Mailer = (
+  email: string,
+  code: string,
+  purpose?: 'sign-in' | 'admin',
+) => void | Promise<void>;
+
+/** The two kinds of account that sign in with Better Auth; admins have their own (admins.ts). */
+export type AccountKind = 'user' | 'dev';
 
 /** No mail service yet: the sign-in code is printed in the server's window. */
 export const consoleMailer: Mailer = (email, code) => {
@@ -30,8 +39,9 @@ export const consoleMailer: Mailer = (email, code) => {
 };
 
 // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types -- the shape is the contract
-export async function createAccounts(config: Config, mail: Mailer) {
-  const database = new DatabaseSync(join(config.dataDir, 'auth.db'));
+export async function createAccounts(config: Config, mail: Mailer, kind: AccountKind = 'user') {
+  const database = new DatabaseSync(join(config.dataDir, `auth-${kind}.db`));
+  const names = usernameStore(database);
   const social = {
     ...(config.GOOGLE_CLIENT_ID !== undefined && config.GOOGLE_CLIENT_SECRET !== undefined
       ? {
@@ -41,7 +51,19 @@ export async function createAccounts(config: Config, mail: Mailer) {
           },
         }
       : {}),
-    ...(config.GITHUB_CLIENT_ID !== undefined && config.GITHUB_CLIENT_SECRET !== undefined
+    ...(kind === 'user' &&
+    config.LINKEDIN_CLIENT_ID !== undefined &&
+    config.LINKEDIN_CLIENT_SECRET !== undefined
+      ? {
+          linkedin: {
+            clientId: config.LINKEDIN_CLIENT_ID,
+            clientSecret: config.LINKEDIN_CLIENT_SECRET,
+          },
+        }
+      : {}),
+    ...(kind === 'dev' &&
+    config.GITHUB_CLIENT_ID !== undefined &&
+    config.GITHUB_CLIENT_SECRET !== undefined
       ? {
           github: {
             clientId: config.GITHUB_CLIENT_ID,
@@ -54,6 +76,8 @@ export async function createAccounts(config: Config, mail: Mailer) {
     database,
     secret: config.secret,
     baseURL: config.publicUrl,
+    // Each kind answers its providers on its own address.
+    basePath: `/api/auth/${kind}`,
     telemetry: { enabled: false },
     logger: { level: 'error' as const, disabled: true },
     socialProviders: social,
@@ -66,9 +90,8 @@ export async function createAccounts(config: Config, mail: Mailer) {
         expiresIn: 600,
         allowedAttempts: 5,
         storeOTP: 'hashed',
-        sendVerificationOTP: ({ email, otp }) => {
-          mail(email, otp);
-          return Promise.resolve();
+        sendVerificationOTP: async ({ email, otp }) => {
+          await mail(email, otp);
         },
       }),
     ],
@@ -77,7 +100,7 @@ export async function createAccounts(config: Config, mail: Mailer) {
   await runMigrations();
   const auth = betterAuth(options);
 
-  if (config.localOnly) {
+  if (kind === 'user' && config.localOnly) {
     const context = await auth.$context;
     const found = await context.internalAdapter.findUserByEmail(ADMIN.email, {
       includeAccounts: true,
@@ -100,6 +123,7 @@ export async function createAccounts(config: Config, mail: Mailer) {
 
   return {
     auth,
+    kind,
     socialProviders: Object.keys(social),
     sendCode: async (email: string): Promise<void> => {
       if (isAdminEmail(email)) return;
@@ -156,6 +180,13 @@ export async function createAccounts(config: Config, mail: Mailer) {
         verified: user?.emailVerified === true,
       };
     },
+    /** The name in this kind's addresses, given on first use and never changed. */
+    async username(userId: string): Promise<string> {
+      const context = await auth.$context;
+      const user = await context.internalAdapter.findUserById(userId);
+      return names.forUser(userId, user?.email ?? '');
+    },
+    userOfUsername: names.userOf,
     async remove(userId: string): Promise<void> {
       const context = await auth.$context;
       await context.internalAdapter.deleteUserSessions(userId);

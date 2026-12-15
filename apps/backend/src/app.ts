@@ -6,7 +6,11 @@ import { Hono } from 'hono';
 import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { consoleMailer, createAccounts, readAccessToken, type Mailer } from './auth.js';
+import { createAdmins } from './admins.js';
+import { auditLog } from './audit.js';
+import { createAccounts, readAccessToken, type Mailer } from './auth.js';
+import { mailerFor } from './mail.js';
+import { retireOldData } from './retire.js';
 import type { Config } from './config.js';
 import { openDb } from './data/db.js';
 import { devicesStore } from './data/devices.js';
@@ -20,6 +24,7 @@ import { extensionRoutes, internet } from './routes/extensions.js';
 import { marketRoutes, publishRoutes } from './routes/market.js';
 import { marketStore } from './market/market.js';
 import { sharedCache, type Reach } from './market/shared.js';
+import { adminRoutes } from './routes/admin.js';
 import { signInRoutes } from './routes/signin.js';
 import { storeRoutes } from './routes/store.js';
 import { siteRoutes } from './site/routes.js';
@@ -44,12 +49,20 @@ export interface Options {
 // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types -- the shape is the contract
 export async function createServer(config: Config, options: Options = {}) {
   const now = options.now ?? Date.now;
+  const retired = retireOldData(config.dataDir, now());
+  if (retired !== undefined) log(`Old accounts and data were moved to ${retired}.`);
   const db = openDb(join(config.dataDir, 'chrono-server.db'));
-  const accounts = await createAccounts(config, options.mail ?? consoleMailer);
+  const mail = options.mail ?? mailerFor(config);
+  const accounts = await createAccounts(config, mail, 'user');
+  const devAccounts = await createAccounts(config, mail, 'dev');
+  const admins = createAdmins(config, mail, now);
   const system = allUsers(db);
   const deps: Deps = {
     config,
     accounts,
+    devAccounts,
+    admins,
+    audit: auditLog(db, now),
     devices: devicesStore(db),
     events: eventHub(),
     gateway: new Gateway(options.providers ?? configuredProviders(config), now),
@@ -61,6 +74,7 @@ export async function createServer(config: Config, options: Options = {}) {
     allUsersAiRequests: system.aiRequests,
   };
   system.prune(now() - TOMBSTONE_TTL_MS);
+  admins.prune();
 
   const app = new Hono<Env>();
   app.use('*', async (c, next) => {
@@ -95,8 +109,14 @@ export async function createServer(config: Config, options: Options = {}) {
 
   app.get('/v1/health', (c) => c.json({ ok: true }));
   // Only the provider callbacks of Better Auth are public; its other endpoints stay internal.
-  app.get('/api/auth/callback/*', (c) => accounts.auth.handler(c.req.raw));
-  app.post('/api/auth/callback/*', (c) => accounts.auth.handler(c.req.raw));
+  for (const [kind, set] of [
+    ['user', accounts],
+    ['dev', devAccounts],
+  ] as const) {
+    app.get(`/api/auth/${kind}/callback/*`, (c) => set.auth.handler(c.req.raw));
+    app.post(`/api/auth/${kind}/callback/*`, (c) => set.auth.handler(c.req.raw));
+  }
+  app.route('/admin', adminRoutes(deps));
   app.route('/v1', signInRoutes(deps));
   app.route('/store', storeRoutes(deps));
   // Takes a publishing token, so it comes before the device sign-in check.
@@ -140,6 +160,8 @@ export async function createServer(config: Config, options: Options = {}) {
     deps,
     close(): void {
       accounts.close();
+      devAccounts.close();
+      admins.close();
       db.close();
     },
   };

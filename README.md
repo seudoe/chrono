@@ -70,7 +70,7 @@ flowchart LR
 
   subgraph Server["Server (apps/backend)"]
     API["API, website, store"]
-    ServerDB[("Server databases<br/>chrono-server.db, auth.db")]
+    ServerDB[("Server databases<br/>chrono-server.db, auth-user.db,<br/>auth-dev.db, auth-admin.db")]
     Files[("Data folder<br/>uploads, packages, releases")]
     API --> ServerDB
     API --> Files
@@ -91,19 +91,21 @@ flowchart LR
 
 ### Where the data sits
 
-| Data                                    | Where                                      | Written by            |
-| --------------------------------------- | ------------------------------------------ | --------------------- |
-| Your calendar (desktop)                 | `<user data>/profiles/<profile>/chrono.db` | the data process      |
-| Backups (desktop)                       | `backups/` beside that file                | the data process      |
-| Sign-in session (desktop)               | `account.json` beside it, encrypted        | the main process      |
-| Installed extensions (desktop)          | `extensions/` beside it                    | the extension runtime |
-| Your calendar (web)                     | SQLite in the browser's private storage    | the data worker       |
-| Installed extensions (web)              | the browser’s IndexedDB                    | the extension runtime |
-| Session and small settings (web)        | the browser's `localStorage`               | the page              |
-| Devices, synced copies, store, AI usage | `apps/backend/data/chrono-server.db`       | the server            |
-| Accounts, passwords, email codes        | `apps/backend/data/auth.db`                | the sign-in library   |
-| Attached files, extension packages      | `apps/backend/data/files`, `packages`      | the server            |
-| Installers for the download page        | `apps/backend/data/releases`               | you                   |
+| Data                                      | Where                                      | Written by            |
+| ----------------------------------------- | ------------------------------------------ | --------------------- |
+| Your calendar (desktop)                   | `<user data>/profiles/<profile>/chrono.db` | the data process      |
+| Backups (desktop)                         | `backups/` beside that file                | the data process      |
+| Sign-in session (desktop)                 | `account.json` beside it, encrypted        | the main process      |
+| Installed extensions (desktop)            | `extensions/` beside it                    | the extension runtime |
+| Your calendar (web)                       | SQLite in the browser's private storage    | the data worker       |
+| Installed extensions (web)                | the browser’s IndexedDB                    | the extension runtime |
+| Session and small settings (web)          | the browser's `localStorage`               | the page              |
+| Devices, synced copies, store, AI usage   | `apps/backend/data/chrono-server.db`       | the server            |
+| People, passwords, email codes            | `apps/backend/data/auth-user.db`           | the sign-in library   |
+| Developers (extension authors)            | `apps/backend/data/auth-dev.db`            | the sign-in library   |
+| Admins, their codes and one-hour sessions | `apps/backend/data/auth-admin.db`          | `admins.ts`           |
+| Attached files, extension packages        | `apps/backend/data/files`, `packages`      | the server            |
+| Installers for the download page          | `apps/backend/data/releases`               | you                   |
 
 `CHRONO_DATA_DIR` moves the whole server data folder.
 
@@ -124,7 +126,8 @@ flowchart LR
   Guard --> Market["market<br/>browse, install, review"]
   Guard --> Ext["ext<br/>fetch for web extensions"]
 
-  SignIn --> Auth["auth.ts (Better Auth)"] --> AuthDB[("auth.db")]
+  SignIn --> Auth["auth.ts (Better Auth)<br/>people and developers"] --> AuthDB[("auth-user.db<br/>auth-dev.db")]
+  Admin["routes/admin.ts<br/>/admin"] --> Admins["admins.ts<br/>listed emails, codes"] --> AdminDB[("auth-admin.db")]
   Sync --> User["data/user.ts<br/>one user's rows only"] --> DB[("chrono-server.db")]
   Store --> MarketStore["market/<br/>versions, signing, approvals"]
   Market --> MarketStore

@@ -28,6 +28,15 @@ const EnvSchema = z.object({
   GOOGLE_CLIENT_SECRET: optional,
   GITHUB_CLIENT_ID: optional,
   GITHUB_CLIENT_SECRET: optional,
+  LINKEDIN_CLIENT_ID: optional,
+  LINKEDIN_CLIENT_SECRET: optional,
+  /** Addresses that may sign in to /admin, comma separated. */
+  CHRONO_ADMIN_EMAILS: optional,
+  CHRONO_SMTP_HOST: optional,
+  CHRONO_SMTP_PORT: count(465),
+  CHRONO_SMTP_USER: optional,
+  CHRONO_SMTP_PASSWORD: optional,
+  CHRONO_MAIL_FROM: optional,
   GROQ_API_KEY: singleKey,
   GROQ_API_KEYS: optional,
   GROQ_MODEL: z.string().default('openai/gpt-oss-120b'),
@@ -46,6 +55,8 @@ export type Config = Omit<z.infer<typeof EnvSchema>, 'CHRONO_DATA_DIR'> & {
   readonly dataDir: string;
   readonly publicUrl: string;
   readonly secret: string;
+  /** The addresses of CHRONO_ADMIN_EMAILS, small letters. */
+  readonly adminEmails: readonly string[];
   /** Neither listening to nor published for other computers. */
   readonly localOnly: boolean;
 };
@@ -82,5 +93,9 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
       ['127.0.0.1', 'localhost', '::1'].includes(h),
     ),
     secret: e.CHRONO_SECRET ?? storedSecret(dataDir),
+    adminEmails: (e.CHRONO_ADMIN_EMAILS ?? '')
+      .split(',')
+      .map((a) => a.trim().toLowerCase())
+      .filter((a) => a !== ''),
   };
 }

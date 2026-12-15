@@ -18,7 +18,7 @@ stay in step.
 ## Sign in with Google
 
 1. In the Google Cloud console create an OAuth client of type "Web application".
-2. Authorised redirect URI: `http://127.0.0.1:8787/api/auth/callback/google`
+2. Authorised redirect URI: `http://127.0.0.1:8787/api/auth/user/callback/google`
 3. Put `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `apps/backend/.env.local`.
 4. Start the server again. The sign-in page now shows "Continue with Google", for the desktop app
    as well.
