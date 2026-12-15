@@ -1271,3 +1271,12 @@ the desktop app's icon. The web app moved from `/` to `/app`.
 **Checked:** backend and web tests, pages in a headless browser (dark, light, phone width). **Left:**
 installed desktop app not tried; Linux, macOS and phone builds; hosting; a mail service; removing
 the test admin before going online. The web app itself is not laid out for phones.
+
+## Hosted testing: installer server address and keep-alive
+
+**Built:** an installer can carry the address of the server it talks to first
+(`KALENDS_SERVER`); a server with a public address calls its own `/v1/health` every 10 minutes
+(`CHRONO_KEEP_ALIVE_MINUTES`).
+
+**Left:** Linux and macOS installers (must be built on those systems); a real store admin for a
+public server; a mail service; a fixed address for the server.

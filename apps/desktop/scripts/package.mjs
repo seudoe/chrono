@@ -3,6 +3,10 @@
  *   pnpm package        installers for this OS
  *   pnpm package:dir    an unpacked app in release/ (fast; what the e2e check can launch)
  *
+ * Set KALENDS_SERVER (or pass --server=<address>) to pack in the server the app talks to first,
+ * for instance the address your friends reach it by. Without it the app uses the server on its
+ * own computer.
+ *
  * electron-builder cannot read pnpm's `catalog:` specs, and the workspace layout is not what it
  * expects, so the app is staged in `.stage/` with a resolved package.json holding only the
  * runtime dependencies that are not bundled (libsql's native module and electron-updater).
@@ -15,6 +19,11 @@ import { fileURLToPath } from 'node:url';
 const here = fileURLToPath(new URL('..', import.meta.url));
 const stage = join(here, '.stage');
 const dirOnly = process.argv.includes('--dir');
+const serverArg = process.argv.find((a) => a.startsWith('--server='))?.slice('--server='.length);
+const server = serverArg ?? process.env.KALENDS_SERVER;
+if (server !== undefined && !/^https?:\/\//.test(server)) {
+  throw new Error(`The server address must start with http:// or https://, not "${server}".`);
+}
 
 const workspace = readFileSync(join(here, '..', '..', 'pnpm-workspace.yaml'), 'utf8');
 const catalog = Object.fromEntries(
@@ -45,6 +54,7 @@ writeFileSync(
       description: pkg.description,
       author: 'Kalends contributors',
       main: 'dist/main/index.cjs',
+      ...(server === undefined ? {} : { kalends: { server: new URL(server).origin } }),
       dependencies: { libsql: pin('libsql'), 'electron-updater': pin('electron-updater') },
       devDependencies: { '@electron/fuses': pin('@electron/fuses') },
     },

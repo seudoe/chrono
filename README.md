@@ -313,6 +313,10 @@ pnpm dev:server    # run the server only, rebuilding on change
 Settings go in `apps/backend/.env.local`; `.env.example` lists them. Without an AI key the assistant
 gives placeholder replies. Data is kept in `apps/backend/data`; delete that folder to start over.
 
+**Keeping a hosted server awake:** when `CHRONO_PUBLIC_URL` is a public address, the server calls its
+own `/v1/health` every 10 minutes (`CHRONO_KEEP_ALIVE_MINUTES`, 0 to turn off). It cannot wake a
+server that has stopped, so also have something outside call that address.
+
 ### Website (`apps/backend/site` and `src/site`)
 
 The landing page, download page and developer docs, served by the server in a dark and a light
@@ -329,6 +333,10 @@ pnpm --filter @chrono/desktop dev:app   # run, restarting on change
 pnpm --filter @chrono/desktop start     # run the last build
 pnpm --filter @chrono/desktop package   # make an installer for this system, in release/
 ```
+
+An installer talks to the server on its own computer unless you pack in another address:
+`KALENDS_SERVER=https://your-address pnpm --filter @chrono/desktop package`. People can still type a
+different server in Settings → Account. Then copy the installer into the server's `data/releases`.
 
 It works without the server. To sync, sign in from Settings → Account and sync; your browser opens.
 Screen capture is `Ctrl+Alt+S` (change it under Settings → Capture). It uses the `dev` profile, so

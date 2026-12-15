@@ -35,6 +35,7 @@ import { ExtensionRuntime } from '../extensions/runtime.js';
 import type { ChangeBatchDto } from '@chrono/app/ipc/contract';
 import { startAlerts, type AlertsController } from './alerts.js';
 import { DataClient } from './dataClient.js';
+import { defaultServer } from './defaultServer.js';
 import { isolatedUserData, launchOptions, rendererQuery } from './devHost.js';
 import { appIcon } from './icon.js';
 import { setupUpdater } from './updater.js';
@@ -439,7 +440,7 @@ if (!app.requestSingleInstanceLock()) {
       authorize: loopbackSignIn((url) => shell.openExternal(url)),
       deviceName: hostname(),
       platform: process.platform,
-      defaultServer: process.env.CHRONO_SERVER ?? 'http://127.0.0.1:8787',
+      defaultServer: defaultServer(process.env, app.getAppPath()),
       onState: (state) => {
         send('chrono:event', { type: 'account', payload: state });
         // Captures that waited for a sign-in or a connection.
