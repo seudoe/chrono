@@ -165,7 +165,7 @@ function createWindow(): BrowserWindow {
     minWidth: 720,
     minHeight: 480,
     show: false,
-    backgroundColor: dark ? '#14161a' : '#ffffff',
+    backgroundColor: dark ? '#101524' : '#ffffff',
     title: 'Kalends',
     icon: appIcon(256),
     titleBarStyle: 'hidden',
@@ -173,7 +173,7 @@ function createWindow(): BrowserWindow {
       ? { titleBarStyle: 'hiddenInset' as const }
       : {
           titleBarOverlay: {
-            color: dark ? '#1b1d21' : '#f3f4f6',
+            color: dark ? '#0b101d' : '#e3e6ed',
             symbolColor: dark ? '#e6e8eb' : '#1f2328',
             height: 40,
           },

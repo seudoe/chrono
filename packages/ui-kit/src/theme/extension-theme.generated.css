@@ -54,19 +54,19 @@
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --chrono-canvas: #0f1013;
-  --chrono-surface: #303338;
-  --chrono-surface-raised: #3a3d43;
-  --chrono-surface-sunken: #151619;
+  --chrono-canvas: #101524;
+  --chrono-surface: #28324c;
+  --chrono-surface-raised: #313c5a;
+  --chrono-surface-sunken: #0b101d;
   --chrono-text: #f6f7f9;
   --chrono-text-muted: #c1c7d5;
   --chrono-text-disabled: #878fa3;
   --chrono-divider: #f6f7f917;
   --chrono-control-border: #a3abbd;
-  --chrono-control-bg: #3a3d43;
-  --chrono-control-bg-hover: #44484e;
-  --chrono-field-bg: #151619;
-  --chrono-field-bg-hover: #1a1c1f;
+  --chrono-control-bg: #313c5a;
+  --chrono-control-bg-hover: #3a4668;
+  --chrono-field-bg: #0b101d;
+  --chrono-field-bg-hover: #151b2c;
   --chrono-accent: #aac8ff;
   --chrono-accent-hover: #cddfff;
   --chrono-on-accent: #0e1016;
@@ -86,19 +86,19 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
     color-scheme: dark;
-    --chrono-canvas: #0f1013;
-    --chrono-surface: #303338;
-    --chrono-surface-raised: #3a3d43;
-    --chrono-surface-sunken: #151619;
+    --chrono-canvas: #101524;
+    --chrono-surface: #28324c;
+    --chrono-surface-raised: #313c5a;
+    --chrono-surface-sunken: #0b101d;
     --chrono-text: #f6f7f9;
     --chrono-text-muted: #c1c7d5;
     --chrono-text-disabled: #878fa3;
     --chrono-divider: #f6f7f917;
     --chrono-control-border: #a3abbd;
-    --chrono-control-bg: #3a3d43;
-    --chrono-control-bg-hover: #44484e;
-    --chrono-field-bg: #151619;
-    --chrono-field-bg-hover: #1a1c1f;
+    --chrono-control-bg: #313c5a;
+    --chrono-control-bg-hover: #3a4668;
+    --chrono-field-bg: #0b101d;
+    --chrono-field-bg-hover: #151b2c;
     --chrono-accent: #aac8ff;
     --chrono-accent-hover: #cddfff;
     --chrono-on-accent: #0e1016;

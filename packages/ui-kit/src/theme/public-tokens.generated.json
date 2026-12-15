@@ -7,7 +7,7 @@
       "description": "Page background behind panels.",
       "values": {
         "light": "#eceef3",
-        "dark": "#0f1013"
+        "dark": "#101524"
       }
     },
     {
@@ -16,7 +16,7 @@
       "description": "Background of the view.",
       "values": {
         "light": "#ffffff",
-        "dark": "#303338"
+        "dark": "#28324c"
       }
     },
     {
@@ -25,7 +25,7 @@
       "description": "Cards, popovers and menus above the surface.",
       "values": {
         "light": "#ffffff",
-        "dark": "#3a3d43"
+        "dark": "#313c5a"
       }
     },
     {
@@ -34,7 +34,7 @@
       "description": "Inset areas such as wells and code blocks.",
       "values": {
         "light": "#e3e6ed",
-        "dark": "#151619"
+        "dark": "#0b101d"
       }
     },
     {
@@ -88,7 +88,7 @@
       "description": "Background of inputs and secondary buttons.",
       "values": {
         "light": "#eceef3",
-        "dark": "#3a3d43"
+        "dark": "#313c5a"
       }
     },
     {
@@ -97,7 +97,7 @@
       "description": "Hovered control background.",
       "values": {
         "light": "#e3e6ed",
-        "dark": "#44484e"
+        "dark": "#3a4668"
       }
     },
     {
@@ -106,7 +106,7 @@
       "description": "Recessed background of text inputs, selects and date fields.",
       "values": {
         "light": "#ffffff",
-        "dark": "#151619"
+        "dark": "#0b101d"
       }
     },
     {
@@ -115,7 +115,7 @@
       "description": "Hovered text input background.",
       "values": {
         "light": "#f6f7f9",
-        "dark": "#1a1c1f"
+        "dark": "#151b2c"
       }
     },
     {

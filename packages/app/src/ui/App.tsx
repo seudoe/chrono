@@ -232,7 +232,7 @@ export function App(): ReactNode {
           ? window.matchMedia('(prefers-color-scheme: dark)').matches
           : forced === 'dark';
       void api.window.setTheme({
-        background: cssToHex(cs.backgroundColor, dark ? '#14161a' : '#ffffff'),
+        background: cssToHex(cs.backgroundColor, dark ? '#101524' : '#ffffff'),
         foreground: cssToHex(cs.color, dark ? '#e6e8eb' : '#1f2328'),
         dark,
       });

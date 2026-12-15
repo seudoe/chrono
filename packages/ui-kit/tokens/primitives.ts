@@ -58,8 +58,8 @@ const CHROMA_SHAPE: Record<Step, number> = {
 /** Palette families: OKLCH hue (degrees) and peak chroma. */
 export const FAMILIES = {
   neutral: { hue: 268, chroma: 0.032 },
-  /** Dark-theme surfaces: a calm grey with only a trace of blue. */
-  gray: { hue: 265, chroma: 0.014 },
+  /** Dark-theme surfaces: a deep slate with a clear blue-violet tint, so panels read as colour and not black. */
+  gray: { hue: 268, chroma: 0.07 },
   blue: { hue: 262, chroma: 0.2 },
   violet: { hue: 295, chroma: 0.2 },
   red: { hue: 25, chroma: 0.2 },
