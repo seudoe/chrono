@@ -20,6 +20,8 @@ const EnvSchema = z.object({
   CHRONO_DATA_DIR: z.string().default('data'),
   CHRONO_PUBLIC_URL: optional,
   CHRONO_SECRET: optional,
+  /** The one person who approves extensions in the store. */
+  CHRONO_ADMIN_EMAIL: optional.transform((v) => v?.toLowerCase()),
   /** How often a public server calls itself; 0 turns that off. */
   CHRONO_KEEP_ALIVE_MINUTES: count(10),
   GOOGLE_CLIENT_ID: optional,

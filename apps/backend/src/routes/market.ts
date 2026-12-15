@@ -16,10 +16,15 @@ const NewReview = z.object({
 });
 const Shared = z.object({ extensionId: z.string().max(100), url: z.string().max(500) });
 
-/** An admin is a listed address that has been proved to belong to the person. */
+/**
+ * An admin is a listed address that has been proved to belong to the person: the one in
+ * CHRONO_ADMIN_EMAIL, or, on a server that stays on this computer, the test admin.
+ */
 export async function personOf(deps: Deps, userId: string): Promise<Person> {
   const { email, verified } = await deps.accounts.profile(userId);
-  const isAdmin = deps.config.localOnly && verified && email === ADMIN.email;
+  const listed =
+    email === deps.config.CHRONO_ADMIN_EMAIL || (deps.config.localOnly && email === ADMIN.email);
+  const isAdmin = verified && email !== '' && listed;
   return { userId, isAdmin };
 }
 

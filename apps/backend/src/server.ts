@@ -30,11 +30,13 @@ serve({ fetch: server.app.fetch, hostname: config.CHRONO_HOST, port: config.CHRO
   log(`Website: ${config.publicUrl}/`);
   log(hasWeb ? `Web app: ${config.publicUrl}/app` : 'Web app: not built (pnpm start:local)');
   log(`Extensions store: ${config.publicUrl}/store`);
-  log(
-    config.localOnly
-      ? `Store admin (testing): ${ADMIN.email} / ${ADMIN.password}`
-      : 'No store admin: the test admin exists only on a server for this computer.',
-  );
+  if (config.CHRONO_ADMIN_EMAIL !== undefined) {
+    log(`Store admin: ${config.CHRONO_ADMIN_EMAIL} (sign in at /store with an email code)`);
+  }
+  if (config.localOnly) log(`Store admin (testing): ${ADMIN.email} / ${ADMIN.password}`);
+  else if (config.CHRONO_ADMIN_EMAIL === undefined) {
+    log('No store admin: set CHRONO_ADMIN_EMAIL to approve extensions.');
+  }
   log(`Data: ${config.dataDir}`);
   log(`AI: ${ai.join(', then ') || 'placeholder replies (no key set)'}`);
   keepAlive(config);
