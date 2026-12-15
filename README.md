@@ -334,9 +334,10 @@ pnpm --filter @chrono/desktop start     # run the last build
 pnpm --filter @chrono/desktop package   # make an installer for this system, in release/
 ```
 
-An installer talks to the server on its own computer unless you pack in another address:
-`KALENDS_SERVER=https://your-address pnpm --filter @chrono/desktop package`. People can still type a
-different server in Settings → Account. Then copy the installer into the server's `data/releases`.
+One address is used everywhere: `CHRONO_PUBLIC_URL` in `apps/backend/.env.local`. The server uses it
+for sign-in links and cookies, and `pnpm --filter @chrono/desktop package` packs the same address into
+the installer as the server it talks to first. (`KALENDS_SERVER` overrides it for one build; people
+can still type a different server in Settings → Account.) Then copy the installer into the server's `data/releases`.
 
 It works without the server. To sync, sign in from Settings → Account and sync; your browser opens.
 Screen capture is `Ctrl+Alt+S` (change it under Settings → Capture). It uses the `dev` profile, so

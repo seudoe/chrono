@@ -3,9 +3,10 @@
  *   pnpm package        installers for this OS
  *   pnpm package:dir    an unpacked app in release/ (fast; what the e2e check can launch)
  *
- * Set KALENDS_SERVER (or pass --server=<address>) to pack in the server the app talks to first,
- * for instance the address your friends reach it by. Without it the app uses the server on its
- * own computer.
+ * The server the app talks to first is the one address the server itself uses: CHRONO_PUBLIC_URL,
+ * from the environment or from apps/backend/.env.local (or .env). Set it there once and the server,
+ * its sign-in links and this installer all agree. KALENDS_SERVER or --server=<address> override
+ * it for one build. With none of them the app uses the server on its own computer.
  *
  * electron-builder cannot read pnpm's `catalog:` specs, and the workspace layout is not what it
  * expects, so the app is staged in `.stage/` with a resolved package.json holding only the
@@ -14,13 +15,30 @@
 import { execFileSync } from 'node:child_process';
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { parseEnv } from 'node:util';
 import { fileURLToPath } from 'node:url';
 
 const here = fileURLToPath(new URL('..', import.meta.url));
 const stage = join(here, '.stage');
 const dirOnly = process.argv.includes('--dir');
 const serverArg = process.argv.find((a) => a.startsWith('--server='))?.slice('--server='.length);
-const server = serverArg ?? process.env.KALENDS_SERVER;
+/** CHRONO_PUBLIC_URL as the server would read it: the environment first, then its env files. */
+function publicUrlFromServerSettings() {
+  if (process.env.CHRONO_PUBLIC_URL) return process.env.CHRONO_PUBLIC_URL;
+  for (const name of ['.env.local', '.env']) {
+    try {
+      const value = parseEnv(
+        readFileSync(join(here, '..', 'backend', name), 'utf8'),
+      ).CHRONO_PUBLIC_URL;
+      if (value) return value;
+    } catch {
+      /* no such file */
+    }
+  }
+  return undefined;
+}
+const server = serverArg ?? process.env.KALENDS_SERVER ?? publicUrlFromServerSettings();
+if (server !== undefined) process.stdout.write(`The app will talk to ${server} first.\n`);
 if (server !== undefined && !/^https?:\/\//.test(server)) {
   throw new Error(`The server address must start with http:// or https://, not "${server}".`);
 }
