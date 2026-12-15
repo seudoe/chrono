@@ -23,7 +23,7 @@ function server(): Hono<Env> {
 describe('serving the web app', () => {
   it('serves the page for its own addresses, with a strict policy', async () => {
     const app = server();
-    for (const path of ['/', '/callback?code=x']) {
+    for (const path of ['/callback?code=x', '/user/pat/calendar']) {
       const res = await app.request(path);
       expect(await res.text()).toContain('Kalends');
       expect(res.headers.get('content-security-policy')).toContain("frame-ancestors 'none'");
@@ -54,7 +54,16 @@ describe('serving the web app', () => {
 
   it('never serves anything outside its folder, or the API paths', async () => {
     const app = server();
-    for (const path of ['/..%2Fsecret.txt', '/%2e%2e/secret.txt', '/v1/anything', '/nope.js']) {
+    // Addresses without an extension are the website's, so only the app's own are answered here.
+    for (const path of [
+      '/..%2Fsecret.txt',
+      '/%2e%2e/secret.txt',
+      '/v1/anything',
+      '/nope.js',
+      '/anywhere',
+      '/user/pat/extensions',
+      '/dev/pat/x',
+    ]) {
       expect((await app.request(path)).status, path).toBe(404);
     }
   });

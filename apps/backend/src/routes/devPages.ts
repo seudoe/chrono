@@ -50,7 +50,12 @@ export const devLanding = (signedInAs: string | undefined): Part =>
     </section>`,
   });
 
-const authPage = (title: string, content: unknown): Part =>
+export const authPage = (
+  title: string,
+  content: unknown,
+  aside: unknown = html`<strong>For people who build extensions.</strong> Publish to the Kalends
+    store.`,
+): Part =>
   html`<!doctype html>
     <html lang="en">
       ${head(`${title} · Kalends`)}
@@ -58,7 +63,7 @@ const authPage = (title: string, content: unknown): Part =>
         <div class="auth">
           <aside class="auth-side">
             ${logo}
-            <p><strong>For people who build extensions.</strong> Publish to the Kalends store.</p>
+            <p>${aside}</p>
           </aside>
           <main class="auth-main">
             ${themeToggle}

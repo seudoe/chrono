@@ -51,3 +51,9 @@ export function returned(
   const { server, codeVerifier, redirectUri } = pending;
   return { server, code, codeVerifier, redirectUri };
 }
+
+/** Where to land after signing in: back where the person was, never somewhere off this site. */
+export function returnPath(saved: string | null): string {
+  if (saved === null || !/^\/(app|user\/[^/?#]+\/calendar)(\?[^#]*)?$/.test(saved)) return '/app';
+  return saved;
+}

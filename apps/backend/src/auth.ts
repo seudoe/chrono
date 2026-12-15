@@ -146,6 +146,10 @@ export async function createAccounts(config: Config, mail: Mailer, kind: Account
         verified: user?.emailVerified === true,
       };
     },
+    async rename(userId: string, name: string): Promise<void> {
+      const context = await auth.$context;
+      await context.internalAdapter.updateUser(userId, { name });
+    },
     /** The name in this kind's addresses, given on first use and never changed. */
     async username(userId: string): Promise<string> {
       const context = await auth.$context;

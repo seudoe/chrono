@@ -3,7 +3,7 @@ import { createBridge } from '../src/bridge.js';
 import { dataClient, type WorkerLike } from '../src/dataClient.js';
 import { installGlobals } from '../src/platform/globals.js';
 import type { ToWorker } from '../src/protocol.js';
-import { redirectSignIn, returned } from '../src/signIn.js';
+import { redirectSignIn, returnPath, returned } from '../src/signIn.js';
 import { sessionStore, textStore, type KeyValue } from '../src/stores.js';
 
 function memory(): KeyValue {
@@ -144,5 +144,17 @@ describe('what the screens talk to', () => {
     expect(bytes.toString()).toBe('hi');
     expect(buffer.from('hi').toString('base64')).toBe('aGk=');
     expect(target.process).toBeDefined();
+  });
+});
+
+describe('where the web app lands after signing in', () => {
+  it('goes back to the calendar page it left, and never off this site', () => {
+    expect(returnPath('/user/pat/calendar?event=abc')).toBe('/user/pat/calendar?event=abc');
+    expect(returnPath('/user/pat/calendar')).toBe('/user/pat/calendar');
+    expect(returnPath('/app')).toBe('/app');
+    expect(returnPath(null)).toBe('/app');
+    expect(returnPath('//evil.example/x')).toBe('/app');
+    expect(returnPath('https://evil.example')).toBe('/app');
+    expect(returnPath('/user/pat/extensions')).toBe('/app');
   });
 });

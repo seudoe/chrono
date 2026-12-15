@@ -1319,3 +1319,23 @@ pages and calendar address, dashboards, and removing the test admin and `/store`
 **Errors and fixes:** seven lint findings (needless `async`, `==`, awaited returns), fixed.
 
 **Left:** step 3 (people at `/user`, calendar at `/user/<name>/calendar`) and step 4 (dashboards, cleanup).
+
+## Accounts, step 3 of prompt 16
+
+**Idea:** people get their own pages at `/user`, and the web app's calendar moves to `/user/<name>/calendar`.
+
+**Built:**
+
+- `/user`: a plain landing page, `/user/login` (Log in and Register tabs, email code, forgot password, Google and LinkedIn when keyed), a home page, extensions (what is installed on their devices), and account settings (name, devices, data export, sign out everywhere, delete).
+- `people.ts`: 30-day website sessions in `user_sessions`; the cookie `kalends_user` is only read by `/user` and the device sign-in.
+- The calendar address is gated by that cookie, then served by `web.ts`. `/app` redirects to it (or to log in). `web.ts` now answers only `/callback` and the calendar page, not every address without an extension.
+- Opening the calendar signs the web app in without a second page: `/v1/desktop/authorize` skips its page when the request is the web app's own `/callback` and the cookie is valid. Desktop apps still always see the page.
+- `?event=<id>` opens that event on its day with its details showing (`useEventFromLink`, waits for the web app to pull the calendar).
+- After signing in the web app returns to the page it left, not to `/app`.
+
+**Errors and fixes:**
+
+- The device sign-in refused the web app on any server that is not on 127.0.0.1 (a public address was never allowed as a redirect). It now accepts `<public address>/callback`.
+- The token route still used the old redirect check as a plain value; a test caught it, fixed.
+
+**Left:** step 4 (dashboard cards, developer numbers, remove the old `/store` sign-in, docs and diagrams).

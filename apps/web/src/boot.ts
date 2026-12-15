@@ -19,7 +19,7 @@ import { secretCipher, storedKey } from './platform/cipher.js';
 import { loadFiles } from './platform/files.js';
 import { screen } from './screens.js';
 import { openLink, pickPackageFile, saveFile, shell } from './shell.js';
-import { redirectSignIn, returned } from './signIn.js';
+import { redirectSignIn, returnPath, returned } from './signIn.js';
 import { sessionStore, textStore } from './stores.js';
 
 const WELCOMED = 'chrono.welcomed';
@@ -78,6 +78,11 @@ function welcome(
   });
 }
 
+const RETURN_TO = 'kalends.returnTo';
+const AUTO_TRIED = 'kalends.autoSignIn';
+/** The web app's own address for a signed-in person: `/user/<name>/calendar`. */
+const CALENDAR_PAGE = /^\/user\/[^/]+\/calendar$/;
+
 export async function boot(root: HTMLElement, worker: WorkerLike): Promise<void> {
   const zone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone;
   await ownTheDatabase(root);
@@ -102,6 +107,8 @@ export async function boot(root: HTMLElement, worker: WorkerLike): Promise<void>
     call: (channel, params) => data.call(channel, params),
     session: sessionStore(localStorage),
     authorize: redirectSignIn(sessionStorage, location.origin, (url) => {
+      // Signing in leaves this page; the way back is kept for when it returns.
+      sessionStorage.setItem(RETURN_TO, location.pathname + location.search);
       location.assign(url);
     }),
     deviceName: `${browserName(navigator.userAgent)} (web)`,
@@ -197,7 +204,10 @@ export async function boot(root: HTMLElement, worker: WorkerLike): Promise<void>
 
   await controller.start();
   const answer = returned(sessionStorage, new URL(location.href));
-  if (location.pathname === '/callback') history.replaceState(null, '', '/app');
+  if (location.pathname === '/callback') {
+    history.replaceState(null, '', returnPath(sessionStorage.getItem(RETURN_TO)));
+    sessionStorage.removeItem(RETURN_TO);
+  }
   let problem: string | undefined;
   if (answer !== undefined) {
     localStorage.setItem(WELCOMED, '1');
@@ -208,6 +218,20 @@ export async function boot(root: HTMLElement, worker: WorkerLike): Promise<void>
   }
 
   const signedOut = controller.state().phase === 'signedOut';
+  // On a person's own calendar page the server already knows who they are: sign in without asking.
+  // Once only, so a refusal shows the welcome screen instead of going round again.
+  if (signedOut && problem === undefined && CALENDAR_PAGE.test(location.pathname)) {
+    if (sessionStorage.getItem(AUTO_TRIED) === null) {
+      sessionStorage.setItem(AUTO_TRIED, '1');
+      await controller.signIn(location.origin).catch((e: unknown) => {
+        problem = e instanceof Error ? e.message : 'Signing in did not work.';
+      });
+    } else {
+      problem = 'Signing in here did not finish. Try again.';
+    }
+  } else {
+    sessionStorage.removeItem(AUTO_TRIED);
+  }
   if (problem !== undefined || (signedOut && localStorage.getItem(WELCOMED) === null)) {
     await welcome(root, controller, problem);
   }

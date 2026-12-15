@@ -23,14 +23,17 @@ pnpm start:local                      # 1. server: website, web app and extensio
 pnpm --filter @chrono/desktop dev:app # 2. desktop app
 ```
 
-| What            | Where                          |
-| --------------- | ------------------------------ |
-| Website         | http://127.0.0.1:8787/         |
-| Web app         | http://127.0.0.1:8787/app      |
-| Extension store | http://127.0.0.1:8787/store    |
-| Developer docs  | http://127.0.0.1:8787/docs     |
-| Downloads       | http://127.0.0.1:8787/download |
-| Desktop app     | its own window (from step 2)   |
+| What            | Where                                                   |
+| --------------- | ------------------------------------------------------- |
+| Website         | http://127.0.0.1:8787/                                  |
+| People          | http://127.0.0.1:8787/user (log in, dashboard)          |
+| Web app         | http://127.0.0.1:8787/user/\<name\>/calendar            |
+| Developers      | http://127.0.0.1:8787/dev                               |
+| Extension store | http://127.0.0.1:8787/store                             |
+| Developer docs  | http://127.0.0.1:8787/docs                              |
+| Downloads       | http://127.0.0.1:8787/download                          |
+| Admin           | http://127.0.0.1:8787/admin (type it in; nothing links) |
+| Desktop app     | its own window (from step 2)                            |
 
 If a port or build is "already in use", an earlier copy is still running. Close it first.
 
@@ -117,7 +120,7 @@ flowchart LR
   Req["Request"] --> App["app.ts (Hono)"]
 
   App --> Site["site/<br/>landing, download, docs"]
-  App --> WebFiles["web.ts<br/>web app at /app"]
+  App --> WebFiles["web.ts<br/>web app at /user/name/calendar"]
   App --> Store["/store<br/>marketplace pages"]
   App --> SignIn["routes/signin<br/>sign-in pages and tokens"]
   App --> Guard{"signed in,<br/>device active?"}

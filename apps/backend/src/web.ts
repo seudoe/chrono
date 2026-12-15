@@ -89,12 +89,17 @@ function policyFor(name: string, body: Uint8Array): string {
   return POLICY;
 }
 
+/** The web app's pages: its sign-in return, and a person's own calendar. */
+const APP_PAGE = /^\/(callback|user\/[^/]+\/calendar)$/;
+
 export function serveWeb(app: Hono<Env>, dir: string): void {
   const root = resolve(dir);
   app.get('*', async (c, next) => {
     const path = c.req.path;
     if (/^\/(v1|api|store)(\/|$)/.test(path)) return next();
-    // The app's own addresses have no extension; each of them is the one page.
+    // The app's own addresses have no extension; each of them is the one page. Any other address
+    // without an extension belongs to the website, so it is not the app's to answer.
+    if (extname(path) === '' && !APP_PAGE.test(path)) return next();
     const name = extname(path) === '' ? 'index.html' : decodeURIComponent(path.slice(1));
     const file = resolve(join(root, name));
     if (!file.startsWith(root + sep)) return next();

@@ -3,6 +3,7 @@
  * one-time code on its own redirect address and swaps it, with the PKCE verifier, for tokens.
  */
 import { Hono } from 'hono';
+import { getCookie } from 'hono/cookie';
 import { secureHeaders } from 'hono/secure-headers';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
@@ -15,6 +16,7 @@ import {
   secretToken,
 } from '../auth.js';
 import type { Deps } from '../deps.js';
+import { PERSON_COOKIE } from '../people.js';
 import type { Flow, Session } from '../data/devices.js';
 import { ApiError, jsonBody, maxBody, type Env } from '../http.js';
 import {
@@ -32,22 +34,27 @@ import {
 const FLOW_TTL_MS = 15 * 60_000;
 const CODE_TTL_MS = 2 * 60_000;
 
-/** Only addresses that stay on the person's own machine. */
-const redirectUri = z
-  .string()
-  .max(200)
-  .refine(
-    (v) => v === 'chrono://auth/callback' || /^http:\/\/127\.0\.0\.1:\d{1,5}\/callback$/.test(v),
-    'Unknown redirect address.',
-  );
+/** The person's own machine, or this server's own web app. */
+const redirectUri = (publicUrl: string) =>
+  z
+    .string()
+    .max(200)
+    .refine(
+      (v) =>
+        v === 'chrono://auth/callback' ||
+        /^http:\/\/127\.0\.0\.1:\d{1,5}\/callback$/.test(v) ||
+        v === `${publicUrl}/callback`,
+      'Unknown redirect address.',
+    );
 
-const AuthorizeQuery = z.object({
-  code_challenge: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
-  state: z.string().min(8).max(200),
-  redirect_uri: redirectUri,
-  device_name: z.string().trim().min(1).max(60),
-  platform: z.string().max(20),
-});
+const authorizeQuery = (publicUrl: string) =>
+  z.object({
+    code_challenge: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
+    state: z.string().min(8).max(200),
+    redirect_uri: redirectUri(publicUrl),
+    device_name: z.string().trim().min(1).max(60),
+    platform: z.string().max(20),
+  });
 
 const Email = z.email().max(200);
 const NewPassword = z.string().min(MIN_PASSWORD).max(MAX_PASSWORD);
@@ -55,7 +62,7 @@ const field = (v: unknown): string => (typeof v === 'string' ? v : '');
 const address = (v: unknown): string => field(v).trim().toLowerCase();
 
 export function signInRoutes(deps: Deps): Hono<Env> {
-  const { devices, accounts, config, now, limit } = deps;
+  const { devices, accounts, config, now, limit, people } = deps;
   const app = new Hono<Env>();
   // Only these paths: this router shares /v1 with sync and files, which take far more.
   app.use('/desktop/*', maxBody(64 * 1024));
@@ -103,7 +110,7 @@ export function signInRoutes(deps: Deps): Hono<Env> {
   };
 
   app.get('/desktop/authorize', (c) => {
-    const q = AuthorizeQuery.safeParse(c.req.query());
+    const q = authorizeQuery(config.publicUrl).safeParse(c.req.query());
     if (!q.success) throw new ApiError(400, 'VALIDATION', 'This sign-in link is not valid.');
     const flow: Flow = {
       challenge: q.data.code_challenge,
@@ -113,6 +120,13 @@ export function signInRoutes(deps: Deps): Hono<Env> {
     };
     const id = secretToken();
     devices.saveFlow(id, q.data.state, flow, now() + FLOW_TTL_MS);
+    // The web app's own calendar page, opened by someone already signed in on this website: no
+    // second sign-in. The apps on a person's machine always show the page.
+    const token = getCookie(c, PERSON_COOKIE);
+    const known = token === undefined ? undefined : people.session(token);
+    if (known !== undefined && q.data.redirect_uri === `${config.publicUrl}/callback`) {
+      return c.redirect(finish(id, known), 302);
+    }
     return c.html(passwordPage(visit(id, flow)));
   });
 
@@ -268,7 +282,7 @@ export function signInRoutes(deps: Deps): Hono<Env> {
       z.object({
         code: z.string().max(200),
         codeVerifier: z.string().min(43).max(128),
-        redirectUri,
+        redirectUri: redirectUri(config.publicUrl),
       }),
     );
     const grant = devices.takeCode(hashToken(b.code), now());

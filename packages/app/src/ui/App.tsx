@@ -34,10 +34,12 @@ import {
   queryClient,
   useChangeEvents,
   useDirectories,
+  useItemRows,
   useProfile,
   useSettings,
 } from './queries.js';
 import { useViewer } from './viewer.js';
+import { eventFocus, eventParam } from './eventFocus.js';
 
 /** `rgb(r, g, b)` / `rgba(...)` → `#rrggbb`; anything else falls back (Electron wants hex). */
 function cssToHex(css: string, fallback: string): string {
@@ -124,6 +126,30 @@ function usePersistedUi(): void {
   );
 }
 
+/**
+ * A link like `/user/<name>/calendar?event=<id>` opens that event on its day, with its details
+ * showing. The web app may still be pulling the calendar, so this waits for the event to arrive.
+ */
+function useEventFromLink(zone: string): void {
+  const rows = useItemRows().data;
+  const hydrated = useUi((s) => s.hydrated);
+  const wanted = useRef<string | null | undefined>(undefined);
+  wanted.current ??= eventParam(window.location.search);
+  useEffect(() => {
+    const id = wanted.current;
+    if (id === null || id === undefined || !hydrated || rows === undefined) return;
+    const found = eventFocus(rows, id, zone);
+    if (!found.found) return;
+    wanted.current = null;
+    goCalendar();
+    useUi.getState().select(id);
+    if (found.day !== undefined) useUi.getState().set({ date: found.day });
+    const url = new URL(window.location.href);
+    url.searchParams.delete('event');
+    window.history.replaceState(null, '', url);
+  }, [rows, hydrated, zone]);
+}
+
 /** A directory the viewer has never seen starts visible (its checkbox is on). */
 function useAutoCheckNewDirectories(): void {
   const dirs = useDirectories().data;
@@ -163,6 +189,7 @@ export function App(): ReactNode {
   }, []);
   const ui = useUi();
   const viewer = useViewer();
+  useEventFromLink(viewer.zone);
   const profile = useProfile().data;
   const dirs = useDirectories().data;
 

@@ -1,10 +1,12 @@
 /** What routes are given. */
 import type { Admins } from './admins.js';
 import type { Devs } from './devs.js';
+import type { People } from './people.js';
 import type { auditLog } from './audit.js';
 import type { Accounts } from './auth.js';
 import type { Config } from './config.js';
 import type { DevicesStore } from './data/devices.js';
+import type { UserData } from './data/user.js';
 import type { rateLimiter } from './http.js';
 import type { Market } from './market/market.js';
 import type { sharedCache } from './market/shared.js';
@@ -38,6 +40,9 @@ export interface Deps {
   readonly devAccounts: Accounts;
   readonly admins: Admins;
   readonly devs: Devs;
+  readonly people: People;
+  /** One person's calendar data. */
+  readonly userData: (userId: string) => UserData;
   readonly audit: ReturnType<typeof auditLog>;
   readonly devices: DevicesStore;
   readonly events: ReturnType<typeof eventHub>;
