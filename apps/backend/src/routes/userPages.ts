@@ -1,5 +1,6 @@
 /** The people's pages: landing, sign-in, and the signed-in dashboard, extensions and settings. */
 import { html } from 'hono/html';
+import type { Upcoming } from '../data/user.js';
 import { dashboardPage, when, type NavLink } from '../site/dashboard.js';
 import { sitePage, type Part } from '../site/layout.js';
 import { authPage, MIN_PASSWORD } from './devPages.js';
@@ -71,14 +72,20 @@ export const userLoginPage = (
   view: LoginView,
   social: readonly string[],
   error?: string,
-  values: { name?: string; email?: string } = {},
+  values: { name?: string; email?: string; next?: string | undefined } = {},
   done?: string,
 ): Part => {
   const email = values.email ?? '';
+  const next =
+    values.next === undefined
+      ? html``
+      : html`<input type="hidden" name="next" value="${values.next}" />`;
+  const keep = values.next === undefined ? '' : `&next=${encodeURIComponent(values.next)}`;
   const tabs = view === 'login' || view === 'register';
   const form =
     view === 'login'
       ? html`<form method="post" action="/user/login">
+            ${next}
             ${field('email', 'Email', `type="email" value="${email}" autocomplete="username" required`)}
             ${field('password', 'Password', 'type="password" autocomplete="current-password" maxlength="128" required')}
             <button type="submit" class="primary">Log in</button>
@@ -89,6 +96,7 @@ export const userLoginPage = (
           </p>`
       : view === 'register'
         ? html`<form method="post" action="/user/register">
+            ${next}
             ${field('name', 'Name', `value="${values.name ?? ''}" autocomplete="name" maxlength="80" required`)}
             ${field('email', 'Email', `type="email" value="${email}" autocomplete="username" required`)}
             ${field('password', `Password (at least ${String(MIN_PASSWORD)} characters)`, `type="password" autocomplete="new-password" minlength="${String(MIN_PASSWORD)}" maxlength="128" required`)}
@@ -96,6 +104,7 @@ export const userLoginPage = (
           </form>`
         : view === 'code'
           ? html`<form method="post" action="/user/code">
+                ${next}
                 ${field('email', 'Email', `type="email" value="${email}" autocomplete="username" required`)}
                 <button type="submit" class="primary">Email me a code</button>
               </form>
@@ -104,6 +113,7 @@ export const userLoginPage = (
             ? html`<p class="meta">If ${email} has an account, a code is on its way.</p>
                 <form method="post" action="/user/verify">
                   <input type="hidden" name="email" value="${email}" />
+                  ${next}
                   ${field('otp', 'Code', 'inputmode="numeric" autocomplete="one-time-code" maxlength="6" required')}
                   <button type="submit" class="primary">Log in</button>
                 </form>`
@@ -125,9 +135,13 @@ export const userLoginPage = (
     html`${
         tabs
           ? html`<nav class="tabbar" aria-label="Log in or register">
-              <a href="/user/login" ${view === 'login' ? 'aria-current="page"' : ''}>Log in</a>
               <a
-                href="/user/login?view=register"
+                href="/user/login${keep === '' ? '' : `?${keep.slice(1)}`}"
+                ${view === 'login' ? 'aria-current="page"' : ''}
+                >Log in</a
+              >
+              <a
+                href="/user/login?view=register${keep}"
                 ${view === 'register' ? 'aria-current="page"' : ''}
                 >Register</a
               >
@@ -187,20 +201,104 @@ export interface InstalledRow {
   readonly enabled: boolean;
 }
 
-export const homeBody = (v: UserViewer, facts: { devices: number; extensions: number }): Part =>
-  shell(
+/** How an event's start reads in its own time zone, for example "Mon 5 Jun, 09:30". */
+export function startText(e: Upcoming): string {
+  const zone = (() => {
+    try {
+      return new Intl.DateTimeFormat('en-GB', { timeZone: e.zone }).resolvedOptions().timeZone;
+    } catch {
+      return 'UTC';
+    }
+  })();
+  const day = new Intl.DateTimeFormat('en-GB', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    timeZone: zone,
+  }).format(e.startMs);
+  if (e.allDay) return `${day}, all day`;
+  const time = new Intl.DateTimeFormat('en-GB', {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: zone,
+  }).format(e.startMs);
+  return `${day}, ${time}`;
+}
+
+export interface HomeFacts {
+  readonly upcoming: readonly Upcoming[];
+  /** Hours of timed events in the next seven days. */
+  readonly bookedHours: number;
+  readonly extensions: readonly InstalledRow[];
+  readonly devices: readonly DeviceRow[];
+}
+
+const hoursText = (h: number): string => (Number.isInteger(h) ? String(h) : h.toFixed(1));
+
+export const homeBody = (v: UserViewer, facts: HomeFacts): Part => {
+  const next = facts.upcoming[0];
+  const link = (id: string): string => `${base(v)}/calendar?event=${encodeURIComponent(id)}`;
+  return shell(
     v,
     `Hello, ${v.name}`,
     base(v),
     html`<p><a class="btn primary" href="${base(v)}/calendar">Open your calendar</a></p>
       <div class="cards-row">
-        <div class="stat"><strong>${facts.devices}</strong>devices signed in</div>
-        <div class="stat"><strong>${facts.extensions}</strong>extensions installed</div>
+        <div class="stat">
+          <strong>${facts.upcoming.length}</strong>coming up in the next 7 days
+        </div>
+        <div class="stat">
+          <strong>${hoursText(facts.bookedHours)}</strong>hours booked this week
+        </div>
+        <div class="stat"><strong>${facts.extensions.length}</strong>extensions installed</div>
+        <div class="stat"><strong>${facts.devices.length}</strong>devices signed in</div>
       </div>
+
+      <h2>Next up</h2>
+      ${
+        next === undefined
+          ? html`<p class="empty">Nothing is planned for the next seven days.</p>`
+          : html`<article class="entry">
+              <h3><a href="${link(next.id)}">${next.title}</a></h3>
+              <div class="meta">${startText(next)}</div>
+            </article>`
+      }
+      ${
+        facts.upcoming.length > 1
+          ? html`<h2>The rest of the week</h2>
+              <ul class="plain">
+                ${facts.upcoming.slice(1).map(
+                  (e) =>
+                    html`<li>
+                      <a href="${link(e.id)}">${e.title}</a>
+                      <span class="meta">${startText(e)}</span>
+                    </li>`,
+                )}
+              </ul>`
+          : ''
+      }
+
+      <h2>Your devices</h2>
+      ${
+        facts.devices.length === 0
+          ? html`<p class="empty">
+              No device is signed in yet. <a href="/download">Get the app</a>.
+            </p>`
+          : html`<ul class="plain">
+              ${facts.devices.map(
+                (d) =>
+                  html`<li>
+                    ${d.name} <span class="meta">last synced ${when(d.lastSeenAt)}</span>
+                  </li>`,
+              )}
+            </ul>`
+      }
       <p class="meta">
         The calendar keeps working without a connection; signing in keeps your devices in step.
+        Repeating events are not listed here; they show in the calendar.
       </p>`,
   );
+};
 
 export const extensionsPage = (v: UserViewer, rows: readonly InstalledRow[]): Part =>
   shell(

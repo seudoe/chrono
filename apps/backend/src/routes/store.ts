@@ -1,32 +1,24 @@
 /**
- * The marketplace website (prompt 12 §7). Signing in reuses the device sign-in pages and ends in a
- * cookie; every form carries a value only this site's pages know.
+ * The marketplace website (prompt 12 §7): browsing for everyone, reviews for people signed in on
+ * /user. Every form carries a value only this site's pages know.
  */
 import { Hono, type Context } from 'hono';
-import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
+import { deleteCookie, getCookie } from 'hono/cookie';
 import { secureHeaders } from 'hono/secure-headers';
-import { hashToken, secretToken } from '../auth.js';
+import { hashToken } from '../auth.js';
 import type { Deps } from '../deps.js';
 import { ApiError, maxBody, type Env } from '../http.js';
 import { MAX_PACKAGE_BYTES, type Sort } from '../market/market.js';
+import { PERSON_COOKIE } from '../people.js';
 import { extensionPage, layout, listPage, notice, type Viewer } from './storePages.js';
 
-const SESSION = 'chrono_store';
-const STATE = 'chrono_store_state';
 const SORTS: readonly string[] = ['relevance', 'installs', 'rating', 'newest'];
 
 const field = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
 
 export function storeRoutes(deps: Deps): Hono<Env> {
-  const { market, accounts, devices, config, now } = deps;
+  const { market, accounts, people } = deps;
   const app = new Hono<Env>();
-  const callback = `${config.publicUrl}/store/signed-in`;
-  const cookie = {
-    httpOnly: true,
-    sameSite: 'Lax',
-    path: '/store',
-    secure: config.publicUrl.startsWith('https:'),
-  } as const;
 
   app.use('*', maxBody(MAX_PACKAGE_BYTES + 64 * 1024));
   app.use(
@@ -52,9 +44,9 @@ export function storeRoutes(deps: Deps): Hono<Env> {
   });
 
   const viewerOf = async (c: Context<Env>): Promise<Viewer | undefined> => {
-    const token = getCookie(c, SESSION);
+    const token = getCookie(c, PERSON_COOKIE);
     if (token === undefined) return undefined;
-    const userId = market.webSession(token);
+    const userId = people.session(token);
     if (userId === undefined) return undefined;
     const { email } = await accounts.profile(userId);
     return {
@@ -79,39 +71,14 @@ export function storeRoutes(deps: Deps): Hono<Env> {
   };
 
   // ---- signing in -------------------------------------------------------------------------------
+  // The store has no accounts of its own: it reads the website login of /user.
 
-  app.get('/signin', (c) => {
-    const flow = secretToken();
-    const state = secretToken();
-    devices.saveFlow(
-      flow,
-      state,
-      // No verifier hashes to this, so the code of this flow is of no use to a device.
-      { challenge: 'website', redirectUri: callback, deviceName: 'this website', platform: 'web' },
-      now() + 15 * 60_000,
-    );
-    setCookie(c, STATE, state, { ...cookie, maxAge: 15 * 60 });
-    return c.redirect(`${config.publicUrl}/v1/desktop/signin?flow=${flow}`, 302);
-  });
-
-  app.get('/signed-in', (c) => {
-    const state = getCookie(c, STATE);
-    const grant = devices.takeCode(hashToken(c.req.query('code') ?? ''), now());
-    if (state === undefined || state !== c.req.query('state') || grant?.redirectUri !== callback) {
-      throw new ApiError(401, 'INVALID_GRANT', 'Sign-in could not be completed. Try again.');
-    }
-    deleteCookie(c, STATE, cookie);
-    setCookie(c, SESSION, market.startWebSession(grant.userId), {
-      ...cookie,
-      maxAge: 7 * 24 * 60 * 60,
-    });
-    return c.redirect('/store', 303);
-  });
+  app.get('/signin', (c) => c.redirect('/user/login?next=/store', 302));
 
   app.post('/signout', async (c) => {
     await sender(c);
-    market.endWebSession(getCookie(c, SESSION) ?? '');
-    deleteCookie(c, SESSION, cookie);
+    people.endSession(getCookie(c, PERSON_COOKIE) ?? '');
+    deleteCookie(c, PERSON_COOKIE, { path: '/' });
     return c.redirect('/store', 303);
   });
 

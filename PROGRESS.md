@@ -1339,3 +1339,20 @@ pages and calendar address, dashboards, and removing the test admin and `/store`
 - The token route still used the old redirect check as a plain value; a test caught it, fixed.
 
 **Left:** step 4 (dashboard cards, developer numbers, remove the old `/store` sign-in, docs and diagrams).
+
+## Accounts, step 4 of prompt 16
+
+**Idea:** finish the split: a useful home page for people, and one login for the whole website.
+
+**Built:**
+
+- The person's home page (`/user/<name>`): next up, the rest of the next seven days (each links to `?event=<id>`), hours booked this week, installed extensions and signed-in devices with when each last synced. Repeating events are left out on purpose; working out their days is the apps' job.
+- `/store` has no accounts of its own any more: it reads the `/user` login. `/store/signin` goes to `/user/login?next=/store`, and after logging in the person comes back to the store. Only `/store` pages are accepted as a return address.
+- Removed the store's own sessions (`market_sessions`, the `chrono_store` cookies, `/store/signed-in`).
+- README: address table, server diagram, data table and the publishing steps now describe `/user`, `/dev` and `/admin`.
+
+**Errors and fixes:** `/store/../v1` passed the first version of the return-address check; dot-dot is now refused.
+
+**Smoke test:** a built server on a spare port with an empty data folder answered every page (`/`, `/user`, `/user/login`, `/dev`, `/dev/login`, `/admin`, `/store`, `/download`); `/app` and a calendar address without a login go to `/user/login`.
+
+**Left:** looking at the pages in a real browser; the dark theme on the new pages; Google, LinkedIn and GitHub keys; a mail service; the installer on the download page predates all of this; `apps/marketplace-web` is still an empty folder.

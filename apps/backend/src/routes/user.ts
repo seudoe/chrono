@@ -18,6 +18,7 @@ import { PERSON_COOKIE, PERSON_SESSION_MS } from '../people.js';
 import {
   extensionsPage,
   homeBody,
+  type InstalledRow,
   settingsPage,
   userLanding,
   userLoginPage,
@@ -108,12 +109,18 @@ export function userRoutes(deps: Deps): Hono<Env> {
     };
   };
 
-  const begin = async (c: Context<Env>, userId: string): Promise<Response> => {
+  /** Where to go after logging in: only a page of the store, never off this site. */
+  const safeNext = (v: unknown): string | undefined => {
+    const next = typeof v === 'string' ? v : '';
+    return /^\/store(\/[A-Za-z0-9._~%/-]*)?$/.test(next) && !next.includes('..') ? next : undefined;
+  };
+
+  const begin = async (c: Context<Env>, userId: string, next?: string): Promise<Response> => {
     setCookie(c, PERSON_COOKIE, people.startSession(userId), {
       ...cookie,
       maxAge: PERSON_SESSION_MS / 1000,
     });
-    return c.redirect(`/user/${await accounts.username(userId)}`, 303);
+    return c.redirect(next ?? `/user/${await accounts.username(userId)}`, 303);
   };
 
   // ---- before signing in ------------------------------------------------------------------
@@ -127,7 +134,9 @@ export function userRoutes(deps: Deps): Hono<Env> {
     const asked = c.req.query('view') as LoginView;
     const error = c.req.query('error') === 'social' ? 'That sign-in did not work.' : undefined;
     return c.html(
-      userLoginPage(VIEWS.includes(asked) ? asked : 'login', accounts.socialProviders, error),
+      userLoginPage(VIEWS.includes(asked) ? asked : 'login', accounts.socialProviders, error, {
+        next: safeNext(c.req.query('next')),
+      }),
     );
   });
 
@@ -136,7 +145,7 @@ export function userRoutes(deps: Deps): Hono<Env> {
     view: LoginView,
     status: 200 | 400,
     error?: string,
-    values?: { name?: string; email?: string },
+    values?: { name?: string; email?: string; next?: string | undefined },
   ) => c.html(userLoginPage(view, accounts.socialProviders, error, values), status);
 
   app.post('/login', async (c) => {
@@ -145,11 +154,14 @@ export function userRoutes(deps: Deps): Hono<Env> {
     const password = typeof form.password === 'string' ? form.password : '';
     limit('user-login', 120, 3_600_000);
     const fail = () =>
-      page(c, 'login', 400, 'Wrong email or password.', { email: field(form.email) });
+      page(c, 'login', 400, 'Wrong email or password.', {
+        email: field(form.email),
+        next: safeNext(form.next),
+      });
     if (!email.success || password === '') return fail();
     limit(`user-login:${email.data}`, 10, 600_000);
     const userId = await accounts.checkPassword(email.data, password);
-    return userId === undefined ? fail() : begin(c, userId);
+    return userId === undefined ? fail() : begin(c, userId, safeNext(form.next));
   });
 
   app.post('/register', async (c) => {
@@ -158,7 +170,7 @@ export function userRoutes(deps: Deps): Hono<Env> {
     const email = Email.safeParse(field(form.email).toLowerCase());
     const password = typeof form.password === 'string' ? form.password : '';
     limit('user-register', 30, 3_600_000);
-    const values = { name, email: field(form.email) };
+    const values = { name, email: field(form.email), next: safeNext(form.next) };
     if (name === '' || name.length > 80)
       return page(c, 'register', 400, 'Enter your name.', values);
     if (!email.success) return page(c, 'register', 400, 'Enter a valid email address.', values);
@@ -176,7 +188,7 @@ export function userRoutes(deps: Deps): Hono<Env> {
         values,
       );
     }
-    return begin(c, userId);
+    return begin(c, userId, values.next);
   });
 
   app.post('/code', async (c) => {
@@ -186,7 +198,7 @@ export function userRoutes(deps: Deps): Hono<Env> {
     limit(`otp:${email.data}`, 5, 10 * 60_000);
     limit('otp', 100, 10 * 60_000);
     await accounts.sendCode(email.data);
-    return page(c, 'verify', 200, undefined, { email: email.data });
+    return page(c, 'verify', 200, undefined, { email: email.data, next: safeNext(form.next) });
   });
 
   app.post('/verify', async (c) => {
@@ -197,9 +209,10 @@ export function userRoutes(deps: Deps): Hono<Env> {
     if (userId === undefined) {
       return page(c, 'verify', 400, 'That code is wrong or expired. Start again for a new one.', {
         email,
+        next: safeNext(form.next),
       });
     }
-    return begin(c, userId);
+    return begin(c, userId, safeNext(form.next));
   });
 
   app.post('/forgot', async (c) => {
@@ -297,22 +310,9 @@ export function userRoutes(deps: Deps): Hono<Env> {
     return undefined;
   });
 
-  app.get('/:username', async (c) => {
-    const here = await mine(c);
-    if (here instanceof Response) return here;
-    const data = userData(here.userId);
-    return c.html(
-      homeBody(here.viewer, {
-        devices: data.devices().length,
-        extensions: data.installations().length,
-      }),
-    );
-  });
-
-  app.get('/:username/extensions', async (c) => {
-    const here = await mine(c);
-    if (here instanceof Response) return here;
-    const rows = userData(here.userId)
+  /** What each installed extension is called, from what the person's devices reported. */
+  const installed = (userId: string): InstalledRow[] =>
+    userData(userId)
       .installations()
       .map((i) => {
         const d = i.data as { name?: string; version?: string; enabled?: boolean };
@@ -323,6 +323,31 @@ export function userRoutes(deps: Deps): Hono<Env> {
           enabled: d.enabled !== false,
         };
       });
+
+  app.get('/:username', async (c) => {
+    const here = await mine(c);
+    if (here instanceof Response) return here;
+    const data = userData(here.userId);
+    const from = now();
+    const upcoming = data.upcoming(from, from + 7 * 86_400_000, 200);
+    const bookedMs = upcoming.reduce(
+      (sum, e) => sum + (e.endMs === null ? 0 : e.endMs - e.startMs),
+      0,
+    );
+    return c.html(
+      homeBody(here.viewer, {
+        upcoming: upcoming.slice(0, 8),
+        bookedHours: Math.round(bookedMs / 360_000) / 10,
+        extensions: installed(here.userId),
+        devices: data.devices(),
+      }),
+    );
+  });
+
+  app.get('/:username/extensions', async (c) => {
+    const here = await mine(c);
+    if (here instanceof Response) return here;
+    const rows = installed(here.userId);
     return c.html(extensionsPage(here.viewer, rows));
   });
 

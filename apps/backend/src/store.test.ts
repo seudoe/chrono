@@ -10,23 +10,16 @@ afterAll(() => {
   s.stop();
 });
 
-const cookiesOf = (r: Response): Record<string, string> =>
-  Object.fromEntries(
-    r.headers.getSetCookie().map((c) => c.split(';')[0]?.split('=') as [string, string]),
-  );
-
-/** Signs in on the website the way a person does: through the shared sign-in pages. */
+/** A person on the website: the store reads the same login as /user. */
 async function browser(email: string, extension: string) {
-  const start = await s.request('/store/signin');
-  const state = cookiesOf(start).chrono_store_state ?? '';
-  const flow = new URL(start.headers.get('location') ?? '').searchParams.get('flow') ?? '';
-  await s.form('/v1/desktop/email', { flow, email });
-  const done = await s.form('/v1/desktop/verify', { flow, email, otp: s.codes.get(email) ?? '' });
-  const back = new URL(done.headers.get('location') ?? '');
-  const landed = await s.request(back.pathname + back.search, {
-    headers: { cookie: `chrono_store_state=${state}` },
+  const made = await s.form('/user/register', {
+    name: 'Reader',
+    email,
+    password: 'correct horse battery',
+    next: '/store',
   });
-  const cookie = `chrono_store=${cookiesOf(landed).chrono_store ?? ''}`;
+  expect(made.headers.get('location')).toBe('/store');
+  const cookie = made.headers.getSetCookie()[0]?.split(';')[0] ?? '';
   const get = (path: string) => s.request(path, { headers: { cookie } });
   const text = async (path: string) => (await get(path)).text();
   const csrf = /name="csrf" value="([^"]+)"/.exec(await text(`/store/x/${extension}`))?.[1] ?? '';
@@ -36,7 +29,7 @@ async function browser(email: string, extension: string) {
       headers: { cookie, 'content-type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({ csrf, ...fields }).toString(),
     });
-  return { cookie, csrf, get, text, post, back };
+  return { cookie, csrf, get, text, post };
 }
 
 const ID = 'acme.list';
@@ -75,9 +68,11 @@ describe('marketplace website', () => {
     expect(old.status).toBe(301);
     expect(old.headers.get('location')).toBe('/dev');
     expect((await s.request('/store/admin')).status).toBe(404);
+    const signin = await s.request('/store/signin');
+    expect(signin.headers.get('location')).toBe('/user/login?next=/store');
   });
 
-  it('refuses forms from elsewhere and sign-ins started elsewhere', async () => {
+  it('refuses forms from elsewhere, and signing out ends the session', async () => {
     const { market, devAccounts } = s.server.deps;
     const devId = devAccounts.list(10).find((d) => d.email === 'dev@example.com')?.id ?? '';
     market.upload({ userId: devId, isAdmin: false }, extensionPackage(ID, '2.0.0'));
@@ -91,10 +86,6 @@ describe('marketplace website', () => {
     expect(forged.status).toBe(403);
     const anonymous = await s.form(`/store/x/${ID}/review`, { stars: '5' });
     expect(anonymous.status).toBe(401);
-    // A used code, and a link someone else started, give no session.
-    const replay = await s.request(user.back.pathname + user.back.search);
-    expect(replay.status).toBe(401);
-
     expect((await user.post('/store/signout')).status).toBe(303);
     expect((await user.post(`/store/x/${ID}/review`, { stars: '5' })).status).toBe(401);
   });

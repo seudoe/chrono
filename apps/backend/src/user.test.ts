@@ -3,6 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash, randomBytes } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { Instant, Item } from '@chrono/core';
+import { builder, item } from '../test/fixtures.js';
 import { startServer } from '../test/harness.js';
 
 let s: Awaited<ReturnType<typeof startServer>>;
@@ -220,5 +222,71 @@ describe('the people pages', () => {
       password: 'correct horse battery',
     });
     expect(back.status).toBe(400);
+  });
+});
+
+describe('the home page and where login leads', () => {
+  it('shows what is coming up, with links that open the event', async () => {
+    const riley = await register('Riley', 'riley@example.com');
+    const device = await s.signIn('riley@example.com', 'Laptop', 'correct horse battery');
+    const soon = item({
+      title: 'Dentist',
+      temporal: {
+        shape: 'interval',
+        start: '2026-06-03T09:00:00Z' as Instant,
+        end: '2026-06-03T10:30:00Z' as Instant,
+        startZone: 'UTC',
+        endZone: 'UTC',
+      } as Item['temporal'],
+    });
+    const later = item({
+      title: 'Far away',
+      temporal: {
+        shape: 'moment',
+        at: '2026-08-01T09:00:00Z' as Instant,
+        zone: 'UTC',
+      } as Item['temporal'],
+    });
+    const repeating = item({
+      title: 'Standup',
+      recurrence: { kind: 'rule', rrule: 'FREQ=DAILY' },
+      temporal: {
+        shape: 'moment',
+        at: '2026-06-02T09:00:00Z' as Instant,
+        zone: 'UTC',
+      } as Item['temporal'],
+    });
+    const ops = [soon, later, repeating].map((i) => builder().createItem(i));
+    await device.call('POST', '/v1/sync/push', { ops });
+
+    const page = await (await tab(riley.cookie).get('/user/riley')).text();
+    expect(page).toContain('Dentist');
+    expect(page).toContain(`/user/riley/calendar?event=${soon.id}`);
+    expect(page).toContain('Wed 3 Jun, 09:00');
+    expect(page).toContain('<strong>1.5</strong>hours booked this week');
+    expect(page).not.toContain('Far away');
+    expect(page).not.toContain('Standup');
+    expect(page).toContain('Laptop');
+  });
+
+  it('sends a person back to the store after logging in, and nowhere else', async () => {
+    const good = await s.form('/user/login', {
+      email: 'riley@example.com',
+      password: 'correct horse battery',
+      next: '/store/x/acme.list',
+    });
+    expect(good.headers.get('location')).toBe('/store/x/acme.list');
+    for (const next of ['https://evil.example', '//evil.example', '/dev/riley', '/store/../v1']) {
+      const r = await s.form('/user/login', {
+        email: 'riley@example.com',
+        password: 'correct horse battery',
+        next,
+      });
+      expect(r.headers.get('location'), next).toBe('/user/riley');
+    }
+    expect(await (await s.request('/user/login?next=/store')).text()).toContain('name="next"');
+    expect(await (await s.request('/user/login?next=https://evil.example')).text()).not.toContain(
+      'evil.example',
+    );
   });
 });

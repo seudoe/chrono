@@ -20,7 +20,6 @@ const MAX_WAITING = 5;
 const MAX_DOC = 20_000;
 const RESERVED = 'chrono';
 const PUBLISHER_NAME = /^[a-z][a-z0-9-]{1,38}$/;
-const WEB_SESSION_MS = 7 * 24 * 3_600_000;
 
 export interface Person {
   readonly userId: string;
@@ -445,27 +444,6 @@ export function marketStore(db: Db, dataDir: string, now: () => number) {
       return r === undefined ? undefined : String(r.user_id);
     },
 
-    startWebSession(userId: string): string {
-      const token = secretToken();
-      db.run('DELETE FROM market_sessions WHERE expires_at <= ?', [now()]);
-      db.run('INSERT INTO market_sessions VALUES (?,?,?)', [
-        hashToken(token),
-        userId,
-        now() + WEB_SESSION_MS,
-      ]);
-      return token;
-    },
-    webSession(token: string): string | undefined {
-      const r = db.get('SELECT user_id FROM market_sessions WHERE hash = ? AND expires_at > ?', [
-        hashToken(token),
-        now(),
-      ]);
-      return r === undefined ? undefined : String(r.user_id);
-    },
-    endWebSession(token: string): void {
-      db.run('DELETE FROM market_sessions WHERE hash = ?', [hashToken(token)]);
-    },
-
     /** A banned developer's versions come down: approved ones are taken back, waiting ones refused. */
     removeDeveloper(userId: string, reason: string): void {
       const publisher = publisherOf(userId);
@@ -499,12 +477,7 @@ export function marketStore(db: Db, dataDir: string, now: () => number) {
 
     /** A deleted account takes its reviews and sign-ins; the name stays taken. */
     forget(userId: string): void {
-      for (const table of [
-        'market_reviews',
-        'market_installs',
-        'market_tokens',
-        'market_sessions',
-      ]) {
+      for (const table of ['market_reviews', 'market_installs', 'market_tokens']) {
         db.run(`DELETE FROM ${table} WHERE user_id = ?`, [userId]);
       }
       db.run("UPDATE market_publishers SET user_id = 'gone:' || name WHERE user_id = ?", [userId]);

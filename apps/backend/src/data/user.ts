@@ -242,6 +242,41 @@ export function forUser(db: Db, userId: string) {
       });
     },
 
+    // ---- what is coming up --------------------------------------------------------------------
+    /**
+     * Single events and tasks that start between `from` and `to`, soonest first. Repeating ones are
+     * left out: working out their days is the apps' job, not the server's.
+     */
+    upcoming(from: number, to: number, limit: number): Upcoming[] {
+      const found: Upcoming[] = [];
+      for (const r of all(
+        "SELECT json FROM sync_entities WHERE user_id = ? AND type = 'item' AND json IS NOT NULL",
+      )) {
+        const i = JSON.parse(String(r.json)) as Partial<Item>;
+        const t = i.temporal;
+        if (i.id === undefined || i.title === undefined || t === undefined) continue;
+        if (i.deletedAt !== undefined || i.recurrence !== undefined) continue;
+        if (i.status === 'completed' || i.status === 'cancelled') continue;
+        const startMs =
+          t.shape === 'moment'
+            ? Date.parse(t.at)
+            : t.shape === 'interval'
+              ? Date.parse(t.start)
+              : Date.parse(`${t.startDate}T00:00:00Z`);
+        const endMs = t.shape === 'interval' ? Date.parse(t.end) : null;
+        if (!Number.isFinite(startMs) || startMs < from || startMs >= to) continue;
+        found.push({
+          id: i.id,
+          title: i.title,
+          startMs,
+          endMs,
+          allDay: t.shape === 'calendar_period',
+          zone: t.shape === 'moment' ? t.zone : t.shape === 'interval' ? t.startZone : 'UTC',
+        });
+      }
+      return found.sort((a, b) => a.startMs - b.startMs).slice(0, limit);
+    },
+
     // ---- devices ------------------------------------------------------------------------------
     devices: (): DeviceInfo[] =>
       all('SELECT * FROM devices WHERE user_id = ? AND revoked_at IS NULL ORDER BY created_at').map(
@@ -462,6 +497,15 @@ export function forUser(db: Db, userId: string) {
       });
     },
   };
+}
+
+export interface Upcoming {
+  readonly id: string;
+  readonly title: string;
+  readonly startMs: number;
+  readonly endMs: number | null;
+  readonly allDay: boolean;
+  readonly zone: string;
 }
 
 export type UserData = ReturnType<typeof forUser>;

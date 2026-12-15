@@ -1184,3 +1184,11 @@ form.row {
     flex-wrap: wrap;
   }
 }
+
+.plain {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1rem;
+  display: grid;
+  gap: 0.5rem;
+}

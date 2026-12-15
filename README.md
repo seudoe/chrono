@@ -121,8 +121,10 @@ flowchart LR
 
   App --> Site["site/<br/>landing, download, docs"]
   App --> WebFiles["web.ts<br/>web app at /user/name/calendar"]
-  App --> Store["/store<br/>marketplace pages"]
-  App --> SignIn["routes/signin<br/>sign-in pages and tokens"]
+  App --> Store["/store<br/>browse and review"]
+  App --> People["routes/user.ts<br/>/user pages, website login"]
+  App --> Dev["routes/dev.ts<br/>/dev uploads and status"]
+  App --> SignIn["routes/signin<br/>device sign-in and tokens"]
   App --> Guard{"signed in,<br/>device active?"}
 
   Guard --> Sync["api<br/>sync, devices, files, layout"]
@@ -131,6 +133,10 @@ flowchart LR
   Guard --> Ext["ext<br/>fetch for web extensions"]
 
   SignIn --> Auth["auth.ts (Better Auth)<br/>people and developers"] --> AuthDB[("auth-user.db<br/>auth-dev.db")]
+  People --> Auth
+  Dev --> Auth
+  People --> Sessions["people.ts, devs.ts<br/>website sessions, bans"] --> DB
+  Store -.reads the /user login.-> Sessions
   Admin["routes/admin.ts<br/>/admin"] --> Admins["admins.ts<br/>listed emails, codes"] --> AdminDB[("auth-admin.db")]
   Sync --> User["data/user.ts<br/>one user's rows only"] --> DB[("chrono-server.db")]
   Store --> MarketStore["market/<br/>versions, signing, approvals"]
@@ -143,6 +149,9 @@ flowchart LR
 - `data/db.ts` is the only file that touches the server's database driver (libSQL).
 - `data/user.ts` puts the user's id into every query, so one account cannot read another.
 - The store signs each approved package; apps check the signature before installing.
+- The website has three kinds of account that never mix: people (`/user`), developers (`/dev`) and
+  admins (`/admin`). Each has its own cookie, which the other pages ignore. The store has no accounts of
+  its own; it reads the people's login.
 
 ### Inside the desktop app
 
@@ -365,10 +374,11 @@ pnpm --filter @chrono/web dev
 Part of the server, at `/store`.
 
 1. Package an extension (below).
-2. Sign in at `/store`, open **Publish**, choose a publisher name and upload the `.chx`. The name
-   `chrono`, which the bundled extensions use, is reserved for the admin.
-3. Sign in as the admin, open **Approvals** and approve it.
-4. In the app (signed in), open Extensions → Explore and install it.
+2. Sign up at `/dev`, choose a publisher name under Settings and upload the `.chx` on the Extensions
+   page. The name `chrono`, which the bundled extensions use, is reserved.
+3. An admin signs in at `/admin` (an address listed in `CHRONO_ADMIN_EMAILS`) and approves it.
+4. In the app (signed in), open Extensions → Explore and install it. Reviews are written on
+   `/store`, signed in with the same login as `/user`.
 
 `apps/marketplace-web` is an empty placeholder.
 
