@@ -20,6 +20,8 @@ const EnvSchema = z.object({
   CHRONO_DATA_DIR: z.string().default('data'),
   CHRONO_PUBLIC_URL: optional,
   CHRONO_SECRET: optional,
+  /** How often a public server calls itself; 0 turns that off. */
+  CHRONO_KEEP_ALIVE_MINUTES: count(10),
   GOOGLE_CLIENT_ID: optional,
   GOOGLE_CLIENT_SECRET: optional,
   GITHUB_CLIENT_ID: optional,

@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { createServer } from './app.js';
 import { ADMIN } from './auth.js';
 import { loadConfig } from './config.js';
+import { keepAlive } from './keepAlive.js';
 
 // A value already set is kept, so .env.local wins over .env.
 for (const file of ['.env.local', '.env']) {
@@ -36,6 +37,7 @@ serve({ fetch: server.app.fetch, hostname: config.CHRONO_HOST, port: config.CHRO
   );
   log(`Data: ${config.dataDir}`);
   log(`AI: ${ai.join(', then ') || 'placeholder replies (no key set)'}`);
+  keepAlive(config);
 });
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
