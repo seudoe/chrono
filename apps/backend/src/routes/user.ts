@@ -234,13 +234,14 @@ export function userRoutes(deps: Deps): Hono<Env> {
 
   app.get('/social/:provider', async (c) => {
     const provider = c.req.param('provider');
+    const next = safeNext(c.req.query('next'));
     if (!accounts.socialProviders.includes(provider)) {
       throw new ApiError(404, 'NOT_FOUND', 'That sign-in method is not set up.');
     }
     const response = await accounts.auth.api.signInSocial({
       body: {
         provider,
-        callbackURL: `${config.publicUrl}/user/continue`,
+        callbackURL: `${config.publicUrl}/user/continue${next === undefined ? '' : `?next=${encodeURIComponent(next)}`}`,
         errorCallbackURL: `${config.publicUrl}/user/login?error=social`,
         disableRedirect: false,
       },
@@ -256,7 +257,7 @@ export function userRoutes(deps: Deps): Hono<Env> {
   app.get('/continue', async (c) => {
     const session = await accounts.auth.api.getSession({ headers: c.req.raw.headers });
     if (session === null) return c.redirect('/user/login?error=social', 302);
-    return begin(c, session.user.id);
+    return begin(c, session.user.id, safeNext(c.req.query('next')));
   });
 
   app.post('/logout', async (c) => {

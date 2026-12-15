@@ -126,7 +126,9 @@ export const userLoginPage = (
         tabs
           ? html`${social.map(
               (p) =>
-                html`<a class="btn wide" href="/user/social/${p}"
+                html`<a
+                  class="btn wide"
+                  href="/user/social/${p}${keep === '' ? '' : `?${keep.slice(1)}`}"
                   >Continue with ${NAMES[p] ?? p}</a
                 >`,
             )}

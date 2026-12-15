@@ -335,3 +335,58 @@ describe('the pages are written as real markup', () => {
     expect(tabs).toMatch(/aria-current="page"\s*>\s*Register/);
   });
 });
+
+describe('signing in with another service', () => {
+  it('offers each side its own services and sends them to the right redirect address', async () => {
+    const keys = {
+      CHRONO_PUBLIC_URL: 'https://kalends.test',
+      GOOGLE_CLIENT_ID: 'gid',
+      GOOGLE_CLIENT_SECRET: 'gsecret',
+      GITHUB_CLIENT_ID: 'hid',
+      GITHUB_CLIENT_SECRET: 'hsecret',
+      LINKEDIN_CLIENT_ID: 'lid',
+      LINKEDIN_CLIENT_SECRET: 'lsecret',
+    };
+    const social = await startServer(keys);
+    try {
+      const people = await (await social.request('/user/login')).text();
+      expect(people).toContain('/user/social/google');
+      expect(people).toContain('/user/social/linkedin');
+      expect(people).not.toContain('/user/social/github');
+      const devs = await (await social.request('/dev/login')).text();
+      expect(devs).toContain('/dev/social/google');
+      expect(devs).toContain('/dev/social/github');
+      expect(devs).not.toContain('/dev/social/linkedin');
+      // The return address after the store login travels with the buttons.
+      const kept = await (await social.request('/user/login?next=/extensions')).text();
+      expect(kept).toContain('/user/social/google?next=%2Fextensions');
+
+      const expected: [string, string, string][] = [
+        ['/user/social/google', 'accounts.google.com', '/api/auth/user/callback/google'],
+        ['/user/social/linkedin', 'linkedin.com', '/api/auth/user/callback/linkedin'],
+        ['/dev/social/google', 'accounts.google.com', '/api/auth/dev/callback/google'],
+        ['/dev/social/github', 'github.com', '/api/auth/dev/callback/github'],
+      ];
+      for (const [path, host, callback] of expected) {
+        const res = await social.request(path);
+        expect(res.status, path).toBe(302);
+        const target = new URL(res.headers.get('location') ?? '');
+        expect(target.host, path).toContain(host);
+        expect(target.searchParams.get('redirect_uri'), path).toBe(
+          `https://kalends.test${callback}`,
+        );
+        // The library's own cookie carries the side's name, so the two never collide.
+        const cookie = res.headers.getSetCookie().join(';');
+        expect(cookie, path).toContain(`kalends-${path.startsWith('/dev') ? 'dev' : 'user'}.state`);
+      }
+      for (const path of ['/user/social/github', '/dev/social/linkedin']) {
+        expect((await social.request(path)).status, path).toBe(404);
+      }
+      // Coming back without a session from the service is an error, not a login.
+      const back = await social.request('/user/continue?next=/extensions');
+      expect(back.headers.get('location')).toBe('/user/login?error=social');
+    } finally {
+      social.stop();
+    }
+  });
+});

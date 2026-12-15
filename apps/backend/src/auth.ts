@@ -70,6 +70,8 @@ export async function createAccounts(config: Config, mail: Mailer, kind: Account
     // Each kind answers its providers on its own address.
     basePath: `/api/auth/${kind}`,
     telemetry: { enabled: false },
+    // People and developers sign in on the same host; their library cookies must not meet.
+    advanced: { cookiePrefix: `kalends-${kind}` },
     logger: { level: 'error' as const, disabled: true },
     socialProviders: social,
     // No mail service yet, so a new address is not verified. The library compensates: such an

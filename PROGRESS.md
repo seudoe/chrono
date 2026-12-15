@@ -1375,3 +1375,11 @@ pages and calendar address, dashboards, and removing the test admin and `/store`
 - The hero's grid faded the text under it; it is now behind the headline only.
 
 **Left:** looking at the pages with real data (extensions listed, reviews); the admin page in the new design; Google, LinkedIn and GitHub keys; a mail service; the installer on the download page predates all of this; `apps/marketplace-web` is still an empty folder.
+
+## Sign-in with other services
+
+**Built:** people can use Google and LinkedIn; developers Google and GitHub (admins use email codes only). A button shows only when its keys are set, and the server prints each redirect address at start-up. The page a person came from (for example a catalogue page) now survives the trip through the other service. The library's own cookies carry the side's name (`kalends-user`, `kalends-dev`) so the two never collide.
+
+**Tested:** with made-up keys, each of the four sign-ins redirects to the right service with the right redirect address, the wrong service answers 404, and coming back without a session is an error. A real sign-in needs real keys and has not been tried.
+
+**Left:** add the keys and try each button.
