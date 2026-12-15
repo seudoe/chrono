@@ -1,5 +1,5 @@
 /**
- * The marketplace website (prompt 12 §7): browsing for everyone, reviews for people signed in on
+ * The extension catalogue (prompt 12 §7), at /extensions: browsing for everyone, reviews for people signed in on
  * /user. Every form carries a value only this site's pages know.
  */
 import { Hono, type Context } from 'hono';
@@ -10,13 +10,13 @@ import type { Deps } from '../deps.js';
 import { ApiError, maxBody, type Env } from '../http.js';
 import { MAX_PACKAGE_BYTES, type Sort } from '../market/market.js';
 import { PERSON_COOKIE } from '../people.js';
-import { extensionPage, layout, listPage, notice, type Viewer } from './storePages.js';
+import { extensionPage, layout, listPage, notice, type Viewer } from './cataloguePages.js';
 
 const SORTS: readonly string[] = ['relevance', 'installs', 'rating', 'newest'];
 
 const field = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
 
-export function storeRoutes(deps: Deps): Hono<Env> {
+export function catalogueRoutes(deps: Deps): Hono<Env> {
   const { market, accounts, people } = deps;
   const app = new Hono<Env>();
 
@@ -71,15 +71,13 @@ export function storeRoutes(deps: Deps): Hono<Env> {
   };
 
   // ---- signing in -------------------------------------------------------------------------------
-  // The store has no accounts of its own: it reads the website login of /user.
+  // The catalogue has no accounts of its own: it reads the website login of /user.
 
-  app.get('/signin', (c) => c.redirect('/user/login?next=/store', 302));
-
-  app.post('/signout', async (c) => {
+  app.post('/sign-out', async (c) => {
     await sender(c);
     people.endSession(getCookie(c, PERSON_COOKIE) ?? '');
     deleteCookie(c, PERSON_COOKIE, { path: '/' });
-    return c.redirect('/store', 303);
+    return c.redirect('/extensions', 303);
   });
 
   // ---- browsing ---------------------------------------------------------------------------------
@@ -95,12 +93,12 @@ export function storeRoutes(deps: Deps): Hono<Env> {
     return c.html(listPage(await viewerOf(c), found, market.categories(), query));
   });
 
-  app.get('/x/:id', async (c) => {
+  app.get('/:id', async (c) => {
     const viewer = await viewerOf(c);
     return c.html(extensionPage(viewer, market.detail(c.req.param('id'), viewer?.userId)));
   });
 
-  app.post('/x/:id/review', async (c) => {
+  app.post('/:id/review', async (c) => {
     const { viewer, form } = await sender(c);
     const id = c.req.param('id');
     const stars = Number(field(form.stars));
@@ -109,14 +107,14 @@ export function storeRoutes(deps: Deps): Hono<Env> {
     }
     const { name } = await accounts.profile(viewer.userId);
     market.review(id, viewer.userId, name, stars, field(form.text));
-    return c.redirect(`/store/x/${encodeURIComponent(id)}`, 303);
+    return c.redirect(`/extensions/${encodeURIComponent(id)}`, 303);
   });
 
-  app.post('/x/:id/review/delete', async (c) => {
+  app.post('/:id/review/delete', async (c) => {
     const { viewer } = await sender(c);
     const id = c.req.param('id');
     market.removeReview(id, viewer.userId);
-    return c.redirect(`/store/x/${encodeURIComponent(id)}`, 303);
+    return c.redirect(`/extensions/${encodeURIComponent(id)}`, 303);
   });
 
   app.get('/package/:id/:version', (c) => {
@@ -127,9 +125,6 @@ export function storeRoutes(deps: Deps): Hono<Env> {
       'content-disposition': `attachment; filename="${id}-${version}.chx"`,
     });
   });
-
-  // Publishing and approving moved to /dev and /admin.
-  app.get('/publish', (c) => c.redirect('/dev', 301));
 
   return app;
 }

@@ -16,13 +16,14 @@ async function browser(email: string, extension: string) {
     name: 'Reader',
     email,
     password: 'correct horse battery',
-    next: '/store',
+    next: '/extensions',
   });
-  expect(made.headers.get('location')).toBe('/store');
+  expect(made.headers.get('location')).toBe('/extensions');
   const cookie = made.headers.getSetCookie()[0]?.split(';')[0] ?? '';
   const get = (path: string) => s.request(path, { headers: { cookie } });
   const text = async (path: string) => (await get(path)).text();
-  const csrf = /name="csrf" value="([^"]+)"/.exec(await text(`/store/x/${extension}`))?.[1] ?? '';
+  const csrf =
+    /name="csrf" value="([^"]+)"/.exec(await text(`/extensions/${extension}`))?.[1] ?? '';
   const post = (path: string, fields: Record<string, string> = {}) =>
     s.request(path, {
       method: 'POST',
@@ -42,34 +43,32 @@ describe('marketplace website', () => {
     market.claim(dev, 'acme');
     market.upload(dev, extensionPackage(ID, '1.0.0', { displayName: '<script>x</script>' }));
 
-    expect((await s.request(`/store/x/${ID}`)).status).toBe(404);
-    expect((await s.request(`/store/package/${ID}/1.0.0`)).status).toBe(404);
-    expect(await (await s.request('/store')).text()).not.toContain(ID);
+    expect((await s.request(`/extensions/${ID}`)).status).toBe(404);
+    expect((await s.request(`/extensions/package/${ID}/1.0.0`)).status).toBe(404);
+    expect(await (await s.request('/extensions')).text()).not.toContain(ID);
 
     market.approve(ID, '1.0.0');
-    const open = await (await s.request('/store?q=acme')).text();
-    expect(open).toContain(`/store/x/${ID}`);
+    const open = await (await s.request('/extensions?q=acme')).text();
+    expect(open).toContain(`/extensions/${ID}`);
     expect(open).not.toContain('<script>x</script>');
-    expect((await s.request(`/store/package/${ID}/1.0.0`)).status).toBe(200);
+    expect((await s.request(`/extensions/package/${ID}/1.0.0`)).status).toBe(200);
 
     const reader = await browser('reader@example.com', ID);
-    await reader.post(`/store/x/${ID}/review`, { stars: '4', text: 'Handy' });
-    expect(await reader.text(`/store/x/${ID}`)).toContain('Handy');
-    expect((await reader.post(`/store/x/${ID}/review`, { stars: '9' })).status).toBe(400);
-    await reader.post(`/store/x/${ID}/review/delete`);
-    expect(await reader.text(`/store/x/${ID}`)).not.toContain('Handy');
+    await reader.post(`/extensions/${ID}/review`, { stars: '4', text: 'Handy' });
+    expect(await reader.text(`/extensions/${ID}`)).toContain('Handy');
+    expect((await reader.post(`/extensions/${ID}/review`, { stars: '9' })).status).toBe(400);
+    await reader.post(`/extensions/${ID}/review/delete`);
+    expect(await reader.text(`/extensions/${ID}`)).not.toContain('Handy');
 
     market.revoke(ID, null, 'Bad');
-    expect((await s.request(`/store/x/${ID}`)).status).toBe(404);
+    expect((await s.request(`/extensions/${ID}`)).status).toBe(404);
   });
 
   it('sends publishers to the developer pages, and has no admin controls of its own', async () => {
-    const old = await s.request('/store/publish');
-    expect(old.status).toBe(301);
-    expect(old.headers.get('location')).toBe('/dev');
-    expect((await s.request('/store/admin')).status).toBe(404);
-    const signin = await s.request('/store/signin');
-    expect(signin.headers.get('location')).toBe('/user/login?next=/store');
+    // The old store address is gone, and the catalogue has no admin or publish pages of its own.
+    for (const gone of ['/store', '/store/x/' + ID, '/extensions/admin/x/y/z']) {
+      expect((await s.request(gone)).status, gone).toBe(404);
+    }
   });
 
   it('refuses forms from elsewhere, and signing out ends the session', async () => {
@@ -78,15 +77,15 @@ describe('marketplace website', () => {
     market.upload({ userId: devId, isAdmin: false }, extensionPackage(ID, '2.0.0'));
     market.approve(ID, '2.0.0');
     const user = await browser('forms@example.com', ID);
-    const forged = await s.request(`/store/x/${ID}/review`, {
+    const forged = await s.request(`/extensions/${ID}/review`, {
       method: 'POST',
       headers: { cookie: user.cookie, 'content-type': 'application/x-www-form-urlencoded' },
       body: 'stars=5',
     });
     expect(forged.status).toBe(403);
-    const anonymous = await s.form(`/store/x/${ID}/review`, { stars: '5' });
+    const anonymous = await s.form(`/extensions/${ID}/review`, { stars: '5' });
     expect(anonymous.status).toBe(401);
-    expect((await user.post('/store/signout')).status).toBe(303);
-    expect((await user.post(`/store/x/${ID}/review`, { stars: '5' })).status).toBe(401);
+    expect((await user.post('/extensions/sign-out')).status).toBe(303);
+    expect((await user.post(`/extensions/${ID}/review`, { stars: '5' })).status).toBe(401);
   });
 });

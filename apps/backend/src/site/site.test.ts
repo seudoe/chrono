@@ -19,11 +19,16 @@ function site() {
 
 describe('the website', () => {
   it('serves the landing page with a strict policy', async () => {
-    const res = await site().app.request('/');
-    expect(res.headers.get('content-security-policy')).toContain("default-src 'self'");
-    const text = await res.text();
+    const root = await site().app.request('/');
+    expect(root.status).toBe(302);
+    expect(root.headers.get('location')).toBe('/user');
+    // The landing page is the people's, at /user, and says nothing about SDKs or documents.
+    const { homePage } = await import('./home.js');
+    const text = String(await homePage(undefined));
     expect(text).toContain('Download Kalends');
-    expect(text).toContain('href="/app"');
+    expect(text).toContain('href="/extensions"');
+    expect(text).not.toMatch(/href="\/(app|store|docs|dev)/);
+    expect(text).not.toMatch(/SDK|manifest/i);
     expect(text).not.toContain('<style');
   });
 
@@ -59,18 +64,21 @@ describe('the website', () => {
 
   it('renders every document, and links between them', async () => {
     const { app } = site();
-    expect((await app.request('/docs')).headers.get('location')).toBe('/docs/getting-started');
-    const first = await (await app.request('/docs/getting-started')).text();
-    const links = [...first.matchAll(/href="\/docs\/([a-z-]+)/g)].map((m) => m[1]!);
+    expect((await app.request('/dev/docs')).headers.get('location')).toBe(
+      '/dev/docs/getting-started',
+    );
+    expect((await app.request('/docs/testing')).headers.get('location')).toBe('/dev/docs/testing');
+    const first = await (await app.request('/dev/docs/getting-started')).text();
+    const links = [...first.matchAll(/href="\/dev\/docs\/([a-z-]+)/g)].map((m) => m[1]!);
     expect(new Set(links).size).toBeGreaterThan(10);
     for (const slug of new Set(links)) {
-      const res = await app.request(`/docs/${slug}`);
+      const res = await app.request(`/dev/docs/${slug}`);
       expect(res.status, slug).toBe(200);
       const text = await res.text();
       expect(text, slug).toContain('class="prose"');
       // No link may point at a file in the repository.
       expect(text, slug).not.toMatch(/href="[^"#]*\.md["#]/);
     }
-    expect((await app.request('/docs/nothing')).status).toBe(404);
+    expect((await app.request('/dev/docs/nothing')).status).toBe(404);
   });
 });

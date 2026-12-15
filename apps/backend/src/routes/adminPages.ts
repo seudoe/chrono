@@ -5,7 +5,7 @@ import type { Ban } from '../devs.js';
 import type { Listing, Version } from '../market/market.js';
 import { badge, dashboardPage, when } from '../site/dashboard.js';
 import { head, logo, themeToggle, type Part } from '../site/layout.js';
-import { asks, notice, rating } from './storePages.js';
+import { asks, notice, rating } from './cataloguePages.js';
 
 type Page = ReturnType<typeof html>;
 
@@ -161,7 +161,7 @@ export const adminDashboard = (d: AdminData, error?: string): Part =>
       ${d.published.map(
         (x) =>
           html`<article class="entry">
-            <h3><a href="/store/x/${x.id}">${x.name}</a></h3>
+            <h3><a href="/extensions/${x.id}">${x.name}</a></h3>
             <div class="meta">${x.id} · ${x.version} · ${rating(x)}</div>
             ${reasonForm(d, 'revoke', 'Take back all versions', { id: x.id })}
           </article>`,

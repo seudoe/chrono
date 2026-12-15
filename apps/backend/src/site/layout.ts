@@ -36,30 +36,75 @@ export const head = (title: string, description?: string): Part =>
     <script src="/site/theme.js"></script>
   </head>`;
 
-export type Section = 'store' | 'docs' | 'download';
+/** The site has two sides that share a look and nothing else: people, and extension developers. */
+export type Audience = 'user' | 'dev';
+export type Section = 'extensions' | 'docs' | 'download';
 
-const NAV: readonly [Section, string, string][] = [
-  ['store', '/store', 'Extensions'],
-  ['docs', '/docs', 'Developers'],
-  ['download', '/download', 'Download'],
-];
+interface Side {
+  readonly home: string;
+  readonly nav: readonly [Section, string, string][];
+  readonly login: readonly [href: string, label: string];
+  readonly foot: readonly [href: string, label: string][];
+  readonly note: string;
+}
+
+const SIDES: Record<Audience, Side> = {
+  user: {
+    home: '/user',
+    nav: [
+      ['extensions', '/extensions', 'Extensions'],
+      ['download', '/download', 'Download'],
+    ],
+    login: ['/user/login', 'Log in'],
+    foot: [
+      ['/download', 'Download'],
+      ['/extensions', 'Extensions'],
+      ['/user/login', 'Log in'],
+    ],
+    note: 'A calendar you can build on.',
+  },
+  dev: {
+    home: '/dev',
+    nav: [
+      ['docs', '/dev/docs', 'Documentation'],
+      ['extensions', '/extensions', 'Extensions'],
+    ],
+    login: ['/dev/login', 'Developer log in'],
+    foot: [
+      ['/dev/docs', 'Documentation'],
+      ['/extensions', 'Extensions'],
+      ['/dev/login', 'Log in'],
+    ],
+    note: 'Build for Kalends.',
+  },
+};
+
+const logoFor = (home: string): Part =>
+  html`<a class="logo" href="${home}">${mark}<span>${PRODUCT}</span></a>`;
 
 export const sitePage = (page: {
   readonly title: string;
   readonly description?: string;
   readonly section?: Section;
+  /** Which side of the site the page belongs to; people by default. */
+  readonly audience?: Audience;
+  /** Replaces the log in button when someone is signed in on this side. */
+  readonly account?: { readonly href: string; readonly label: string } | undefined;
   readonly body: unknown;
-}): Part =>
-  html`<!doctype html>
-    <html lang="en">
+}): Part => {
+  const side = SIDES[page.audience ?? 'user'];
+  const [loginHref, loginLabel] =
+    page.account === undefined ? side.login : [page.account.href, page.account.label];
+  return html`<!doctype html>
+    <html lang="en" data-side="${page.audience ?? 'user'}">
       ${head(page.title, page.description)}
       <body>
         <a class="skip" href="#main">Skip to content</a>
         <header class="top">
           <div class="wrap">
-            ${logo}
+            ${logoFor(side.home)}
             <nav aria-label="Main">
-              ${NAV.map(
+              ${side.nav.map(
                 ([id, href, label]) =>
                   html`<a href="${href}" ${id === page.section ? raw('aria-current="page"') : ''}
                     >${label}</a
@@ -68,7 +113,7 @@ export const sitePage = (page: {
             </nav>
             <div class="end">
               ${themeToggle}
-              <a class="btn small primary" href="/app">Open web app</a>
+              <a class="btn small primary" href="${loginHref}">${loginLabel}</a>
             </div>
           </div>
         </header>
@@ -76,17 +121,14 @@ export const sitePage = (page: {
         <footer class="foot">
           <div class="wrap">
             <div>
-              ${logo}
-              <p class="note">A calendar you can build on.</p>
+              ${logoFor(side.home)}
+              <p class="note">${side.note}</p>
             </div>
             <nav aria-label="Footer">
-              <a href="/download">Download</a>
-              <a href="/app">Web app</a>
-              <a href="/store">Extensions</a>
-              <a href="/docs">Developer docs</a>
-              <a href="/dev">Publish</a>
+              ${side.foot.map(([href, label]) => html`<a href="${href}">${label}</a>`)}
             </nav>
           </div>
         </footer>
       </body>
     </html>`;
+};

@@ -4,7 +4,7 @@ import type { Market, Version } from '../market/market.js';
 import { badge, dashboardPage, when, type NavLink } from '../site/dashboard.js';
 import { head, logo, sitePage, themeToggle, type Part } from '../site/layout.js';
 import { userMarkdown } from '../site/userText.js';
-import { asks, monogram, notice, rating } from './storePages.js';
+import { asks, monogram, notice, rating } from './cataloguePages.js';
 
 export const MIN_PASSWORD = 8;
 const NAMES: Record<string, string> = { google: 'Google', github: 'GitHub' };
@@ -26,6 +26,9 @@ export const devLanding = (signedInAs: string | undefined): Part =>
     title: 'Build for Kalends',
     description: 'Write extensions for Kalends and publish them to the store.',
     section: 'docs',
+    audience: 'dev',
+    account:
+      signedInAs === undefined ? undefined : { href: `/dev/${signedInAs}`, label: 'Dashboard' },
     body: html`<section class="hero">
       <div class="wrap">
         <h1>Build for Kalends</h1>
@@ -39,7 +42,7 @@ export const devLanding = (signedInAs: string | undefined): Part =>
               ? html`<a class="btn primary" href="/dev/login">Log in or register</a>`
               : html`<a class="btn primary" href="/dev/${signedInAs}">Open your dashboard</a>`
           }
-          <a class="btn" href="/docs">Read the documentation</a>
+          <a class="btn" href="/dev/docs">Read the documentation</a>
         </div>
         <ol class="steps">
           <li>Build and test your extension with the command line tools.</li>
@@ -166,8 +169,8 @@ const nav = (v: DevViewer): NavLink[] => [
   { href: `${base(v)}/settings`, label: 'Settings' },
   { href: `${base(v)}/access-tokens`, label: 'Access tokens' },
   { href: `${base(v)}/trusted-publishers`, label: 'Trusted publishers' },
-  { href: '/docs', label: 'Documentation' },
-  { href: '/store', label: 'The store' },
+  { href: '/dev/docs', label: 'Documentation' },
+  { href: '/extensions', label: 'All extensions' },
 ];
 
 const shell = (v: DevViewer, title: string, current: string, body: unknown): Part =>
@@ -352,7 +355,7 @@ export const publicExtensionBody = (v: DevViewer, x: ReturnType<Market['detail']
     html`<p class="meta">${monogram(x.name)} ${x.id} · version ${x.version} · ${rating(x)}</p>
       <p class="note">
         This is the public view of an extension published by ${x.publisher}. You can see how it
-        appears in <a href="/store/x/${x.id}">the store</a>.
+        appears in <a href="/extensions/${x.id}">the catalogue</a>.
       </p>
       <p>${x.description}</p>
       ${

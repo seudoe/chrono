@@ -2,9 +2,10 @@
 import { html } from 'hono/html';
 import type { Upcoming } from '../data/user.js';
 import { dashboardPage, when, type NavLink } from '../site/dashboard.js';
-import { sitePage, type Part } from '../site/layout.js';
+import { homePage } from '../site/home.js';
+import type { Part } from '../site/layout.js';
 import { authPage, MIN_PASSWORD } from './devPages.js';
-import { notice } from './storePages.js';
+import { notice } from './cataloguePages.js';
 
 const NAMES: Record<string, string> = { google: 'Google', linkedin: 'LinkedIn' };
 
@@ -20,36 +21,7 @@ const csrf = (v: UserViewer): Part => html`<input type="hidden" name="csrf" valu
 
 // ---- before signing in ------------------------------------------------------------------------
 
-export const userLanding = (signedInAs: string | undefined): Part =>
-  sitePage({
-    title: 'Your calendar',
-    description: 'Kalends is a calendar that keeps your plans in one place, on every device.',
-    section: 'download',
-    body: html`<section class="hero">
-      <div class="wrap">
-        <h1>Your calendar, wherever you are</h1>
-        <p class="lede">
-          Plan your days, keep your events and tasks together, and see the same calendar on your
-          computer and in your browser.
-        </p>
-        <div class="actions">
-          ${
-            signedInAs === undefined
-              ? html`<a class="btn primary" href="/user/login">Log in or register</a>`
-              : html`<a class="btn primary" href="/user/${signedInAs}/calendar"
-                  >Open your calendar</a
-                >`
-          }
-          <a class="btn" href="/download">Get the app</a>
-        </div>
-        <ol class="steps">
-          <li>Make an account, or sign in with Google or LinkedIn.</li>
-          <li>Add events and tasks; they are saved on your device and kept in sync.</li>
-          <li>Open the same calendar in the app or in your browser.</li>
-        </ol>
-      </div>
-    </section>`,
-  });
+export const userLanding = (signedInAs: string | undefined): Part => homePage(signedInAs);
 
 export type LoginView = 'login' | 'register' | 'code' | 'verify' | 'forgot' | 'reset';
 
@@ -337,7 +309,7 @@ export const extensionsPage = (v: UserViewer, rows: readonly InstalledRow[]): Pa
               </table>
             </div>`
       }
-      <p><a class="btn" href="/store">Browse the store</a></p>`,
+      <p><a class="btn" href="/extensions">Browse extensions</a></p>`,
   );
 
 export const settingsPage = (

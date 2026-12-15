@@ -38,17 +38,6 @@ interface Signed {
   readonly token: string;
 }
 
-/** `/app`, the web app's old address: on to the person's own calendar, or to log in. */
-export function appRedirect(deps: Deps): (c: Context<Env>) => Promise<Response> {
-  return async (c) => {
-    const token = getCookie(c, PERSON_COOKIE);
-    const userId = token === undefined ? undefined : deps.people.session(token);
-    if (userId === undefined) return c.redirect('/user/login', 302);
-    const search = new URL(c.req.url).search;
-    return c.redirect(`/user/${await deps.accounts.username(userId)}/calendar${search}`, 302);
-  };
-}
-
 export function userRoutes(deps: Deps): Hono<Env> {
   const { accounts, people, config, limit, userData, now } = deps;
   const app = new Hono<Env>();
@@ -109,10 +98,12 @@ export function userRoutes(deps: Deps): Hono<Env> {
     };
   };
 
-  /** Where to go after logging in: only a page of the store, never off this site. */
+  /** Where to go after logging in: only a page of the catalogue, never off this site. */
   const safeNext = (v: unknown): string | undefined => {
     const next = typeof v === 'string' ? v : '';
-    return /^\/store(\/[A-Za-z0-9._~%/-]*)?$/.test(next) && !next.includes('..') ? next : undefined;
+    return /^\/extensions(\/[A-Za-z0-9._~%/-]*)?$/.test(next) && !next.includes('..')
+      ? next
+      : undefined;
   };
 
   const begin = async (c: Context<Env>, userId: string, next?: string): Promise<Response> => {

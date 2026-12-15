@@ -104,7 +104,7 @@ export const downloadPage = (releases: readonly ReleaseFile[]): Part => {
           <section class="platform">
             <h2>Web</h2>
             <p>Any modern browser. Your calendar is stored in that browser.</p>
-            <div class="files"><a class="btn" href="/app">Open web app</a></div>
+            <div class="files"><a class="btn" href="/user/login">Log in to the web app</a></div>
           </section>
         </div>
       </div>

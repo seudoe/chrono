@@ -151,10 +151,10 @@ describe('where the web app lands after signing in', () => {
   it('goes back to the calendar page it left, and never off this site', () => {
     expect(returnPath('/user/pat/calendar?event=abc')).toBe('/user/pat/calendar?event=abc');
     expect(returnPath('/user/pat/calendar')).toBe('/user/pat/calendar');
-    expect(returnPath('/app')).toBe('/app');
-    expect(returnPath(null)).toBe('/app');
-    expect(returnPath('//evil.example/x')).toBe('/app');
-    expect(returnPath('https://evil.example')).toBe('/app');
-    expect(returnPath('/user/pat/extensions')).toBe('/app');
+    expect(returnPath('/app')).toBe('/user');
+    expect(returnPath(null)).toBe('/user');
+    expect(returnPath('//evil.example/x')).toBe('/user');
+    expect(returnPath('https://evil.example')).toBe('/user');
+    expect(returnPath('/user/pat/extensions')).toBe('/user');
   });
 });

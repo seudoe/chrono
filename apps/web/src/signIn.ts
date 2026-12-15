@@ -54,6 +54,6 @@ export function returned(
 
 /** Where to land after signing in: back where the person was, never somewhere off this site. */
 export function returnPath(saved: string | null): string {
-  if (saved === null || !/^\/(app|user\/[^/?#]+\/calendar)(\?[^#]*)?$/.test(saved)) return '/app';
+  if (saved === null || !/^\/user\/[^/?#]+\/calendar(\?[^#]*)?$/.test(saved)) return '/user';
   return saved;
 }

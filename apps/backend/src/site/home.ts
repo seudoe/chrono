@@ -1,5 +1,5 @@
-/** The landing page. Every claim here is something the app does today. */
-import { html, raw } from 'hono/html';
+/** The people's landing page, at /user. Every claim here is something the app does today. */
+import { html } from 'hono/html';
 import { PRODUCT, sitePage, type Part } from './layout.js';
 
 const shot = (name: string, alt: string): Part =>
@@ -29,21 +29,12 @@ const KINDS: readonly [string, string, string][] = [
   ['c6', 'Reminders', 'A nudge at the right time, with alerts you set.'],
 ];
 
-/** The manifest of an extension, coloured by hand: the page runs no highlighter. */
-const MANIFEST = `{
-  <span class="k">"id"</span>: <span class="s">"you.contests"</span>,
-  <span class="k">"displayName"</span>: <span class="s">"Contests"</span>,
-  <span class="k">"version"</span>: <span class="s">"1.0.0"</span>,
-  <span class="k">"capabilities"</span>: {
-    <span class="k">"required"</span>: [<span class="s">"items.create"</span>]
-  },
-  <span class="k">"network"</span>: {
-    <span class="k">"origins"</span>: [<span class="s">"https://codeforces.com"</span>]
-  }
-}`;
-
-export const homePage = (): Part =>
+export const homePage = (signedInAs: string | undefined): Part =>
   sitePage({
+    account:
+      signedInAs === undefined
+        ? undefined
+        : { href: `/user/${signedInAs}`, label: 'Your dashboard' },
     title: `${PRODUCT}: a calendar you can build on`,
     description:
       'Events, tasks and deadlines in one calendar that keeps your data on your computer and grows with extensions.',
@@ -58,9 +49,11 @@ export const homePage = (): Part =>
             <div>
               <div class="actions">
                 <a class="btn primary" href="/download">Download ${PRODUCT}</a>
-                <a class="btn" href="/app">Use it in your browser</a>
+                ${signedInAs === undefined ? html`<a class="btn" href="/user/login">Log in or register</a>` : html`<a class="btn" href="/user/${signedInAs}/calendar">Open your calendar</a>`}
               </div>
-              <p class="note">Works without an account. For Windows, macOS and Linux.</p>
+              <p class="note">
+                The desktop app works without an account. For Windows, macOS and Linux.
+              </p>
             </div>
           </div>
         </div>
@@ -104,14 +97,17 @@ export const homePage = (): Part =>
               <li><span>Indian holidays</span><span>Public holidays and festivals</span></li>
             </ul>
             <div class="actions">
-              <a class="btn" href="/store">Browse extensions</a>
-              <a class="btn" href="/docs">Build your own</a>
+              <a class="btn" href="/extensions">Browse extensions</a>
             </div>
           </div>
-          <figure class="code">
-            <figcaption>manifest.json</figcaption>
-            <pre><code>${raw(MANIFEST)}</code></pre>
-          </figure>
+          <div class="callout">
+            <p class="eyebrow">Free to try</p>
+            <h3>Add only what you need.</h3>
+            <p class="muted">
+              Each extension lists what it may do before you install it, and its reviews are public.
+              Remove one and what it added goes with it.
+            </p>
+          </div>
         </div>
       </section>
 
@@ -172,7 +168,7 @@ export const homePage = (): Part =>
           <h2>Start with this week.</h2>
           <div class="actions">
             <a class="btn primary" href="/download">Download ${PRODUCT}</a>
-            <a class="btn" href="/app">Open the web app</a>
+            ${signedInAs === undefined ? html`<a class="btn" href="/user/login">Log in or register</a>` : html`<a class="btn" href="/user/${signedInAs}/calendar">Open your calendar</a>`}
           </div>
         </div>
       </section>`,

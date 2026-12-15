@@ -45,18 +45,18 @@ export const layout = (
 ): Part =>
   sitePage({
     title: `${title} · Kalends extensions`,
-    section: 'store',
+    section: 'extensions',
+    account: viewer === undefined ? undefined : { href: '/user', label: 'Your account' },
     body: html`<div class="page">
       <div class="wrap">
         <nav class="tabs" aria-label="Extensions">
-          <a href="/store">Browse</a>
-          <a href="/dev">For developers</a>
+          <a href="/extensions">Browse</a>
           <span class="grow"></span>
           ${
             viewer === undefined
-              ? html`<a href="/store/signin">Sign in</a>`
+              ? html`<a href="/user/login?next=/extensions">Log in</a>`
               : html`<span class="meta">${viewer.email}</span>
-                  <form method="post" action="/store/signout">
+                  <form method="post" action="/extensions/sign-out">
                     ${csrfField(viewer)}<button>Sign out</button>
                   </form>`
           }
@@ -94,7 +94,7 @@ export const listPage = (
     viewer,
     'Extensions',
     html`<p class="lede">Everything here lists what it may do before you install it.</p>
-      <form class="toolbar" method="get" action="/store">
+      <form class="toolbar" method="get" action="/extensions">
         <input name="q" value="${query.q}" placeholder="Search" aria-label="Search" />
         <select name="category" aria-label="Category">
           <option value="">All categories</option>
@@ -120,7 +120,7 @@ export const listPage = (
             html`<article class="card">
               ${monogram(x.name)}
               <div>
-                <h2><a href="/store/x/${x.id}">${x.name}</a></h2>
+                <h2><a href="/extensions/${x.id}">${x.name}</a></h2>
                 <div class="meta">${x.publisher}</div>
               </div>
               <p class="desc">${x.description}</p>
@@ -214,10 +214,10 @@ export const extensionPage = (
           <h2>Reviews</h2>
           ${
             viewer === undefined
-              ? html`<p><a href="/store/signin">Sign in</a> to write one.</p>`
+              ? html`<p><a href="/user/login?next=/extensions">Log in</a> to write one.</p>`
               : x.own
                 ? ''
-                : html`<form class="stack" method="post" action="/store/x/${x.id}/review">
+                : html`<form class="stack" method="post" action="/extensions/${x.id}/review">
                     ${csrfField(viewer)}
                     <label
                       >Stars
@@ -238,7 +238,7 @@ ${mine?.text ?? ''}</textarea>
                     ${
                       mine === undefined
                         ? ''
-                        : html`<button formaction="/store/x/${x.id}/review/delete">
+                        : html`<button formaction="/extensions/${x.id}/review/delete">
                             Remove it
                           </button>`
                     }

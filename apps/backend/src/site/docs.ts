@@ -79,7 +79,7 @@ function render(markdown: string): { body: string; headings: { id: string; text:
         const slug = slugOfFile(path.replace(/^(\.\.?\/)+/, ''));
         // A link to a file the site does not show stays as words.
         if (slug === undefined) return text;
-        return `<a href="/docs/${slug}${hash === undefined ? '' : `#${hash}`}">${text}</a>`;
+        return `<a href="/dev/docs/${slug}${hash === undefined ? '' : `#${hash}`}">${text}</a>`;
       },
     },
   });
@@ -105,6 +105,7 @@ export function docPage(dir: string, slug: string): Part | undefined {
     title: `${doc.title} · ${PRODUCT} developers`,
     description: `Building ${PRODUCT} extensions: ${doc.title}.`,
     section: 'docs',
+    audience: 'dev',
     body: html`<div class="wrap docs">
       <aside aria-label="Documentation">
         ${GROUPS.map(
@@ -113,7 +114,7 @@ export function docPage(dir: string, slug: string): Part | undefined {
               ${g.docs.map(
                 (d) =>
                   html`<a
-                    href="/docs/${d.slug}"
+                    href="/dev/docs/${d.slug}"
                     ${d.slug === slug ? raw('aria-current="page"') : ''}
                     >${d.title}</a
                   >`,

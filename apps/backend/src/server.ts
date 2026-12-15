@@ -28,8 +28,10 @@ serve({ fetch: server.app.fetch, hostname: config.CHRONO_HOST, port: config.CHRO
   ].filter(Boolean);
   log(`Kalends server on ${config.publicUrl}`);
   log(`Website: ${config.publicUrl}/`);
-  log(hasWeb ? `Web app: ${config.publicUrl}/app` : 'Web app: not built (pnpm start:local)');
-  log(`Extensions store: ${config.publicUrl}/store`);
+  log(
+    hasWeb ? 'Web app: served at /user/<name>/calendar' : 'Web app: not built (pnpm start:local)',
+  );
+  log(`Extensions: ${config.publicUrl}/extensions`);
   log(
     config.adminEmails.length === 0
       ? 'Admin page: no addresses listed (CHRONO_ADMIN_EMAILS); /admin signs nobody in.'

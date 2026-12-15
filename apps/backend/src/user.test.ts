@@ -105,13 +105,8 @@ describe('the people pages', () => {
     expect((await t.get('/user/pat2/calendar')).status).toBe(404);
     const out = await s.request('/user/pat/calendar', { redirect: 'manual' });
     expect(out.headers.get('location')).toBe('/user/login');
-    // The old address goes on to the person's own page, or to log in.
-    expect((await t.get('/app?event=abc')).headers.get('location')).toBe(
-      '/user/pat/calendar?event=abc',
-    );
-    expect((await s.request('/app', { redirect: 'manual' })).headers.get('location')).toBe(
-      '/user/login',
-    );
+    // The web app has no address of its own any more.
+    expect((await t.get('/app?event=abc')).status).toBe(404);
   });
 
   it('signs the web app in without asking again, but never an app on a computer', async () => {
@@ -273,10 +268,15 @@ describe('the home page and where login leads', () => {
     const good = await s.form('/user/login', {
       email: 'riley@example.com',
       password: 'correct horse battery',
-      next: '/store/x/acme.list',
+      next: '/extensions/acme.list',
     });
-    expect(good.headers.get('location')).toBe('/store/x/acme.list');
-    for (const next of ['https://evil.example', '//evil.example', '/dev/riley', '/store/../v1']) {
+    expect(good.headers.get('location')).toBe('/extensions/acme.list');
+    for (const next of [
+      'https://evil.example',
+      '//evil.example',
+      '/dev/riley',
+      '/extensions/../v1',
+    ]) {
       const r = await s.form('/user/login', {
         email: 'riley@example.com',
         password: 'correct horse battery',
@@ -284,7 +284,7 @@ describe('the home page and where login leads', () => {
       });
       expect(r.headers.get('location'), next).toBe('/user/riley');
     }
-    expect(await (await s.request('/user/login?next=/store')).text()).toContain('name="next"');
+    expect(await (await s.request('/user/login?next=/extensions')).text()).toContain('name="next"');
     expect(await (await s.request('/user/login?next=https://evil.example')).text()).not.toContain(
       'evil.example',
     );

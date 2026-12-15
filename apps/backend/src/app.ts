@@ -28,9 +28,9 @@ import { marketStore } from './market/market.js';
 import { sharedCache, type Reach } from './market/shared.js';
 import { adminRoutes } from './routes/admin.js';
 import { devRoutes } from './routes/dev.js';
-import { appRedirect, userRoutes } from './routes/user.js';
+import { userRoutes } from './routes/user.js';
 import { signInRoutes } from './routes/signin.js';
-import { storeRoutes } from './routes/store.js';
+import { catalogueRoutes } from './routes/catalogue.js';
 import { siteRoutes } from './site/routes.js';
 import { serveWeb } from './web.js';
 
@@ -123,12 +123,19 @@ export async function createServer(config: Config, options: Options = {}) {
     app.get(`/api/auth/${kind}/callback/*`, (c) => set.auth.handler(c.req.raw));
     app.post(`/api/auth/${kind}/callback/*`, (c) => set.auth.handler(c.req.raw));
   }
+  app.route(
+    '/',
+    siteRoutes({
+      assets: fromHere('../site'),
+      docs: fromHere('../../../docs/dev'),
+      releases: join(config.dataDir, 'releases'),
+    }),
+  );
   app.route('/admin', adminRoutes(deps));
   app.route('/dev', devRoutes(deps));
   app.route('/user', userRoutes(deps));
-  app.get('/app', appRedirect(deps));
   app.route('/v1', signInRoutes(deps));
-  app.route('/store', storeRoutes(deps));
+  app.route('/extensions', catalogueRoutes(deps));
   // Takes a publishing token, so it comes before the device sign-in check.
   app.route('/v1/market', publishRoutes(deps));
 
@@ -155,14 +162,6 @@ export async function createServer(config: Config, options: Options = {}) {
   signedIn.route('/ext', extensionRoutes(deps));
   signedIn.route('/', apiRoutes(deps));
   app.route('/v1', signedIn);
-  app.route(
-    '/',
-    siteRoutes({
-      assets: fromHere('../site'),
-      docs: fromHere('../../../docs/dev'),
-      releases: join(config.dataDir, 'releases'),
-    }),
-  );
   if (options.webDir !== undefined) serveWeb(app, options.webDir);
 
   return {

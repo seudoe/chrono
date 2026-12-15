@@ -8,6 +8,8 @@ const MAX = 39;
 /** Words that are addresses on this server, so no one gets them as a name. */
 export const RESERVED: readonly string[] = [
   'login',
+  'docs',
+  'extensions',
   'logout',
   'register',
   'code',

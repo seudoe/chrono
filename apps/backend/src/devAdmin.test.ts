@@ -98,7 +98,7 @@ describe('developers and the admin', () => {
     expect(
       (await upload(dev.cookie, 'dee', 'wrong', extensionPackage('dee.notes', '1.1.0'))).status,
     ).toBe(403);
-    expect(await (await s.request('/store')).text()).not.toContain('dee.notes');
+    expect(await (await s.request('/extensions')).text()).not.toContain('dee.notes');
     const mine = await (await t.get('/dev/dee/dee.notes')).text();
     expect(mine).toContain('manifest.json');
   });
@@ -117,7 +117,7 @@ describe('developers and the admin', () => {
       version: '1.0.0',
     });
     expect(done.status).toBe(303);
-    expect(await (await s.request('/store')).text()).toContain('dee.notes');
+    expect(await (await s.request('/extensions')).text()).toContain('dee.notes');
     expect(s.server.deps.audit.recent(1)[0]).toMatchObject({
       actor: 'boss@example.com',
       action: 'extension.approve',
@@ -142,7 +142,7 @@ describe('developers and the admin', () => {
     });
     expect(again.status).toBe(400);
     expect(await again.text()).toContain('suspended');
-    expect(await (await s.request('/store')).text()).not.toContain('dee.notes');
+    expect(await (await s.request('/extensions')).text()).not.toContain('dee.notes');
     expect(s.server.deps.audit.recent(1)[0]).toMatchObject({
       action: 'developer.ban',
       reason: 'Spam',
@@ -155,7 +155,7 @@ describe('developers and the admin', () => {
     });
     expect(back.status).toBe(303);
     // Unbanning does not bring the extension back by itself.
-    expect(await (await s.request('/store')).text()).not.toContain('dee.notes');
+    expect(await (await s.request('/extensions')).text()).not.toContain('dee.notes');
   });
 
   it('does not send the admin page without a session, and ends it on sign-out', async () => {

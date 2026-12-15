@@ -7,7 +7,6 @@ import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import type { Env } from '../http.js';
 import { docPage } from './docs.js';
-import { homePage } from './home.js';
 import { SITE_POLICY, type Part } from './layout.js';
 import { downloadPage, listReleases } from './releases.js';
 
@@ -67,7 +66,7 @@ export function siteRoutes(dirs: SiteDirs): Hono<Env> {
       'referrer-policy': 'strict-origin-when-cross-origin',
     });
 
-  app.get('/', (c) => page(c, homePage()));
+  app.get('/', (c) => c.redirect('/user', 302));
   app.get('/download', (c) => page(c, downloadPage(listReleases(dirs.releases))));
   app.get('/download/:name', (c) => {
     // Only a name that is in the folder's own list is ever opened.
@@ -83,8 +82,11 @@ export function siteRoutes(dirs: SiteDirs): Hono<Env> {
       },
     });
   });
-  app.get('/docs', (c) => c.redirect('/docs/getting-started', 302));
-  app.get('/docs/:slug', (c) => {
+  app.get('/dev/docs', (c) => c.redirect('/dev/docs/getting-started', 302));
+  // The old addresses keep working.
+  app.get('/docs', (c) => c.redirect('/dev/docs', 301));
+  app.get('/docs/:slug', (c) => c.redirect(`/dev/docs/${c.req.param('slug')}`, 301));
+  app.get('/dev/docs/:slug', (c) => {
     const found = docPage(dirs.docs, c.req.param('slug'));
     return found === undefined ? c.notFound() : page(c, found);
   });
