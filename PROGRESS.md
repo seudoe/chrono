@@ -1432,3 +1432,9 @@ pages and calendar address, dashboards, and removing the test admin and `/store`
 **Errors and fixes:** the in-process Postgres in `storage/db.test.ts` sometimes needs more than 10 s to start under load; its hooks now allow 120 s.
 
 **Left:** both pages say to contact "the person who runs this server"; a real contact address is needed before a public launch. The text has not been reviewed by a lawyer.
+
+## Login pages and title bar (2026-12-16)
+
+- Login pages are one centred card, with full-width provider buttons and logos (`apps/backend/src/site/providers.ts`).
+- `package --copy-as-well` copies the new installer to the server download page.
+- Title bar has the panel button, plus Dashboard and Download for Desktop on the web. The status bar no longer says Saved locally.

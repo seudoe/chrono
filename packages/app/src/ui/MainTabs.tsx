@@ -7,6 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   Button,
   EditorTabs,
+  IconButton,
   InlineMessage,
   KeyboardShortcut,
   TitleBar,
@@ -21,7 +22,13 @@ import { InstallPage } from './ExtensionsView.js';
 import { ExtensionViewHost, viewKey, type ViewInfo } from './ExtensionViews.js';
 import { t } from './i18n.js';
 import { useInstall } from './installFlow.js';
-import { closeOtherPages, closePage, openPage, togglePagePin } from './layoutActions.js';
+import {
+  closeOtherPages,
+  closePage,
+  openPage,
+  togglePagePin,
+  togglePanel,
+} from './layoutActions.js';
 import { SettingsView } from './SettingsView.js';
 import { useUi, type MainPage } from './store.js';
 import { TrashView } from './TrashView.js';
@@ -107,6 +114,46 @@ export function useTabUpkeep(): void {
 /** Fixed, so the tabs after it never move when they shrink. */
 const COMMAND_BOX = { display: 'grid', flex: 'none', inlineSize: '16rem' } as const;
 
+/** The end of the title bar: the way back to the website (web only), and the panel button. */
+function TitleActions(): ReactNode {
+  const position = useUi((s) => s.panelPosition);
+  const web = api.platform === 'web';
+  // The web app lives at /user/<name>/calendar; the dashboard is one level up.
+  const dashboard = web
+    ? /^(\/user\/[^/]+)\/calendar/.exec(window.location.pathname)?.[1]
+    : undefined;
+  return (
+    <>
+      {dashboard !== undefined && (
+        <Button
+          variant="ghost"
+          icon="chevron-left"
+          onPress={() => {
+            window.location.assign(dashboard);
+          }}
+        >
+          {t('titlebar.dashboard')}
+        </Button>
+      )}
+      {web && (
+        <Button
+          variant="secondary"
+          onPress={() => {
+            window.open('/download', '_blank', 'noopener');
+          }}
+        >
+          {t('titlebar.download')}
+        </Button>
+      )}
+      <IconButton
+        icon={position === 'bottom' ? 'panel-bottom' : 'panel-right'}
+        label={t('cmd.togglePanel')}
+        onPress={togglePanel}
+      />
+    </>
+  );
+}
+
 /** The title bar: the command box, then the tabs. */
 export function AppTitleBar({ devProfile }: { readonly devProfile: string | null }): ReactNode {
   const page = useUi((s) => s.page);
@@ -163,8 +210,9 @@ export function AppTitleBar({ devProfile }: { readonly devProfile: string | null
           }}
         />
       }
+      trailing={<TitleActions />}
       insetStart={mac ? 78 : 0}
-      insetEnd={mac ? 0 : 140}
+      insetEnd={mac || api.platform === 'web' ? 0 : 140}
     />
   );
 }

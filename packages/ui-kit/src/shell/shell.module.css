@@ -222,7 +222,15 @@
 
 .titleBar[data-tabbed] .titleTrailing {
   /* Never covered by tabs: where the window is dragged from when many are open. */
-  flex: 1 0 var(--space-7, 3rem);
+  flex: 1 0 auto;
+  align-items: center;
+  min-inline-size: var(--space-7, 3rem);
+}
+
+.titleBar[data-tabbed] .titleTrailing button {
+  min-block-size: 0;
+  block-size: calc(var(--title-bar-height) - 0.5rem);
+  white-space: nowrap;
 }
 
 .titleBar[data-tabbed] .titleLeading button {

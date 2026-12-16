@@ -16,7 +16,7 @@ import { NotificationCentre } from './NotificationCentre.js';
 import { FirstRun } from './FirstRun.js';
 import { QuickAdd } from './QuickAdd.js';
 import { pickPackage } from './installFlow.js';
-import { goCalendar, openSettings, revealView, togglePanel } from './layoutActions.js';
+import { goCalendar, openSettings, revealView } from './layoutActions.js';
 import { useLayout } from './layoutSync.js';
 import { ActivityHost, PanelHost, SidebarHost } from './workbench.js';
 import {
@@ -272,24 +272,7 @@ export function App(): ReactNode {
 
   const status = useMemo((): StatusItem[] => {
     const items: StatusItem[] = [
-      {
-        id: 'saved',
-        text: t('status.saved'),
-        icon: 'circle-check',
-        align: 'start',
-        priority: 10,
-        tooltip: t('status.savedTip'),
-      },
       { id: 'zone', text: viewer.zone, icon: 'clock', align: 'end', priority: 5 },
-      {
-        id: 'panel',
-        text: t('status.panel'),
-        icon: ui.panelPosition === 'bottom' ? 'panel-bottom' : 'panel-right',
-        align: 'end',
-        priority: 6,
-        tooltip: t('cmd.togglePanel'),
-        onPress: togglePanel,
-      },
       {
         id: 'bell',
         text: t('status.notifications'),
@@ -344,13 +327,7 @@ export function App(): ReactNode {
       });
     }
     return items;
-  }, [
-    viewer.zone,
-    profile?.safeMode,
-    extensions.statusItems,
-    extensions.progress,
-    ui.panelPosition,
-  ]);
+  }, [viewer.zone, profile?.safeMode, extensions.statusItems, extensions.progress]);
 
   return (
     <>
