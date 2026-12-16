@@ -29,6 +29,7 @@ export const ERROR_CODES = [
   'ITEM_INVALID_STATUS',
   'ITEM_ZERO_DURATION',
   'ITEM_INVALID_SHAPE',
+  'ITEM_LOCKED',
   // recurrence
   'RECURRENCE_INVALID_RULE',
   // tree

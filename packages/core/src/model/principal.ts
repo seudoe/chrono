@@ -73,6 +73,8 @@ export const CAPABILITIES = [
   'items.update',
   'items.delete',
   'items.move',
+  'items.lock',
+  'items.provide',
   'directories.manage',
   'alerts.manage',
   'notifications.show',

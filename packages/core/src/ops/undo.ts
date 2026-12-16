@@ -210,7 +210,8 @@ export function planUninstall(input: {
     return err(domainError('VALIDATION_FAILED', 'Archiving needs a destination directory.'));
   }
   for (const it of managed) {
-    const next: Item = { ...it, managedBy: null, syncMode: 'detached' };
+    const { locked: _unlocked, ...free } = it;
+    const next: Item = { ...free, managedBy: null, syncMode: 'detached' };
     const op = b.patchItem(it, next);
     if (op !== undefined) ops.push(op);
   }

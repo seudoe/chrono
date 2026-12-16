@@ -237,6 +237,8 @@ export const ItemSchema = z
     /** The installation allowed to sync this item (implicit manager grant, prompt 02 §9). */
     managedBy: InstallationIdSchema.nullable(),
     syncMode: z.enum(SYNC_MODES),
+    /** Only the extension that made the item may change what it is and when (see `ops/lock.ts`). */
+    locked: z.literal(true).optional(),
     metadata: MetadataSchema,
     revision: z.number().int().min(0),
     createdAt: InstantSchema,

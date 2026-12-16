@@ -1,6 +1,7 @@
 export { OpBuilder, diffDirectory, diffFields, diffItem, type OpContext } from './builder.js';
 export { stableEquals } from './equal.js';
 export { invert, invertBody } from './invert.js';
+export { LOCKED_FIELDS, isProvided, lockViolation } from './lock.js';
 export { applyFieldPatch, reduce, reduceAll, type OpError } from './reduce.js';
 export {
   PATCHABLE_DIRECTORY_FIELDS,
