@@ -1,0 +1,286 @@
+/** Locked events and provided events, against the real database. */
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import {
+  createSequentialIdGenerator,
+  type Alert,
+  type Capability,
+  type Instant,
+  type Item,
+  type Operation,
+} from '@kalends/core';
+import { DataService } from './service.js';
+
+const EXT = 'acme.contests';
+let dir: string;
+let svc: DataService;
+let clock = Date.parse('2026-12-09T09:00:00Z');
+const tick = (): Instant =>
+  new Date((clock += 1000)).toISOString().replace('.000Z', 'Z') as Instant;
+
+function install(approved: Capability[]): void {
+  svc.ext.installationUpsert({
+    id: EXT,
+    version: '1.0.0',
+    dev: false,
+    source: 'test',
+    sha256: 'x',
+    approved,
+    manageOwnItems: true,
+    approvedOrigins: [],
+    manifest: {},
+    mountDirectoryId: null,
+  });
+  const mount = svc.ext.provisionMount(EXT, 'Contests', approved);
+  svc.db.run('UPDATE installations SET mount_directory_id = ? WHERE id = ?', [mount, EXT]);
+}
+
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), 'kalends-provided-'));
+  svc = new DataService({
+    dir,
+    appVersion: '0',
+    platform: 'test',
+    systemZone: 'UTC',
+    now: tick,
+    ids: createSequentialIdGenerator(),
+  });
+  install([
+    'items.read.full',
+    'items.create',
+    'items.update',
+    'items.delete',
+    'items.lock',
+    'items.provide',
+  ]);
+});
+afterEach(() => {
+  svc.close();
+  try {
+    rmSync(dir, { recursive: true, force: true });
+  } catch {
+    /* WAL may be held briefly on Windows */
+  }
+});
+
+const when = (hour: number) => ({
+  shape: 'interval',
+  start: `2026-12-10T${String(hour)}:00:00Z`,
+  startZone: 'UTC',
+  end: `2026-12-10T${String(hour + 1)}:00:00Z`,
+  endZone: 'UTC',
+});
+const call = (m: string, p: unknown) => svc.ext.call(EXT, m, p);
+const code = (r: { ok: boolean; error?: { code: string } }): string =>
+  r.ok ? 'OK' : (r.error?.code ?? '?');
+const value = <T>(r: { ok: boolean; value?: T; error?: { message: string } }): T => {
+  if (!r.ok) throw new Error(r.error?.message);
+  return r.value as T;
+};
+const all = (): Item[] =>
+  svc.db
+    .all('SELECT json FROM items WHERE source_extension_id = ? ORDER BY title', [EXT])
+    .map((r) => JSON.parse(String(r.json)) as Item);
+
+describe('locked events', () => {
+  const make = (): string =>
+    value<{ id: string }>(
+      call('items.upsert', {
+        externalId: 'round-1',
+        item: { title: 'Round 1', temporal: when(10), locked: true },
+      }) as never,
+    ).id;
+
+  it('needs its own permission', () => {
+    svc.ext.setApproval(EXT, ['items.create', 'items.update'], [], true);
+    expect(
+      code(
+        call('items.upsert', {
+          externalId: 'x',
+          item: { title: 'x', temporal: when(10), locked: true },
+        }),
+      ),
+    ).toBe('CAPABILITY_MISSING');
+    expect(code(call('items.create', { title: 'x', temporal: when(10), locked: true }))).toBe(
+      'CAPABILITY_MISSING',
+    );
+  });
+
+  it.each([
+    { title: 'mine now' },
+    { temporal: when(15) },
+    { description: 'notes' },
+    { location: 'home' },
+    { url: 'https://example.com/' },
+  ])('refuses the person changing %o', (changes) => {
+    const id = make();
+    expect(code(svc.itemsUpdate({ id, changes }))).toBe('ITEM_LOCKED');
+    expect(all()[0]?.title).toBe('Round 1');
+  });
+
+  it('refuses taking the lock off', () => {
+    const id = make();
+    expect(code(svc.itemsUpdate({ id, changes: {}, removeFields: ['locked'] }))).toBe(
+      'ITEM_LOCKED',
+    );
+  });
+
+  it('leaves colour, status and deleting to the person', () => {
+    const id = make();
+    expect(code(svc.itemsUpdate({ id, changes: { color: '#ff0000' } }))).toBe('OK');
+    expect(code(svc.itemsUpdate({ id, changes: { status: 'completed' } }))).toBe('OK');
+    expect(code(svc.itemsDelete({ ids: [id] }))).toBe('OK');
+  });
+
+  it('lets the extension move it, and unlock it', () => {
+    const id = make();
+    expect(code(call('items.update', { id, patch: { temporal: when(15) } }))).toBe('OK');
+    expect(code(call('items.update', { id, patch: { locked: false } }))).toBe('OK');
+    expect(code(svc.itemsUpdate({ id, changes: { title: 'mine now' } }))).toBe('OK');
+  });
+
+  it('refuses one occurrence being retitled or moved', () => {
+    const id = value<{ id: string }>(
+      call('items.create', {
+        title: 'Weekly',
+        temporal: when(10),
+        recurrence: { kind: 'rule', rrule: 'FREQ=WEEKLY' },
+        locked: true,
+      }) as never,
+    ).id;
+    const at = '2026-12-17T10:00:00Z';
+    expect(
+      code(svc.itemsEditOccurrence({ seriesId: id, recurrenceId: at, changes: { title: 'no' } })),
+    ).toBe('ITEM_LOCKED');
+    expect(
+      code(
+        svc.itemsEditOccurrence({
+          seriesId: id,
+          recurrenceId: at,
+          changes: { status: 'completed' },
+        }),
+      ),
+    ).toBe('OK');
+    expect(
+      code(svc.itemsCancelOccurrence({ seriesId: id, recurrenceId: at, cancelled: true })),
+    ).toBe('OK');
+  });
+
+  it('unlocks everything when the extension is uninstalled', () => {
+    const id = make();
+    svc.ext.uninstall(EXT, false);
+    expect(all()[0]?.locked).toBeUndefined();
+    expect(code(svc.itemsUpdate({ id, changes: { title: 'mine now' } }))).toBe('OK');
+  });
+});
+
+describe('provided events', () => {
+  const ev = (id: string, title: string, hour = 10) => ({ id, title, temporal: when(hour) });
+  const set = (events: unknown[], extra: object = {}) =>
+    call('provided.set', { collection: 'holidays', events, ...extra });
+
+  it('needs its permission', () => {
+    svc.ext.setApproval(EXT, ['items.create'], [], true);
+    expect(code(set([ev('a', 'A')]))).toBe('CAPABILITY_MISSING');
+  });
+
+  it('adds, updates and removes to match the list', () => {
+    expect(value(set([ev('a', 'A'), ev('b', 'B')]))).toMatchObject({ added: 2 });
+    expect(all().map((i) => [i.syncMode, i.locked])).toEqual([
+      ['subscription', true],
+      ['subscription', true],
+    ]);
+    const a = all()[0]?.id;
+    expect(value(set([ev('a', 'A', 14), ev('c', 'C')]))).toMatchObject({
+      added: 1,
+      updated: 1,
+      removed: 1,
+    });
+    expect(all().map((i) => i.title)).toEqual(['A', 'C']);
+    expect(all()[0]?.id).toBe(a);
+    expect(value(set([ev('a', 'A', 14), ev('c', 'C')]))).toMatchObject({ unchanged: 2 });
+  });
+
+  it('keeps collections apart', () => {
+    set([ev('a', 'A')]);
+    call('provided.set', { collection: 'contests', events: [ev('a', 'Z')] });
+    set([ev('b', 'B')]);
+    expect(all().map((i) => i.title)).toEqual(['B', 'Z']);
+  });
+
+  it('keeps what it had when an empty list arrives, unless told that is intended', () => {
+    set([ev('a', 'A')]);
+    expect(value(set([]))).toMatchObject({ keptPrevious: true });
+    expect(all()).toHaveLength(1);
+    expect(value(set([], { allowEmpty: true }))).toMatchObject({ removed: 1 });
+    expect(all()).toHaveLength(0);
+  });
+
+  it('refuses two events with one id', () => {
+    expect(code(set([ev('a', 'A'), ev('a', 'B')]))).toBe('VALIDATION_FAILED');
+  });
+
+  it('cannot be edited by the person, and stays deleted once they delete it', () => {
+    set([ev('a', 'A')]);
+    const id = all()[0]?.id ?? '';
+    expect(code(svc.itemsUpdate({ id, changes: { temporal: when(15) } }))).toBe('ITEM_LOCKED');
+    expect(code(svc.itemsDelete({ ids: [id] }))).toBe('OK');
+    set([ev('a', 'A', 16)]);
+    expect(all()[0]?.deletedAt).toBeDefined();
+  });
+
+  it('keeps the colour the person gave it', () => {
+    set([ev('a', 'A')]);
+    svc.itemsUpdate({ id: all()[0]?.id ?? '', changes: { color: '#ff0000' } });
+    set([ev('a', 'A2')]);
+    expect(all()[0]).toMatchObject({ title: 'A2', color: '#ff0000' });
+  });
+
+  it('never enters the sync outbox, nor does anything done to them', () => {
+    svc.db.run('DELETE FROM outbox');
+    set([ev('a', 'A')]);
+    const id = all()[0]?.id ?? '';
+    svc.itemsUpdate({ id, changes: { status: 'completed' } });
+    svc.itemsSetAlerts({
+      id,
+      alerts: [
+        {
+          id: '',
+          itemId: id,
+          kind: 'relative',
+          offset: '-PT10M',
+          channel: 'notification',
+          source: 'user',
+          revision: 0,
+        } as unknown as Alert,
+      ],
+    });
+    svc.itemsDelete({ ids: [id] });
+    set([ev('b', 'B')]);
+    expect(svc.db.all('SELECT op_id FROM outbox')).toEqual([]);
+  });
+
+  it('is left out when a device first joins an account, and out of folder deletions', () => {
+    set([ev('a', 'A')]);
+    const item = all()[0];
+    svc.sync.link('someone', 'merge');
+    const first = svc.sync.pending(1000);
+    expect(first.filter((o) => o.entity.type === 'item')).toEqual([]);
+    svc.db.run('DELETE FROM outbox');
+    svc.directoriesDelete({ id: String(item?.directoryId) });
+    const del = svc.sync
+      .pending(1000)
+      .find(
+        (o): o is Extract<Operation, { kind: 'directory.delete' }> => o.kind === 'directory.delete',
+      );
+    expect(del?.payload.itemIds).toEqual([]);
+  });
+
+  it('goes with the extension when it is uninstalled', () => {
+    set([ev('a', 'A'), ev('b', 'B')]);
+    svc.ext.uninstall(EXT, false);
+    expect(all()).toEqual([]);
+  });
+});

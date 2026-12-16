@@ -431,6 +431,8 @@ export class DataService {
 
   private newItem(draft: object, source: Item['source']): Item {
     const now = this.nowFn();
+    // A new item of the person's own is never locked, whatever the draft was copied from.
+    const { locked: _locked, ...fields } = draft as { locked?: unknown };
     return {
       tags: [],
       availability: 'busy',
@@ -438,7 +440,7 @@ export class DataService {
       status: 'planned',
       directoryId: null,
       metadata: {},
-      ...draft,
+      ...fields,
       id: newItemId(this.ids),
       ownerScope: { type: 'user', id: this.userId },
       createdBy: { type: 'user', id: this.userId },

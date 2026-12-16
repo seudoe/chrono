@@ -9,6 +9,7 @@ import {
   ItemSchema,
   OpBuilder,
   OverlaySchema,
+  isProvided,
   RecurrenceExceptionSchema,
   TrackerLinkSchema,
   newOpGroupId,
@@ -227,6 +228,7 @@ export class SyncData {
     const items = new Set<string>();
     for (const r of this.db.all('SELECT json FROM items WHERE deleted_at IS NULL ORDER BY seq')) {
       const item = parseItem(r.json);
+      if (isProvided(item)) continue;
       queue(op.createItem(item));
       items.add(item.id);
     }
@@ -264,10 +266,22 @@ export class SyncData {
       const op = typeof r.json === 'string' ? (JSON.parse(r.json) as Operation) : undefined;
       if (op === undefined || stays(op.entity.type)) {
         this.db.run('DELETE FROM outbox WHERE op_id = ?', [String(r.op_id)]);
-      } else ops.push(op);
+      } else ops.push(this.withoutProvided(op));
     }
     // A batch made only of things that stay here must not look like the end of the queue.
     return ops.length === 0 && rows.length > 0 ? this.pending(limit) : ops;
+  }
+
+  /** A folder is deleted or restored with its contents; provided events are not named to the server. */
+  private withoutProvided(op: Operation): Operation {
+    if (op.kind !== 'directory.delete' && op.kind !== 'directory.restore') return op;
+    const itemIds = op.payload.itemIds.filter((id) => {
+      const item = this.view.get('item', id) as Item | undefined;
+      return item === undefined || !isProvided(item);
+    });
+    return itemIds.length === op.payload.itemIds.length
+      ? op
+      : { ...op, payload: { ...op.payload, itemIds } };
   }
 
   settle(ops: readonly Operation[], results: readonly PushResult[]): void {
