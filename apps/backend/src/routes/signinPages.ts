@@ -1,17 +1,12 @@
 /** The sign-in pages the system browser shows. Plain forms: they run no script. */
 import { html } from 'hono/html';
 import { head, logo, themeToggle } from '../site/layout.js';
+import { providerButtons } from '../site/providers.js';
 
 export const MIN_PASSWORD = 8;
 export const MAX_PASSWORD = 128;
 
 type Page = ReturnType<typeof html>;
-
-const NAMES: Record<string, string> = {
-  google: 'Google',
-  github: 'GitHub',
-  linkedin: 'LinkedIn',
-};
 
 const page = (title: string, content: unknown) =>
   html`<!doctype html>
@@ -50,13 +45,7 @@ const alert = (error: string | undefined) =>
 const intro = (visit: Visit) => html`<p>This signs in <strong>${visit.device}</strong>.</p>`;
 
 const providers = (visit: Visit) =>
-  html`${visit.social.map(
-    (p) =>
-      html`<a class="btn provider" href="/v1/desktop/social/${p}?flow=${visit.flowId}"
-        >Continue with ${NAMES[p] ?? p}</a
-      >`,
-  )}
-  ${visit.social.length > 0 ? html`<p class="or">or</p>` : ''}`;
+  providerButtons(visit.social, (p) => `/v1/desktop/social/${p}?flow=${visit.flowId}`);
 
 const link = (visit: Visit, path: string, text: string) =>
   html`<a href="/v1/desktop/${path}?flow=${visit.flowId}">${text}</a>`;

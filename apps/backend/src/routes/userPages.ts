@@ -6,8 +6,7 @@ import { homePage } from '../site/home.js';
 import type { Part } from '../site/layout.js';
 import { authPage, MIN_PASSWORD } from './devPages.js';
 import { notice } from './cataloguePages.js';
-
-const NAMES: Record<string, string> = { google: 'Google', linkedin: 'LinkedIn' };
+import { providerButtons } from '../site/providers.js';
 
 export interface UserViewer {
   readonly email: string;
@@ -26,7 +25,7 @@ export const userLanding = (signedInAs: string | undefined): Part => homePage(si
 export type LoginView = 'login' | 'register' | 'code' | 'verify' | 'forgot' | 'reset';
 
 const TITLES: Record<LoginView, string> = {
-  login: 'Log in',
+  login: 'Welcome back',
   register: 'Create your account',
   code: 'Log in with a code',
   verify: 'Enter your code',
@@ -124,15 +123,7 @@ export const userLoginPage = (
       ${notice(error)} ${done === undefined ? '' : html`<p class="note">${done}</p>`}
       ${
         tabs
-          ? html`${social.map(
-              (p) =>
-                html`<a
-                  class="btn wide"
-                  href="/user/social/${p}${keep === '' ? '' : `?${keep.slice(1)}`}"
-                  >Continue with ${NAMES[p] ?? p}</a
-                >`,
-            )}
-            ${social.length === 0 ? '' : html`<p class="meta">or with your email</p>`}`
+          ? html`${providerButtons(social, (p) => `/user/social/${p}${keep === '' ? '' : `?${keep.slice(1)}`}`)}`
           : ''
       }
       ${form}

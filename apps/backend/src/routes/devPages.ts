@@ -5,10 +5,9 @@ import { badge, dashboardPage, when, type NavLink } from '../site/dashboard.js';
 import { head, logo, sitePage, themeToggle, type Part } from '../site/layout.js';
 import { userMarkdown } from '../site/userText.js';
 import { asks, monogram, notice, rating } from './cataloguePages.js';
+import { providerButtons } from '../site/providers.js';
 
 export const MIN_PASSWORD = 8;
-const NAMES: Record<string, string> = { google: 'Google', github: 'GitHub' };
-
 export interface DevViewer {
   readonly email: string;
   readonly name: string;
@@ -91,18 +90,14 @@ export const devLoginPage = (
   values: { name?: string; email?: string } = {},
 ): Part =>
   authPage(
-    tab === 'login' ? 'Developer log in' : 'Create a developer account',
+    tab === 'login' ? 'Welcome back, developer' : 'Create a developer account',
     html`<nav class="tabbar" aria-label="Log in or register">
         <a href="/dev/login" ${tab === 'login' ? raw('aria-current="page"') : ''}>Log in</a>
         <a href="/dev/login?tab=register" ${tab === 'register' ? raw('aria-current="page"') : ''}
           >Register</a
         >
       </nav>
-      ${notice(error)}
-      ${social.map(
-        (p) => html`<a class="btn wide" href="/dev/social/${p}">Continue with ${NAMES[p] ?? p}</a>`,
-      )}
-      ${social.length === 0 ? '' : html`<p class="meta">or with your email</p>`}
+      ${notice(error)} ${providerButtons(social, (p) => `/dev/social/${p}`)}
       ${
         tab === 'login'
           ? html`<form method="post" action="/dev/login">

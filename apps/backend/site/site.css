@@ -1464,3 +1464,84 @@ html[data-side='admin'] {
   color: inherit;
   text-decoration: underline;
 }
+
+/* Login pages: one card, everything in it the same width. */
+.auth-main {
+  background: radial-gradient(38rem 26rem at 50% 8%, var(--glow), transparent 70%);
+}
+.auth-box {
+  width: min(27rem, 100%);
+  padding: 2.25rem 2rem 1.75rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 20px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+.auth-box h1 {
+  margin-bottom: 1.5rem;
+  text-align: center;
+}
+.auth-box .tabbar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.auth-box .tabbar a {
+  text-align: center;
+}
+.auth-box .providers {
+  display: grid;
+  gap: 0.6rem;
+}
+.auth-box .btn.provider {
+  display: flex;
+  margin: 0;
+  gap: 0.65rem;
+  width: 100%;
+  background: var(--bg);
+  text-decoration: none;
+}
+.auth-box .btn.provider:hover {
+  background: var(--panel-2);
+}
+.auth-box .or {
+  margin: 1.35rem 0;
+}
+.auth-box .or::before,
+.auth-box .or::after {
+  height: 1px;
+  background: var(--line-strong);
+}
+.auth-box input {
+  background: var(--bg);
+}
+.auth-box input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--glow);
+}
+.auth-box button.primary {
+  margin-top: 0.5rem;
+  width: 100%;
+}
+.auth-box .links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem 1.5rem;
+  margin: 1.25rem 0 0;
+  font-size: 0.875rem;
+}
+.auth-box .auth-legal {
+  margin: 1.5rem 0 0;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+  text-align: center;
+}
+@media (max-width: 480px) {
+  .auth-main {
+    padding: 4rem 0.9rem 2rem;
+  }
+  .auth-box {
+    padding: 1.75rem 1.25rem 1.5rem;
+  }
+}
