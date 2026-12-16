@@ -11,6 +11,8 @@ export interface ReleaseFile {
   readonly name: string;
   readonly bytes: number;
   readonly modified: number;
+  /** Set when the file is hosted elsewhere; without it, this server sends the file. */
+  readonly url?: string;
 }
 
 const PLATFORMS = [
@@ -77,7 +79,10 @@ export const downloadPage = (releases: readonly ReleaseFile[]): Part => {
     const file = newest(ext);
     return file === undefined
       ? html`<span class="btn" aria-disabled="true">${label}: coming soon</span>`
-      : html`<a class="btn primary" href="/download/${encodeURIComponent(file.name)}" download
+      : html`<a
+          class="btn primary"
+          href="${file.url ?? `/download/${encodeURIComponent(file.name)}`}"
+          download
           >${label} · ${size(file.bytes)}</a
         >`;
   };

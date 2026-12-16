@@ -37,6 +37,7 @@ import { devRoutes } from './routes/dev.js';
 import { userRoutes } from './routes/user.js';
 import { signInRoutes } from './routes/signin.js';
 import { catalogueRoutes } from './routes/catalogue.js';
+import { githubReleases } from './site/githubReleases.js';
 import { siteRoutes } from './site/routes.js';
 import { serveWeb } from './web.js';
 
@@ -153,6 +154,9 @@ export async function createServer(config: Config, options: Options = {}) {
       assets: fromHere('../site'),
       docs: fromHere('../../../docs/dev'),
       releases: join(config.dataDir, 'releases'),
+      ...(config.KALENDS_RELEASES_REPO === undefined
+        ? {}
+        : { hosted: githubReleases(config.KALENDS_RELEASES_REPO) }),
     }),
   );
   app.route('/admin', adminRoutes(deps));

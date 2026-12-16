@@ -9,7 +9,7 @@ import type { Env } from '../http.js';
 import { docPage } from './docs.js';
 import { SITE_POLICY, type Part } from './layout.js';
 import { privacyPage, termsPage } from './legal.js';
-import { downloadPage, listReleases } from './releases.js';
+import { downloadPage, listReleases, type ReleaseFile } from './releases.js';
 
 export interface SiteDirs {
   /** The style, script and pictures. */
@@ -18,6 +18,8 @@ export interface SiteDirs {
   readonly docs: string;
   /** Where release files are put. */
   readonly releases: string;
+  /** Release files hosted elsewhere. When it has any, they are offered instead of the folder. */
+  readonly hosted?: () => Promise<readonly ReleaseFile[]>;
 }
 
 const require = createRequire(import.meta.url);
@@ -71,7 +73,10 @@ export function siteRoutes(dirs: SiteDirs): Hono<Env> {
   app.get('/', (c) => c.redirect('/user', 302));
   app.get('/terms', (c) => page(c, termsPage()));
   app.get('/privacy', (c) => page(c, privacyPage()));
-  app.get('/download', (c) => page(c, downloadPage(listReleases(dirs.releases))));
+  app.get('/download', async (c) => {
+    const hosted = (await dirs.hosted?.()) ?? [];
+    return page(c, downloadPage(hosted.length > 0 ? hosted : listReleases(dirs.releases)));
+  });
   app.get('/download/:name', (c) => {
     // Only a name that is in the folder's own list is ever opened.
     const file = listReleases(dirs.releases).find((r) => r.name === c.req.param('name'));

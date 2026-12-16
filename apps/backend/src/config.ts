@@ -32,6 +32,8 @@ const EnvSchema = z.object({
   KALENDS_PORT: count(8787),
   KALENDS_DATA_DIR: z.string().default('data'),
   KALENDS_PUBLIC_URL: optional,
+  /** A public GitHub repository, `owner/name`, whose newest release holds the installers. */
+  KALENDS_RELEASES_REPO: optional,
   KALENDS_SECRET: optional,
   /** Where the database lives: a SQLite file here, or Postgres (Supabase, Neon …). */
   KALENDS_DB: z.enum(['sqlite', 'postgres']).default('sqlite'),
