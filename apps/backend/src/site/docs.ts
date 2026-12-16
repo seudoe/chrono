@@ -27,6 +27,11 @@ const GROUPS: readonly { readonly title: string; readonly docs: readonly Doc[] }
     title: 'Guides',
     docs: [
       { slug: 'items-and-jobs', title: 'Items and jobs', file: 'items-and-jobs.md' },
+      {
+        slug: 'locked-and-provided',
+        title: 'Locked and provided events',
+        file: 'locked-and-provided.md',
+      },
       { slug: 'views', title: 'Views', file: 'views.md' },
       { slug: 'theming', title: 'Theming', file: 'theming.md' },
       { slug: 'testing', title: 'Testing', file: 'testing.md' },

@@ -20,6 +20,7 @@ Every failed call throws `KalendsError` with one of these codes. Codes are never
 | `ITEM_INVALID_STATUS`           | no               | item invalid status                                                    |
 | `ITEM_ZERO_DURATION`            | no               | item zero duration                                                     |
 | `ITEM_INVALID_SHAPE`            | no               | item invalid shape                                                     |
+| `ITEM_LOCKED`                   | no               | item locked                                                            |
 | `RECURRENCE_INVALID_RULE`       | no               | recurrence invalid rule                                                |
 | `TREE_NAME_INVALID`             | no               | tree name invalid                                                      |
 | `TREE_NAME_TAKEN`               | no               | tree name taken                                                        |

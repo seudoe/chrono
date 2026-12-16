@@ -16,6 +16,7 @@ Every call behind `ctx.api`. "Any of" lists the capabilities that allow it.
 | `items.restore`                 | `items.delete`                                                                | no          |
 | `items.move`                    | `items.move`                                                                  | no          |
 | `items.changesSince`            | `items.discover`, `items.availability`, `items.read.basic`, `items.read.full` | no          |
+| `provided.set`                  | `items.provide`                                                               | no          |
 | `occurrences.query`             | `items.discover`, `items.availability`, `items.read.basic`, `items.read.full` | yes         |
 | `recurrence.skipOccurrence`     | `items.update`                                                                | no          |
 | `recurrence.overrideOccurrence` | `items.update`                                                                | no          |

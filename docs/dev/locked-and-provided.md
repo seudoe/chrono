@@ -1,0 +1,90 @@
+# Locked and provided events
+
+By default the user can edit anything on their calendar, including events your extension created.
+There are two ways to keep some events yours to change.
+
+|                             | Normal     | Locked               | Provided               |
+| --------------------------- | ---------- | -------------------- | ---------------------- |
+| User can edit time and text | Yes        | No, they make a copy | No, they make a copy   |
+| Saved in                    | Account    | Account              | The user's device only |
+| Synced between devices      | Yes        | Yes                  | No                     |
+| Works offline               | Yes        | Yes                  | Yes                    |
+| After uninstall             | Stays      | Stays, and unlocks   | Removed                |
+| Capability                  | none extra | `items.lock`         | `items.provide`        |
+
+## Locked events
+
+Use these for events that are about this user, and that would be wrong if moved by accident: a
+contest they registered for, an interview slot, a flight.
+
+Add `items.lock` to your manifest and set `locked: true` on the events that need it. It is decided
+per event, so leave it off anything the user should be free to reschedule.
+
+```ts
+import { time, type ExtensionContext } from 'kalends/sdk';
+
+export async function save(
+  { api, mount }: ExtensionContext,
+  rounds: { id: string; name: string; start: string; end: string }[],
+): Promise<void> {
+  await api.items.upsertMany(
+    rounds.map((round) => ({
+      externalId: round.id,
+      title: round.name,
+      managed: true,
+      locked: true,
+      directoryId: mount?.directoryId ?? null,
+      temporal: time.interval(round.start, round.end, 'UTC'),
+    })),
+  );
+}
+```
+
+On a locked event, only your extension can change the title, time, description, location, link and
+repeat rule. The user can still set its colour and reminders, move it to a folder, mark it done and
+delete it. If they try to edit it, the app explains why and offers to make a copy.
+
+## Provided events
+
+Use these for a list that is the same for everyone and that you can fetch or ship again at any
+time: public holidays, exam dates, a league's fixtures. They are kept on the user's device and are
+never sent to the Kalends server.
+
+Add `items.provide` to your manifest, then hand over the whole list:
+
+```ts
+import { time, type ExtensionContext } from 'kalends/sdk';
+
+export async function refresh({ api }: ExtensionContext): Promise<void> {
+  const response = await api.network.fetch('https://example.com/holidays.json');
+  if (response.status !== 200) return; // keep what the user already has
+  const list = (await response.json()) as { id: string; name: string; at: string; to: string }[];
+
+  await api.provided.set(
+    'india-holidays',
+    list.map((day) => ({
+      id: day.id, // stable: "diwali-2027", not a random value
+      title: day.name,
+      temporal: time.interval(day.at, day.to, 'Asia/Kolkata'),
+    })),
+  );
+}
+```
+
+`set(collection, events)` makes the collection match the list you pass:
+
+- A new `id` is added, a changed one is updated, and one that is missing is removed.
+- Keep each `id` the same between runs. That is how a user's reminders and colour stay on the right
+  event, and how an event they deleted stays deleted.
+- An empty list is refused, because it usually means a fetch went wrong. Pass
+  `{ allowEmpty: true }` if the collection really is empty now.
+- A collection holds up to 2000 events. Use more than one collection for unrelated lists.
+
+Call it from a [job](items-and-jobs.md#jobs) to keep the list fresh. The app shows the user when you
+last delivered it.
+
+## Which one
+
+- Specific to the user, and they would be upset to lose it: **locked**.
+- The same for everyone, and you can get it again: **provided**.
+- Anything they are expected to plan around or reschedule: **normal**.
