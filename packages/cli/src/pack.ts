@@ -3,7 +3,7 @@
  */
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { build, filesIn } from './build.js';
 import { CliError } from './output.js';
 import { requireManifest, type Project } from './project.js';
@@ -72,7 +72,7 @@ export async function pack(
 
   const archive = zip(files);
   const name = manifest.id.split('.').slice(1).join('.') || manifest.id;
-  const file = join(project.root, opts.out ?? `${name}-${manifest.version}.chx`);
+  const file = resolve(project.root, opts.out ?? `${name}-${manifest.version}.chx`);
   writeFileSync(file, archive);
   return {
     file,

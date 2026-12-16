@@ -167,6 +167,13 @@ describe('rpc client', () => {
     expect(tries).toBe(3);
   });
 
+  it('recognises an error made by another copy of the SDK', () => {
+    const other = Object.assign(new Error('gone'), { name: 'KalendsError', code: 'NOT_FOUND' });
+    expect(isKalendsError(other, 'NOT_FOUND')).toBe(true);
+    expect(isKalendsError(other, 'RATE_LIMITED')).toBe(false);
+    expect(isKalendsError(new Error('gone'))).toBe(false);
+  });
+
   it('cancels on abort and gives up after the deadline, telling the host both times', async () => {
     vi.useFakeTimers();
     const sent: Sent[] = [];

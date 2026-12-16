@@ -32,7 +32,11 @@ export class KalendsError extends Error {
 
 /** Narrows an unknown error, optionally to one code. */
 export function isKalendsError(error: unknown, code?: KalendsErrorCode): error is KalendsError {
-  return error instanceof KalendsError && (code === undefined || error.code === code);
+  // By name as well as by class: the test tools bundle their own copy of this class.
+  const ours =
+    error instanceof KalendsError ||
+    (error instanceof Error && error.name === 'KalendsError' && 'code' in error);
+  return ours && (code === undefined || (error as KalendsError).code === code);
 }
 
 /**
