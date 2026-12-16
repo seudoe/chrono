@@ -4,7 +4,13 @@
  */
 import { z } from 'zod';
 import type { Capability } from './capabilities.js';
-import { ItemInputSchema, ItemPatchSchema, QueryOptionsSchema } from './dto.js';
+import {
+  ItemInputSchema,
+  ItemPatchSchema,
+  ProvidedEventSchema,
+  ProvidedResultSchema,
+  QueryOptionsSchema,
+} from './dto.js';
 
 export type RateClass = 'read' | 'write' | 'notify' | 'status' | 'network' | 'other';
 
@@ -106,6 +112,22 @@ export const METHODS = {
     'write',
   ),
   'items.changesSince': def(z.object({ cursor: z.number().int().min(0) }).strict(), READ, 'read'),
+  'provided.set': def(
+    z
+      .object({
+        collection: z
+          .string()
+          .min(1)
+          .max(64)
+          .regex(/^[a-z0-9][a-z0-9._-]*$/),
+        events: z.array(ProvidedEventSchema).max(2000),
+        allowEmpty: z.boolean().optional(),
+      })
+      .strict(),
+    ['items.provide'],
+    'write',
+    { result: ProvidedResultSchema },
+  ),
   // occurrences + recurrence
   'occurrences.query': def(
     z

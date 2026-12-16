@@ -31,9 +31,30 @@ export const ItemInputSchema = base
     metadataVisibility: z.enum(['private', 'public']).optional(),
     /** Ask for the implicit manager grant (`managedBy`). */
     managed: z.boolean().optional(),
+    /** Only this extension may change the item's time and details. Needs `items.lock`. */
+    locked: z.boolean().optional(),
   })
   .strict();
 export type ItemInput = z.infer<typeof ItemInputSchema>;
+
+/** One event of a provided set. `id` is the extension's own, stable from one run to the next. */
+export const ProvidedEventSchema = base
+  .omit({ directoryId: true, status: true, priority: true })
+  .partial()
+  .required({ title: true, temporal: true })
+  .extend({ id: z.string().min(1).max(512) })
+  .strict();
+export type ProvidedEvent = z.infer<typeof ProvidedEventSchema>;
+
+export const ProvidedResultSchema = z.object({
+  added: z.number(),
+  updated: z.number(),
+  removed: z.number(),
+  unchanged: z.number(),
+  /** An empty list arrived where there were events, so the old ones were kept. */
+  keptPrevious: z.boolean(),
+});
+export type ProvidedResult = z.infer<typeof ProvidedResultSchema>;
 
 /** Partial update. `null` clears an optional field. */
 export const ItemPatchSchema = z
@@ -52,6 +73,7 @@ export const ItemPatchSchema = z
     color: base.shape.color.nullable().optional(),
     metadata: metadataValue.optional(),
     metadataVisibility: z.enum(['private', 'public']).optional(),
+    locked: z.boolean().optional(),
   })
   .strict();
 export type ItemPatch = z.infer<typeof ItemPatchSchema>;

@@ -65,6 +65,20 @@ export const CAPABILITY_INFO: Readonly<Record<Capability, CapabilityInfo>> = {
     risk: 'medium',
     consent: 'move items between folders',
   },
+  'items.lock': {
+    title: 'Lock its own events',
+    description:
+      'Stop you from editing the time and details of events it creates, so they stay correct. You can still delete them, set reminders or make a copy.',
+    risk: 'medium',
+    consent: 'prevent you from editing events it creates',
+  },
+  'items.provide': {
+    title: 'Provide events',
+    description:
+      'Show its own events in your calendar. They stay on this device, only it can edit them, and they go when you uninstall it.',
+    risk: 'medium',
+    consent: 'show events of its own, kept on this device, that only it can edit',
+  },
   'directories.manage': {
     title: 'Manage folders',
     description: 'Create, rename and move folders inside its own folder or folders you grant.',
