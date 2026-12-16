@@ -58,6 +58,8 @@ export interface UiState {
   // selection and editing
   selection: Selection;
   editing: boolean;
+  /** A locked event someone just tried to change: the dialog about it is open. */
+  lockedItem: string | null;
   creating: { draft: Record<string, unknown> } | null;
   // overlays
   paletteOpen: boolean;
@@ -97,6 +99,7 @@ export const useUi = create<UiState & UiActions>((set) => ({
   folder: null,
   selection: { itemId: null },
   editing: false,
+  lockedItem: null,
   creating: null,
   paletteOpen: false,
   paletteMode: 'commands',

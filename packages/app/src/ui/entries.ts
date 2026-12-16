@@ -19,6 +19,7 @@ export function toEntries(
           ? undefined
           : pathOf(tree, e.item.directoryId).replaceAll('/', ' / '),
       ...itemLook(folderLook(byId, e.item.directoryId), e.item.status, e.item.color),
+      ...(e.item.locked === true ? { isReadOnly: true } : {}),
     });
     return e.series === undefined ? entry : { ...entry, isRecurring: true };
   });

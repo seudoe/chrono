@@ -238,6 +238,9 @@ export function CalendarView({ viewer }: { readonly viewer: Viewer }): ReactNode
             onResize={(e, r) => {
               commit(e, r.startMs, r.endMs);
             }}
+            onReadOnlyAttempt={(e) => {
+              ui.set({ lockedItem: parseEntryId(e.id).itemId });
+            }}
             onRequestMove={(e) => {
               setMoveHint(e.title);
             }}

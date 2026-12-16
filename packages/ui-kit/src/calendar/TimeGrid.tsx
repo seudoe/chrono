@@ -65,6 +65,8 @@ export interface TimeGridProps {
   readonly onResize?: ((entry: CalendarEntry, range: TimeRange) => void) | undefined;
   /** `M` on a focused entry: open the move editor (date/time fields). */
   readonly onRequestMove?: ((entry: CalendarEntry) => void) | undefined;
+  /** Someone tried to move or resize a read-only entry. */
+  readonly onReadOnlyAttempt?: ((entry: CalendarEntry) => void) | undefined;
   /** Refuse a drop with a reason (shown and announced), e.g. a read-only destination. */
   readonly canDrop?:
     ((entry: CalendarEntry | undefined, range: TimeRange) => string | undefined) | undefined;
@@ -108,6 +110,7 @@ export function TimeGrid({
   onMove,
   onResize,
   onRequestMove,
+  onReadOnlyAttempt,
   canDrop,
 }: TimeGridProps): ReactNode {
   const { t, locale } = useI18n();
@@ -200,6 +203,7 @@ export function TimeGrid({
     onCreate,
     onMove,
     onResize,
+    onReadOnlyAttempt,
   });
 
   const keyboardChange = (
@@ -210,6 +214,7 @@ export function TimeGrid({
     const refused = refusalFor(entry, range);
     if (refused !== undefined) {
       store.set({ announcement: refused });
+      if (entry.isReadOnly) onReadOnlyAttempt?.(entry);
       return;
     }
     const time = describeRange(range.startMs, range.endMs);

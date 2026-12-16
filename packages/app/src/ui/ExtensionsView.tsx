@@ -251,6 +251,19 @@ export function PermissionsPanel({ ext }: { readonly ext: ExtensionInfoDto }): R
       >
         {t('ext.save')}
       </Button>
+      {ext.approved.some((c) => c === 'items.lock' || c === 'items.provide') && (
+        <Button
+          variant="secondary"
+          onPress={() => {
+            void attempt(async () => {
+              const r = await unwrap(api.items.copy({ extensionId: ext.id }));
+              notify({ title: t('ext.copiedEvents', { count: r.ids.length }) });
+            }, t('ext.failed'));
+          }}
+        >
+          {t('ext.copyEvents')}
+        </Button>
+      )}
       <strong>{t('ext.activity')}</strong>
       <Activity id={ext.id} />
     </div>

@@ -71,6 +71,8 @@ export interface ItemEditorProps {
   /** Editing one occurrence: the recurrence rule is the series' and is not editable here. */
   readonly occurrence?: boolean | undefined;
   readonly isNew: boolean;
+  /** An extension owns what this event says and when it is: only the person's own fields show. */
+  readonly locked?: boolean | undefined;
 }
 
 const anchorOf = (temporal: ItemTemporal, zone: IanaZone): Anchor => {
@@ -129,6 +131,7 @@ function Group({ title, children }: { title: string; children: ReactNode }): Rea
 
 export function ItemEditor(props: ItemEditorProps): ReactNode {
   const { value: v, onChange, viewer, itemId } = props;
+  const locked = props.locked === true;
   const set = <K extends keyof EditorValue>(key: K, next: EditorValue[K]): void => {
     onChange({ ...v, [key]: next });
   };
@@ -150,14 +153,18 @@ export function ItemEditor(props: ItemEditorProps): ReactNode {
       }}
     >
       <Group title={t('editor.group.basics')}>
-        <TextField
-          label={t('editor.title')}
-          value={v.title}
-          onChange={(x) => {
-            set('title', x);
-          }}
-          isRequired
-        />
+        {locked ? (
+          <InlineMessage tone="info">{t('editor.lockedNote')}</InlineMessage>
+        ) : (
+          <TextField
+            label={t('editor.title')}
+            value={v.title}
+            onChange={(x) => {
+              set('title', x);
+            }}
+            isRequired
+          />
+        )}
         <SemanticTypePicker
           value={v.semanticType}
           onChange={(x) => {
@@ -187,15 +194,17 @@ export function ItemEditor(props: ItemEditorProps): ReactNode {
         </div>
       </Group>
       <Group title={t('editor.group.when')}>
-        <TemporalEditor
-          value={v.temporal}
-          onChange={(x) => {
-            set('temporal', x);
-          }}
-          userZone={viewer.zone}
-          hour12={hour12}
-        />
-        {props.occurrence !== true && (
+        {!locked && (
+          <TemporalEditor
+            value={v.temporal}
+            onChange={(x) => {
+              set('temporal', x);
+            }}
+            userZone={viewer.zone}
+            hour12={hour12}
+          />
+        )}
+        {!locked && props.occurrence !== true && (
           <RecurrenceEditor
             value={v.recurrence}
             onChange={(x) => {
@@ -212,30 +221,32 @@ export function ItemEditor(props: ItemEditorProps): ReactNode {
           }}
         />
       </Group>
-      <Group title={t('editor.group.details')}>
-        <TextField
-          label={t('editor.location')}
-          value={v.location}
-          onChange={(x) => {
-            set('location', x);
-          }}
-        />
-        <TextField
-          label={t('editor.url')}
-          value={v.url}
-          onChange={(x) => {
-            set('url', x);
-          }}
-          errorMessage={v.url !== '' && !URL_OK.test(v.url) ? t('editor.errUrl') : undefined}
-        />
-        <TextArea
-          label={t('editor.description')}
-          value={v.description}
-          onChange={(x) => {
-            set('description', x);
-          }}
-        />
-      </Group>
+      {!locked && (
+        <Group title={t('editor.group.details')}>
+          <TextField
+            label={t('editor.location')}
+            value={v.location}
+            onChange={(x) => {
+              set('location', x);
+            }}
+          />
+          <TextField
+            label={t('editor.url')}
+            value={v.url}
+            onChange={(x) => {
+              set('url', x);
+            }}
+            errorMessage={v.url !== '' && !URL_OK.test(v.url) ? t('editor.errUrl') : undefined}
+          />
+          <TextArea
+            label={t('editor.description')}
+            value={v.description}
+            onChange={(x) => {
+              set('description', x);
+            }}
+          />
+        </Group>
+      )}
       <Group title={t('editor.group.organise')}>
         <TagInput
           label={t('editor.tags')}

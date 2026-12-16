@@ -5,6 +5,7 @@
 import type { Directory } from '@kalends/core';
 import { createToastQueue, TOAST_TIMEOUT_MS, type ToastContentData } from '@kalends/ui-kit';
 import { api, ApiError, unwrap } from './api.js';
+import { useUi } from './store.js';
 import { t } from './i18n.js';
 import { queryClient } from './queries.js';
 
@@ -98,7 +99,12 @@ export async function createDirectory(
 }
 
 export async function renameItem(id: string, title: string): Promise<void> {
-  await attempt(() => unwrap(api.items.update({ id, changes: { title } })), 'Could not rename');
+  try {
+    await unwrap(api.items.update({ id, changes: { title } }));
+  } catch (e) {
+    if (e instanceof ApiError && e.code === 'ITEM_LOCKED') useUi.getState().set({ lockedItem: id });
+    else reportError(e, 'Could not rename');
+  }
 }
 
 export async function renameDirectory(id: string, name: string): Promise<void> {

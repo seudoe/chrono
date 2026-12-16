@@ -18,6 +18,7 @@ import {
   type EditScope,
 } from '@kalends/ui-kit';
 import { ExtensionFields, ExtensionMenu } from './extensionUi.js';
+import { copyToEdit, ProviderLine } from './LockedDialog.js';
 import { api, ApiError, unwrap } from './api.js';
 import { attempt, deleteItems, notify } from './actions.js';
 import { editorProblems, ItemEditor, type EditorValue } from './ItemEditor.js';
@@ -42,6 +43,9 @@ const OVERRIDABLE = [
   'status',
   'tags',
 ] as const;
+
+/** What only the extension may change on a locked item (core's `LOCKED_FIELDS`). */
+const LOCKED = new Set(['title', 'description', 'location', 'url', 'temporal', 'recurrence']);
 
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 
@@ -298,11 +302,13 @@ function EditSession(p: SessionProps): ReactNode {
         if (scope === 'all' && base !== undefined && !same(base.temporal, v.temporal)) {
           changes.temporal = shiftTemporal(detail.item.temporal, base.temporal, v.temporal);
         }
+        const locked = detail.item.locked === true;
+        if (locked) for (const f of LOCKED) Reflect.deleteProperty(changes, f);
         await unwrap(
           api.items.update({
             id: detail.item.id,
             changes,
-            removeFields: remove,
+            removeFields: locked ? remove.filter((f) => !LOCKED.has(f)) : remove,
             expectedRevision: detail.item.revision,
           }),
         );
@@ -333,6 +339,7 @@ function EditSession(p: SessionProps): ReactNode {
         saving={saving}
         error={error}
         occurrence={isOccurrence}
+        locked={detail?.item.locked === true}
         isNew={isNew}
       />
       <RecurrenceScopeDialog
@@ -444,20 +451,40 @@ export function Details({ viewer }: { readonly viewer: Viewer }): ReactNode {
             {t('details.alerts', { count: detail.alerts.length })}
           </p>
         )}
+        {detail.provider !== null && <ProviderLine provider={detail.provider} />}
         <ExtensionFields metadata={it.metadata} />
         <ExtensionMenu location="item/context" arg={detail.item.id} />
         {detail.item.deletedAt !== undefined && (
           <InlineMessage tone="warning">{t('details.inTrash')}</InlineMessage>
         )}
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <Button
             variant="primary"
             onPress={() => {
-              useUi.getState().set({ editing: true });
+              useUi
+                .getState()
+                .set(
+                  detail.item.locked === true ? { lockedItem: detail.item.id } : { editing: true },
+                );
             }}
           >
             {t('details.edit')}
           </Button>
+          {detail.item.locked === true && (
+            <>
+              <Button
+                variant="secondary"
+                onPress={() => {
+                  useUi.getState().set({ editing: true });
+                }}
+              >
+                {t('details.editOwn')}
+              </Button>
+              <Button variant="secondary" onPress={() => void copyToEdit(detail.item.id)}>
+                {t('locked.copy')}
+              </Button>
+            </>
+          )}
           <Button
             variant="secondary"
             onPress={() => {

@@ -66,6 +66,8 @@ export interface DragCallbacks {
     ((entry: CalendarEntry, range: { startMs: number; endMs: number }) => void) | undefined;
   readonly onResize?:
     ((entry: CalendarEntry, range: { startMs: number; endMs: number }) => void) | undefined;
+  /** A drop that was refused because the entry is read-only. */
+  readonly onReadOnlyAttempt?: ((entry: CalendarEntry) => void) | undefined;
 }
 
 const THRESHOLD_PX = 4;
@@ -197,7 +199,11 @@ export function useGridDrag(
       window.removeEventListener('keydown', onKey, true);
       const done = current;
       store.set({ preview: null });
-      if (!commit || !done || done.refused !== undefined) return;
+      if (!commit || !done) return;
+      if (done.refused !== undefined) {
+        if (done.entry?.isReadOnly) c.onReadOnlyAttempt?.(done.entry);
+        return;
+      }
       const range = { startMs: done.startMs, endMs: done.endMs };
       if (done.kind === 'create') c.onCreate?.(range);
       else if (done.entry && done.kind === 'move') c.onMove?.(done.entry, range);

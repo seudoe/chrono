@@ -28,6 +28,7 @@ const instant = z.string().min(20).max(40);
 const zone = z.string().min(1).max(64);
 const bool = z.boolean();
 const STD: ErrorCode[] = [
+  'ITEM_LOCKED',
   'VALIDATION_FAILED',
   'NOT_FOUND',
   'REVISION_CONFLICT',

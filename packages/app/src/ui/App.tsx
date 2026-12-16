@@ -1,3 +1,4 @@
+import { LockedDialog } from './LockedDialog.js';
 import { CaptureTextDialog } from './CaptureTextDialog.js';
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { CommandPalette, AppShell, StatusBar, ToastRegion, type StatusItem } from '@kalends/ui-kit';
@@ -352,6 +353,7 @@ export function App(): ReactNode {
         <MainView viewer={viewer} />
       </AppShell>
       <QuickAdd viewer={viewer} />
+      <LockedDialog />
       <NotificationCentre />
       <CaptureTextDialog />
       <FirstRun />
