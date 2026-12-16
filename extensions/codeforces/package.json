@@ -16,12 +16,10 @@
     "clean": "node ../../tools/scripts/rm.mjs dist coverage .turbo"
   },
   "dependencies": {
-    "@kalends/sdk": "workspace:*"
+    "kalends": "^0.1.1"
   },
   "devDependencies": {
-    "@kalends/cli": "workspace:*",
     "@kalends/config": "workspace:*",
-    "@kalends/test": "workspace:*",
     "@vitest/coverage-v8": "catalog:",
     "eslint": "catalog:",
     "typescript": "catalog:",

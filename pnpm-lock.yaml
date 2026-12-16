@@ -741,19 +741,13 @@ importers:
 
   extensions/codeforces:
     dependencies:
-      '@kalends/sdk':
-        specifier: workspace:*
-        version: link:../../packages/sdk
+      kalends:
+        specifier: ^0.1.1
+        version: 0.1.1(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(playwright@1.65.2)
     devDependencies:
-      '@kalends/cli':
-        specifier: workspace:*
-        version: link:../../packages/cli
       '@kalends/config':
         specifier: workspace:*
         version: link:../../packages/config
-      '@kalends/test':
-        specifier: workspace:*
-        version: link:../../packages/test
       '@vitest/coverage-v8':
         specifier: 'catalog:'
         version: 5.1.2(@vitest/browser-playwright@5.1.2)(@vitest/browser@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.0.1(@noble/hashes@1.8.2))(vitest@5.1.2)
@@ -4815,6 +4809,19 @@ packages:
   jsx-ast-utils@3.3.5:
     resolution: {integrity: sha512-ZZow9HBI5O6EPgSJLUb8n2NKgmVWTwCvHGwFuJlMjvLFqlGG6pjirPhtdsseaLZjSibD8eegzmYpUZwoIlj2cQ==}
     engines: {node: '>=4.0'}
+
+  kalends@0.1.1:
+    resolution: {integrity: sha512-2ZimWxA2RKFVdt6zOT3Q2fEb0dPHZvYYzRLBc3YGELQ1ALfyeVElDEYDdSptijP+vU6OHv938Hs8hwZL8mde3Q==}
+    engines: {node: '>=22'}
+    hasBin: true
+    peerDependencies:
+      eslint: '>=9'
+      playwright: '>=1.50'
+    peerDependenciesMeta:
+      eslint:
+        optional: true
+      playwright:
+        optional: true
 
   keyv@4.5.4:
     resolution: {integrity: sha512-oxVHkHR/EJf2CNXnWxRLW6mg7JyCCUcG0DtEGmL2ctUo1PNTin1PUil+r/+4r5MpVgC/fn1kjsx7mjSujKqIpw==}
@@ -9522,6 +9529,19 @@ snapshots:
       array.prototype.flat: 1.3.3
       object.assign: 4.1.7
       object.values: 1.2.1
+
+  kalends@0.1.1(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(playwright@1.65.2):
+    dependencies:
+      '@jridgewell/trace-mapping': 0.3.31
+      acorn: 8.19.0
+      acorn-walk: 8.3.5
+      esbuild: 0.28.2
+      eslint-scope: 9.1.2
+      libsql: 0.5.29
+      zod: 4.6.7
+    optionalDependencies:
+      eslint: 10.16.0(jiti@2.7.0)(supports-color@7.2.0)
+      playwright: 1.65.2
 
   keyv@4.5.4:
     dependencies:

@@ -1,6 +1,6 @@
-import { createMockContext, type Mock } from '@kalends/test';
+import { createMockContext, type Mock } from 'kalends/test';
 import { afterEach, describe, expect, it } from 'vitest';
-import { activate, kinds } from '../src/extension.js';
+import { activate, kinds } from '../../src/extension.js';
 
 const SOON = Math.floor(Date.now() / 1000) + 7 * 86_400;
 const contest = (id: number, name: string, start = SOON): object => ({
@@ -10,6 +10,9 @@ const contest = (id: number, name: string, start = SOON): object => ({
   startTimeSeconds: start,
   durationSeconds: 7200,
 });
+
+// kalends 0.1.0 types an item's id as `never`, so it is read through this.
+const idOf = (item: { id: string } | undefined): string => item?.id ?? '';
 
 let mock: Mock | undefined;
 afterEach(async () => {
@@ -33,7 +36,7 @@ function host(first: object[]): {
     show: (next) => {
       body.result = next;
     },
-    sync: () => made.host.commands.execute('kalends.codeforces.sync'),
+    sync: () => made.host.commands.execute('usen.codeforces.sync'),
   };
 }
 
@@ -55,20 +58,20 @@ describe('codeforces', () => {
       title: 'Round (Div. 2)',
       url: 'https://codeforces.com/contests/1',
     });
-    expect(await t.mock.ctx.api.alerts.list(item?.id ?? '')).toMatchObject([
+    expect(await t.mock.ctx.api.alerts.list(idOf(item))).toMatchObject([
       { trigger: { anchor: 'start', offset: '-PT30M' } },
     ]);
 
     t.show([contest(1, 'Round (Div. 2)', SOON + 3600)]);
     await t.sync();
     expect(t.mock.host.items.list()).toHaveLength(1);
-    expect(t.mock.host.items.get(item?.id ?? '')?.temporal).not.toEqual(item?.temporal);
+    expect(t.mock.host.items.get(idOf(item))?.temporal).not.toEqual(item?.temporal);
   });
 
   it('keeps what the person deleted deleted, even after a reschedule', async () => {
     const t = host([contest(1, 'Round (Div. 2)')]);
     await t.sync();
-    const id = t.mock.host.items.list()[0]?.id ?? '';
+    const id = idOf(t.mock.host.items.list()[0]);
     await t.mock.host.items.delete(id);
     t.show([contest(1, 'Round (Div. 2)', SOON + 3600)]);
     await t.sync();
@@ -79,7 +82,7 @@ describe('codeforces', () => {
   it('does not rewrite an unchanged contest', async () => {
     const t = host([contest(1, 'Round (Div. 2)')]);
     await t.sync();
-    await t.mock.ctx.api.items.delete([t.mock.host.items.list()[0]?.id ?? '']);
+    await t.mock.ctx.api.items.delete([idOf(t.mock.host.items.list()[0])]);
     await t.sync();
     expect(t.mock.host.items.list()).toEqual([]);
   });
@@ -108,7 +111,7 @@ describe('codeforces', () => {
     const t = host([contest(1, 'Round (Div. 2)')]);
     await t.sync();
     t.show(undefined as unknown as object[]);
-    await expect(t.mock.host.commands.execute('kalends.codeforces.sync')).rejects.toThrow();
+    await expect(t.mock.host.commands.execute('usen.codeforces.sync')).rejects.toThrow();
     expect(t.mock.host.items.list()).toHaveLength(1);
   });
 });

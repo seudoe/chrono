@@ -5,7 +5,7 @@ import {
   withRetry,
   type ExtensionContext,
   type ItemInput,
-} from '@kalends/sdk';
+} from 'kalends/sdk';
 
 const LIST = 'https://codeforces.com/api/contest.list?gym=false';
 const STATE = 'contests';
@@ -133,7 +133,7 @@ export function activate(ctx: ExtensionContext): void {
   };
 
   ctx.subscriptions.push(
-    ctx.api.commands.register('kalends.codeforces.sync', async () => {
+    ctx.api.commands.register('usen.codeforces.sync', async () => {
       const added = await run();
       await say(ctx, `Codeforces is up to date. New: ${String(added)}.`);
     }),
