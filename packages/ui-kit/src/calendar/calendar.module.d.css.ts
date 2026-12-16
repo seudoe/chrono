@@ -13,6 +13,9 @@ declare const styles: {
   readonly glyphDanger: string;
   readonly glyphWarning: string;
   readonly glyphs: string;
+  readonly hoverCard: string;
+  readonly hoverLine: string;
+  readonly hoverTitle: string;
   readonly row: string;
   readonly rowBar: string;
   readonly rowDirectory: string;

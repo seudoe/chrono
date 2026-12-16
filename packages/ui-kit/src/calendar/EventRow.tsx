@@ -7,6 +7,7 @@ import { EntryGlyphs, SpokenDetails, entryColorStyle, entryStateAttributes } fro
 import { entryTitle, formatEntryTime } from './format.js';
 import type { CalendarEntry } from './model.js';
 import { useCalendarSettings } from './settings.js';
+import { useHoverDetails } from './useHoverDetails.js';
 
 export interface EventRowProps {
   readonly entry: CalendarEntry;
@@ -40,6 +41,7 @@ export const EventRow = memo(function EventRow({
 }: EventRowProps): ReactNode {
   const { t, locale } = useI18n();
   const settings = useCalendarSettings();
+  const hover = useHoverDetails(entry);
   const time = formatEntryTime(
     entry,
     { locale, zone: settings.zone, hourCycle: settings.hourCycle },
@@ -47,34 +49,38 @@ export const EventRow = memo(function EventRow({
   );
   const spokenTime = t('list.separator') + time;
   return (
-    <button
-      ref={ref}
-      type="button"
-      className={cx(styles.row, className)}
-      data-key={focusKey}
-      data-selected={isSelected || undefined}
-      data-past={isPast || undefined}
-      {...entryStateAttributes(entry)}
-      style={entryColorStyle(entry)}
-      {...(tabIndex !== undefined && { tabIndex })}
-      onClick={() => onPress?.(entry)}
-      onKeyDown={onKeyDown}
-    >
-      <span className={styles.rowTime} aria-hidden>
-        {time}
-      </span>
-      <span className={styles.rowBar} aria-hidden />
-      <span className={styles.rowMain}>
-        <span className={styles.rowTitle}>{entryTitle(entry, t)}</span>
-        <span className="kalends-visually-hidden">{spokenTime}</span>
-        {entry.directory !== undefined && !entry.isPrivate && (
-          <span className={styles.rowDirectory} aria-hidden>
-            {entry.directory}
-          </span>
-        )}
-      </span>
-      <EntryGlyphs entry={entry} />
-      <SpokenDetails entry={entry} t={t} />
-    </button>
+    <>
+      <button
+        {...hover.handlers}
+        ref={ref}
+        type="button"
+        className={cx(styles.row, className)}
+        data-key={focusKey}
+        data-selected={isSelected || undefined}
+        data-past={isPast || undefined}
+        {...entryStateAttributes(entry)}
+        style={entryColorStyle(entry)}
+        {...(tabIndex !== undefined && { tabIndex })}
+        onClick={() => onPress?.(entry)}
+        onKeyDown={onKeyDown}
+      >
+        <span className={styles.rowTime} aria-hidden>
+          {time}
+        </span>
+        <span className={styles.rowBar} aria-hidden />
+        <span className={styles.rowMain}>
+          <span className={styles.rowTitle}>{entryTitle(entry, t)}</span>
+          <span className="kalends-visually-hidden">{spokenTime}</span>
+          {entry.directory !== undefined && !entry.isPrivate && (
+            <span className={styles.rowDirectory} aria-hidden>
+              {entry.directory}
+            </span>
+          )}
+        </span>
+        <EntryGlyphs entry={entry} />
+        <SpokenDetails entry={entry} t={t} />
+      </button>
+      {hover.card}
+    </>
   );
 });

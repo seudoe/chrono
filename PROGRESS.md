@@ -1438,3 +1438,9 @@ pages and calendar address, dashboards, and removing the test admin and `/store`
 - Login pages are one centred card, with full-width provider buttons and logos (`apps/backend/src/site/providers.ts`).
 - `package --copy-as-well` copies the new installer to the server download page.
 - Title bar has the panel button, plus Dashboard and Download for Desktop on the web. The status bar no longer says Saved locally.
+
+## Icon, slow captures, hover details (2026-12-16)
+
+- Main window and tray use `build/icon.png` (they drew an old placeholder in code).
+- `/v1/ai/extract` streams a line every 10 s while the model reads; the desktop resets its 60 s timer on each, with a 5 minute limit.
+- Resting the mouse on a calendar entry for 600 ms shows its details (`useHoverDetails`).

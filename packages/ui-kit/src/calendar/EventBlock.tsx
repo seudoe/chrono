@@ -8,6 +8,7 @@ import { EntryGlyphs, SpokenDetails, entryColorStyle, entryStateAttributes } fro
 import { entryTitle, formatEntryTime } from './format.js';
 import type { CalendarEntry } from './model.js';
 import { useCalendarSettings } from './settings.js';
+import { useHoverDetails } from './useHoverDetails.js';
 
 export interface EventBlockProps {
   readonly entry: CalendarEntry;
@@ -53,6 +54,7 @@ export const EventBlock = memo(function EventBlock({
 }: EventBlockProps): ReactNode {
   const { t, locale } = useI18n();
   const settings = useCalendarSettings();
+  const hover = useHoverDetails(entry);
   const time = formatEntryTime(
     entry,
     { locale, zone: settings.zone, hourCycle: settings.hourCycle },
@@ -63,33 +65,39 @@ export const EventBlock = memo(function EventBlock({
     ...(continuesAfter ? [t('calendar.continuesAfter')] : []),
   ];
   return (
-    <button
-      ref={ref}
-      type="button"
-      className={cx(styles.block, className)}
-      data-size={size}
-      data-key={focusKey}
-      data-selected={isSelected || undefined}
-      data-dragging={isDragging || undefined}
-      data-continues-before={continuesBefore || undefined}
-      data-continues-after={continuesAfter || undefined}
-      {...entryStateAttributes(entry)}
-      style={{ ...entryColorStyle(entry), ...style }}
-      {...(tabIndex !== undefined && { tabIndex })}
-      onClick={() => onPress?.(entry)}
-      onKeyDown={onKeyDown}
-      onPointerDown={onPointerDown}
-    >
-      {continuesBefore && <Icon name="chevron-up" size="xs" className={styles.continuation} />}
-      <span className={styles.blockTitle}>{entryTitle(entry, t)}</span>
-      <span className={styles.blockTime}>
-        {/* A comma for screen readers between title and time (hidden: layout shows the gap). */}
-        <span className="kalends-visually-hidden">{t('list.separator')}</span>
-        {time}
-      </span>
-      <EntryGlyphs entry={entry} />
-      <SpokenDetails entry={entry} t={t} extra={continuation} />
-      {continuesAfter && <Icon name="chevron-down" size="xs" className={styles.continuationEnd} />}
-    </button>
+    <>
+      <button
+        {...hover.handlers}
+        ref={ref}
+        type="button"
+        className={cx(styles.block, className)}
+        data-size={size}
+        data-key={focusKey}
+        data-selected={isSelected || undefined}
+        data-dragging={isDragging || undefined}
+        data-continues-before={continuesBefore || undefined}
+        data-continues-after={continuesAfter || undefined}
+        {...entryStateAttributes(entry)}
+        style={{ ...entryColorStyle(entry), ...style }}
+        {...(tabIndex !== undefined && { tabIndex })}
+        onClick={() => onPress?.(entry)}
+        onKeyDown={onKeyDown}
+        onPointerDown={onPointerDown}
+      >
+        {continuesBefore && <Icon name="chevron-up" size="xs" className={styles.continuation} />}
+        <span className={styles.blockTitle}>{entryTitle(entry, t)}</span>
+        <span className={styles.blockTime}>
+          {/* A comma for screen readers between title and time (hidden: layout shows the gap). */}
+          <span className="kalends-visually-hidden">{t('list.separator')}</span>
+          {time}
+        </span>
+        <EntryGlyphs entry={entry} />
+        <SpokenDetails entry={entry} t={t} extra={continuation} />
+        {continuesAfter && (
+          <Icon name="chevron-down" size="xs" className={styles.continuationEnd} />
+        )}
+      </button>
+      {hover.card}
+    </>
   );
 });
