@@ -1446,3 +1446,4 @@ pages and calendar address, dashboards, and removing the test admin and `/store`
 - Resting the mouse on a calendar entry for 600 ms shows its details (`useHoverDetails`).
 
 - Capture: a requested folder that does not exist is preselected as "Create <name>" (it used to show No folder).
+- One npm package for extension authors, `packages/kalends` (bundles cli, scaffolder, sdk, test tools, lint rules): `npm install kalends`, then `npx kalends create-extension | dev | test | build | package`. `kalends test` runs unit tests only unless `--driver`/`--ui` is given. Checked from a packed tarball with all four templates and with JavaScript. Left: publish it to npm; driver tests against the installed app timed out on launch (updater error), not looked into.

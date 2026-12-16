@@ -31,6 +31,9 @@ const title = (name: string): string =>
 /** Removes the few type annotations the templates use, for the JavaScript variants. */
 const typed = (ts: boolean, annotation: string): string => (ts ? annotation : '');
 
+/** The version of the `kalends` package that new projects ask for. */
+export const KALENDS_RANGE = '^0.1.0';
+
 function manifestFor(p: Project): Record<string, unknown> {
   const id = `${p.publisher}.${p.name}`;
   const base = {
@@ -136,10 +139,10 @@ function manifestFor(p: Project): Record<string, unknown> {
 function sourceFor(p: Project): string {
   const ts = p.language === 'ts';
   const id = `${p.publisher}.${p.name}`;
-  const head = ts ? "import type { ExtensionContext } from '@kalends/sdk';\n" : '';
+  const head = ts ? "import type { ExtensionContext } from 'kalends/sdk';\n" : '';
   const open = ts
     ? 'export function activate(ctx: ExtensionContext): void {'
-    : "/** @param {import('@kalends/sdk').ExtensionContext} ctx */\nexport function activate(ctx) {";
+    : "/** @param {import('kalends/sdk').ExtensionContext} ctx */\nexport function activate(ctx) {";
 
   switch (p.template) {
     case 'minimal':
@@ -155,11 +158,11 @@ ${open}
 }
 `;
     case 'item-provider':
-      return `${ts ? "import { time, type ExtensionContext } from '@kalends/sdk';" : "import { time } from '@kalends/sdk';"}
+      return `${ts ? "import { time, type ExtensionContext } from 'kalends/sdk';" : "import { time } from 'kalends/sdk';"}
 
 const SOURCE = 'https://api.example.com/events';
 ${ts ? '\ninterface RemoteEvent {\n  id: string;\n  name: string;\n  start: string;\n  end: string;\n}\n' : ''}
-${ts ? 'async function sync(ctx: ExtensionContext): Promise<void> {' : "/** @param {import('@kalends/sdk').ExtensionContext} ctx */\nasync function sync(ctx) {"}
+${ts ? 'async function sync(ctx: ExtensionContext): Promise<void> {' : "/** @param {import('kalends/sdk').ExtensionContext} ctx */\nasync function sync(ctx) {"}
   const response = await ctx.api.network.fetch(SOURCE);
   if (!response.ok) throw new Error(\`The service answered \${String(response.status)}\`);
   const events = ${ts ? '(await response.json()) as RemoteEvent[]' : 'await response.json()'};
@@ -204,7 +207,7 @@ ${open}
 `;
     case 'oauth':
       return `${head}
-${ts ? 'async function showAccount(ctx: ExtensionContext): Promise<void> {' : "/** @param {import('@kalends/sdk').ExtensionContext} ctx */\nasync function showAccount(ctx) {"}
+${ts ? 'async function showAccount(ctx: ExtensionContext): Promise<void> {' : "/** @param {import('kalends/sdk').ExtensionContext} ctx */\nasync function showAccount(ctx) {"}
   const session = await ctx.api.auth.getSession('github');
   if (session === null) {
     await ctx.api.statusBar.update('${id}.account', { text: 'Sign in' });
@@ -216,7 +219,7 @@ ${ts ? 'async function showAccount(ctx: ExtensionContext): Promise<void> {' : "/
   await ctx.api.statusBar.update('${id}.account', { text: user.login });
 }
 
-${ts ? 'export async function activate(ctx: ExtensionContext): Promise<void> {' : "/** @param {import('@kalends/sdk').ExtensionContext} ctx */\nexport async function activate(ctx) {"}
+${ts ? 'export async function activate(ctx: ExtensionContext): Promise<void> {' : "/** @param {import('kalends/sdk').ExtensionContext} ctx */\nexport async function activate(ctx) {"}
   ctx.subscriptions.push(
     ctx.api.commands.register('${id}.connect', async () => {
       await ctx.api.auth.connect('github');
@@ -232,7 +235,7 @@ ${ts ? 'export async function activate(ctx: ExtensionContext): Promise<void> {' 
 function testFor(p: Project): string {
   const id = `${p.publisher}.${p.name}`;
   const x = p.language === 'ts' ? 'ts' : 'js';
-  const head = `import { createMockContext } from '@kalends/test';
+  const head = `import { createMockContext } from 'kalends/test';
 import { afterEach, describe, expect, it } from 'vitest';
 import { activate } from '../../src/extension.${x === 'ts' ? 'js' : x}';
 
@@ -303,7 +306,7 @@ function driverTestFor(p: Project): string {
     expect(calls).toContain('statusBar.update');`,
   }[p.template];
   const expects = p.template !== 'view';
-  return `${p.template === 'item-provider' ? "import { readFileSync } from 'node:fs';\n" : ''}import { launchApp } from '@kalends/test/app';
+  return `${p.template === 'item-provider' ? "import { readFileSync } from 'node:fs';\n" : ''}import { launchApp } from 'kalends/test/app';
 import { ${expects ? 'afterAll, expect, it' : 'afterAll, it'} } from 'vitest';
 
 const app = await launchApp();
@@ -331,7 +334,7 @@ function viewFiles(p: Project): Record<string, string> {
   </body>
 </html>
 `,
-    [`ui/main.${x}`]: `import { acquireViewApi } from '@kalends/sdk/view';
+    [`ui/main.${x}`]: `import { acquireViewApi } from 'kalends/sdk/view';
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './style.css';
@@ -421,15 +424,15 @@ function toolingFiles(p: Project): Record<string, string> {
   const ts = p.language === 'ts';
   const view = p.template === 'view';
   const dev: Record<string, string> = {
-    '@kalends/cli': '^0.0.0',
-    '@kalends/eslint-plugin': '^0.0.0',
-    '@kalends/test': '^0.0.0',
+    kalends: KALENDS_RANGE,
     playwright: '^1.50.0',
     '@eslint/js': '^10.0.0',
     eslint: '^10.0.0',
     vite: '^8.0.0',
     vitest: '^5.0.0',
-    ...(ts ? { typescript: '^6.0.0', 'typescript-eslint': '^8.75.0' } : {}),
+    ...(ts
+      ? { '@types/node': '^24.0.0', typescript: '^6.0.0', 'typescript-eslint': '^8.75.0' }
+      : {}),
     ...(view
       ? {
           'eslint-plugin-jsx-a11y': '^6.10.0',
@@ -444,6 +447,7 @@ function toolingFiles(p: Project): Record<string, string> {
       moduleResolution: 'bundler',
       lib: ['es2023', 'dom'],
       strict: true,
+      types: ['node'],
       noEmit: true,
       skipLibCheck: true,
       resolveJsonModule: true,
@@ -453,7 +457,7 @@ function toolingFiles(p: Project): Record<string, string> {
     include: view ? ['src', 'ui', 'test'] : ['src', 'test'],
   };
   const eslint = `import js from '@eslint/js';
-import kalends from '@kalends/eslint-plugin';
+import kalends from 'kalends/eslint';
 ${view ? "import a11y from 'eslint-plugin-jsx-a11y';\n" : ''}${ts ? "import tseslint from 'typescript-eslint';\n" : ''}
 export default [
   { ignores: ['dist/**'] },
@@ -486,10 +490,7 @@ ${ts ? '' : '    languageOptions: { parserOptions: { ecmaFeatures: { jsx: true }
         lint: 'eslint .',
         package: 'kalends package',
       },
-      dependencies: {
-        '@kalends/sdk': '^0.0.0',
-        ...(view ? { react: '^19.0.0', 'react-dom': '^19.0.0' } : {}),
-      },
+      dependencies: view ? { react: '^19.0.0', 'react-dom': '^19.0.0' } : {},
       devDependencies: Object.fromEntries(
         Object.entries(dev).sort(([a], [b]) => a.localeCompare(b)),
       ),

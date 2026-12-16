@@ -51,7 +51,7 @@ Build, validate strictly and write <name>-<version>.chx.
 
 ## test
 
-Run unit tests (mock host), then driver and UI tests in the real app.
+Run your unit tests. Add --driver or --ui to test in the real app.
 
 `kalends test`
 

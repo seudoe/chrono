@@ -57,7 +57,7 @@ export function loadProject(cwd: string, env: NodeJS.ProcessEnv = {}): Project {
   const root = resolve(cwd);
   if (!existsSync(join(root, 'manifest.json'))) {
     throw new CliError(
-      `There is no manifest.json in ${root}.\nRun this inside your extension's folder, or create one with: npm create kalends-extension`,
+      `There is no manifest.json in ${root}.\nRun this inside your extension's folder, or create one with: npx kalends create-extension`,
     );
   }
   const file = join(root, 'kalends.config.json');

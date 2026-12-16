@@ -1,6 +1,7 @@
 /**
  * create-kalends-extension: `npm create kalends-extension`.
  */
+export { main as createExtension } from './main.js';
 export { checkName, linkRepository, ScaffoldError, scaffold } from './scaffold.js';
 export {
   projectFiles,

@@ -24,18 +24,74 @@ export function checkName(kind: 'name' | 'publisher', value: string): string {
   return value;
 }
 
-export function scaffold(folder: string, project: Project, year: number): string[] {
+/** Files a folder may already have: they are left exactly as they are. */
+const KEPT = new Set(['README.md', 'LICENSE', 'CHANGELOG.md', '.gitignore']);
+
+type Fields = Record<string, unknown>;
+const record = (value: unknown): Fields =>
+  typeof value === 'object' && value !== null ? (value as Fields) : {};
+
+/**
+ * The project's package.json added to one that is already there (`npm install kalends` makes
+ * one). What the person has wins; only what is missing is filled in.
+ */
+export function mergePackageJson(existing: string, template: string): string {
+  let mine: Fields;
+  try {
+    mine = record(JSON.parse(existing));
+  } catch {
+    throw new ScaffoldError('package.json is not valid JSON. Fix or delete it, then try again.');
+  }
+  const theirs = record(JSON.parse(template));
+  const merged: Fields = { ...theirs, ...mine, type: 'module' };
+  for (const key of ['scripts', 'dependencies', 'devDependencies', 'overrides']) {
+    const both = { ...record(theirs[key]), ...record(mine[key]) };
+    if (Object.keys(both).length > 0) merged[key] = both;
+  }
+  const scripts = record(merged.scripts);
+  // What `npm init` writes, which only ever fails.
+  if (String(scripts.test).includes('no test specified'))
+    scripts.test = record(theirs.scripts).test;
+  // Not listed twice: npm install put it under dependencies.
+  const runtime = record(merged.dependencies);
+  const dev = Object.entries(record(merged.devDependencies)).filter(([n]) => !(n in runtime));
+  merged.devDependencies = Object.fromEntries(dev);
+  return `${JSON.stringify(merged, null, 2)}\n`;
+}
+
+/** `here` adds the extension to a folder that may already hold other files. */
+export function scaffold(
+  folder: string,
+  project: Project,
+  year: number,
+  options: { readonly here?: boolean } = {},
+): string[] {
   checkName('publisher', project.publisher);
   checkName('name', project.name);
-  if (existsSync(folder) && readdirSync(folder).length > 0) {
+  const here = options.here === true;
+  if (!here && existsSync(folder) && readdirSync(folder).length > 0) {
     throw new ScaffoldError(`${folder} is not empty. Choose a new folder.`);
   }
   const files = projectFiles(project, year);
+  const written: [string, string | Buffer][] = [];
+  const clashes: string[] = [];
   for (const [path, content] of Object.entries(files)) {
+    const at = join(folder, path);
+    if (!existsSync(at)) written.push([path, content]);
+    else if (path === 'package.json') {
+      written.push([path, mergePackageJson(readFileSync(at, 'utf8'), String(content))]);
+    } else if (!KEPT.has(path)) clashes.push(path);
+  }
+  if (clashes.length > 0) {
+    throw new ScaffoldError(
+      `These files are already here and would be replaced:\n  ${clashes.join('\n  ')}\nNothing was changed. Run this in a new folder.`,
+    );
+  }
+  for (const [path, content] of written) {
     mkdirSync(dirname(join(folder, path)), { recursive: true });
     writeFileSync(join(folder, path), content);
   }
-  return Object.keys(files).sort();
+  return written.map(([path]) => path).sort();
 }
 
 /** Where in the repository each dependency can be borrowed from. */
@@ -50,7 +106,7 @@ const BORROW_FROM = [
   '.',
 ];
 const BINS: Record<string, string> = {
-  kalends: '@kalends/cli/dist/bin.js',
+  kalends: 'kalends/dist/bin.js',
   eslint: 'eslint/bin/eslint.js',
   vitest: 'vitest/vitest.mjs',
   tsc: 'typescript/bin/tsc',
@@ -72,11 +128,12 @@ export function linkRepository(folder: string, repository: string): string[] {
   };
   const missing: string[] = [];
   for (const name of Object.keys({ ...pkg.dependencies, ...pkg.devDependencies })) {
-    const found = name.startsWith('@kalends/')
-      ? join(repo, 'packages', name.slice('@kalends/'.length))
-      : BORROW_FROM.map((from) => join(repo, from, 'node_modules', name)).find((p) =>
-          existsSync(p),
-        );
+    const found =
+      name === 'kalends'
+        ? join(repo, 'packages', 'kalends')
+        : BORROW_FROM.map((from) => join(repo, from, 'node_modules', name)).find((p) =>
+            existsSync(p),
+          );
     if (found === undefined || !existsSync(found)) {
       missing.push(name);
       continue;

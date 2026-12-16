@@ -29,7 +29,12 @@ writeFileSync(
       noEmit: true,
       rootDir: '../../..',
       lib: ['es2023', 'dom'],
-      paths: { '@kalends/test': ['../src/index.ts'], '@kalends/test/app': ['../src/app.ts'] },
+      paths: {
+        'kalends/sdk': ['../../sdk/src/index.ts'],
+        'kalends/sdk/view': ['../../sdk/src/view.ts'],
+        'kalends/test': ['../src/index.ts'],
+        'kalends/test/app': ['../src/app.ts'],
+      },
     },
     include: ['*.ts'],
   }),

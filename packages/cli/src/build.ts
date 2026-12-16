@@ -3,9 +3,9 @@
  * SDK runtime, and a Vite build for the views.
  */
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { builtinModules, createRequire } from 'node:module';
-import { join, relative } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import * as esbuild from 'esbuild';
 import type * as Vite from 'vite';
@@ -60,8 +60,8 @@ function nodeGuard(root: string): esbuild.Plugin {
           kind: args.kind,
           pluginData: 'kalends-guard',
         });
-        if (resolved.errors.length > 0 && args.path === '@kalends/sdk/runtime') {
-          return { errors: [{ text: 'The SDK is not installed. Run: npm install @kalends/sdk' }] };
+        if (resolved.errors.length > 0 && args.path.endsWith('/sdk/runtime')) {
+          return { errors: [{ text: 'The SDK is not installed. Run: npm install kalends' }] };
         }
         if (resolved.errors.length === 0 && args.importer !== '') {
           if (!parents.has(resolved.path)) parents.set(resolved.path, args.importer);
@@ -72,9 +72,19 @@ function nodeGuard(root: string): esbuild.Plugin {
   };
 }
 
-const WRAPPER = (entry: string): string =>
+/** The SDK comes inside the `kalends` package; `@kalends/sdk` on its own works too. */
+function runtimeFor(root: string): string {
+  for (let dir = root; ; dir = dirname(dir)) {
+    if (existsSync(join(dir, 'node_modules', 'kalends', 'package.json'))) {
+      return 'kalends/sdk/runtime';
+    }
+    if (dirname(dir) === dir) return '@kalends/sdk/runtime';
+  }
+}
+
+const WRAPPER = (entry: string, runtime: string): string =>
   `import * as extension from ${JSON.stringify(entry)};
-import { runExtension } from '@kalends/sdk/runtime';
+import { runExtension } from '${runtime}';
 runExtension(extension);
 `;
 
@@ -90,7 +100,7 @@ export function bundleOptions(project: Project, opts: BundleOptions): esbuild.Bu
   return {
     absWorkingDir: root,
     stdin: {
-      contents: WRAPPER(`./${slash(relative(root, project.entry))}`),
+      contents: WRAPPER(`./${slash(relative(root, project.entry))}`, runtimeFor(root)),
       resolveDir: root,
       sourcefile: 'kalends-entry.js',
       loader: 'js',

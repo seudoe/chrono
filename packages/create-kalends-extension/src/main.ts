@@ -14,7 +14,29 @@ export interface Io {
   /** Asks one question. Absent when there is nobody to ask. */
   readonly ask?: (question: string) => Promise<string>;
   readonly cwd: string;
+  /** Runs `npm install` in a folder and says whether it worked. */
+  readonly install?: (folder: string) => boolean;
 }
+
+/** A folder name as an extension name: "My Extension!" → "my-extension". */
+const nameFrom = (folder: string): string =>
+  basename(folder)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^[^a-z]+|-+$/g, '')
+    .slice(0, 40);
+
+const HELP_HERE = `Usage: npx kalends create-extension [folder] [options]
+
+Makes an extension in this folder, or in [folder] if you name one.
+
+  --template <name>    ${Object.keys(TEMPLATES).join(', ')}
+  --language <ts|js>
+  --publisher <name>   your publisher name
+  --name <name>        the extension's name (default: the folder's name)
+  --no-install         do not run npm install afterwards
+  --yes                take the defaults and ask nothing
+`;
 
 const HELP = `Usage: npm create kalends-extension <folder> [options]
 
@@ -26,7 +48,12 @@ const HELP = `Usage: npm create kalends-extension <folder> [options]
 `;
 
 /** Runs the command with `args` and returns the exit code. */
-export async function main(args: readonly string[], io: Io): Promise<number> {
+export async function main(
+  args: readonly string[],
+  io: Io,
+  mode: { readonly here?: boolean } = {},
+): Promise<number> {
+  const here = mode.here === true;
   try {
     const { values, positionals } = parseArgs({
       args: [...args],
@@ -36,12 +63,14 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
         language: { type: 'string' },
         publisher: { type: 'string' },
         link: { type: 'string' },
+        name: { type: 'string' },
+        'no-install': { type: 'boolean' },
         yes: { type: 'boolean', short: 'y' },
         help: { type: 'boolean', short: 'h' },
       },
     });
     if (values.help === true) {
-      io.stdout.write(HELP);
+      io.stdout.write(here ? HELP_HERE : HELP);
       return 0;
     }
     const ask = values.yes === true ? undefined : io.ask;
@@ -55,8 +84,13 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
       return answer === '' ? fallback : answer;
     };
 
-    const target = await choose(positionals[0], 'Folder for the new extension', 'my-extension');
+    const target = here
+      ? (positionals[0] ?? '.')
+      : await choose(positionals[0], 'Folder for the new extension', 'my-extension');
     const folder = resolve(io.cwd, target);
+    const name = here
+      ? checkName('name', await choose(values.name, 'Extension name', nameFrom(folder)))
+      : basename(folder);
     const publisher = checkName(
       'publisher',
       await choose(values.publisher, 'Publisher name', 'me-dev'),
@@ -77,11 +111,12 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
       folder,
       {
         publisher,
-        name: basename(folder),
+        name,
         template: template as Template,
         language: language,
       },
       new Date().getFullYear(),
+      { here },
     );
     io.stdout.write(`Created ${String(files.length)} files in ${folder}\n`);
     if (values.link !== undefined) {
@@ -89,7 +124,18 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
       if (missing.length > 0) io.stderr.write(`Not found there: ${missing.join(', ')}\n`);
       io.stdout.write(`\n  cd ${target}\n  npm run dev\n`);
     } else {
-      io.stdout.write(`\n  cd ${target}\n  npm install\n  npm run dev\n`);
+      let installed = false;
+      if (here && values['no-install'] !== true && io.install !== undefined) {
+        io.stdout.write('Installing what it needs...\n');
+        installed = io.install(folder);
+        if (!installed) io.stderr.write('npm install did not finish. Run it yourself.\n');
+      }
+      const steps = [
+        ...(target === '.' ? [] : [`cd ${target}`]),
+        ...(installed ? [] : ['npm install']),
+        ...(here ? ['npx kalends dev'] : ['npm run dev']),
+      ];
+      io.stdout.write(`\nNext:\n${steps.map((s) => `  ${s}\n`).join('')}`);
     }
     return 0;
   } catch (error) {

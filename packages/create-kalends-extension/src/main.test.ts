@@ -83,15 +83,10 @@ describe('main', () => {
     const repo = resolve(import.meta.dirname, '..', '..', '..');
     expect(await main(['linked', '--yes', '--link', repo], run)).toBe(0);
     const modules = join(root, 'linked', 'node_modules');
-    expect(existsSync(join(modules, '@kalends', 'sdk', 'package.json'))).toBe(true);
+    expect(existsSync(join(modules, 'kalends', 'package.json'))).toBe(true);
     expect(existsSync(join(modules, '.bin', 'kalends.cmd'))).toBe(true);
     // Remove the links before the folder, so cleaning up never follows one.
-    for (const name of [
-      '@kalends/sdk',
-      '@kalends/cli',
-      '@kalends/test',
-      '@kalends/eslint-plugin',
-    ]) {
+    for (const name of ['kalends']) {
       rmSync(join(modules, name), { force: true });
     }
     rmSync(modules, { recursive: true, force: true });

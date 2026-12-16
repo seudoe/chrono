@@ -238,7 +238,7 @@ function vitestBin(root: string): string {
 
 const testCommand: Command = {
   name: 'test',
-  summary: 'Run unit tests (mock host), then driver and UI tests in the real app.',
+  summary: 'Run your unit tests. Add --driver or --ui to test in the real app.',
   options: [
     { name: 'unit', help: 'Only test/unit.' },
     { name: 'driver', help: 'Only test/driver.' },
@@ -250,7 +250,8 @@ const testCommand: Command = {
   async run(ctx) {
     const p = project(ctx);
     const asked = (['unit', 'driver', 'ui'] as const).filter((k) => on(ctx, k));
-    const kinds = (asked.length > 0 ? asked : (['unit', 'driver', 'ui'] as const)).filter((k) => {
+    // Tests in the real app open it, so they only run when asked for.
+    const kinds = (asked.length > 0 ? asked : (['unit'] as const)).filter((k) => {
       const there = existsSync(join(p.root, 'test', k));
       if (!there && asked.length > 0) throw new CliError(`There is no test/${k} folder.`);
       return there;
@@ -347,14 +348,12 @@ const doctorCommand: Command = {
     } catch (e) {
       report(false, 'Kalends app', (e as Error).message);
     }
-    for (const name of ['@kalends/sdk', '@kalends/test']) {
-      const version = versionOf(p.root, name);
-      report(
-        version !== undefined,
-        `${name} ${version ?? 'is not installed'}`,
-        `npm install -D ${name}`,
-      );
-    }
+    const version = versionOf(p.root, 'kalends') ?? versionOf(p.root, '@kalends/sdk');
+    report(
+      version !== undefined,
+      `kalends ${version ?? 'is not installed'}`,
+      'npm install -D kalends',
+    );
     if (manifest !== undefined) {
       report(
         satisfies(API_VERSION, manifest.engines.api),
@@ -396,7 +395,7 @@ const infoCommand: Command = {
     const rows: [string, string][] = [
       ['cli', VERSION],
       ['extension API', API_VERSION],
-      ['sdk', versionOf(p.root, '@kalends/sdk') ?? 'not installed'],
+      ['sdk', versionOf(p.root, 'kalends') ?? versionOf(p.root, '@kalends/sdk') ?? 'not installed'],
       ['project', p.root],
       ['entry', p.entry],
       ['views', p.ui ?? 'none'],

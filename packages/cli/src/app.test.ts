@@ -129,7 +129,7 @@ describe('commands that use the app', () => {
     const doctor = await run(root, ['doctor', '--app', app]);
     server.close();
     expect(doctor.out).toContain('FIX  Port 9333 is free');
-    expect(doctor.out).toContain('FIX  @kalends/test is not installed');
+    expect(doctor.out).toContain('ok   kalends 0.0.0');
     expect(doctor.code).toBe(1);
   });
 

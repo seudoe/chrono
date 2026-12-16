@@ -2,7 +2,7 @@
 
 # Lint rules
 
-`@kalends/eslint-plugin`. `configs.recommended` turns all of them on.
+`kalends/eslint`. `configs.recommended` turns all of them on.
 
 | Rule                                | Level | What it catches                                   |
 | ----------------------------------- | ----- | ------------------------------------------------- |

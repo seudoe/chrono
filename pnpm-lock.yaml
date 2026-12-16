@@ -401,15 +401,15 @@ importers:
       '@changesets/cli':
         specifier: 'catalog:'
         version: 3.1.0
-      '@kalends/config':
-        specifier: workspace:*
-        version: link:packages/config
       '@commitlint/cli':
         specifier: 'catalog:'
         version: 21.3.0(conventional-commits-parser@7.1.4)(typescript@6.0.3)
       '@commitlint/config-conventional':
         specifier: 'catalog:'
         version: 21.3.0
+      '@kalends/config':
+        specifier: workspace:*
+        version: link:packages/config
       dependency-cruiser:
         specifier: 'catalog:'
         version: 18.9.0
@@ -437,6 +437,18 @@ importers:
 
   apps/backend:
     dependencies:
+      '@fontsource-variable/fraunces':
+        specifier: ^5.3.2
+        version: 5.3.2
+      '@fontsource-variable/geist':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource-variable/geist-mono':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@hono/node-server':
+        specifier: 'catalog:'
+        version: 2.1.9(hono@4.13.24)
       '@kalends/ai':
         specifier: workspace:*
         version: link:../../packages/ai
@@ -455,18 +467,6 @@ importers:
       '@kalends/sync':
         specifier: workspace:*
         version: link:../../packages/sync
-      '@fontsource-variable/fraunces':
-        specifier: ^5.3.2
-        version: 5.3.2
-      '@fontsource-variable/geist':
-        specifier: ^5.3.1
-        version: 5.3.1
-      '@fontsource-variable/geist-mono':
-        specifier: ^5.3.1
-        version: 5.3.1
-      '@hono/node-server':
-        specifier: 'catalog:'
-        version: 2.1.9(hono@4.13.24)
       better-auth:
         specifier: 'catalog:'
         version: 1.7.20(@vitest/browser-playwright@5.1.2)(@vitest/browser@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(drizzle-orm@0.45.4(@electric-sql/pglite@0.6.3)(@types/pg@8.23.1)(kysely@0.29.9)(pg@8.23.1))(jsdom@31.0.1(@noble/hashes@1.8.2))(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2)
@@ -566,7 +566,7 @@ importers:
         version: 2.10.3
       drizzle-orm:
         specifier: 'catalog:'
-        version: 0.45.4(kysely@0.29.9)
+        version: 0.45.4(@electric-sql/pglite@0.6.3)(@types/pg@8.23.1)(kysely@0.29.9)(pg@8.23.1)
       electron-updater:
         specifier: 'catalog:'
         version: 6.8.11(supports-color@7.2.0)
@@ -589,15 +589,15 @@ importers:
         specifier: 'catalog:'
         version: 5.1.0(@types/react@19.3.3)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
     devDependencies:
+      '@electron/fuses':
+        specifier: 'catalog:'
+        version: 2.1.3
       '@kalends/cli':
         specifier: workspace:*
         version: link:../../packages/cli
       '@kalends/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
-      '@electron/fuses':
-        specifier: 'catalog:'
-        version: 2.1.3
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.11
@@ -991,12 +991,12 @@ importers:
 
   packages/cli:
     dependencies:
-      '@kalends/protocol':
-        specifier: workspace:*
-        version: link:../protocol
       '@jridgewell/trace-mapping':
         specifier: 'catalog:'
         version: 0.3.31
+      '@kalends/protocol':
+        specifier: workspace:*
+        version: link:../protocol
       acorn:
         specifier: 'catalog:'
         version: 8.19.0
@@ -1168,7 +1168,7 @@ importers:
         version: link:../core
       drizzle-orm:
         specifier: 'catalog:'
-        version: 0.45.4(kysely@0.29.9)
+        version: 0.45.4(@electric-sql/pglite@0.6.3)(@types/pg@8.23.1)(kysely@0.29.9)(pg@8.23.1)
     devDependencies:
       '@kalends/config':
         specifier: workspace:*
@@ -1290,6 +1290,82 @@ importers:
       vitest:
         specifier: 'catalog:'
         version: 5.1.2(@types/node@26.6.11)(@vitest/browser-playwright@5.1.2)(@vitest/browser@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.0.1(@noble/hashes@1.8.2))(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+
+  packages/kalends:
+    dependencies:
+      '@jridgewell/trace-mapping':
+        specifier: 0.3.31
+        version: 0.3.31
+      acorn:
+        specifier: 8.19.0
+        version: 8.19.0
+      acorn-walk:
+        specifier: 8.3.5
+        version: 8.3.5
+      esbuild:
+        specifier: 0.28.2
+        version: 0.28.2
+      eslint-scope:
+        specifier: 9.1.2
+        version: 9.1.2
+      libsql:
+        specifier: 0.5.29
+        version: 0.5.29
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@kalends/cli':
+        specifier: workspace:*
+        version: link:../cli
+      '@kalends/config':
+        specifier: workspace:*
+        version: link:../config
+      '@kalends/core':
+        specifier: workspace:*
+        version: link:../core
+      '@kalends/eslint-plugin':
+        specifier: workspace:*
+        version: link:../eslint-plugin
+      '@kalends/host':
+        specifier: workspace:*
+        version: link:../host
+      '@kalends/protocol':
+        specifier: workspace:*
+        version: link:../protocol
+      '@kalends/sdk':
+        specifier: workspace:*
+        version: link:../sdk
+      '@kalends/test':
+        specifier: workspace:*
+        version: link:../test
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.11
+      '@vitest/coverage-v8':
+        specifier: 'catalog:'
+        version: 5.1.2(@vitest/browser-playwright@5.1.2)(@vitest/browser@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.0.1(@noble/hashes@2.5.0))(vitest@5.1.2)
+      create-kalends-extension:
+        specifier: workspace:*
+        version: link:../create-kalends-extension
+      eslint:
+        specifier: 'catalog:'
+        version: 10.16.0(jiti@2.7.0)(supports-color@7.2.0)
+      playwright:
+        specifier: 'catalog:'
+        version: 1.65.2
+      tsup:
+        specifier: 'catalog:'
+        version: 9.0.0(jiti@2.7.0)(postcss@8.5.34)(typescript@6.0.3)(yaml@2.9.1)
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vite:
+        specifier: 'catalog:'
+        version: 8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@26.6.11)(@vitest/browser-playwright@5.1.2)(@vitest/browser@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.0.1(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
   packages/protocol:
     dependencies:
@@ -1435,12 +1511,12 @@ importers:
 
   packages/ui-kit:
     dependencies:
-      '@kalends/core':
-        specifier: workspace:*
-        version: link:../core
       '@internationalized/date':
         specifier: 'catalog:'
         version: 3.12.4
+      '@kalends/core':
+        specifier: workspace:*
+        version: link:../core
       '@tanstack/react-virtual':
         specifier: 'catalog:'
         version: 3.14.32(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -8445,10 +8521,6 @@ snapshots:
       '@types/pg': 8.23.1
       kysely: 0.29.9
       pg: 8.23.1
-
-  drizzle-orm@0.45.4(kysely@0.29.9):
-    optionalDependencies:
-      kysely: 0.29.9
 
   dunder-proto@1.0.1:
     dependencies:

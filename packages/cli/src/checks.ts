@@ -51,7 +51,9 @@ function chain(node: Loose | undefined): string[] {
 
 /** Code that is not the author's to fix: the SDK itself. */
 const isSdk = (file: string): boolean =>
-  /(^|\/)(@kalends\/sdk|packages\/(sdk|protocol|core))\//.test(file) || file === 'kalends-entry.js';
+  /(^|\/)(@kalends\/sdk|node_modules\/kalends\/dist\/sdk|packages\/(sdk|protocol|core|kalends\/dist\/sdk))\//.test(
+    file,
+  ) || file === 'kalends-entry.js';
 const isDependency = (file: string): boolean => file.includes('node_modules/');
 
 export interface BundleFacts {

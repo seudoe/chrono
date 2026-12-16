@@ -72,7 +72,7 @@ const pages = {
   ),
   'lint-rules.md': page(
     'Lint rules',
-    '`@kalends/eslint-plugin`. `configs.recommended` turns all of them on.',
+    '`kalends/eslint`. `configs.recommended` turns all of them on.',
     table(
       ['Rule', 'Level', 'What it catches'],
       Object.entries(lint.rules).map(([name, rule]) => [

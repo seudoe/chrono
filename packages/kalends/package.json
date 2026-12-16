@@ -1,0 +1,108 @@
+{
+  "name": "kalends",
+  "version": "0.1.0",
+  "description": "Make extensions for the Kalends calendar: create, run, test, build and package them.",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/seudoe/kalends.git",
+    "directory": "packages/kalends"
+  },
+  "keywords": [
+    "kalends",
+    "calendar",
+    "extension",
+    "cli"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "kalends": "dist/bin.js"
+  },
+  "exports": {
+    "./sdk": {
+      "types": "./dist/sdk/index.d.ts",
+      "import": "./dist/sdk/index.js"
+    },
+    "./sdk/runtime": {
+      "types": "./dist/sdk/runtime.d.ts",
+      "import": "./dist/sdk/runtime.js"
+    },
+    "./sdk/view": {
+      "types": "./dist/sdk/view.d.ts",
+      "import": "./dist/sdk/view.js"
+    },
+    "./sdk/manifest": {
+      "types": "./dist/sdk/manifest.d.ts",
+      "import": "./dist/sdk/manifest.js"
+    },
+    "./test": {
+      "types": "./dist/test/index.d.ts",
+      "import": "./dist/test/index.js"
+    },
+    "./test/app": {
+      "types": "./dist/test/app.d.ts",
+      "import": "./dist/test/app.js"
+    },
+    "./eslint": {
+      "types": "./dist/eslint.d.ts",
+      "import": "./dist/eslint.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint . --max-warnings=0",
+    "test": "vitest run --coverage",
+    "clean": "node ../../tools/scripts/rm.mjs dist coverage .turbo"
+  },
+  "dependencies": {
+    "@jridgewell/trace-mapping": "0.3.31",
+    "acorn": "8.19.0",
+    "acorn-walk": "8.3.5",
+    "esbuild": "0.28.2",
+    "eslint-scope": "9.1.2",
+    "libsql": "0.5.29",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@kalends/cli": "workspace:*",
+    "@kalends/config": "workspace:*",
+    "@kalends/core": "workspace:*",
+    "@kalends/eslint-plugin": "workspace:*",
+    "@kalends/host": "workspace:*",
+    "@kalends/protocol": "workspace:*",
+    "@kalends/sdk": "workspace:*",
+    "@kalends/test": "workspace:*",
+    "@types/node": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "create-kalends-extension": "workspace:*",
+    "eslint": "catalog:",
+    "playwright": "catalog:",
+    "tsup": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  },
+  "peerDependencies": {
+    "eslint": ">=9",
+    "playwright": ">=1.50"
+  },
+  "peerDependenciesMeta": {
+    "eslint": {
+      "optional": true
+    },
+    "playwright": {
+      "optional": true
+    }
+  }
+}
