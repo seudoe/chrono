@@ -1,16 +1,55 @@
 # Your first Kalends extension
 
-The Kalends packages are not on npm yet. Until they are, work from a built copy of this repository:
-run `pnpm install` and `pnpm build` once, then point the scaffolder at it with `--link`.
+You need [Node.js](https://nodejs.org) 22 or newer, and the Kalends desktop app to see your
+extension running. Everything else comes in one npm package: `kalends`.
 
-## 1. Create
+## The whole thing
 
 ```sh
-node <repo>/packages/create-kalends-extension/dist/bin.js my-extension --link <repo>
+mkdir my-extension
 cd my-extension
+
+npm install kalends            # get the tool
+npx kalends create-extension   # make the project files
+
+npx kalends dev                # try it in Kalends while you code
+npx kalends test               # run the tests
+npx kalends build              # compile it
+npx kalends package            # make the .chx file to upload
 ```
 
-It asks for your publisher name, a template and a language (TypeScript or JavaScript).
+The first two commands are run once, when you start a new extension. The rest are what you use
+every day.
+
+> `kalends` is not on npm yet. Until it is, pack it from a copy of the repository
+> (`pnpm install`, `pnpm build`, then `pnpm pack` in `packages/kalends`) and install that file
+> instead: `npm install path/to/kalends-0.1.0.tgz`. Every other step is the same.
+
+## 1. Install
+
+```sh
+mkdir my-extension
+cd my-extension
+npm install kalends
+```
+
+This downloads the tool into `node_modules` and creates a `package.json` to remember it. `npx`
+runs a command from there, which is why the commands start with `npx kalends`.
+
+If you would rather type `kalends build` without the `npx`, install it once for your whole
+computer with `npm install -g kalends`. We recommend the per-project install: each extension then
+keeps the version it was written for.
+
+## 2. Create
+
+```sh
+npx kalends create-extension
+```
+
+It asks for a name, your publisher name, a template and a language (TypeScript or JavaScript),
+writes the files into the folder you are in, adds what it needs to your `package.json` and runs
+`npm install`. It never replaces your code: if a file it wants to write is already there, it stops
+and tells you.
 
 | Template        | What you get                                            |
 | --------------- | ------------------------------------------------------- |
@@ -19,22 +58,33 @@ It asks for your publisher name, a template and a language (TypeScript or JavaSc
 | `view`          | A React panel in the sidebar                            |
 | `oauth`         | Sign-in with a device code, shown in the status bar     |
 
-## 2. Run
+You get:
+
+```text
+my-extension/
+  manifest.json      what the extension is called and what it may ask for
+  src/extension.ts   your code
+  test/              tests that already pass
+  assets/icon.png    its icon
+  package.json
+```
+
+## 3. Run it
 
 ```sh
-npm run dev
+npx kalends dev
 ```
 
 A second Kalends window opens, marked **Extension Development Host**. It has its own data (filled
 from `test/fixtures/profile.json`), never syncs, and reloads your extension when you save. Its
 **Development** panel shows every call, and can run jobs, mock the network or cut it off.
 
-## 3. Change something
+## 4. Change something
 
 `manifest.json` says what the extension is and what it may ask for. `src/extension.ts` is the code:
 
 ```ts
-import { time, type ExtensionContext } from '@kalends/sdk';
+import { time, type ExtensionContext } from 'kalends/sdk';
 
 export function activate({ api, subscriptions, mount }: ExtensionContext): void {
   subscriptions.push(
@@ -50,16 +100,21 @@ export function activate({ api, subscriptions, mount }: ExtensionContext): void 
 }
 ```
 
-## 4. Test, check, package
+Save, and the development window reloads it.
 
-```sh
-npm test               # unit tests against a mock of the app
-npm run test:app       # the same extension in the real app
-npm run validate       # what the app and the marketplace will refuse
-npm run package        # a .chx file to share
-```
+## 5. Test, build, package
 
-`kalends install` opens the app on that file with the same permission screen your users see.
+| Command                     | What it does                                              |
+| --------------------------- | --------------------------------------------------------- |
+| `npx kalends test`          | Unit tests, against a mock of the app. Takes a second.    |
+| `npx kalends test --driver` | Tests that open the real app and use your extension in it |
+| `npx kalends build`         | Compiles your code into `dist/`                           |
+| `npx kalends validate`      | Lists anything the app or the store would refuse          |
+| `npx kalends package`       | Builds, validates and writes `my-extension-0.1.0.chx`     |
+
+The `.chx` file is your extension. Upload it on the website under **Developer**, or try it first
+with `npx kalends install my-extension-0.1.0.chx`, which shows the same permission screen your
+users will see.
 
 ## What to read next
 

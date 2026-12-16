@@ -6,8 +6,8 @@
 test that passes here does not fail in the app for a rule.
 
 ```ts
-import { createMockContext } from '@kalends/test';
-import type { ExtensionContext } from '@kalends/sdk';
+import { createMockContext } from 'kalends/test';
+import type { ExtensionContext } from 'kalends/sdk';
 
 export async function check(activate: (ctx: ExtensionContext) => void): Promise<number> {
   const { ctx, host } = createMockContext({
@@ -47,7 +47,7 @@ Put them in `test/driver` and run `kalends test --driver`. Each launch gets an e
 profile.
 
 ```ts
-import { launchApp } from '@kalends/test/app';
+import { launchApp } from 'kalends/test/app';
 
 export async function smoke(): Promise<string[]> {
   const app = await launchApp();

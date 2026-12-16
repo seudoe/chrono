@@ -270,7 +270,7 @@ const uploadForm = (v: DevViewer): Part =>
       <input type="file" name="package" accept=".chx" required aria-label="Package" />
       <button class="primary">Upload</button>
     </form>
-    <p class="meta">Make the file with <code>kalends package</code>.</p>`;
+    <p class="meta">Make the file with <code>npx kalends package</code>.</p>`;
 
 export const extensionsBody = (
   v: DevViewer,
@@ -429,7 +429,7 @@ export const tokensBody = (v: DevViewer, token?: string, error?: string): Part =
         token === undefined
           ? ''
           : html`<p>Copy this now; it is not shown again.</p>
-              <pre>kalends login --token ${token}</pre>`
+              <pre>npx kalends login --token ${token}</pre>`
       }
       <form method="post" action="${base(v)}/access-tokens">
         ${csrf(v)}<button class="primary">Make a new publishing token</button>

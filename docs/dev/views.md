@@ -5,7 +5,7 @@ talks to your worker by messages. Use the `view` template: React and Vite are se
 accessibility lint rules.
 
 ```ts
-import { acquireViewApi } from '@kalends/sdk/view';
+import { acquireViewApi } from 'kalends/sdk/view';
 
 const view = acquireViewApi(); // once per page
 view.onMessage((message) => {

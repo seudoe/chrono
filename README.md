@@ -436,21 +436,27 @@ client ID: see [its README](extensions/github/README.md).
 
 ### Writing an extension
 
+Extension authors install one package, `kalends` (`packages/kalends`). It bundles the command line,
+the scaffolder, the SDK, the test tools and the lint rules, so it is the only one that goes on npm.
+It is not published yet; to try it from this repository:
+
 ```sh
-node packages/create-kalends-extension/dist/bin.js ../my-extension --link .
-cd ../my-extension
-npm run dev
+pnpm build
+(cd packages/kalends && pnpm pack)
+mkdir ../my-extension && cd ../my-extension
+npm install ../kalends/packages/kalends/kalends-0.1.0.tgz
+npx kalends create-extension
+npx kalends dev
 ```
 
 Publishing from the command line: on `/dev/<name>/access-tokens` make a token, then
-`kalends login --token <token>` once and `kalends publish` in the project. Inside this repository
-`kalends` is `node packages/cli/dist/bin.js`. Guides are in
+`npx kalends login --token <token>` once and `npx kalends publish` in the project. Guides are in
 [`docs/dev`](docs/dev/getting-started.md).
 
 ### Extension library (`packages/sdk`) and test tools (`packages/test`)
 
-`@kalends/sdk` is what extension code imports (types, `time`, `recurrence`, errors). `@kalends/test`
-holds the test tools.
+`@kalends/sdk` is what extension code imports (types, `time`, `recurrence`, errors) and
+`@kalends/test` holds the test tools. Authors get them as `kalends/sdk` and `kalends/test`.
 
 | Read                                               | For                                                    |
 | -------------------------------------------------- | ------------------------------------------------------ |
@@ -459,7 +465,8 @@ holds the test tools.
 | [`docs/dev/reference/`](docs/dev/reference/cli.md) | every capability, method, error, command and lint rule |
 | [`docs/dev/debugging.md`](docs/dev/debugging.md)   | the extension development window                       |
 
-In an extension project: `npm test` (mock app), `npm run test:app` (real app), `npm run validate`.
+In an extension project: `npx kalends test` (mock app), `npx kalends test --driver` (real app),
+`npx kalends validate`.
 In this repository: `pnpm --filter @kalends/sdk test` and `pnpm --filter @kalends/test test`.
 
 ### Component workshop (`packages/ui-kit`)
