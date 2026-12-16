@@ -11,8 +11,21 @@ const optional = z
   .transform((v) => (v === '' ? undefined : v));
 const count = (fallback: number) => z.coerce.number().int().nonnegative().default(fallback);
 const singleKey = optional.refine((v) => v?.includes(',') !== true, {
-  error: 'Give exactly one key. The server does not rotate between keys or accounts.',
+  error: 'Give exactly one Gemini key. Keys are not rotated for Gemini.',
 });
+
+/** Splits comma-separated API keys, trims whitespace, drops blanks and preserves first-seen order. */
+function parseKeyList(...values: (string | undefined)[]): readonly string[] {
+  const seen = new Set<string>();
+  for (const value of values) {
+    if (value === undefined) continue;
+    for (const part of value.split(',')) {
+      const key = part.trim();
+      if (key !== '') seen.add(key);
+    }
+  }
+  return [...seen];
+}
 
 const EnvSchema = z.object({
   KALENDS_HOST: z.string().default('127.0.0.1'),
@@ -45,7 +58,7 @@ const EnvSchema = z.object({
   KALENDS_SMTP_USER: optional,
   KALENDS_SMTP_PASSWORD: optional,
   KALENDS_MAIL_FROM: optional,
-  GROQ_API_KEY: singleKey,
+  GROQ_API_KEY: optional,
   GROQ_API_KEYS: optional,
   GROQ_MODEL: z.string().default('openai/gpt-oss-120b'),
   GEMINI_API_KEY: singleKey,
@@ -63,6 +76,8 @@ export type Config = Omit<z.infer<typeof EnvSchema>, 'KALENDS_DATA_DIR'> & {
   readonly dataDir: string;
   readonly publicUrl: string;
   readonly secret: string;
+  /** All configured Groq API keys in order (from `GROQ_API_KEY` and `GROQ_API_KEYS`). */
+  readonly groqApiKeys: readonly string[];
   /** Minutes between database backups; 0 when none are made. */
   readonly backupMinutes: number;
   /** The addresses of KALENDS_ADMIN_EMAILS, small letters. */
@@ -90,7 +105,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     throw new Error(`Invalid server settings.\n${problems.join('\n')}`);
   }
   const e = parsed.data;
-  const firstListed = e.GROQ_API_KEYS?.split(',')[0]?.trim();
+  const groqApiKeys = parseKeyList(e.GROQ_API_KEY, e.GROQ_API_KEYS);
   const dataDir = resolve(e.KALENDS_DATA_DIR);
   mkdirSync(dataDir, { recursive: true });
   const problems: string[] = [];
@@ -112,7 +127,8 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
   const publicUrl = e.KALENDS_PUBLIC_URL ?? `http://127.0.0.1:${String(e.KALENDS_PORT)}`;
   return {
     ...e,
-    GROQ_API_KEY: e.GROQ_API_KEY ?? (firstListed === '' ? undefined : firstListed),
+    GROQ_API_KEY: groqApiKeys[0],
+    groqApiKeys,
     dataDir,
     publicUrl,
     localOnly: [e.KALENDS_HOST, new URL(publicUrl).hostname].every((h) =>

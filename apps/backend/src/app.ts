@@ -19,7 +19,13 @@ import { devicesStore } from './data/devices.js';
 import { allUsers, forUser } from './data/user.js';
 import { eventHub, type Deps } from './deps.js';
 import { ApiError, rateLimiter, type Env } from './http.js';
-import { Gateway, configuredProviders, transcriber, type Transcriber } from './providers.js';
+import {
+  Gateway,
+  KeyRotator,
+  configuredProviders,
+  transcriber,
+  type Transcriber,
+} from './providers.js';
 import { aiRoutes } from './routes/ai.js';
 import { apiRoutes } from './routes/api.js';
 import { extensionRoutes, internet } from './routes/extensions.js';
@@ -64,6 +70,8 @@ export async function createServer(config: Config, options: Options = {}) {
   const devAccounts = await createAccounts(config, mail, storage, 'dev');
   const admins = await createAdmins(config, mail, storage, now);
   const system = allUsers(db);
+  const groqRotator =
+    config.groqApiKeys.length > 0 ? new KeyRotator(config.groqApiKeys, now) : undefined;
   const deps: Deps = {
     config,
     accounts,
@@ -75,8 +83,20 @@ export async function createServer(config: Config, options: Options = {}) {
     audit: auditLog(db, now),
     devices: devicesStore(db),
     events: eventHub(),
-    gateway: new Gateway(options.providers ?? configuredProviders(config), now),
-    transcribe: options.transcribe ?? transcriber(config),
+    gateway: new Gateway(
+      options.providers ??
+        configuredProviders(config, {
+          now,
+          ...(groqRotator === undefined ? {} : { groqRotator }),
+        }),
+      now,
+    ),
+    transcribe:
+      options.transcribe ??
+      transcriber(config, fetch, {
+        now,
+        ...(groqRotator === undefined ? {} : { rotator: groqRotator }),
+      }),
     market: await marketStore(db, storage.blobs, now),
     blobs: storage.blobs,
     shared: sharedCache(options.reach ?? internet, now, EXT_COMPAT_VERSION),

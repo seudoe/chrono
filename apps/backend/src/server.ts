@@ -14,18 +14,20 @@ for (const file of ['.env.local', '.env']) {
 }
 
 const config = loadConfig(process.env);
-if ((process.env.GROQ_API_KEYS ?? '').includes(',')) {
-  log('Only the first key in GROQ_API_KEYS is used.');
-}
 // The web app's build output, found from where this file was built.
 const webDir = fileURLToPath(new URL('../../web/dist', import.meta.url));
 const hasWeb = existsSync(`${webDir}/index.html`);
 const server = await createServer(config, hasWeb ? { webDir } : {});
 serve({ fetch: server.app.fetch, hostname: config.KALENDS_HOST, port: config.KALENDS_PORT }, () => {
-  const ai = [
-    config.GROQ_API_KEY === undefined ? undefined : 'Groq',
-    config.GEMINI_API_KEY === undefined ? undefined : 'Gemini',
-  ].filter(Boolean);
+  const groqLabel =
+    config.groqApiKeys.length === 0
+      ? undefined
+      : config.groqApiKeys.length === 1
+        ? 'Groq'
+        : `Groq (${String(config.groqApiKeys.length)} keys, rotating)`;
+  const ai = [groqLabel, config.GEMINI_API_KEY === undefined ? undefined : 'Gemini'].filter(
+    Boolean,
+  );
   log(`Kalends server on ${config.publicUrl}`);
   log(`Website: ${config.publicUrl}/`);
   log(

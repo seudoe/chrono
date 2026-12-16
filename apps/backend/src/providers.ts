@@ -1,6 +1,7 @@
 /**
- * Model providers. Groq and Gemini both speak the OpenAI chat-completions format. When one is
- * rate-limited or overloaded the next configured provider answers; keys are never rotated.
+ * Model providers. Groq and Gemini both speak the OpenAI chat-completions format. Groq rotates
+ * across every configured API key (moving to the next on error and resting failing keys); when a
+ * whole provider is rate-limited or overloaded the next configured provider answers.
  */
 import {
   ProviderError,
@@ -28,6 +29,7 @@ interface WireMessage {
 interface WireChunk {
   choices?: WireChoice[];
   usage?: { prompt_tokens?: number; completion_tokens?: number } | null;
+  error?: { message?: string; type?: string; code?: string } | null;
 }
 
 /**
@@ -114,6 +116,12 @@ async function* events(chunks: AsyncIterable<WireChunk>): AsyncIterable<ChatEven
   let usage: ChatEvent | undefined;
   let reason: ChatEvent & { type: 'done' } = { type: 'done', reason: 'stop' };
   for await (const chunk of chunks) {
+    if (chunk.error !== undefined && chunk.error !== null) {
+      if (chunk.error.code === 'rate_limit_exceeded') {
+        throw new ProviderError('rate_limit', 'The provider is rate limited.');
+      }
+      throw new ProviderError('failed', 'The AI could not answer that. Try again in a moment.');
+    }
     const choice = chunk.choices?.[0];
     const message = choice?.delta ?? choice?.message;
     if (typeof message?.content === 'string' && message.content !== '') {
@@ -165,56 +173,273 @@ async function* sseChunks(stream: ReadableStream<Uint8Array>): AsyncIterable<Wir
   }
 }
 
+/** How long a key rests after an auth, billing or permission failure (401, 402, 403). */
+const KEY_UNAVAILABLE_MS = 10 * 60_000;
+/** Default cooldown when a key is rate-limited without Retry-After, overloaded or unreachable. */
+const KEY_DEFAULT_REST_MS = 30_000;
+
+function parseRetryAfterMs(retryAfter: string | null): number | undefined {
+  if (retryAfter === null || retryAfter.trim() === '') return undefined;
+  const seconds = Number(retryAfter);
+  if (!Number.isFinite(seconds) || seconds < 0) return undefined;
+  return seconds * 1000;
+}
+
 function failure(status: number, retryAfter: string | null): ProviderError {
-  const ms = retryAfter === null ? undefined : Number(retryAfter) * 1000;
-  const wait = ms === undefined || Number.isNaN(ms) ? undefined : ms;
+  const wait = parseRetryAfterMs(retryAfter);
   if (status === 429) return new ProviderError('rate_limit', 'The provider is rate limited.', wait);
   if (status >= 500) return new ProviderError('overloaded', 'The provider is overloaded.', wait);
   if (status === 413) return new ProviderError('too_long', 'The request is too long.');
   return new ProviderError('failed', 'The AI could not answer that. Try again in a moment.');
 }
 
-export function openAiCompatible(options: {
-  id: string;
-  model: string;
-  vision: boolean;
-  baseUrl: string;
-  apiKey: string;
-  fetch?: typeof fetch;
-  gemini?: boolean;
-}): AiProvider {
+function restDurationMs(status: number | undefined, retryAfterMs: number | undefined): number {
+  if (status === undefined) return KEY_DEFAULT_REST_MS;
+  if (status === 429 || status >= 500) {
+    if (retryAfterMs === undefined) return KEY_DEFAULT_REST_MS;
+    return retryAfterMs > 0 ? retryAfterMs : 1_000;
+  }
+  if (status === 401 || status === 402 || status === 403) return KEY_UNAVAILABLE_MS;
+  return 0;
+}
+
+interface KeyState {
+  restingUntil: number;
+  lastError?: ProviderError | undefined;
+}
+
+export interface KeyAttempt {
+  /** Index of the key being tried (0-based). */
+  readonly index: number;
+  /** Total number of keys in the rotation pool. */
+  readonly total: number;
+  /** Record an HTTP failure status so cooldowns distinguish auth/credit limits from 400/413. */
+  recordHttpStatus(status: number, retryAfterMs?: number): void;
+}
+
+/**
+ * Rotates round-robin across a pool of API keys. Each new request starts on the next key, and any
+ * failure before output begins moves immediately to the next healthy key while resting keys that
+ * hit rate limits, credit limits or server errors.
+ */
+export class KeyRotator {
+  private cursor = 0;
+  private readonly states: KeyState[];
+
+  constructor(
+    readonly keys: readonly string[],
+    private readonly now: () => number = Date.now,
+  ) {
+    this.states = keys.map(() => ({ restingUntil: 0 }));
+  }
+
+  private candidates(): number[] {
+    const t = this.now();
+    const n = this.keys.length;
+    const indices: number[] = [];
+    for (let offset = 0; offset < n; offset++) {
+      const idx = (this.cursor + offset) % n;
+      if ((this.states[idx]?.restingUntil ?? 0) <= t) indices.push(idx);
+    }
+    return indices;
+  }
+
+  private markSuccess(index: number): void {
+    const state = this.states[index];
+    if (state === undefined) return;
+    state.restingUntil = 0;
+    state.lastError = undefined;
+  }
+
+  private markFailure(
+    index: number,
+    error: ProviderError,
+    status: number | undefined,
+    retryAfterMs: number | undefined,
+  ): void {
+    const state = this.states[index];
+    if (state === undefined) return;
+    const restMs = restDurationMs(status, retryAfterMs);
+    if (restMs > 0) state.restingUntil = this.now() + restMs;
+    state.lastError = error;
+  }
+
+  private restingError(t: number): ProviderError | undefined {
+    let earliest: KeyState | undefined;
+    for (const state of this.states) {
+      if (state.restingUntil <= t) return undefined;
+      if (earliest === undefined || state.restingUntil < earliest.restingUntil) earliest = state;
+    }
+    if (earliest === undefined) return undefined;
+    const waitMs = Math.max(1, earliest.restingUntil - t);
+    const err = earliest.lastError;
+    if (err !== undefined && (err.kind === 'rate_limit' || err.kind === 'overloaded')) {
+      return new ProviderError(err.kind, err.message, waitMs);
+    }
+    return err;
+  }
+
+  private exhaustedError(lastError: ProviderError | undefined): ProviderError {
+    return (
+      this.restingError(this.now()) ??
+      lastError ??
+      new ProviderError('failed', 'The AI could not answer that. Try again in a moment.')
+    );
+  }
+
+  async *stream<T>(
+    signal: AbortSignal,
+    fn: (apiKey: string, attempt: KeyAttempt) => AsyncIterable<T>,
+  ): AsyncIterable<T> {
+    if (this.keys.length === 0) {
+      throw new ProviderError('failed', 'No AI key is set.');
+    }
+    const indices = this.candidates();
+    if (indices.length === 0) {
+      throw this.exhaustedError(undefined);
+    }
+    let lastError: ProviderError | undefined;
+    for (const index of indices) {
+      signal.throwIfAborted();
+      const apiKey = this.keys[index];
+      if (apiKey === undefined) continue;
+      this.cursor = (index + 1) % this.keys.length;
+      let started = false;
+      let status: number | undefined;
+      let retryAfterMs: number | undefined;
+      const attempt: KeyAttempt = {
+        index,
+        total: this.keys.length,
+        recordHttpStatus(code, waitMs) {
+          status = code;
+          retryAfterMs = waitMs;
+        },
+      };
+      try {
+        for await (const item of fn(apiKey, attempt)) {
+          started = true;
+          yield item;
+        }
+        this.markSuccess(index);
+        return;
+      } catch (err) {
+        if (started || signal.aborted) throw err;
+        const providerErr =
+          err instanceof ProviderError
+            ? err
+            : new ProviderError('failed', 'The AI provider could not be reached.');
+        lastError = providerErr;
+        this.markFailure(index, providerErr, status, retryAfterMs);
+      }
+    }
+    throw this.exhaustedError(lastError);
+  }
+
+  async run<T>(
+    signal: AbortSignal,
+    fn: (apiKey: string, attempt: KeyAttempt) => Promise<T>,
+  ): Promise<T> {
+    for await (const value of this.stream(signal, async function* (apiKey, attempt) {
+      yield await fn(apiKey, attempt);
+    })) {
+      return value;
+    }
+    throw new ProviderError('failed', 'The AI could not answer that. Try again in a moment.');
+  }
+}
+
+interface ChatEndpoint {
+  readonly id: string;
+  readonly model: string;
+  readonly vision: boolean;
+  readonly baseUrl: string;
+  readonly fetch?: typeof fetch;
+  readonly gemini?: boolean;
+}
+
+async function* sendChat(
+  options: ChatEndpoint & {
+    readonly apiKey: string;
+    readonly keyLabel?: string;
+    readonly onHttpStatus?: (status: number, retryAfterMs: number | undefined) => void;
+  },
+  request: ChatRequest,
+  signal: AbortSignal,
+): AsyncIterable<ChatEvent> {
   const send = options.fetch ?? fetch;
+  // Structured output cannot be streamed on Groq, so ask for it in one piece.
+  const stream = request.schema === undefined;
+  const response = await send(`${options.baseUrl}/chat/completions`, {
+    method: 'POST',
+    headers: {
+      authorization: `Bearer ${options.apiKey}`,
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify(body(options.model, request, stream, options.gemini === true)),
+    signal,
+  });
+  if (!response.ok) {
+    // For whoever runs the server; the person asking is told nothing about codes.
+    const label =
+      options.keyLabel === undefined ? options.id : `${options.id} (${options.keyLabel})`;
+    log(`AI provider ${label} answered ${String(response.status)}.`);
+    const retryAfter = response.headers.get('retry-after');
+    options.onHttpStatus?.(response.status, parseRetryAfterMs(retryAfter));
+    void response.body?.cancel().catch(() => undefined);
+    throw failure(response.status, retryAfter);
+  }
+  if (stream && response.body !== null) {
+    yield* events(sseChunks(response.body));
+  } else {
+    const whole = (await response.json()) as WireChunk;
+    yield* events(
+      (async function* () {
+        yield await Promise.resolve(whole);
+      })(),
+    );
+  }
+}
+
+export function openAiCompatible(options: ChatEndpoint & { readonly apiKey: string }): AiProvider {
   return {
     id: options.id,
     model: options.model,
     vision: options.vision,
-    async *chat(request, signal) {
-      // Structured output cannot be streamed on Groq, so ask for it in one piece.
-      const stream = request.schema === undefined;
-      const response = await send(`${options.baseUrl}/chat/completions`, {
-        method: 'POST',
-        headers: {
-          authorization: `Bearer ${options.apiKey}`,
-          'content-type': 'application/json',
-        },
-        body: JSON.stringify(body(options.model, request, stream, options.gemini === true)),
-        signal,
-      });
-      if (!response.ok) {
-        // For whoever runs the server; the person asking is told nothing about codes.
-        log(`AI provider ${options.id} answered ${String(response.status)}.`);
-        throw failure(response.status, response.headers.get('retry-after'));
-      }
-      if (stream && response.body !== null) {
-        yield* events(sseChunks(response.body));
-      } else {
-        const whole = (await response.json()) as WireChunk;
-        yield* events(
-          (async function* () {
-            yield await Promise.resolve(whole);
-          })(),
-        );
-      }
+    chat(request, signal) {
+      return sendChat(options, request, signal);
+    },
+  };
+}
+
+export function rotatingOpenAiCompatible(
+  options: ChatEndpoint & {
+    readonly apiKeys?: readonly string[];
+    readonly rotator?: KeyRotator;
+    readonly now?: () => number;
+  },
+): AiProvider {
+  const rotator = options.rotator ?? new KeyRotator(options.apiKeys ?? [], options.now);
+  return {
+    id: options.id,
+    model: options.model,
+    vision: options.vision,
+    chat(request, signal) {
+      return rotator.stream(signal, (apiKey, attempt) =>
+        sendChat(
+          {
+            ...options,
+            apiKey,
+            ...(attempt.total > 1
+              ? { keyLabel: `key ${String(attempt.index + 1)}/${String(attempt.total)}` }
+              : {}),
+            onHttpStatus: (status, retryAfterMs) => {
+              attempt.recordHttpStatus(status, retryAfterMs);
+            },
+          },
+          request,
+          signal,
+        ),
+      );
     },
   };
 }
@@ -236,16 +461,25 @@ export const fakeProvider: AiProvider = {
   },
 };
 
-export function configuredProviders(config: Config): AiProvider[] {
+export interface ProviderOptions {
+  readonly fetch?: typeof fetch;
+  readonly now?: () => number;
+  readonly groqRotator?: KeyRotator;
+}
+
+export function configuredProviders(config: Config, options: ProviderOptions = {}): AiProvider[] {
   const list: AiProvider[] = [];
-  if (config.GROQ_API_KEY !== undefined) {
+  if (config.groqApiKeys.length > 0) {
     list.push(
-      openAiCompatible({
+      rotatingOpenAiCompatible({
         id: 'groq',
         model: config.GROQ_MODEL,
         vision: false,
         baseUrl: 'https://api.groq.com/openai/v1',
-        apiKey: config.GROQ_API_KEY,
+        apiKeys: config.groqApiKeys,
+        ...(options.groqRotator === undefined ? {} : { rotator: options.groqRotator }),
+        ...(options.now === undefined ? {} : { now: options.now }),
+        ...(options.fetch === undefined ? {} : { fetch: options.fetch }),
       }),
     );
   }
@@ -259,6 +493,7 @@ export function configuredProviders(config: Config): AiProvider[] {
         baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
         apiKey: key,
         gemini: true,
+        ...(options.fetch === undefined ? {} : { fetch: options.fetch }),
       });
     list.push(gemini('gemini', config.GEMINI_MODEL));
     if (config.GEMINI_FALLBACK_MODEL !== config.GEMINI_MODEL) {
@@ -275,27 +510,37 @@ export type Transcriber = (
 ) => Promise<string>;
 
 /** Speech to text, when a provider that offers it is set up. The audio is not kept. */
-export function transcriber(config: Config, send: typeof fetch = fetch): Transcriber | undefined {
-  const key = config.GROQ_API_KEY;
-  if (key === undefined) return undefined;
-  return async (audio, mime, signal) => {
-    const form = new FormData();
-    form.set('model', 'whisper-large-v3-turbo');
-    form.set('response_format', 'json');
-    form.set('file', new Blob([audio], { type: mime }), `speech.${mime.split('/')[1] ?? 'webm'}`);
-    const response = await send('https://api.groq.com/openai/v1/audio/transcriptions', {
-      method: 'POST',
-      headers: { authorization: `Bearer ${key}` },
-      body: form,
-      signal,
+export function transcriber(
+  config: Config,
+  send: typeof fetch = fetch,
+  options: { readonly rotator?: KeyRotator; readonly now?: () => number } = {},
+): Transcriber | undefined {
+  if (config.groqApiKeys.length === 0) return undefined;
+  const rotator = options.rotator ?? new KeyRotator(config.groqApiKeys, options.now);
+  return (audio, mime, signal) =>
+    rotator.run(signal, async (key, attempt) => {
+      const form = new FormData();
+      form.set('model', 'whisper-large-v3-turbo');
+      form.set('response_format', 'json');
+      form.set('file', new Blob([audio], { type: mime }), `speech.${mime.split('/')[1] ?? 'webm'}`);
+      const response = await send('https://api.groq.com/openai/v1/audio/transcriptions', {
+        method: 'POST',
+        headers: { authorization: `Bearer ${key}` },
+        body: form,
+        signal,
+      });
+      if (!response.ok) {
+        const suffix =
+          attempt.total > 1 ? ` (key ${String(attempt.index + 1)}/${String(attempt.total)})` : '';
+        log(`Speech to text${suffix} answered ${String(response.status)}.`);
+        const retryAfter = response.headers.get('retry-after');
+        attempt.recordHttpStatus(response.status, parseRetryAfterMs(retryAfter));
+        void response.body?.cancel().catch(() => undefined);
+        throw failure(response.status, retryAfter);
+      }
+      const body = (await response.json()) as { text?: unknown };
+      return typeof body.text === 'string' ? body.text.trim() : '';
     });
-    if (!response.ok) {
-      log(`Speech to text answered ${String(response.status)}.`);
-      throw failure(response.status, response.headers.get('retry-after'));
-    }
-    const body = (await response.json()) as { text?: unknown };
-    return typeof body.text === 'string' ? body.text.trim() : '';
-  };
 }
 
 /** The longest a request is held while a provider says how soon it will be free again. */

@@ -402,17 +402,38 @@ describe('AI gateway', () => {
     }
   });
 
-  it('takes the first of a list in GROQ_API_KEYS', () => {
+  it('collects and deduplicates Groq keys from GROQ_API_KEY and GROQ_API_KEYS', () => {
     const config = loadConfig({
-      GROQ_API_KEYS: ' a , b',
+      GROQ_API_KEYS: ' a , b , , a ',
       KALENDS_DATA_DIR: join(tmpdir(), 'kalends-config'),
     });
     expect(config.GROQ_API_KEY).toBe('a');
+    expect(config.groqApiKeys).toEqual(['a', 'b']);
+
+    const combined = loadConfig({
+      GROQ_API_KEY: 'a,b',
+      GROQ_API_KEYS: 'b,c',
+      KALENDS_DATA_DIR: join(tmpdir(), 'kalends-config'),
+    });
+    expect(combined.GROQ_API_KEY).toBe('a');
+    expect(combined.groqApiKeys).toEqual(['a', 'b', 'c']);
   });
 
-  it('refuses a list of keys', () => {
-    expect(() => loadConfig({ GROQ_API_KEY: 'a,b', KALENDS_DATA_DIR: 'unused' })).toThrow(
-      /does not rotate/,
+  it('refuses a list of Gemini keys and exposes a single groq provider in /v1/ai/info', async () => {
+    expect(() => loadConfig({ GEMINI_API_KEY: 'a,b', KALENDS_DATA_DIR: 'unused' })).toThrow(
+      /not rotated/,
     );
+    const other = await startServer({ GROQ_API_KEYS: 'k1,k2,k3' });
+    try {
+      const a = await other.signIn('keys@example.com');
+      const info = await a.call<{ providers: { id: string }[]; voice: boolean }>(
+        'GET',
+        '/v1/ai/info',
+      );
+      expect(info.body.providers.map((p) => p.id)).toEqual(['groq']);
+      expect(info.body.voice).toBe(true);
+    } finally {
+      await other.stop();
+    }
   });
 });

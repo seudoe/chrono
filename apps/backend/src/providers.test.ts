@@ -1,7 +1,14 @@
 import { ProviderError, type ChatEvent, type ChatRequest } from '@kalends/ai';
 import { describe, expect, it } from 'vitest';
 import { loadConfig } from './config.js';
-import { Gateway, configuredProviders, openAiCompatible, transcriber } from './providers.js';
+import {
+  Gateway,
+  KeyRotator,
+  configuredProviders,
+  openAiCompatible,
+  rotatingOpenAiCompatible,
+  transcriber,
+} from './providers.js';
 
 const signal = new AbortController().signal;
 const request: ChatRequest = {
@@ -230,5 +237,278 @@ describe('speech to text', () => {
     await expect(down?.(new Uint8Array([1]), 'audio/webm', signal)).rejects.toBeInstanceOf(
       ProviderError,
     );
+  });
+
+  it('rotates through keys and moves to the next on error', async () => {
+    const used: string[] = [];
+    const hear = transcriber(config({ GROQ_API_KEYS: 'k1, k2, k3' }), (_url, init) => {
+      const auth = new Headers(init?.headers).get('authorization') ?? '';
+      const key = auth.replace(/^Bearer /, '');
+      used.push(key);
+      if (key === 'k1') return Promise.resolve(new Response('', { status: 429 }));
+      if (key === 'k2') return Promise.resolve(new Response('', { status: 402 }));
+      return Promise.resolve(Response.json({ text: `ok-${key}` }));
+    });
+    await expect(hear?.(new Uint8Array([1]), 'audio/webm', signal)).resolves.toBe('ok-k3');
+    expect(used).toEqual(['k1', 'k2', 'k3']);
+  });
+});
+
+describe('Groq key rotation', () => {
+  const bearerKey = (init?: RequestInit): string =>
+    (new Headers(init?.headers).get('authorization') ?? '').replace(/^Bearer /, '');
+
+  const okStream = (text: string) => stream([delta({ content: text }, 'stop')]);
+
+  const jsonBody = (text: string) =>
+    new Response(
+      JSON.stringify({
+        choices: [{ message: { content: text }, finish_reason: 'stop' }],
+        usage: { prompt_tokens: 1, completion_tokens: 1 },
+      }),
+    );
+
+  it('rotates round-robin across keys on consecutive requests', async () => {
+    const used: string[] = [];
+    const base = { KALENDS_DATA_DIR: process.env.TEMP ?? '.', KALENDS_SECRET: 's' };
+    const cfg = loadConfig({ ...base, GROQ_API_KEYS: 'k1,k2,k3' });
+    const [groq] = configuredProviders(cfg, {
+      fetch: (_url, init) => {
+        const key = bearerKey(init);
+        used.push(key);
+        return Promise.resolve(okStream(key));
+      },
+    });
+    expect(groq?.id).toBe('groq');
+    const gateway = new Gateway(groq === undefined ? [] : [groq], () => 0);
+
+    const replies: string[] = [];
+    for (let i = 0; i < 4; i++) {
+      const ev = await collect(gateway.chat(request, signal));
+      const text = ev.find((e) => e.type === 'text');
+      if (text?.type === 'text') replies.push(text.text);
+    }
+    expect(used).toEqual(['k1', 'k2', 'k3', 'k1']);
+    expect(replies).toEqual(['k1', 'k2', 'k3', 'k1']);
+  });
+
+  it('moves immediately to the next key on rate limits, credit limits, auth and network errors', async () => {
+    let now = 0;
+    const used: string[] = [];
+    const provider = rotatingOpenAiCompatible({
+      id: 'groq',
+      model: 'm',
+      vision: false,
+      baseUrl: 'http://model.invalid',
+      apiKeys: ['k1', 'k2', 'k3', 'k4', 'k5', 'k6'],
+      now: () => now,
+      fetch: (_url, init) => {
+        const key = bearerKey(init);
+        used.push(key);
+        if (key === 'k1')
+          return Promise.resolve(
+            new Response('', { status: 429, headers: { 'retry-after': '60' } }),
+          );
+        if (key === 'k2') return Promise.resolve(new Response('', { status: 402 }));
+        if (key === 'k3') return Promise.resolve(new Response('', { status: 401 }));
+        if (key === 'k4') return Promise.resolve(new Response('', { status: 503 }));
+        if (key === 'k5') return Promise.reject(new TypeError('network down'));
+        return Promise.resolve(okStream('from-k6'));
+      },
+    });
+
+    const first = await collect(provider.chat(request, signal));
+    expect(first).toContainEqual({ type: 'text', text: 'from-k6' });
+    expect(used).toEqual(['k1', 'k2', 'k3', 'k4', 'k5', 'k6']);
+
+    // Failing keys stay in cooldown on subsequent requests until their rest period ends.
+    used.length = 0;
+    const second = await collect(provider.chat(request, signal));
+    expect(second).toContainEqual({ type: 'text', text: 'from-k6' });
+    expect(used).toEqual(['k6']);
+
+    // After 61s, k1 (429), k4 (503) and k5 (network) wake up while k2 (402) and k3 (401) stay rested.
+    now = 61_000;
+    used.length = 0;
+    await collect(provider.chat(request, signal));
+    // k1 was rested 60s and is now healthy again, skipping k2 & k3 if cursor landed before them.
+    expect(used.every((k) => k !== 'k2' && k !== 'k3')).toBe(true);
+  });
+
+  it('rotates on 400/413 and inline SSE error chunks without resting keys for future requests', async () => {
+    const used: string[] = [];
+    let attempt = 0;
+    const provider = rotatingOpenAiCompatible({
+      id: 'groq',
+      model: 'm',
+      vision: false,
+      baseUrl: 'http://model.invalid',
+      apiKeys: ['k1', 'k2', 'k3'],
+      now: () => 0,
+      fetch: (_url, init) => {
+        const key = bearerKey(init);
+        used.push(key);
+        attempt += 1;
+        if (attempt === 1) return Promise.resolve(new Response('', { status: 413 }));
+        if (attempt === 2) {
+          return Promise.resolve(stream([{ error: { code: 'rate_limit_exceeded' } }]));
+        }
+        return Promise.resolve(okStream(`ok-${key}`));
+      },
+    });
+
+    const first = await collect(provider.chat(request, signal));
+    expect(first).toContainEqual({ type: 'text', text: 'ok-k3' });
+    expect(used).toEqual(['k1', 'k2', 'k3']);
+
+    // k1 returned 413 (not rested), so it is available again on the next request.
+    used.length = 0;
+    const second = await collect(provider.chat(request, signal));
+    expect(second).toContainEqual({ type: 'text', text: 'ok-k1' });
+    expect(used).toEqual(['k1']);
+  });
+
+  it('never rotates mid-stream after output started or after abort', async () => {
+    let calls = 0;
+    const provider = rotatingOpenAiCompatible({
+      id: 'groq',
+      model: 'm',
+      vision: false,
+      baseUrl: 'http://model.invalid',
+      apiKeys: ['k1', 'k2'],
+      fetch: () => {
+        calls += 1;
+        let step = 0;
+        return Promise.resolve(
+          new Response(
+            new ReadableStream({
+              pull(controller) {
+                step += 1;
+                if (step === 1) {
+                  controller.enqueue(
+                    new TextEncoder().encode(
+                      `data: ${JSON.stringify(delta({ content: 'half' }))}\n\n`,
+                    ),
+                  );
+                } else {
+                  controller.error(new Error('dropped'));
+                }
+              },
+            }),
+          ),
+        );
+      },
+    });
+    await expect(collect(provider.chat(request, signal))).rejects.toThrow('dropped');
+    expect(calls).toBe(1);
+
+    const aborted = new AbortController();
+    aborted.abort();
+    let abortCalls = 0;
+    const abortProvider = rotatingOpenAiCompatible({
+      id: 'groq',
+      model: 'm',
+      vision: false,
+      baseUrl: 'http://model.invalid',
+      apiKeys: ['k1', 'k2'],
+      fetch: () => {
+        abortCalls += 1;
+        return Promise.resolve(okStream('never'));
+      },
+    });
+    await expect(collect(abortProvider.chat(request, aborted.signal))).rejects.toThrow();
+    expect(abortCalls).toBe(0);
+  });
+
+  it('falls back to Gemini when all Groq keys fail, or waits for the earliest waking key', async () => {
+    let now = 0;
+    const used: string[] = [];
+    const base = { KALENDS_DATA_DIR: process.env.TEMP ?? '.', KALENDS_SECRET: 's' };
+    const withGemini = loadConfig({
+      ...base,
+      GROQ_API_KEYS: 'k1,k2',
+      GEMINI_API_KEY: 'gem',
+      GEMINI_FALLBACK_MODEL: 'gemini-3.8-flash',
+    });
+    const providers = configuredProviders(withGemini, {
+      now: () => now,
+      fetch: (url, init) => {
+        const key = bearerKey(init);
+        const target = typeof url === 'string' ? url : url instanceof URL ? url.href : url.url;
+        used.push(`${target.includes('groq') ? 'groq' : 'gemini'}:${key}`);
+        if (key === 'k1' || key === 'k2') return Promise.resolve(new Response('', { status: 402 }));
+        return Promise.resolve(jsonBody('from-gemini'));
+      },
+    });
+    const gateway = new Gateway(providers, () => now);
+    const events = await collect(gateway.chat({ ...request, schema: { type: 'object' } }, signal));
+    expect(events).toContainEqual({ type: 'text', text: 'from-gemini' });
+    expect(used).toEqual(['groq:k1', 'groq:k2', 'gemini:gem']);
+
+    // Without Gemini: sleeps for the earliest key (k1 at 4s, vs k2 at 60s) and succeeds.
+    now = 0;
+    const waits: number[] = [];
+    const groqOnly = loadConfig({ ...base, GROQ_API_KEYS: 'k1,k2' });
+    let k1Hits = 0;
+    const [rotatingGroq] = configuredProviders(groqOnly, {
+      now: () => now,
+      fetch: (_url, init) => {
+        const key = bearerKey(init);
+        if (key === 'k1') {
+          k1Hits += 1;
+          if (k1Hits === 1) {
+            return Promise.resolve(
+              new Response('', { status: 429, headers: { 'retry-after': '4' } }),
+            );
+          }
+          return Promise.resolve(okStream('k1-recovered'));
+        }
+        return Promise.resolve(new Response('', { status: 429, headers: { 'retry-after': '60' } }));
+      },
+    });
+    const sleep = (ms: number): Promise<void> => {
+      waits.push(ms);
+      now += ms;
+      return Promise.resolve();
+    };
+    const waited = await collect(
+      new Gateway(rotatingGroq === undefined ? [] : [rotatingGroq], () => now, sleep).chat(
+        request,
+        signal,
+      ),
+    );
+    expect(waits).toEqual([4000]);
+    expect(waited).toContainEqual({ type: 'text', text: 'k1-recovered' });
+  });
+
+  it('shares cooldown state between chat and transcriber when given one KeyRotator', async () => {
+    const cfg = loadConfig({
+      KALENDS_DATA_DIR: process.env.TEMP ?? '.',
+      KALENDS_SECRET: 's',
+      GROQ_API_KEYS: 'k1,k2',
+    });
+    const rotator = new KeyRotator(cfg.groqApiKeys, () => 0);
+    const chatKeys: string[] = [];
+    const hear = transcriber(
+      cfg,
+      (_url, init) => {
+        const key = bearerKey(init);
+        if (key === 'k1') return Promise.resolve(new Response('', { status: 402 }));
+        return Promise.resolve(Response.json({ text: 'heard' }));
+      },
+      { rotator },
+    );
+    await expect(hear?.(new Uint8Array([1]), 'audio/webm', signal)).resolves.toBe('heard');
+
+    const [groq] = configuredProviders(cfg, {
+      groqRotator: rotator,
+      fetch: (_url, init) => {
+        const key = bearerKey(init);
+        chatKeys.push(key);
+        return Promise.resolve(okStream('ok'));
+      },
+    });
+    await collect(new Gateway(groq === undefined ? [] : [groq], () => 0).chat(request, signal));
+    expect(chatKeys).toEqual(['k2']);
   });
 });
