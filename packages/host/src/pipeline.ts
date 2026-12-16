@@ -7,6 +7,8 @@ import {
   ItemSchema,
   domainError,
   err,
+  isProvided,
+  lockViolation,
   ok,
   reduceAll,
   treeOf,
@@ -23,6 +25,7 @@ import {
   type Result,
 } from '@kalends/core';
 import type { Db } from './db.js';
+import { getItem } from './queries.js';
 import {
   loadState,
   newTouched,
@@ -145,6 +148,8 @@ function validateTree(db: Db, ops: readonly Operation[]): PipelineError | undefi
 
 export interface ApplyOptions {
   readonly origin: Origin;
+  /** Uninstalling an extension hands its locked items back to the owner. Nothing else sets this. */
+  readonly unlock?: boolean;
   /** Runs inside the transaction after the entities are written (undo bookkeeping). */
   readonly inTx?: (db: Db) => void;
   /**
@@ -156,6 +161,15 @@ export interface ApplyOptions {
     before: OpsState,
     ops: readonly Operation[],
   ) => PipelineError | undefined;
+}
+
+/** The item an alert or recurrence-exception operation belongs to. */
+function ownerItemOf(op: Operation): string | undefined {
+  if (op.kind === 'alert.upsert') return op.payload.after.itemId;
+  if (op.kind === 'alert.remove') return op.payload.entity.itemId;
+  if (op.kind === 'exception.upsert') return op.payload.after.seriesId;
+  if (op.kind === 'exception.remove') return op.payload.entity.seriesId;
+  return undefined;
 }
 
 export interface Applied {
@@ -202,6 +216,17 @@ export function applyOperations(
       const before = loadState(db, touched);
       const denied = opts.authorize?.(db, before, ops);
       if (denied !== undefined) throw new Rollback(denied);
+      // Alert and exception operations do not load their item; the checks below need it.
+      const owners = new Map(before.items);
+      for (const op of ops) {
+        const id = ownerItemOf(op);
+        const it = id === undefined || owners.has(id) ? undefined : getItem(db, id);
+        if (it !== undefined) owners.set(it.id, it);
+      }
+      if (opts.origin !== 'sync' && opts.unlock !== true) {
+        const locked = lockViolation(actor, { ...before, items: owners }, ops);
+        if (locked !== undefined) throw new Rollback(locked);
+      }
       const after = reduceAll(before, ops);
       if (!after.ok) throw new Rollback(after.error);
       const invalid = validateEntities(db, before, after.value, touched);
@@ -225,7 +250,10 @@ export function applyOperations(
             JSON.stringify(op),
           ],
         );
-        if (opts.origin !== 'sync')
+        // Provided events stay on this device, and so does everything done to them.
+        const id = op.entity.type === 'item' ? op.entity.id : ownerItemOf(op);
+        const about = id === undefined ? undefined : (after.value.items.get(id) ?? owners.get(id));
+        if (opts.origin !== 'sync' && (about === undefined || !isProvided(about)))
           db.run('INSERT INTO outbox(op_id, created_at) VALUES (?,?)', [op.opId, at]);
       }
       let acl = Number(db.get('SELECT value FROM meta WHERE key = ?', ['acl_version'])?.value ?? 0);

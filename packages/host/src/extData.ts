@@ -9,6 +9,7 @@ import {
   RecurrenceExceptionSchema,
   busyIntervals,
   findFreeSlots,
+  isProvided,
   newAlertId,
   type Alert,
   OpBuilder,
@@ -42,6 +43,7 @@ import {
   type ItemInput,
   type ItemPatch,
   type MethodName,
+  type ProvidedEvent,
   type QueryOptions,
 } from '@kalends/protocol';
 import { err, ok } from '@kalends/core';
@@ -56,6 +58,7 @@ import type { Db } from './db.js';
 import { applyOperations, type PipelineDeps } from './pipeline.js';
 import * as prefs from './extPrefs.js';
 import { exceptionsFor, getItem, listDirectories, queryWindow, specFor } from './queries.js';
+import { providedItems, purgeItems, setProvided } from './provided.js';
 import { parseItem } from './store.js';
 
 export interface ExtDataLimits {
@@ -110,6 +113,7 @@ const DATA_METHODS = new Set<string>([
   'directories.rename',
   'directories.move',
   'availability.query',
+  'provided.set',
 ]);
 
 const isStorage = (m: string): boolean => m.startsWith('storage.');
@@ -137,6 +141,28 @@ function ownerItemOf(op: Operation): string | undefined {
   const e = payload.after ?? payload.entity;
   if (op.kind.startsWith('alert')) return e?.itemId;
   return op.kind.startsWith('exception') ? e?.seriesId : undefined;
+}
+
+/** Whether a call sets `locked: true` on anything. */
+function asksToLock(method: string, params: unknown): boolean {
+  const p = params as {
+    locked?: unknown;
+    patch?: { locked?: unknown };
+    item?: { locked?: unknown };
+    items?: { item?: { locked?: unknown } }[];
+  };
+  switch (method) {
+    case 'items.create':
+      return p.locked === true;
+    case 'items.update':
+      return p.patch?.locked === true;
+    case 'items.upsert':
+      return p.item?.locked === true;
+    case 'items.upsertMany':
+      return p.items?.some((e) => e.item?.locked === true) === true;
+    default:
+      return false;
+  }
 }
 
 export class ExtData {
@@ -256,6 +282,7 @@ export class ExtData {
    */
   uninstall(id: string, deleteItems: boolean): number {
     const owner: Principal = { type: 'user', id: this.userId };
+    this.releaseItems(id, owner);
     const rows = this.db.all(
       `SELECT id FROM items WHERE deleted_at IS NULL
          AND (managed_by = ? OR (? = 1 AND source_extension_id = ?))`,
@@ -294,6 +321,42 @@ export class ExtData {
       this.bumpAcl();
     });
     return removed;
+  }
+
+  /** Provided events leave with their extension; its locked items become editable. */
+  private releaseItems(id: string, owner: Principal): void {
+    const provided = providedItems(this.db, id);
+    const apply = (ops: Operation[], unlock: boolean): void => {
+      if (ops.length === 0) return;
+      const done = applyOperations(this.deps, owner, ops, { origin: 'system', unlock });
+      if (!done.ok) throw new Error(done.error.message);
+    };
+    for (let at = 0; at < provided.length; at += 200) {
+      const b = this.builder(owner);
+      const live = provided.slice(at, at + 200).filter((it) => it.deletedAt === undefined);
+      apply(
+        live.map((it) => b.deleteItem(it)),
+        false,
+      );
+    }
+    purgeItems(
+      this.db,
+      provided.map((it) => it.id),
+    );
+    const locked = this.db
+      .all('SELECT json FROM items WHERE source_extension_id = ?', [id])
+      .map((r) => parseItem(r.json))
+      .filter((it) => it.locked === true && !isProvided(it));
+    for (let at = 0; at < locked.length; at += 200) {
+      const b = this.builder(owner);
+      const ops: Operation[] = [];
+      for (const it of locked.slice(at, at + 200)) {
+        const { locked: _unlocked, ...free } = it;
+        const op = b.patchItem(it, free);
+        if (op !== undefined) ops.push(op);
+      }
+      apply(ops, true);
+    }
   }
 
   /**
@@ -544,6 +607,13 @@ export class ExtData {
         }),
       );
     }
+    if (asksToLock(method, params) && !inst.approved.includes('items.lock')) {
+      return err(
+        extError('CAPABILITY_MISSING', 'This extension has not been allowed to lock its events.', {
+          capability: 'items.lock',
+        }),
+      );
+    }
     const actor: Principal = { type: 'installation', id: extId as never };
     const p = params as Record<string, unknown>;
     if (isStorage(method)) {
@@ -600,6 +670,12 @@ export class ExtData {
               ? undefined
               : b.moveItem(it, p.directoryId as DirectoryId | null),
           'moved',
+        );
+      case 'provided.set':
+        return this.providedSet(
+          actor,
+          inst,
+          p as { collection: string; events: ProvidedEvent[]; allowEmpty?: boolean },
         );
       case 'items.changesSince':
         return this.changesSince(actor, Number(p.cursor));
@@ -669,6 +745,37 @@ export class ExtData {
   }
 
   // ---- helpers ----------------------------------------------------------------------------------
+
+  private providedSet(
+    actor: Principal,
+    inst: InstallationRow,
+    p: { collection: string; events: ProvidedEvent[]; allowEmpty?: boolean },
+  ): ExtResult<unknown> {
+    return setProvided(
+      {
+        deps: this.deps,
+        userId: this.userId,
+        deviceId: this.deviceId,
+        extId: inst.id,
+        mountDirectoryId: this.liveMount(inst),
+        trashedByExtension: (item) => this.trashedBy(actor, item),
+        allowed: () => {
+          const now = this.installation(inst.id);
+          return now?.status === 'active' && now.approved.includes('items.provide');
+        },
+      },
+      p.collection,
+      p.events,
+      p.allowEmpty === true,
+    );
+  }
+
+  /** The extension's own directory, or the top level if the owner deleted it. */
+  private liveMount(inst: InstallationRow): string | null {
+    const id = inst.mountDirectoryId;
+    if (id === null) return null;
+    return listDirectories(this.db).some((d) => d.id === id) ? id : null;
+  }
 
   private builder(actor: Principal): OpBuilder {
     return new OpBuilder({
@@ -960,8 +1067,9 @@ export class ExtData {
   private buildItem(inst: InstallationRow, input: ItemInput): Item {
     const now = this.deps.now();
     const ns = inst.id;
-    const { externalId, metadata, metadataVisibility, managed, ...fields } = input;
+    const { externalId, metadata, metadataVisibility, managed, locked, ...fields } = input;
     return {
+      ...(locked === true ? { locked: true } : {}),
       tags: [],
       availability: 'busy',
       priority: 2,
@@ -994,7 +1102,7 @@ export class ExtData {
     for (const [k, v] of Object.entries(patch)) {
       if (k === 'metadata' || k === 'metadataVisibility' || k === 'externalId' || k === 'managed')
         continue;
-      if (v === null) Reflect.deleteProperty(next, k);
+      if (v === null || (k === 'locked' && v === false)) Reflect.deleteProperty(next, k);
       else if (v !== undefined) next[k] = v;
     }
     const md = (patch as { metadata?: Record<string, unknown> }).metadata;

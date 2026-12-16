@@ -9,7 +9,7 @@ export default defineConfig(
       'src/nodeTransport.ts',
       // Tested with hostile packages in apps/desktop and apps/backend.
       'src/{archive,intake}.ts',
-      'src/{db,migrations,store,pipeline,queries,authorize,extData,extPrefs,uiTypes,fixtures,mocks}.ts',
+      'src/{db,migrations,store,pipeline,provided,queries,authorize,extData,extPrefs,uiTypes,fixtures,mocks}.ts',
     ],
   }),
 );
