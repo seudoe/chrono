@@ -71,6 +71,9 @@ export function siteRoutes(dirs: SiteDirs): Hono<Env> {
     });
 
   app.get('/', (c) => c.redirect('/user', 302));
+  // Proves to Google Search Console that this site is ours. It has to stay for as long as that does.
+  const verification = 'googleb83a23849d759cb0.html';
+  app.get(`/${verification}`, (c) => c.html(`google-site-verification: ${verification}`));
   app.get('/terms', (c) => page(c, termsPage()));
   app.get('/privacy', (c) => page(c, privacyPage()));
   app.get('/download', async (c) => {

@@ -49,6 +49,12 @@ describe('the website', () => {
     }
   });
 
+  it('serves the Search Console verification file', async () => {
+    const res = await site().app.request('/googleb83a23849d759cb0.html');
+    expect(res.status).toBe(200);
+    expect(await res.text()).toBe('google-site-verification: googleb83a23849d759cb0.html');
+  });
+
   it('offers only the releases that are there', async () => {
     const { app, releases } = site();
     const empty = await (await app.request('/download')).text();
