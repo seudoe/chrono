@@ -1444,3 +1444,5 @@ pages and calendar address, dashboards, and removing the test admin and `/store`
 - Main window and tray use `build/icon.png` (they drew an old placeholder in code).
 - `/v1/ai/extract` streams a line every 10 s while the model reads; the desktop resets its 60 s timer on each, with a 5 minute limit.
 - Resting the mouse on a calendar entry for 600 ms shows its details (`useHoverDetails`).
+
+- Capture: a requested folder that does not exist is preselected as "Create <name>" (it used to show No folder).

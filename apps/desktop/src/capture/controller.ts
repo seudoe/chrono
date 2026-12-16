@@ -348,7 +348,8 @@ export class CaptureController {
         ...e,
         id: this.deps.newId(),
         status: 'open',
-        createChosen: false,
+        // A folder that was asked for and does not exist yet is made when the entry is added.
+        createChosen: e.createPath !== undefined,
       }));
       this.folders = result.folders;
       // The picture has been read; it is not kept.

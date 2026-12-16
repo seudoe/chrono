@@ -285,6 +285,10 @@ describe('running a capture', () => {
   it('creates a missing folder only when that was chosen', async () => {
     const r = rig([entry('A', { createPath: 'New/Place' })]);
     await r.controller.submit(text);
+    // Chosen without anyone touching the dropdown.
+    expect(r.top().rows[0]?.createChosen).toBe(true);
+    await r.controller.command({ kind: 'close', confirmed: true });
+    await r.controller.submit(text);
     const section = r.top().id;
     const row = r.top().rows[0]?.id ?? '';
     await r.controller.command({ kind: 'folder', section, row, value: '+create' });
