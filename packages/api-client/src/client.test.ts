@@ -163,6 +163,33 @@ describe('the AI stream', () => {
     });
   });
 
+  it('hears that a slow reading is still going', async () => {
+    const signal = new AbortController().signal;
+    const lines = (...values: object[]) =>
+      client(
+        () =>
+          new Response(values.map((v) => `${JSON.stringify(v)}\n`).join(''), {
+            headers: { 'content-type': 'application/x-ndjson' },
+          }),
+        'token',
+      ).api;
+    let heard = 0;
+    const on = (): void => {
+      heard++;
+    };
+    const read = (...values: object[]) =>
+      lines(...values).aiExtract({ text: 'x', schema: {} }, signal, on);
+    await expect(
+      read({ type: 'working' }, { type: 'working' }, { type: 'result', text: '{}', data: 1 }),
+    ).resolves.toEqual({ text: '{}', data: 1 });
+    expect(heard).toBe(2);
+    await expect(
+      read({ type: 'error', code: 'AI_UNAVAILABLE', message: 'no' }),
+    ).rejects.toMatchObject({ code: 'AI_UNAVAILABLE' });
+    await expect(read({ type: 'working' })).rejects.toMatchObject({ code: 'OFFLINE' });
+    await expect(read({ nope: 1 })).rejects.toMatchObject({ code: 'AI_BAD_ANSWER' });
+  });
+
   it('sends speech to be written down', async () => {
     const { api, calls } = client(() => reply({ text: 'hi' }), 'token');
     await expect(api.aiTranscribe('AAAA', 'audio/webm')).resolves.toEqual({ text: 'hi' });

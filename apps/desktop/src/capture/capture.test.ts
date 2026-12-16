@@ -173,7 +173,7 @@ interface Rig {
   controller: CaptureController;
   calls: { op: string; args: unknown }[];
   sent: { text: string; image?: string }[];
-  answers: (() => Promise<unknown>)[];
+  answers: ((onWorking?: () => void) => Promise<unknown>)[];
   store: CaptureStore;
   top(): CardSection;
   signedIn: boolean;
@@ -197,12 +197,12 @@ function rig(entries: ReviewEntry[] = [], extra: Partial<CaptureDeps> = {}): Rig
     controller: undefined as never,
   };
   const api: Pick<ApiClient, 'aiExtract'> = {
-    aiExtract: async (body, signal) => {
+    aiExtract: async (body, signal, onWorking) => {
       r.sent.push(body);
       const next = r.answers.shift();
       if (next === undefined) return { data: { candidates: [] } } as never;
       return (await Promise.race([
-        next(),
+        next(onWorking),
         new Promise((_, reject) => {
           signal.addEventListener('abort', () => {
             reject(new ApiError(0, 'OFFLINE', 'aborted'));
@@ -359,6 +359,32 @@ describe('running a capture', () => {
     await r.controller.drain();
     expect(r.controller.view().sections.map((s) => s.state)).toEqual(['results']);
     expect((await r.controller.state(false)).queued).toHaveLength(0);
+  });
+
+  it('keeps waiting while the server says it is still reading, up to a limit', async () => {
+    const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+    const slow = rig([entry('A')], { timeoutMs: 150 });
+    slow.answers.push(async (onWorking) => {
+      for (let i = 0; i < 6; i++) {
+        await wait(50);
+        onWorking?.();
+      }
+      expect(slow.top().message).toContain('Still reading');
+      return { data: {} };
+    });
+    await slow.controller.submit(text);
+    expect(slow.top().state).toBe('results');
+    expect(slow.top().message).toBeUndefined();
+
+    const endless = rig([], { timeoutMs: 150, maxMs: 300 });
+    let tick: ReturnType<typeof setInterval> | undefined;
+    endless.answers.push((onWorking) => {
+      tick = setInterval(() => onWorking?.(), 30);
+      return new Promise(() => undefined);
+    });
+    await endless.controller.submit(text);
+    clearInterval(tick);
+    expect(endless.top().message).toBe('Reading took too long.');
   });
 
   it('gives up on a slow answer, and drops a cancelled one', async () => {

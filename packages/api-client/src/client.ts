@@ -122,6 +122,41 @@ const Relayed = z.object({
   body: z.string(),
 });
 
+const ExtractLine = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('working') }),
+  z.object({ type: z.literal('result'), text: z.string(), data: z.unknown().optional() }),
+  z.object({ type: z.literal('error'), code: z.string(), message: z.string() }),
+]);
+
+/** The answer at the end of a stream of JSON lines; `onWorking` hears the lines before it. */
+async function extractLines(
+  body: ReadableStream<Uint8Array>,
+  onWorking: () => void,
+): Promise<AiAnswer> {
+  const decoder = new TextDecoder();
+  let buffer = '';
+  try {
+    for await (const chunk of body as unknown as AsyncIterable<Uint8Array>) {
+      buffer += decoder.decode(chunk, { stream: true });
+      let end: number;
+      while ((end = buffer.indexOf('\n')) >= 0) {
+        const text = buffer.slice(0, end);
+        buffer = buffer.slice(end + 1);
+        const line = ExtractLine.parse(JSON.parse(text));
+        if (line.type === 'working') onWorking();
+        else if (line.type === 'error') throw new ApiError(503, line.code, line.message);
+        else return { text: line.text, data: line.data };
+      }
+    }
+  } catch (e) {
+    if (e instanceof ApiError) throw e;
+    if (e instanceof SyntaxError || e instanceof z.ZodError) {
+      throw new ApiError(502, 'AI_BAD_ANSWER', 'The server sent something unexpected.');
+    }
+  }
+  throw new ApiError(0, 'OFFLINE', 'The connection ended mid-answer.');
+}
+
 /** The `event:` / `data:` blocks of a server-sent event stream. */
 async function* serverEvents(
   body: ReadableStream<Uint8Array>,
@@ -166,8 +201,9 @@ export function createApiClient(options: ClientOptions) {
     body: unknown,
     signedIn: boolean,
     signal?: AbortSignal,
+    extra: Record<string, string> = {},
   ): Promise<Response> {
-    const headers: Record<string, string> = {};
+    const headers: Record<string, string> = { ...extra };
     if (body !== undefined) headers['content-type'] = 'application/json';
     if (signedIn) {
       const token = await options.token();
@@ -421,12 +457,30 @@ export function createApiClient(options: ClientOptions) {
       }
       return parsed.data;
     },
-    /** Reads text or an image into the given shape. */
+    /**
+     * Reads text or an image into the given shape. With `onWorking`, the server is asked to say
+     * so every few seconds while a slow model is still reading.
+     */
     aiExtract: async (
       body: { text: string; image?: string; schema: unknown },
       signal: AbortSignal,
+      onWorking?: () => void,
     ): Promise<AiAnswer> => {
-      const response = await request('POST', '/v1/ai/extract', body, true, signal);
+      const response = await request(
+        'POST',
+        '/v1/ai/extract',
+        body,
+        true,
+        signal,
+        onWorking === undefined ? {} : { accept: 'application/x-ndjson' },
+      );
+      if (
+        onWorking !== undefined &&
+        response.body !== null &&
+        response.headers.get('content-type')?.includes('application/x-ndjson') === true
+      ) {
+        return await extractLines(response.body, onWorking);
+      }
       const parsed = AiAnswer.safeParse(await response.json().catch(() => undefined));
       if (!parsed.success) {
         throw new ApiError(502, 'AI_BAD_ANSWER', 'The server sent something unexpected.');

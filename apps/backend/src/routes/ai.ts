@@ -12,13 +12,15 @@ import {
   type ChatRequest,
 } from '@kalends/ai';
 import { Hono, type Context } from 'hono';
-import { streamSSE } from 'hono/streaming';
+import { stream as streamBody, streamSSE } from 'hono/streaming';
 import { z } from 'zod';
 import type { Deps } from '../deps.js';
 import { ApiError, jsonBody, maxBody, type Env } from '../http.js';
 
 const MAX_CALLS_PER_TURN = 13;
 const TURN_TTL_MS = 10 * 60_000;
+/** How often a slow capture tells the app that it is still being read. */
+const WORKING_EVERY_MS = 10_000;
 
 const SYSTEM = {
   assistant: ASSISTANT_PROMPT,
@@ -69,7 +71,7 @@ const CompleteBody = z
   })
   .strict();
 
-export function aiRoutes(deps: Deps): Hono<Env> {
+export function aiRoutes(deps: Deps, workingEveryMs = WORKING_EVERY_MS): Hono<Env> {
   const { config, now, gateway, allUsersAiRequests } = deps;
   const app = new Hono<Env>();
   app.use('*', maxBody(6 * 1024 * 1024));
@@ -109,10 +111,15 @@ export function aiRoutes(deps: Deps): Hono<Env> {
     return new ApiError(503, 'AI_UNAVAILABLE', 'The AI provider could not be reached.');
   };
 
-  const complete = async (c: Context<Env>, bucket: string, request: ChatRequest) => {
+  const complete = async (
+    c: Context<Env>,
+    bucket: string,
+    request: ChatRequest,
+    signal: AbortSignal = c.req.raw.signal,
+  ) => {
     let text = '';
     try {
-      for await (const e of gateway.chat(request, c.req.raw.signal)) {
+      for await (const e of gateway.chat(request, signal)) {
         if (e.type === 'text') text += e.text;
         else if (e.type === 'usage') await meter(c, bucket, e.inputTokens, e.outputTokens);
       }
@@ -192,15 +199,39 @@ export function aiRoutes(deps: Deps): Hono<Env> {
       );
     }
     await charge(c, 'capture', config.AI_DAILY_CAPTURE);
-    return c.json(
-      await complete(c, 'capture', {
-        system: SYSTEM.extract,
-        messages: [{ role: 'user', content: b.text ?? 'Read the image.' }],
-        schema: b.schema,
-        ...(b.image === undefined ? {} : { image: b.image }),
-        maxOutputTokens: 4000,
-      }),
-    );
+    const request: ChatRequest = {
+      system: SYSTEM.extract,
+      messages: [{ role: 'user', content: b.text ?? 'Read the image.' }],
+      schema: b.schema,
+      ...(b.image === undefined ? {} : { image: b.image }),
+      maxOutputTokens: 4000,
+    };
+    // Older apps want one JSON answer. Newer ones ask for lines, so that a slow model can be
+    // told apart from a dead connection.
+    if (c.req.header('accept')?.includes('application/x-ndjson') !== true) {
+      return c.json(await complete(c, 'capture', request));
+    }
+    c.header('content-type', 'application/x-ndjson');
+    c.header('cache-control', 'no-cache');
+    return streamBody(c, async (stream) => {
+      const abort = new AbortController();
+      stream.onAbort(() => {
+        abort.abort();
+      });
+      const line = (value: object) => stream.write(`${JSON.stringify(value)}\n`);
+      const timer = setInterval(() => {
+        void line({ type: 'working' });
+      }, workingEveryMs);
+      try {
+        const answer = await complete(c, 'capture', request, abort.signal);
+        await line({ type: 'result', ...answer });
+      } catch (error) {
+        const { code, message } = error instanceof ApiError ? error : providerError(error);
+        await line({ type: 'error', code, message });
+      } finally {
+        clearInterval(timer);
+      }
+    });
   });
 
   app.post('/complete', async (c) => {

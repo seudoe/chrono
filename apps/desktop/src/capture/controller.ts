@@ -31,7 +31,10 @@ export interface CaptureDeps {
   /** The card shows this; no sections means no card. */
   onView(view: CardView): void;
   newId(): string;
+  /** How long to wait without hearing from the server. */
   timeoutMs?: number;
+  /** How long to wait in all, however often the server says it is still reading. */
+  maxMs?: number;
 }
 
 type Row = CardRow & { draft?: ReviewEntry['draft']; groupId?: string };
@@ -264,10 +267,21 @@ export class CaptureController {
     const abort = new AbortController();
     section.abort = abort;
     let late = false;
-    const timer = setTimeout(() => {
+    const giveUp = (): void => {
       late = true;
       abort.abort();
-    }, this.deps.timeoutMs ?? 60_000);
+    };
+    let timer = setTimeout(giveUp, this.deps.timeoutMs ?? 60_000);
+    const longest = setTimeout(giveUp, this.deps.maxMs ?? 300_000);
+    const stillWorking = (): void => {
+      if (abort.signal.aborted || !this.sections.includes(section)) return;
+      clearTimeout(timer);
+      timer = setTimeout(giveUp, this.deps.timeoutMs ?? 60_000);
+      const message = 'Still reading it. This one is taking longer than usual.';
+      if (section.message === message) return;
+      section.message = message;
+      this.changed();
+    };
     const context = this.deps.context();
     const local = Temporal.Instant.from(context.now).toZonedDateTimeISO(context.zone);
     const body = {
@@ -290,7 +304,7 @@ export class CaptureController {
       // One more try when the model answers with something that is not the shape asked for.
       for (let attempt = 0; attempt < 2 && result.kind === 'unreadable'; attempt++) {
         try {
-          const answer = await api.aiExtract(body, abort.signal);
+          const answer = await api.aiExtract(body, abort.signal, stillWorking);
           const reviewed = await this.deps.data('review', {
             data: answer.data,
             ...context,
@@ -303,6 +317,7 @@ export class CaptureController {
         }
       }
       if (!this.sections.includes(section)) return true;
+      delete section.message;
       this.show(section, result);
       return true;
     } catch (e) {
@@ -311,6 +326,7 @@ export class CaptureController {
       return false;
     } finally {
       clearTimeout(timer);
+      clearTimeout(longest);
       delete section.abort;
     }
   }
