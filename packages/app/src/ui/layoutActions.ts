@@ -99,10 +99,9 @@ export function chooseMove(viewId: string, choice: MoveChoice): void {
   change(applyChoice(state().layout, viewId, choice), viewId);
 }
 
-/** The panel’s X, the status bar button and Ctrl+J. */
+/** The panel’s X, the title bar button and Ctrl+J. An empty panel opens too, to drop tabs into. */
 export function togglePanel(): void {
-  const { panel, layout } = state();
-  if (layout.panel.length === 0 && panel.collapsed) return;
+  const { panel } = state();
   state().set({ panel: { ...panel, collapsed: !panel.collapsed } });
 }
 
