@@ -1,0 +1,75 @@
+# Builds the Windows installer and publishes it as a GitHub release.
+# Runs on a push to main only when workspaces.yaml says `BUILD: 1`, or from the Actions tab.
+# The release is named after the version in apps/desktop/package.json; bump that for a new one.
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      build: ${{ steps.decide.outputs.build }}
+      tag: ${{ steps.decide.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          version=$(node -p 'const v = require("./apps/desktop/package.json").version; v === "0.0.0" ? "0.1.0" : v')
+          tag="v$version"
+          build=false
+          if [ "$EVENT" = workflow_dispatch ] || grep -qE '^BUILD:[[:space:]]*1[[:space:]]*(#.*)?$' workspaces.yaml; then
+            if gh release view "$tag" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+              echo "::notice::$tag is already released. Bump the version in apps/desktop/package.json for a new one."
+            else
+              build=true
+            fi
+          else
+            echo "::notice::BUILD is not 1 in workspaces.yaml, so no installer is built."
+          fi
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+  windows:
+    needs: check
+    if: needs.check.outputs.build == 'true'
+    runs-on: windows-latest
+    env:
+      # The server the installed app talks to. A repository variable, not a secret.
+      KALENDS_SERVER: ${{ vars.KALENDS_PUBLIC_URL }}
+    steps:
+      - name: Check the server address is set
+        shell: bash
+        run: |
+          if [ -z "$KALENDS_SERVER" ]; then
+            echo "::error::Add a repository variable KALENDS_PUBLIC_URL (Settings > Secrets and variables > Actions > Variables), e.g. https://kalends.onrender.com"
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: npm install -g pnpm@12.26.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec turbo run build --filter=@kalends/desktop
+      - run: pnpm --filter @kalends/desktop run package
+      - name: Publish the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.check.outputs.tag }}
+        run: |
+          gh release create "$TAG" apps/desktop/release/*.exe \
+            --target "$GITHUB_SHA" --title "Kalends $TAG" --generate-notes
