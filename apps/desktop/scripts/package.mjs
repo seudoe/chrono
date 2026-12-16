@@ -2,6 +2,7 @@
  * Packages the built app with electron-builder (prompt 04 §13).
  *   pnpm package        installers for this OS
  *   pnpm package:dir    an unpacked app in release/ (fast; what the e2e check can launch)
+ *   pnpm package --copy-as-well   also copies the installers to the server's download page
  *
  * The server the app talks to first is the one address the server itself uses: KALENDS_PUBLIC_URL,
  * from the environment or from apps/backend/.env.local (or .env). Set it there once and the server,
@@ -13,7 +14,15 @@
  * runtime dependencies that are not bundled (libsql's native module and electron-updater).
  */
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { parseEnv } from 'node:util';
 import { fileURLToPath } from 'node:url';
@@ -21,6 +30,8 @@ import { fileURLToPath } from 'node:url';
 const here = fileURLToPath(new URL('..', import.meta.url));
 const stage = join(here, '.stage');
 const dirOnly = process.argv.includes('--dir');
+const copyAsWell = process.argv.includes('--copy-as-well');
+const startedAt = Date.now();
 const serverArg = process.argv.find((a) => a.startsWith('--server='))?.slice('--server='.length);
 /** KALENDS_PUBLIC_URL as the server would read it: the environment first, then its env files. */
 function publicUrlFromServerSettings() {
@@ -97,3 +108,19 @@ run(
   stage,
 );
 rmSync(stage, { recursive: true, force: true });
+
+if (copyAsWell && !dirOnly) {
+  const releases = join(here, '..', 'backend', 'data', 'releases');
+  mkdirSync(releases, { recursive: true });
+  // Only what this run wrote, so an old installer left in release/ is not published again.
+  const built = readdirSync(join(here, 'release')).filter(
+    (name) =>
+      /\.(exe|dmg|AppImage|deb)$/.test(name) &&
+      statSync(join(here, 'release', name)).mtimeMs >= startedAt,
+  );
+  if (built.length === 0) throw new Error('No new installer was found in release/ to copy.');
+  for (const name of built) {
+    cpSync(join(here, 'release', name), join(releases, name));
+    process.stdout.write(`Copied ${name} to ${releases}\n`);
+  }
+}
