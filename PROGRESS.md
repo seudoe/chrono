@@ -1449,3 +1449,24 @@ pages and calendar address, dashboards, and removing the test admin and `/store`
 - One npm package for extension authors, `packages/kalends` (bundles cli, scaffolder, sdk, test tools, lint rules): `npm install kalends`, then `npx kalends create-extension | dev | test | build | package`. `kalends test` runs unit tests only unless `--driver`/`--ui` is given. Checked from a packed tarball with all four templates and with JavaScript. Left: publish it to npm; driver tests against the installed app timed out on launch (updater error), not looked into.
 - Published `kalends` 0.1.1 to npm; the Codeforces extension now builds and tests on it. Left: `ItemId` is typed as `never` in the published types (conflicting brands in core), worked around in the Codeforces test.
 - Render deploy: `render.yaml`; the download page serves installers from the newest GitHub release (`KALENDS_RELEASES_REPO`); `.github/workflows/release.yml` builds and releases the Windows installer on push when `workspaces.yaml` has `BUILD: 1`. Build steps checked in a fresh copy; neither Render nor the Action has run yet.
+
+## Locked and provided events (2026-12-17)
+
+**Idea.** An extension can keep some of its events from being edited by accident (a Codeforces
+round dragged to the wrong hour), and can show a public list (holidays) without storing it on our
+server.
+
+**Built.**
+
+- `locked: true` per event, behind the `items.lock` capability. Enforced in the one write path
+  (`core/ops/lock.ts` + host pipeline), so drag, the editor, rename and the assistant all obey it.
+  Colour, reminders, folder, done and delete stay the user's. Uninstall unlocks.
+- Provided events: `api.provided.set(collection, events)`, behind `items.provide`. Kept in the
+  device database, left out of sync, removed on uninstall. Stable ids keep a deleted event deleted.
+- App: dialog with "Make a copy" (personal copy + original to the trash, one undo step), provider
+  line with an Official badge for store-signed first-party packages, "last updated", and "Copy its
+  events to my calendar" on the extension page.
+- SDK, `kalends` 0.2.0, and the guide `docs/dev/locked-and-provided.md`.
+
+**Left.** Publish `kalends` 0.2.0; move the Codeforces extension over (after review). Clients older
+than this reject an item that has `locked`, so update them before an extension starts using it.
