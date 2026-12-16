@@ -66,6 +66,7 @@ export interface ManagerDeps {
 
 interface Pending {
   readonly pkg: Package;
+  readonly fromStore: boolean;
   readonly at: number;
   readonly dto: PendingInstallDto;
 }
@@ -164,7 +165,14 @@ export class ExtensionManager {
 
   /** Validates a package that the main process read (dialog or drop) and parks it for consent. */
   async stage(
-    source: { kind: 'zip'; data: Buffer } | { kind: 'folder'; path: string },
+    source:
+      | {
+          kind: 'zip';
+          data: Buffer;
+          /** The caller checked the store's signature on these bytes. */
+          fromStore?: boolean;
+        }
+      | { kind: 'folder'; path: string },
   ): Promise<Result<PendingInstallDto>> {
     const dev = source.kind === 'folder';
     const opts = { dev, appVersion: this.deps.appVersion };
@@ -208,7 +216,8 @@ export class ExtensionManager {
         esc === null ? null : { capabilities: esc.newCapabilities, origins: esc.newOrigins },
       warnings: pkg.warnings.map((w) => w.message),
     };
-    this.pending.set(token, { pkg, at: this.deps.clock(), dto });
+    const fromStore = source.kind === 'zip' && source.fromStore === true;
+    this.pending.set(token, { pkg, fromStore, at: this.deps.clock(), dto });
     return ok(dto);
   }
 
@@ -239,7 +248,7 @@ export class ExtensionManager {
       id: m.id,
       version: m.version,
       dev: p.pkg.source === 'folder',
-      source: p.pkg.source,
+      source: p.fromStore ? 'store' : p.pkg.source,
       sha256: p.pkg.sha256,
       approved: [...approval.capabilities],
       manageOwnItems: approval.manageOwnItems,
@@ -296,7 +305,7 @@ export class ExtensionManager {
    * required permission or a website the old version did not name. New optional ones stay off.
    */
   async update(data: Buffer, keepDisabled: boolean): Promise<Result<'updated' | 'needs-consent'>> {
-    const staged = await this.stage({ kind: 'zip', data });
+    const staged = await this.stage({ kind: 'zip', data, fromStore: true });
     if (!staged.ok) return staged;
     const { token, id } = staged.value;
     const pkg = this.pending.get(token)?.pkg;

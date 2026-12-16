@@ -284,3 +284,84 @@ describe('provided events', () => {
     expect(all()).toEqual([]);
   });
 });
+
+describe('making a copy', () => {
+  const provide = () =>
+    call('provided.set', {
+      collection: 'holidays',
+      events: [
+        { id: 'a', title: 'A', temporal: when(10) },
+        { id: 'b', title: 'B', temporal: when(12) },
+      ],
+    });
+
+  it('gives an editable personal event and puts the original in the Trash, undoably', () => {
+    provide();
+    const original = all()[0]?.id ?? '';
+    const [id = ''] = value(svc.itemsCopy({ ids: [original] })).ids;
+    const copy = value(svc.itemsGet({ id }));
+    expect(copy.item).toMatchObject({ title: 'A', syncMode: 'none', source: { kind: 'personal' } });
+    expect(copy.item.locked).toBeUndefined();
+    expect(copy.provider).toBeNull();
+    expect(code(svc.itemsUpdate({ id, changes: { temporal: when(15) } }))).toBe('OK');
+    expect(value(svc.itemsGet({ id: original })).item.deletedAt).toBeDefined();
+    provide();
+    expect(value(svc.itemsGet({ id: original })).item.deletedAt).toBeDefined();
+  });
+
+  it('copies everything an extension provides in one go', () => {
+    provide();
+    expect(value(svc.itemsCopy({ extensionId: EXT })).ids).toHaveLength(2);
+    expect(value(svc.itemsCopy({ extensionId: EXT })).ids).toEqual([]);
+  });
+
+  it('is one step to undo', () => {
+    provide();
+    const original = all()[0]?.id ?? '';
+    svc.itemsCopy({ ids: [original] });
+    expect(svc.opsUndo({}).ok).toBe(true);
+    expect(value(svc.itemsGet({ id: original })).item.deletedAt).toBeUndefined();
+  });
+});
+
+describe('who provides an event', () => {
+  const provider = (id: string, source: string) => {
+    svc.db.run('UPDATE installations SET manifest = ?, source = ? WHERE id = ?', [
+      JSON.stringify({ displayName: 'Contests' }),
+      source,
+      EXT,
+    ]);
+    return value(svc.itemsGet({ id })).provider;
+  };
+
+  it('names the extension and says when it last delivered', () => {
+    call('provided.set', {
+      collection: 'h',
+      events: [{ id: 'a', title: 'A', temporal: when(10) }],
+    });
+    expect(provider(all()[0]?.id ?? '', 'zip')).toEqual({
+      extensionId: EXT,
+      name: 'Contests',
+      publisher: 'acme',
+      official: false,
+      provided: true,
+      updatedAt: expect.any(String) as string,
+    });
+  });
+
+  it('calls only a store-signed package from us official', () => {
+    svc.db.run("UPDATE installations SET id = 'kalends.holidays' WHERE id = ?", [EXT]);
+    svc.ext.call('kalends.holidays', 'provided.set', {
+      collection: 'h',
+      events: [{ id: 'a', title: 'A', temporal: when(10) }],
+    });
+    const id = String(svc.db.get('SELECT id FROM items LIMIT 1')?.id);
+    const as = (source: string) => {
+      svc.db.run('UPDATE installations SET source = ?', [source]);
+      return value(svc.itemsGet({ id })).provider?.official;
+    };
+    expect(as('zip')).toBe(false);
+    expect(as('folder')).toBe(false);
+    expect(as('store')).toBe(true);
+  });
+});

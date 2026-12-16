@@ -48,6 +48,7 @@ import {
   type UserId,
 } from '@kalends/core';
 import { DEFAULT_LIMITS } from '@kalends/host/config';
+import { providerOf } from './provider.js';
 import { SyncData } from './syncData.js';
 import { ExtData } from '@kalends/host/extData';
 import type { IpcError, IpcResult } from '../ipc/define.js';
@@ -409,6 +410,7 @@ export class DataService {
     const tree = treeOf(listDirectories(this.db, true));
     return ok({
       item,
+      provider: providerOf(this.db, item),
       alerts,
       exceptions,
       directoryPath: item.directoryId === null ? null : pathOf(tree, item.directoryId),
@@ -582,6 +584,55 @@ export class DataService {
     if (op === undefined) return ok({ ok: true });
     const r = this.apply([op]);
     return r.ok ? ok({ ok: true }) : this.fail(r.error);
+  }
+
+  itemsCopy(p: { ids: string[] } | { extensionId: string }): IpcResult<{ ids: string[] }> {
+    const ids =
+      'ids' in p
+        ? p.ids
+        : this.db
+            .all('SELECT id FROM items WHERE deleted_at IS NULL AND source_extension_id = ?', [
+              p.extensionId,
+            ])
+            .map((r) => String(r.id))
+            .filter((id) => getItem(this.db, id)?.locked === true);
+    const b = new OpBuilder(this.ctx());
+    const ops: Operation[] = [];
+    const made: string[] = [];
+    for (const id of ids) {
+      const it = getItem(this.db, id);
+      if (it === undefined || it.deletedAt !== undefined) {
+        return this.fail(domainError('NOT_FOUND', 'The item does not exist.'));
+      }
+      const {
+        id: _id,
+        ownerScope: _owner,
+        createdBy: _by,
+        source: _source,
+        managedBy: _manager,
+        syncMode: _mode,
+        metadata: _metadata,
+        revision: _revision,
+        createdAt: _created,
+        updatedAt: _updated,
+        ...fields
+      } = it;
+      const copy = this.newItem(fields, { kind: 'personal' });
+      ops.push(b.createItem(copy));
+      for (const e of exceptionsFor(this.db, [id]).get(it.id) ?? []) {
+        ops.push(b.upsertException(null, { ...e, seriesId: copy.id, revision: 0 }));
+      }
+      for (const r of this.db.all('SELECT json FROM alerts WHERE item_id = ?', [id])) {
+        const a = JSON.parse(String(r.json)) as Alert;
+        if (a.source !== 'user') continue;
+        ops.push(b.upsertAlert(null, { ...a, id: newAlertId(this.ids), itemId: copy.id }));
+      }
+      ops.push(b.deleteItem(it));
+      made.push(copy.id);
+    }
+    if (ops.length === 0) return ok({ ids: [] });
+    const r = this.apply(ops);
+    return r.ok ? ok({ ids: made }) : this.fail(r.error);
   }
 
   itemsMove(p: { ids: string[]; directoryId: string | null }): IpcResult<{ moved: number }> {

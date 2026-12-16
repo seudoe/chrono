@@ -108,7 +108,11 @@ export class ExtensionStore {
     const detail = await api.marketDetail(id);
     const data = await this.download(api, id, detail);
     if (!data.ok) return data;
-    const pending = await this.deps.manager.stage({ kind: 'zip', data: data.value });
+    const pending = await this.deps.manager.stage({
+      kind: 'zip',
+      data: data.value,
+      fromStore: true,
+    });
     if (!pending.ok) return pending;
     if (pending.value.id !== id || pending.value.version !== detail.version) {
       this.deps.manager.cancel(pending.value.token);

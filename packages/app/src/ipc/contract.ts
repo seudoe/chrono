@@ -68,7 +68,21 @@ export interface WindowEntryDto {
   };
 }
 
+/** The extension behind a locked or provided item. */
+export interface ItemProvider {
+  readonly extensionId: string;
+  readonly name: string;
+  readonly publisher: string;
+  /** Ours, installed from the store. */
+  readonly official: boolean;
+  /** Kept on this device only, and gone when the extension is. */
+  readonly provided: boolean;
+  /** When the extension last delivered its events. Provided items only. */
+  readonly updatedAt: string | null;
+}
+
 export interface ItemDetail {
+  readonly provider: ItemProvider | null;
   readonly item: Item;
   readonly alerts: Alert[];
   readonly exceptions: RecurrenceException[];
@@ -498,6 +512,18 @@ export const contract = {
         expectedRevision: z.number().int().optional(),
       }),
       result: entity<Item>(),
+      errors: STD,
+    }),
+    /**
+     * Makes personal, editable copies and moves the originals to the Trash, as one undoable step.
+     * Give the items, or an extension to copy all of its locked and provided events.
+     */
+    copy: method({
+      params: z.union([
+        z.object({ ids: z.array(id).min(1).max(5000) }).strict(),
+        z.object({ extensionId: z.string().min(1).max(256) }).strict(),
+      ]),
+      result: z.object({ ids: z.array(z.string()) }),
       errors: STD,
     }),
     move: method({
