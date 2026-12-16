@@ -69,6 +69,18 @@ describe('the website', () => {
     }
   });
 
+  it('has terms and a privacy policy, linked to each other', async () => {
+    const { app } = site();
+    for (const [path, other] of [
+      ['/terms', '/privacy'],
+      ['/privacy', '/terms'],
+    ] as const) {
+      const res = await app.request(path);
+      expect(res.status, path).toBe(200);
+      expect(await res.text(), path).toContain(`href="${other}"`);
+    }
+  });
+
   it('renders every document, and links between them', async () => {
     const { app } = site();
     expect((await app.request('/dev/docs')).headers.get('location')).toBe(

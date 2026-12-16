@@ -1450,3 +1450,17 @@ html[data-side='admin'] {
 .stat strong {
   color: var(--text);
 }
+
+/* Terms and privacy */
+.legal {
+  max-width: 46rem;
+  padding-block: 3rem 4rem;
+}
+.auth-legal {
+  margin-top: 1.5rem;
+  font-size: 0.8125rem;
+}
+.auth-legal a {
+  color: inherit;
+  text-decoration: underline;
+}

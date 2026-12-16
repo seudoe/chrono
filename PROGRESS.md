@@ -1424,3 +1424,11 @@ pages and calendar address, dashboards, and removing the test admin and `/store`
 - Under full parallel load the desktop and web tests timed out once each; with `--concurrency=3` all 29 tasks pass, and each package passes alone.
 
 **Left:** `check:published` fails in its throwaway consumer project (missing `@types/node`, and `@kalends/host/fixtures` not found); `check:template` points at a script that does not exist. Neither is part of `pnpm run ci`, and I did not check whether they failed before. Existing local data (the server's database file, the desktop profile folder) must be moved by hand.
+
+## Terms and privacy pages
+
+**Built:** `/terms` and `/privacy` (`apps/backend/src/site/legal.ts`), linked from both sides' footers and from a line on the login and register pages. The privacy text describes what the server actually does (sync is not end-to-end encrypted, AI requests go to Groq and Gemini) and includes the Google user data statement.
+
+**Errors and fixes:** the in-process Postgres in `storage/db.test.ts` sometimes needs more than 10 s to start under load; its hooks now allow 120 s.
+
+**Left:** both pages say to contact "the person who runs this server"; a real contact address is needed before a public launch. The text has not been reviewed by a lawyer.

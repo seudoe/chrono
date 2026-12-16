@@ -8,6 +8,7 @@ import { Readable } from 'node:stream';
 import type { Env } from '../http.js';
 import { docPage } from './docs.js';
 import { SITE_POLICY, type Part } from './layout.js';
+import { privacyPage, termsPage } from './legal.js';
 import { downloadPage, listReleases } from './releases.js';
 
 export interface SiteDirs {
@@ -68,6 +69,8 @@ export function siteRoutes(dirs: SiteDirs): Hono<Env> {
     });
 
   app.get('/', (c) => c.redirect('/user', 302));
+  app.get('/terms', (c) => page(c, termsPage()));
+  app.get('/privacy', (c) => page(c, privacyPage()));
   app.get('/download', (c) => page(c, downloadPage(listReleases(dirs.releases))));
   app.get('/download/:name', (c) => {
     // Only a name that is in the folder's own list is ever opened.

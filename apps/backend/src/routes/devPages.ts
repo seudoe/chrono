@@ -74,6 +74,10 @@ export const authPage = (
             <div class="auth-box">
               <h1>${title}</h1>
               ${content}
+              <p class="meta auth-legal">
+                By continuing you agree to the <a href="/terms">terms</a> and the
+                <a href="/privacy">privacy policy</a>.
+              </p>
             </div>
           </main>
         </div>
