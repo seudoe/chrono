@@ -77,6 +77,33 @@ afterEach(async () => {
 });
 
 describe('the mock host', () => {
+  it('holds provided events, and refuses them without the permission', async () => {
+    const withIt = {
+      ...manifest,
+      capabilities: {
+        ...manifest.capabilities,
+        required: [...manifest.capabilities.required, 'items.provide'],
+      },
+    };
+    const { host, ctx } = await make({ manifest: withIt });
+    const diwali = {
+      id: 'diwali-2027',
+      title: 'Diwali',
+      temporal: { shape: 'moment' as const, at: '2027-10-29T00:00:00Z', zone: 'UTC' },
+    };
+    await expect(ctx.api.provided.set('holidays', [diwali])).resolves.toMatchObject({ added: 1 });
+    await expect(ctx.api.provided.set('holidays', [])).resolves.toMatchObject({
+      keptPrevious: true,
+    });
+    expect(host.items.list({ directory: 'Contests' })).toMatchObject([
+      { title: 'Diwali', locked: true, syncMode: 'subscription' },
+    ]);
+    await host.revoke('items.provide');
+    await expect(ctx.api.provided.set('holidays', [diwali])).rejects.toMatchObject({
+      code: 'CAPABILITY_MISSING',
+    });
+  });
+
   it('runs a command against the real rules', async () => {
     const { host } = await make();
     await host.commands.execute('acme.contests.sync');
