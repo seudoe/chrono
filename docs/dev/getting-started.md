@@ -21,10 +21,6 @@ npx kalends package            # make the .chx file to upload
 The first two commands are run once, when you start a new extension. The rest are what you use
 every day.
 
-> `kalends` is not on npm yet. Until it is, pack it from a copy of the repository
-> (`pnpm install`, `pnpm build`, then `pnpm pack` in `packages/kalends`) and install that file
-> instead: `npm install path/to/kalends-0.1.0.tgz`. Every other step is the same.
-
 ## 1. Install
 
 ```sh

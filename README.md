@@ -438,13 +438,11 @@ client ID: see [its README](extensions/github/README.md).
 
 Extension authors install one package, `kalends` (`packages/kalends`). It bundles the command line,
 the scaffolder, the SDK, the test tools and the lint rules, so it is the only one that goes on npm.
-It is not published yet; to try it from this repository:
+It is [on npm](https://www.npmjs.com/package/kalends):
 
 ```sh
-pnpm build
-(cd packages/kalends && pnpm pack)
-mkdir ../my-extension && cd ../my-extension
-npm install ../kalends/packages/kalends/kalends-0.1.0.tgz
+mkdir my-extension && cd my-extension
+npm install kalends
 npx kalends create-extension
 npx kalends dev
 ```
