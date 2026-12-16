@@ -32,7 +32,7 @@ const title = (name: string): string =>
 const typed = (ts: boolean, annotation: string): string => (ts ? annotation : '');
 
 /** The version of the `kalends` package that new projects ask for. */
-export const KALENDS_RANGE = '^0.1.0';
+export const KALENDS_RANGE = '^0.2.0';
 
 function manifestFor(p: Project): Record<string, unknown> {
   const id = `${p.publisher}.${p.name}`;

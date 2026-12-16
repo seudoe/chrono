@@ -1,6 +1,6 @@
 {
   "name": "kalends",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Make extensions for the Kalends calendar: create, run, test, build and package them.",
   "type": "module",
   "license": "MIT",
