@@ -58,12 +58,50 @@ export interface ItemInput extends EditableFields {
   externalId?: string;
   /** Ask to be the manager of this item (needs the user's agreement). */
   managed?: boolean;
+  /**
+   * The person cannot change this item's title, time, description, location, link or repeat
+   * rule; only your extension can. They can still delete it, colour it, set reminders, mark it
+   * done, or make a copy. Needs `items.lock`.
+   */
+  locked?: boolean;
 }
 
 /** A partial update. `null` clears an optional field. */
 export type ItemPatch = {
   [K in keyof EditableFields]?: EditableFields[K] | null;
-} & { title?: string; temporal?: Temporal };
+} & {
+  title?: string;
+  temporal?: Temporal;
+  /** `true` locks the item (needs `items.lock`), `false` hands it back to the person. */
+  locked?: boolean;
+};
+
+/** One event in a set you hand to `api.provided.set`. */
+export interface ProvidedEvent {
+  /** Your id for this event. Keep it the same from run to run, for example `diwali-2027`. */
+  id: string;
+  title: string;
+  temporal: Temporal;
+  description?: string;
+  location?: string;
+  url?: string;
+  recurrence?: Recurrence;
+  semanticType?: SemanticType;
+  /** Default `free`. */
+  availability?: Availability;
+  tags?: string[];
+  /** Used when the event first appears. After that the colour is the person's. */
+  color?: string;
+}
+
+export interface ProvidedResult {
+  added: number;
+  updated: number;
+  removed: number;
+  unchanged: number;
+  /** You sent an empty list where there were events, so the previous ones were kept. */
+  keptPrevious: boolean;
+}
 
 export interface BasicItem {
   id: string;
@@ -84,6 +122,8 @@ export interface FullItem extends BasicItem {
   tags: string[];
   color?: string;
   managedBy: string | null;
+  /** Present when only the extension that made the item may change its time and details. */
+  locked?: true;
   metadata: Record<string, { visibility: 'private' | 'public'; data: Record<string, unknown> }>;
   revision: number;
   createdAt: Instant;

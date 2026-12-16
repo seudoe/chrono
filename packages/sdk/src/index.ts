@@ -29,6 +29,8 @@ export type {
   PlainDate,
   Priority,
   ProjectedItem,
+  ProvidedEvent,
+  ProvidedResult,
   QueryOptions,
   Recurrence,
   SemanticType,

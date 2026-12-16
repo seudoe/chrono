@@ -12,6 +12,8 @@ import type {
   ItemInput,
   ItemPatch,
   ProjectedItem,
+  ProvidedEvent,
+  ProvidedResult,
   QueryOptions,
   Session,
   Temporal,
@@ -255,6 +257,36 @@ export function createApi(call: Call, events: Events, handlers: Handlers) {
         ),
       /** A hint that something changed: read it with `changesSince`. */
       onDidChange: events.items.event,
+    },
+    provided: {
+      /**
+       * Makes `collection` contain exactly these events: new ones appear, changed ones update,
+       * missing ones disappear. They stay on the person's device, only you can edit them, and
+       * they go when your extension is uninstalled. Requires `items.provide`.
+       *
+       * Send the whole set each time (up to 2000 events, 1 MB). If your fetch failed, don't call
+       * this and the previous events stay. An empty list is ignored unless you pass `allowEmpty`.
+       */
+      set: async (
+        collection: string,
+        events: readonly ProvidedEvent[],
+        options: { allowEmpty?: boolean } = {},
+      ): Promise<ProvidedResult> => {
+        const given: unknown = events;
+        if (!Array.isArray(given)) {
+          throw new KalendsError('VALIDATION_FAILED', "provided.set: 'events' must be an array.");
+        }
+        for (const e of events) {
+          needs('provided.set', e);
+          if (typeof e.id !== 'string' || e.id === '') {
+            throw new KalendsError(
+              'VALIDATION_FAILED',
+              "provided.set: every event needs an 'id' that stays the same between runs.",
+            );
+          }
+        }
+        return run<ProvidedResult>('provided.set', { collection, events, ...options });
+      },
     },
     occurrences: {
       /** Repeating items expanded inside a window of at most a year. */

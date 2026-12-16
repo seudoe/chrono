@@ -38,6 +38,7 @@ const everything = (api: KalendsApi): unknown[] => [
   api.items.restore(['i']),
   api.items.move(['i'], null),
   api.items.changesSince(0),
+  api.provided.set('holidays', [{ id: 'e', title: 'x', temporal: input.temporal }]),
   api.occurrences.query({ start: AT, end: LATER }),
   api.recurrence.skipOccurrence('s', AT),
   api.recurrence.overrideOccurrence('s', AT, { title: 'moved' }),
