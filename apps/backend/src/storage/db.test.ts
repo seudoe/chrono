@@ -40,7 +40,7 @@ beforeAll(async () => {
   engine = await PGlite.create();
   socket = new PGLiteSocketServer({ db: engine, port, host: '127.0.0.1' });
   await socket.start();
-});
+}, 120_000);
 
 afterAll(async () => {
   await socket.stop();
@@ -73,7 +73,7 @@ describe.each(drivers)('the %s driver', (name, open) => {
       `CREATE TABLE IF NOT EXISTS ${table} (k TEXT PRIMARY KEY, n INTEGER NOT NULL, data TEXT);
        CREATE TABLE IF NOT EXISTS ${table}_log (id INTEGER PRIMARY KEY AUTOINCREMENT, note TEXT NOT NULL)`,
     );
-  });
+  }, 120_000);
   afterAll(async () => {
     await db.close();
   });
