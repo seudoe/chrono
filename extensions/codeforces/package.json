@@ -16,7 +16,7 @@
     "clean": "node ../../tools/scripts/rm.mjs dist coverage .turbo"
   },
   "dependencies": {
-    "kalends": "^0.1.1"
+    "kalends": "^0.2.0"
   },
   "devDependencies": {
     "@kalends/config": "workspace:*",

@@ -2,8 +2,8 @@
   "manifestVersion": 1,
   "id": "usen.codeforces",
   "displayName": "Codeforces contests",
-  "version": "1.1.1",
-  "description": "Upcoming Codeforces contests, with reminders.",
+  "version": "1.2.0",
+  "description": "Upcoming Codeforces contests on your calendar.",
   "icon": "assets/icon.png",
   "license": "UNLICENSED",
   "engines": {
@@ -18,10 +18,8 @@
       "network",
       "storage",
       "items.read.full",
-      "items.create",
-      "items.update",
+      "items.provide",
       "items.delete",
-      "alerts.manage",
       "scheduler.background"
     ]
   },
@@ -99,13 +97,6 @@
           "type": "boolean",
           "title": "Other contests (global, sponsored, ICPC mirrors)",
           "default": true
-        },
-        "reminderMinutes": {
-          "type": "integer",
-          "title": "Remind me this many minutes before (0 for none)",
-          "default": 30,
-          "minimum": 0,
-          "maximum": 1440
         }
       }
     }

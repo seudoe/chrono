@@ -742,8 +742,8 @@ importers:
   extensions/codeforces:
     dependencies:
       kalends:
-        specifier: ^0.1.1
-        version: 0.1.1(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(playwright@1.65.2)
+        specifier: ^0.2.0
+        version: 0.2.0(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(playwright@1.65.2)
     devDependencies:
       '@kalends/config':
         specifier: workspace:*
@@ -4810,8 +4810,8 @@ packages:
     resolution: {integrity: sha512-ZZow9HBI5O6EPgSJLUb8n2NKgmVWTwCvHGwFuJlMjvLFqlGG6pjirPhtdsseaLZjSibD8eegzmYpUZwoIlj2cQ==}
     engines: {node: '>=4.0'}
 
-  kalends@0.1.1:
-    resolution: {integrity: sha512-2ZimWxA2RKFVdt6zOT3Q2fEb0dPHZvYYzRLBc3YGELQ1ALfyeVElDEYDdSptijP+vU6OHv938Hs8hwZL8mde3Q==}
+  kalends@0.2.0:
+    resolution: {integrity: sha512-5DcqvOO5BhWTvOgo0xC5I88AWQtHNO8dxv0k4kcI2qUXt5vxxySKz8yi/R1jF1LziPj518jlHAXgO2tYMRqjJQ==}
     engines: {node: '>=22'}
     hasBin: true
     peerDependencies:
@@ -9530,7 +9530,7 @@ snapshots:
       object.assign: 4.1.7
       object.values: 1.2.1
 
-  kalends@0.1.1(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(playwright@1.65.2):
+  kalends@0.2.0(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(playwright@1.65.2):
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
       acorn: 8.19.0
