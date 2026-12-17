@@ -13,7 +13,8 @@ for (const file of ['.env.local', '.env']) {
   if (existsSync(file)) process.loadEnvFile(file);
 }
 
-const config = loadConfig(process.env);
+// The download page offers this repository's newest release; set the variable empty to turn that off.
+const config = loadConfig({ KALENDS_RELEASES_REPO: 'seudoe/kalends', ...process.env });
 // The web app's build output, found from where this file was built.
 const webDir = fileURLToPath(new URL('../../web/dist', import.meta.url));
 const hasWeb = existsSync(`${webDir}/index.html`);
