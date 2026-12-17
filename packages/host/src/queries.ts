@@ -21,6 +21,8 @@ import type { Db, SqlValue } from './db.js';
 import { parseDirectory, parseItem } from './store.js';
 
 export interface WindowQuery {
+  /** Leave out what the person unchecked. */
+  readonly visibleOnly?: boolean | undefined;
   readonly start: Instant;
   readonly end: Instant;
   readonly viewerZone: IanaZone;
@@ -168,10 +170,10 @@ export function queryWindow(db: Db, q: WindowQuery, nowIso: Instant): WindowResu
   }
 
   // 4. filter
-  let out = entries;
+  let out = q.visibleOnly === true ? entries.filter((e) => e.item.hidden !== true) : entries;
   if (q.query !== undefined && q.query.trim() !== '') {
     const spec = specFor(q.query, q.viewerZone, nowIso, dirs, q.weekStart ?? 1);
-    if (spec !== null) out = entries.filter((e) => evaluate(e.item, spec, {}));
+    if (spec !== null) out = out.filter((e) => evaluate(e.item, spec, {}));
   }
   out.sort(
     (a, b) =>

@@ -27,6 +27,7 @@ export const PATCHABLE_ITEM_FIELDS = [
   'managedBy',
   'syncMode',
   'locked',
+  'hidden',
   'source',
   'metadata',
 ] as const;

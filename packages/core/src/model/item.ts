@@ -239,6 +239,13 @@ export const ItemSchema = z
     syncMode: z.enum(SYNC_MODES),
     /** Only the extension that made the item may change what it is and when (see `ops/lock.ts`). */
     locked: z.literal(true).optional(),
+    /** Unchecked by the person: listed in its directory, left off the calendar, no reminders. */
+    hidden: z.literal(true).optional(),
+    /** The extension's event this one was copied from, to edit. The title outlives the original. */
+    copyOf: z
+      .object({ id: ItemIdSchema, title: lineText(1, limits.titleMaxLength) })
+      .strict()
+      .optional(),
     metadata: MetadataSchema,
     revision: z.number().int().min(0),
     createdAt: InstantSchema,
