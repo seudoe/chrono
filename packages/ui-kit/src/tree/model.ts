@@ -27,6 +27,8 @@ export interface TreeItemState {
   readonly pendingSync?: boolean | undefined;
   readonly failedSave?: boolean | undefined;
   readonly managedBy?: string | undefined;
+  /** Logo of the extension named by `managedBy`, as an image address. */
+  readonly logo?: string | undefined;
   readonly isReadOnly?: boolean | undefined;
 }
 
@@ -43,6 +45,8 @@ export interface TreeItem extends TreeItemState {
   readonly missed?: boolean | undefined;
   /** Over and not repeating: drawn greyed. */
   readonly past?: boolean | undefined;
+  /** Whether the item is drawn on the calendar. Given, the row has a checkbox. */
+  readonly visible?: boolean | undefined;
 }
 
 export type TreeNode = TreeDirectory | TreeItem;

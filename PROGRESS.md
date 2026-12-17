@@ -1468,5 +1468,10 @@ server.
   events to my calendar" on the extension page.
 - SDK, `kalends` 0.2.0, and the guide `docs/dev/locked-and-provided.md`.
 
+**Changed after review (2026-12-18).** Copying no longer trashes the original: every event has a
+checkbox in Directories (`hidden` on the item; off the calendar, no reminders, not counted), the
+original is unchecked and the copy says "Copy of …" (`copyOf`). Events an extension made carry its
+logo, or a puzzle piece when it has none.
+
 **Left.** Publish `kalends` 0.2.0; move the Codeforces extension over (after review). Clients older
 than this reject an item that has `locked`, so update them before an extension starts using it.

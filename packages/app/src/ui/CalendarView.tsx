@@ -18,6 +18,7 @@ import { t } from './i18n.js';
 import { NameDialog } from './NameDialog.js';
 import { attempt, notify } from './actions.js';
 import { parseEntryId, toEntries } from './entries.js';
+import { useExtensionLogos } from './extensionLogos.js';
 import { useDirectories, useWindow } from './queries.js';
 import { useUi } from './store.js';
 import { requestNewItem } from './newItem.js';
@@ -83,10 +84,15 @@ export function CalendarView({ viewer }: { readonly viewer: Viewer }): ReactNode
       ),
     [result.data],
   );
+  const logos = useExtensionLogos(
+    (result.data?.entries ?? []).map((e) => e.item.source.extensionId),
+  );
   const entries = useMemo(
     () =>
-      result.data === undefined ? [] : toEntries(result.data.entries, dirs ?? [], viewer.zone),
-    [result.data, dirs, viewer.zone],
+      result.data === undefined
+        ? []
+        : toEntries(result.data.entries, dirs ?? [], viewer.zone, logos),
+    [result.data, dirs, viewer.zone, logos],
   );
 
   const open = useCallback(

@@ -68,6 +68,8 @@ export interface TreeProps {
   /** Individually checked directory ids (visibility, G-Q9). */
   readonly checked: ReadonlySet<string>;
   readonly onCheckedChange: (next: ReadonlySet<string>) => void;
+  /** An item's own checkbox was toggled (rows with `visible` set). */
+  readonly onItemVisibleChange?: ((id: string, visible: boolean) => void) | undefined;
   /** Enter or double-click on a row (open an item, reveal a directory). */
   readonly onAction?: ((id: string) => void) | undefined;
   /**
@@ -130,6 +132,7 @@ export function Tree({
   onSelectionChange,
   checked,
   onCheckedChange,
+  onItemVisibleChange,
   onAction,
   onRename,
   creating,
@@ -296,7 +299,10 @@ export function Tree({
   };
 
   const toggleVisible = (row: TreeRow): void => {
-    if (row.node.kind !== 'directory') return;
+    if (row.node.kind !== 'directory') {
+      if (row.node.visible !== undefined) onItemVisibleChange?.(row.node.id, !row.node.visible);
+      return;
+    }
     onCheckedChange(
       toggleVisibility(row.node, checked, visibility.get(row.node.id) ?? 'unchecked'),
     );
@@ -378,7 +384,7 @@ export function Tree({
         break;
       case ' ':
         if (isToggleModifier(e)) toggleSelected(node.id);
-        else if (node.kind === 'directory') toggleVisible(row);
+        else if (node.kind === 'directory' || node.visible !== undefined) toggleVisible(row);
         else toggleSelected(node.id);
         break;
       case 'F2':
@@ -650,7 +656,11 @@ export function Tree({
                 visibility={
                   isDir
                     ? (visibility.get(node.id) ?? (node.id === NEW_ID ? 'checked' : 'unchecked'))
-                    : undefined
+                    : node.visible === undefined
+                      ? undefined
+                      : node.visible
+                        ? 'checked'
+                        : 'unchecked'
                 }
                 rename={renaming?.id === node.id ? renaming : null}
                 color={colorOf(node)}

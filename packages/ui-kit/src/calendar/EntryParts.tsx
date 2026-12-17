@@ -53,7 +53,12 @@ export function EntryGlyphs({ entry }: { readonly entry: CalendarEntry }): React
       {entry.isRecurring && <Icon name="repeat" size="xs" />}
       {entry.pendingSync && <Icon name="refresh" size="xs" />}
       {entry.failedSave && <Icon name="circle-alert" size="xs" className={styles.glyphDanger} />}
-      {entry.managedBy !== undefined && <Icon name="puzzle" size="xs" />}
+      {entry.managedBy !== undefined &&
+        (entry.logo === undefined ? (
+          <Icon name="puzzle" size="xs" />
+        ) : (
+          <img src={entry.logo} alt="" width={12} height={12} />
+        ))}
       {entry.isReadOnly && <Icon name="lock" size="xs" />}
     </span>
   );

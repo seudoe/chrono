@@ -22,7 +22,9 @@ import {
   patchDirectory,
   renameDirectory,
   renameItem,
+  setItemsVisible,
 } from './actions.js';
+import { madeBy, useExtensionLogos, type ExtensionLogos } from './extensionLogos.js';
 import { t } from './i18n.js';
 import { folderLook, itemLook } from './folderLook.js';
 import { FolderColorDialog } from './FolderColorDialog.js';
@@ -78,6 +80,7 @@ export function buildTree(
   rows: readonly ItemRow[],
   viewer: Pick<Viewer, 'zone' | 'locale'>,
   nowMs: number,
+  logos: ExtensionLogos = new Map(),
 ): TreeNode[] {
   const itemsBy = new Map<string | null, ItemRow[]>();
   for (const r of rows) {
@@ -99,6 +102,8 @@ export function buildTree(
       const look = itemLook(folderLook(byId, r.directoryId), r.status as Status);
       return {
         ...look,
+        ...madeBy(logos, r.extensionId),
+        visible: !r.hidden,
         kind: 'item',
         id: r.id,
         name: r.title,
@@ -188,9 +193,10 @@ export function DirectoriesView({ viewer }: { readonly viewer: Viewer }): ReactN
   const ui = useUi();
   const checked = ui.checked;
   const nowMs = useMinute();
+  const logos = useExtensionLogos((rows ?? []).map((r) => r.extensionId));
   const roots = useMemo(
-    () => buildTree(dirs ?? [], rows ?? [], viewer, nowMs),
-    [dirs, rows, viewer, nowMs],
+    () => buildTree(dirs ?? [], rows ?? [], viewer, nowMs, logos),
+    [dirs, rows, viewer, nowMs, logos],
   );
   const dirById = useMemo(
     () => new Map((dirs ?? []).map((d) => [String(d.id), d] as const)),
@@ -368,6 +374,10 @@ export function DirectoriesView({ viewer }: { readonly viewer: Viewer }): ReactN
           checked={checked}
           onCheckedChange={(next) => {
             ui.set({ checked: next });
+            goCalendar();
+          }}
+          onItemVisibleChange={(id, visible) => {
+            void setItemsVisible([id], visible);
             goCalendar();
           }}
           onAction={(id) => {

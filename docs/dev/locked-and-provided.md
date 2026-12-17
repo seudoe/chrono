@@ -42,7 +42,9 @@ export async function save(
 
 On a locked event, only your extension can change the title, time, description, location, link and
 repeat rule. The user can still set its colour and reminders, move it to a folder, mark it done and
-delete it. If they try to edit it, the app explains why and offers to make a copy.
+delete it. If they try to edit it, the app explains why and offers to make a copy. The copy is an
+ordinary event of theirs, and your event is unchecked so that they don't see both; your updates
+don't check it again.
 
 ## Provided events
 

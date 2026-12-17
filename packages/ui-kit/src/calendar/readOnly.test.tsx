@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CalendarProvider } from './settings.js';
 import { timedRange } from './model.js';
 import { TimeGrid } from './TimeGrid.js';
+import { EntryGlyphs } from './EntryParts.js';
 
 const DATE = '2026-03-10' as PlainDate;
 const ZONE = 'UTC' as IanaZone;
@@ -12,6 +13,24 @@ const HOUR = 3_600_000;
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+});
+
+describe('an entry an extension made', () => {
+  it('is marked with its logo, or a puzzle piece without one', () => {
+    const base = {
+      id: 'round',
+      title: 'Round',
+      type: 'event' as const,
+      managedBy: 'Contests',
+      ...timedRange(0, HOUR, ZONE),
+    };
+    const withLogo = render(<EntryGlyphs entry={{ ...base, logo: 'data:image/png;base64,AA' }} />);
+    expect(withLogo.container.querySelector('img')).not.toBeNull();
+    cleanup();
+    const without = render(<EntryGlyphs entry={base} />);
+    expect(without.container.querySelector('img')).toBeNull();
+    expect(without.container.querySelector('svg')).not.toBeNull();
+  });
 });
 
 describe('a read-only entry', () => {

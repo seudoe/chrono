@@ -452,6 +452,23 @@ export function Details({ viewer }: { readonly viewer: Viewer }): ReactNode {
           </p>
         )}
         {detail.provider !== null && <ProviderLine provider={detail.provider} />}
+        {detail.item.copyOf !== undefined && (
+          <p style={{ margin: 0, opacity: 0.85 }}>
+            {t('details.copyOf')}{' '}
+            <button
+              type="button"
+              style={{ all: 'unset', cursor: 'pointer', textDecoration: 'underline' }}
+              onClick={() => {
+                useUi.getState().select(detail.item.copyOf?.id ?? '');
+              }}
+            >
+              {detail.item.copyOf.title}
+            </button>
+          </p>
+        )}
+        {detail.item.hidden === true && (
+          <InlineMessage tone="info">{t('details.hidden')}</InlineMessage>
+        )}
         <ExtensionFields metadata={it.metadata} />
         <ExtensionMenu location="item/context" arg={detail.item.id} />
         {detail.item.deletedAt !== undefined && (

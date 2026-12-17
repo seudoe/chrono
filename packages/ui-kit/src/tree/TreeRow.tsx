@@ -153,14 +153,14 @@ function Cues({ node, t }: { readonly node: TreeNode; readonly t: Translate }): 
     }
   }
   if (node.managedBy !== undefined) {
+    const label = t('state.managedBy', { name: node.managedBy });
+    const logo = node.kind === 'item' ? node.logo : undefined;
     cues.push(
-      <Icon
-        key="ext"
-        name="puzzle"
-        size="sm"
-        label={t('state.managedBy', { name: node.managedBy })}
-        className={styles.cueMuted}
-      />,
+      logo === undefined ? (
+        <Icon key="ext" name="puzzle" size="sm" label={label} className={styles.cueMuted} />
+      ) : (
+        <img key="ext" src={logo} alt={label} title={label} width={14} height={14} />
+      ),
     );
   }
   if (node.isReadOnly)

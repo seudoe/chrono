@@ -78,6 +78,10 @@ export async function restoreItems(ids: readonly string[]): Promise<void> {
   await attempt(() => unwrap(api.items.restore({ ids: [...ids] })), 'Could not restore');
 }
 
+export async function setItemsVisible(ids: readonly string[], visible: boolean): Promise<void> {
+  await attempt(() => unwrap(api.items.setHidden({ ids: [...ids], hidden: !visible })));
+}
+
 export async function moveItems(ids: readonly string[], directoryId: string | null): Promise<void> {
   const r = await attempt(
     () => unwrap(api.items.move({ ids: [...ids], directoryId })),
