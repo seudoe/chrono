@@ -151,6 +151,8 @@ export async function handleExtensionsIpc(
       return reply(await runtime.settings(p.id));
     case 'extensions.setSetting':
       return reply(await runtime.setSetting(p.id, p.key, p.value));
+    case 'extensions.icon':
+      return { ok: true, value: await runtime.icon(p.id) };
     case 'extensions.viewIcon':
       return { ok: true, value: { dataUrl: await runtime.viewIcon(p.id, p.path) } };
     case 'extensions.openView':

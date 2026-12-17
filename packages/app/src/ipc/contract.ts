@@ -105,6 +105,10 @@ export interface ItemRow {
   /** The day after the last one of an all-day item. */
   readonly endDate: string | null;
   readonly recurring: boolean;
+  /** Unchecked in its directory. */
+  readonly hidden: boolean;
+  /** The extension that made it. */
+  readonly extensionId: string | null;
 }
 
 export interface SavedView {
@@ -367,6 +371,12 @@ export const contract = {
       result: z.object({ dataUrl: z.string().nullable() }),
       errors: [],
     }),
+    /** An extension's logo as a data address, or null when it has none that is safe to show. */
+    icon: method({
+      params: z.object({ id }),
+      result: z.object({ name: z.string().nullable(), dataUrl: z.string().nullable() }),
+      errors: [],
+    }),
     openView: method({
       params: z.object({ id, viewId: z.string().max(100) }),
       result: z.object({ opened: z.boolean() }),
@@ -516,7 +526,7 @@ export const contract = {
       errors: STD,
     }),
     /**
-     * Makes personal, editable copies and moves the originals to the Trash, as one undoable step.
+     * Makes personal, editable copies and unchecks the originals, as one undoable step.
      * Give the items, or an extension to copy all of its locked and provided events.
      */
     copy: method({
@@ -525,6 +535,12 @@ export const contract = {
         z.object({ extensionId: z.string().min(1).max(256) }).strict(),
       ]),
       result: z.object({ ids: z.array(z.string()) }),
+      errors: STD,
+    }),
+    /** Unchecks items (off the calendar, no reminders) or checks them again. */
+    setHidden: method({
+      params: z.object({ ids: z.array(id).min(1).max(5000), hidden: bool }),
+      result: z.object({ changed: z.number() }),
       errors: STD,
     }),
     move: method({

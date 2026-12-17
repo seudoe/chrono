@@ -295,18 +295,46 @@ describe('making a copy', () => {
       ],
     });
 
-  it('gives an editable personal event and puts the original in the Trash, undoably', () => {
+  it('gives an editable personal event and unchecks the original', () => {
     provide();
     const original = all()[0]?.id ?? '';
     const [id = ''] = value(svc.itemsCopy({ ids: [original] })).ids;
     const copy = value(svc.itemsGet({ id }));
-    expect(copy.item).toMatchObject({ title: 'A', syncMode: 'none', source: { kind: 'personal' } });
+    expect(copy.item).toMatchObject({
+      title: 'A',
+      syncMode: 'none',
+      source: { kind: 'personal' },
+      copyOf: { id: original, title: 'A' },
+    });
+    expect(copy.item.hidden).toBeUndefined();
     expect(copy.item.locked).toBeUndefined();
     expect(copy.provider).toBeNull();
     expect(code(svc.itemsUpdate({ id, changes: { temporal: when(15) } }))).toBe('OK');
-    expect(value(svc.itemsGet({ id: original })).item.deletedAt).toBeDefined();
+    const kept = () => value(svc.itemsGet({ id: original })).item;
+    expect(kept().deletedAt).toBeUndefined();
+    expect(kept().hidden).toBe(true);
     provide();
-    expect(value(svc.itemsGet({ id: original })).item.deletedAt).toBeDefined();
+    expect(kept().hidden).toBe(true);
+  });
+
+  it('leaves an unchecked event off the calendar but in its directory', () => {
+    provide();
+    const id = all()[0]?.id ?? '';
+    const shown = () =>
+      value(
+        svc.itemsWindow({
+          start: '2000-01-01T00:00:00Z',
+          end: '2100-01-01T00:00:00Z',
+          viewerZone: 'UTC',
+          directoryIds: null,
+        }),
+      ).entries.map((e) => String(e.item.id));
+    const before = shown();
+    expect(value(svc.itemsSetHidden({ ids: [id], hidden: true })).changed).toBe(1);
+    expect(shown()).not.toContain(id);
+    expect(value(svc.itemsRows()).find((r) => r.id === id)?.hidden).toBe(true);
+    expect(value(svc.itemsSetHidden({ ids: [id], hidden: false })).changed).toBe(1);
+    expect(shown()).toEqual(before);
   });
 
   it('copies everything an extension provides in one go', () => {
@@ -320,7 +348,7 @@ describe('making a copy', () => {
     const original = all()[0]?.id ?? '';
     svc.itemsCopy({ ids: [original] });
     expect(svc.opsUndo({}).ok).toBe(true);
-    expect(value(svc.itemsGet({ id: original })).item.deletedAt).toBeUndefined();
+    expect(value(svc.itemsGet({ id: original })).item.hidden).toBeUndefined();
   });
 });
 

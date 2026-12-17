@@ -65,6 +65,9 @@ export function buildHandlers(
     'items.create': h((p: Parameters<DataService['itemsCreate']>[0]) => svc.itemsCreate(p)),
     'items.update': h((p: Parameters<DataService['itemsUpdate']>[0]) => svc.itemsUpdate(p)),
     'items.copy': h((p: Parameters<DataService['itemsCopy']>[0]) => svc.itemsCopy(p)),
+    'items.setHidden': h((p: Parameters<DataService['itemsSetHidden']>[0]) =>
+      svc.itemsSetHidden(p),
+    ),
     'items.move': h((p: Parameters<DataService['itemsMove']>[0]) => svc.itemsMove(p)),
     'items.delete': h((p: Parameters<DataService['itemsDelete']>[0]) => svc.itemsDelete(p)),
     'items.restore': h((p: Parameters<DataService['itemsRestore']>[0]) => svc.itemsRestore(p)),

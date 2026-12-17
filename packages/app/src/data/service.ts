@@ -393,6 +393,7 @@ export class DataService {
         viewerZone: p.viewerZone as IanaZone,
         directoryIds: p.directoryIds,
         query: p.query,
+        visibleOnly: true,
         ...(p.weekStart === undefined ? {} : { weekStart: p.weekStart }),
       },
       this.nowFn(),
@@ -595,7 +596,10 @@ export class DataService {
               p.extensionId,
             ])
             .map((r) => String(r.id))
-            .filter((id) => getItem(this.db, id)?.locked === true);
+            .filter((id) => {
+              const it = getItem(this.db, id);
+              return it?.locked === true && it.hidden !== true;
+            });
     const b = new OpBuilder(this.ctx());
     const ops: Operation[] = [];
     const made: string[] = [];
@@ -615,9 +619,14 @@ export class DataService {
         revision: _revision,
         createdAt: _created,
         updatedAt: _updated,
+        hidden: _hidden,
+        copyOf: _copyOf,
         ...fields
       } = it;
-      const copy = this.newItem(fields, { kind: 'personal' });
+      const copy = this.newItem(
+        { ...fields, copyOf: { id: it.id, title: it.title } },
+        { kind: 'personal' },
+      );
       ops.push(b.createItem(copy));
       for (const e of exceptionsFor(this.db, [id]).get(it.id) ?? []) {
         ops.push(b.upsertException(null, { ...e, seriesId: copy.id, revision: 0 }));
@@ -627,12 +636,22 @@ export class DataService {
         if (a.source !== 'user') continue;
         ops.push(b.upsertAlert(null, { ...a, id: newAlertId(this.ids), itemId: copy.id }));
       }
-      ops.push(b.deleteItem(it));
+      const hide = it.hidden === true ? undefined : b.patchItem(it, { ...it, hidden: true });
+      if (hide !== undefined) ops.push(hide);
       made.push(copy.id);
     }
     if (ops.length === 0) return ok({ ids: [] });
     const r = this.apply(ops);
     return r.ok ? ok({ ids: made }) : this.fail(r.error);
+  }
+
+  itemsSetHidden(p: { ids: string[]; hidden: boolean }): IpcResult<{ changed: number }> {
+    const r = this.batchItems(p.ids, (b, it) => {
+      if ((it.hidden === true) === p.hidden) return undefined;
+      const { hidden: _hidden, ...shown } = it;
+      return b.patchItem(it, p.hidden ? { ...it, hidden: true } : shown);
+    });
+    return r.ok ? ok({ changed: r.value }) : this.fail(r.error);
   }
 
   itemsMove(p: { ids: string[]; directoryId: string | null }): IpcResult<{ moved: number }> {
@@ -666,13 +685,14 @@ export class DataService {
       "SELECT json FROM items WHERE deleted_at IS NULL AND status IN ('planned','in_progress','awaiting_update') OR (deleted_at IS NULL AND start_ms >= ? AND start_ms < ?)",
       [Date.now() - 86_400_000 * 2, Date.now() + 86_400_000 * 2],
     );
-    const items = rows.map((r) => parseItem(r.json));
+    const items = rows.map((r) => parseItem(r.json)).filter((i) => i.hidden !== true);
     return ok(counters(items, sel, this.nowFn(), p.zone as IanaZone));
   }
 
   itemsRows() {
     const rows = this.db.all(
-      `SELECT id, title, directory_id, semantic_type, status, priority, start_ms, start_date, start_zone, end_ms, end_date, recurring
+      `SELECT id, title, directory_id, semantic_type, status, priority, start_ms, start_date, start_zone, end_ms, end_date, recurring,
+              source_extension_id, json_extract(json, '$.hidden') AS hidden
        FROM items WHERE deleted_at IS NULL ORDER BY COALESCE(start_ms, 0), title`,
     );
     return ok(
@@ -689,6 +709,8 @@ export class DataService {
         endMs: r.end_ms === null ? null : Number(r.end_ms),
         endDate: typeof r.end_date === 'string' ? r.end_date : null,
         recurring: r.recurring === 1,
+        hidden: Number(r.hidden) === 1,
+        extensionId: typeof r.source_extension_id === 'string' ? r.source_extension_id : null,
       })),
     );
   }
@@ -832,7 +854,8 @@ export class DataService {
            AND (recurring = 1 OR start_ms BETWEEN ? AND ? OR start_date BETWEEN ? AND ?)`,
         [fromMs - pad, toMs + pad, day(fromMs - pad), day(toMs + pad)],
       )
-      .map((r) => parseItem(r.json));
+      .map((r) => parseItem(r.json))
+      .filter((i) => i.hidden !== true);
     const ids = items.map((i) => i.id as string);
     const alerts: Alert[] = [];
     for (let i = 0; i < ids.length; i += 500) {

@@ -287,6 +287,7 @@ class Planner {
       .map((r) => JSON.parse(String(r.json)) as Item)
       .filter(
         (i) =>
+          i.hidden !== true &&
           (i.availability === 'busy' || i.availability === 'unavailable') &&
           resolve(this.acl, AI, i, 'read_basic').allowed,
       )
