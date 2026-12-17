@@ -1,4 +1,4 @@
 # BUILD: 1  a push to main builds the Windows installer and publishes it as a GitHub release,
 #           if the version in apps/desktop/package.json has not been released yet.
 # BUILD: 0  pushes build nothing.
-BUILD: 0
+BUILD: 1
