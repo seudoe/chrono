@@ -93,6 +93,8 @@ describe('competitive programming', () => {
     await t.sync();
     await t.sync();
     expect(t.titles()).toEqual(ALL);
+    // One folder for each of the four sites.
+    expect(new Set(t.mock.host.items.list().map((i) => i.directoryId)).size).toBe(4);
     expect(t.mock.host.items.list().every((i) => i.locked === true)).toBe(true);
   });
 

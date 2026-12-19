@@ -58,7 +58,7 @@ import type { Db } from './db.js';
 import { applyOperations, type PipelineDeps } from './pipeline.js';
 import * as prefs from './extPrefs.js';
 import { exceptionsFor, getItem, listDirectories, queryWindow, specFor } from './queries.js';
-import { providedItems, purgeItems, setProvided } from './provided.js';
+import { providedItems, purgeItems, removeEmptyProvidedFolders, setProvided } from './provided.js';
 import { parseItem } from './store.js';
 
 export interface ExtDataLimits {
@@ -343,6 +343,7 @@ export class ExtData {
       this.db,
       provided.map((it) => it.id),
     );
+    removeEmptyProvidedFolders({ deps: this.deps, deviceId: this.deviceId, extId: id }, owner);
     const locked = this.db
       .all('SELECT json FROM items WHERE source_extension_id = ?', [id])
       .map((r) => parseItem(r.json))
@@ -749,7 +750,7 @@ export class ExtData {
   private providedSet(
     actor: Principal,
     inst: InstallationRow,
-    p: { collection: string; events: ProvidedEvent[]; allowEmpty?: boolean },
+    p: { collection: string; events: ProvidedEvent[]; allowEmpty?: boolean; folder?: string },
   ): ExtResult<unknown> {
     return setProvided(
       {
@@ -767,6 +768,7 @@ export class ExtData {
       p.collection,
       p.events,
       p.allowEmpty === true,
+      p.folder,
     );
   }
 

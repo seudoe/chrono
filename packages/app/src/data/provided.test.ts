@@ -7,6 +7,7 @@ import {
   createSequentialIdGenerator,
   type Alert,
   type Capability,
+  type Directory,
   type Instant,
   type Item,
   type Operation,
@@ -173,6 +174,48 @@ describe('locked events', () => {
     svc.ext.uninstall(EXT, false);
     expect(all()[0]?.locked).toBeUndefined();
     expect(code(svc.itemsUpdate({ id, changes: { title: 'mine now' } }))).toBe('OK');
+  });
+});
+
+describe('a folder for each collection', () => {
+  const ev = (id: string) => ({ id, title: id, temporal: when(10) });
+  const set = (events: unknown[], folder?: string) =>
+    value(
+      call('provided.set', {
+        collection: 'lc',
+        events,
+        allowEmpty: true,
+        ...(folder === undefined ? {} : { folder }),
+      }) as never,
+    );
+  const folders = (): { id: string; name: string; parentId: string | null }[] =>
+    svc.db
+      .all('SELECT json FROM directories')
+      .map((r) => JSON.parse(String(r.json)) as never as Directory)
+      .filter((d) => d.deletedAt === undefined);
+  const named = (name: string) => folders().find((d) => d.name === name);
+
+  it('puts events in it, moving earlier ones once, and removes it when empty', () => {
+    set([ev('a')]);
+    const mount = all()[0]?.directoryId;
+    set([ev('a'), ev('b')], 'LeetCode');
+    expect(named('LeetCode')?.parentId).toBe(mount);
+    expect(all().map((i) => i.directoryId)).toEqual([named('LeetCode')?.id, named('LeetCode')?.id]);
+    set([], 'LeetCode');
+    expect(named('LeetCode')).toBeUndefined();
+    set([ev('a')], 'LeetCode');
+    expect(all()[0]?.directoryId).toBe(named('LeetCode')?.id);
+  });
+
+  it('keeps a renamed folder, and goes with the extension', () => {
+    set([ev('a')], 'LeetCode');
+    const id = named('LeetCode')?.id ?? '';
+    expect(svc.directoriesRename({ id, name: 'LC' }).ok).toBe(true);
+    set([ev('a'), ev('b')], 'LeetCode');
+    expect(named('LeetCode')).toBeUndefined();
+    expect(all().map((i) => i.directoryId)).toEqual([id, id]);
+    svc.ext.uninstall(EXT, false);
+    expect(named('LC')).toBeUndefined();
   });
 });
 

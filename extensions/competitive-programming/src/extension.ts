@@ -28,8 +28,10 @@ async function syncSite(
   site: Site,
   settings: Record<string, unknown>,
 ): Promise<number> {
+  // Each site's contests have their own folder; an empty answer is only ever sent on purpose.
+  const options = { allowEmpty: true, folder: NAMES[site] };
   if (settings[site] === false) {
-    await ctx.api.provided.set(site, [], { allowEmpty: true });
+    await ctx.api.provided.set(site, [], options);
     return 0;
   }
   const fresh = await upcoming(ctx, site);
@@ -50,7 +52,7 @@ async function syncSite(
   const result = await ctx.api.provided.set(
     site,
     wanted.map((c) => eventFor(site, c)),
-    { allowEmpty: true },
+    options,
   );
   return result.added;
 }

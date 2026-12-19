@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "usen.competitive-programming",
   "displayName": "Competitive Programming",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Upcoming Codeforces, CodeChef, AtCoder and LeetCode contests on your calendar.",
   "icon": "assets/icon.png",
   "license": "UNLICENSED",

@@ -80,6 +80,8 @@ export async function refresh({ api }: ExtensionContext): Promise<void> {
   event, and how an event they deleted stays deleted.
 - An empty list is refused, because it usually means a fetch went wrong. Pass
   `{ allowEmpty: true }` if the collection really is empty now.
+- `{ folder: 'Holidays' }` puts the collection in a folder of that name inside your extension's own.
+  The user can rename it or untick it. It is removed once it is empty.
 - A collection holds up to 2000 events. Use more than one collection for unrelated lists.
 
 Call it from a [job](items-and-jobs.md#jobs) to keep the list fresh. The app shows the user when you

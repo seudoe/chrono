@@ -5,14 +5,19 @@
  */
 import {
   OpBuilder,
+  appendSortKey,
   domainError,
   err,
   isProvided,
+  newDirectoryId,
   newItemId,
   newOpGroupId,
   newOpId,
   ok,
+  treeOf,
   type DeviceId,
+  type Directory,
+  type DirectoryId,
   type Item,
   type Operation,
   type Principal,
@@ -22,6 +27,7 @@ import type { ProvidedEvent, ProvidedResult } from '@kalends/protocol';
 import type { Db } from './db.js';
 import { extError, type ExtError, type ExtResult } from './errors.js';
 import { applyOperations, type PipelineDeps } from './pipeline.js';
+import { listDirectories } from './queries.js';
 import { parseItem } from './store.js';
 
 export interface ProvidedContext {
@@ -56,6 +62,94 @@ const REPLACED = [
 
 const BATCH = 200;
 
+/** Which folder each collection was given, so that renaming it does not make a second one. */
+const folderKey = (extId: string, collection: string): string =>
+  `provided_dir:${extId}:${collection}`;
+
+type FolderContext = Pick<ProvidedContext, 'deps' | 'deviceId' | 'extId'>;
+
+const rememberedFolder = (db: Db, key: string): string | undefined => {
+  const row = db.all('SELECT value FROM meta WHERE key = ?', [key])[0];
+  return row === undefined ? undefined : String(row.value);
+};
+
+const builderFor = (c: FolderContext, actor: Principal): OpBuilder =>
+  new OpBuilder({
+    actor,
+    deviceId: c.deviceId,
+    groupId: newOpGroupId(c.deps.ids),
+    now: c.deps.now(),
+    newOpId: () => newOpId(c.deps.ids),
+  });
+
+/**
+ * The folder called `name` under the extension's own, made if it is not there. Folders belong to
+ * the person, so this is done in their name.
+ */
+function ensureFolder(c: ProvidedContext, collection: string, name: string): ExtResult<string> {
+  const { db } = c.deps;
+  const parentId = c.mountDirectoryId as DirectoryId | null;
+  const there = listDirectories(db).find((d) => d.parentId === parentId && d.name === name);
+  let id: string | undefined = there?.id;
+  if (id === undefined) {
+    const owner: Principal = { type: 'user', id: c.userId };
+    const now = c.deps.now();
+    const dir = {
+      id: newDirectoryId(c.deps.ids),
+      parentId,
+      name,
+      kind: 'normal' as const,
+      sortKey: appendSortKey(treeOf(listDirectories(db, true)), parentId),
+      hidden: false,
+      ownerScope: { type: 'user' as const, id: c.userId },
+      revision: 0,
+      createdAt: now,
+      updatedAt: now,
+    } satisfies Directory;
+    const made = applyOperations(c.deps, owner, [builderFor(c, owner).createDirectory(dir)], {
+      origin: 'system',
+    });
+    if (!made.ok) return err(made.error as ExtError);
+    id = String(dir.id);
+  }
+  db.run('INSERT OR REPLACE INTO meta(key, value) VALUES (?, ?)', [
+    folderKey(c.extId, collection),
+    id,
+  ]);
+  return ok(id);
+}
+
+/** Removes a folder made for provided events once nothing at all is left in it. */
+function removeIfEmpty(c: FolderContext, owner: Principal, key: string): void {
+  const { db } = c.deps;
+  const id = rememberedFolder(db, key);
+  const dirs = listDirectories(db);
+  const dir = dirs.find((d) => d.id === id);
+  if (dir !== undefined) {
+    const used =
+      dirs.some((d) => d.parentId === dir.id) ||
+      db.all('SELECT 1 AS x FROM items WHERE directory_id = ? AND deleted_at IS NULL LIMIT 1', [
+        dir.id,
+      ]).length > 0;
+    if (used) return;
+    const plan = { directoryIds: [dir.id], itemIds: [] };
+    applyOperations(c.deps, owner, [builderFor(c, owner).deleteDirectory(dir, plan)], {
+      origin: 'system',
+    });
+  }
+  db.run('DELETE FROM meta WHERE key = ?', [key]);
+}
+
+export function removeEmptyProvidedFolders(c: FolderContext, owner: Principal): void {
+  const prefix = folderKey(c.extId, '');
+  for (const row of c.deps.db.all('SELECT key FROM meta WHERE substr(key, 1, ?) = ?', [
+    prefix.length,
+    prefix,
+  ])) {
+    removeIfEmpty(c, owner, String(row.key));
+  }
+}
+
 /** Removes items and everything that hangs off them, leaving no trace in the log. */
 export function purgeItems(db: Db, ids: readonly string[]): void {
   if (ids.length === 0) return;
@@ -87,6 +181,7 @@ export function setProvided(
   collection: string,
   events: readonly ProvidedEvent[],
   allowEmpty: boolean,
+  folder?: string,
 ): ExtResult<ProvidedResult> {
   const { deps } = c;
   const actor: Principal = { type: 'installation', id: c.extId as never };
@@ -108,6 +203,21 @@ export function setProvided(
 
   if (events.length === 0 && !allowEmpty && existing.size > 0) {
     return ok({ added: 0, updated: 0, removed: 0, unchanged: existing.size, keptPrevious: true });
+  }
+
+  const saved = rememberedFolder(deps.db, folderKey(c.extId, collection));
+  let folderId = listDirectories(deps.db).find((d) => d.id === saved)?.id as string | undefined;
+  // Events from before the extension asked for a folder move into it, once.
+  const first = saved === undefined;
+  if (
+    folder !== undefined &&
+    folderId === undefined &&
+    wanted.size > 0 &&
+    (first || [...wanted.keys()].some((key) => !existing.has(key)))
+  ) {
+    const made = ensureFolder(c, collection, folder);
+    if (!made.ok) return made;
+    folderId = made.value;
   }
 
   const now = deps.now();
@@ -133,7 +243,7 @@ export function setProvided(
           ...fields,
           priority: 2,
           status: 'planned',
-          directoryId: c.mountDirectoryId,
+          directoryId: folderId ?? c.mountDirectoryId,
           id: newItemId(deps.ids),
           ownerScope: { type: 'user', id: c.userId },
           createdBy: { type: 'installation', id: c.extId },
@@ -171,6 +281,10 @@ export function setProvided(
     }
     const patch = b.patchItem(base, next as unknown as Item);
     if (patch !== undefined) ops.push(patch);
+    if (first && folderId !== undefined && base.directoryId === c.mountDirectoryId) {
+      const revision = base.revision + (patch === undefined ? 0 : 1);
+      ops.push(b.moveItem({ ...(next as unknown as Item), revision }, folderId as DirectoryId));
+    }
     if (patch !== undefined || restored) result.updated++;
     else result.unchanged++;
   }
@@ -194,6 +308,9 @@ export function setProvided(
     deps.db,
     gone.map((it) => it.id),
   );
+  if (wanted.size === 0) {
+    removeIfEmpty(c, { type: 'user', id: c.userId }, folderKey(c.extId, collection));
+  }
   deps.db.run('INSERT OR REPLACE INTO meta(key, value) VALUES (?, ?)', [
     providedAtKey(c.extId),
     now,

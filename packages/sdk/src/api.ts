@@ -266,11 +266,12 @@ export function createApi(call: Call, events: Events, handlers: Handlers) {
        *
        * Send the whole set each time (up to 2000 events, 1 MB). If your fetch failed, don't call
        * this and the previous events stay. An empty list is ignored unless you pass `allowEmpty`.
+       * `folder` puts them in a folder of that name inside your extension's own.
        */
       set: async (
         collection: string,
         events: readonly ProvidedEvent[],
-        options: { allowEmpty?: boolean } = {},
+        options: { allowEmpty?: boolean; folder?: string } = {},
       ): Promise<ProvidedResult> => {
         const given: unknown = events;
         if (!Array.isArray(given)) {

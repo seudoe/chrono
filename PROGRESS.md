@@ -1489,3 +1489,8 @@ shared.
 **Left.** Try it in the app, publish to the store, then retire the Codeforces extension (both at once
 show Codeforces contests twice). Next: voice in capture (starts after the first selection and keeps
 recording while the area changes) and Ctrl+Alt+A, then Unstop.
+
+**Folders and settings (same day).** `provided.set` takes an optional `folder`: a subfolder of the
+extension's own, kept through renames, removed once empty. Competitive Programming uses one per site
+(`kalends` 0.3.0, not published; it depends on the workspace copy, and older apps refuse the option).
+An installed extension's settings have their own tab. Ideas and their plans: `../plan-ofIdea.md`.

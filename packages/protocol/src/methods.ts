@@ -122,6 +122,8 @@ export const METHODS = {
           .regex(/^[a-z0-9][a-z0-9._-]*$/),
         events: z.array(ProvidedEventSchema).max(2000),
         allowEmpty: z.boolean().optional(),
+        /** A folder inside the extension's own, for this collection's events. */
+        folder: z.string().trim().min(1).max(80).optional(),
       })
       .strict(),
     ['items.provide'],

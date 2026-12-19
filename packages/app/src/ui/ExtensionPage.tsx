@@ -253,21 +253,15 @@ function Features(props: {
         </>
       )}
       {about.statusItems > 0 && <p>{t('ext.featureStatus', { count: about.statusItems })}</p>}
-      {about.settings.length > 0 && (
+      {/* Once installed, the settings have a tab of their own. */}
+      {about.settings.length > 0 && props.installed === undefined && (
         <>
-          {props.installed === undefined ? (
-            <>
-              <h2 style={heading}>{t('ext.settings')}</h2>
-              <ul>
-                {about.settings.map((s, i) => (
-                  <li key={i}>{s}</li>
-                ))}
-              </ul>
-            </>
-          ) : (
-            // The form brings its own heading.
-            <ExtensionSettings id={props.installed.id} />
-          )}
+          <h2 style={heading}>{t('ext.settings')}</h2>
+          <ul>
+            {about.settings.map((s, i) => (
+              <li key={i}>{s}</li>
+            ))}
+          </ul>
         </>
       )}
     </div>
@@ -408,6 +402,15 @@ export function ExtensionPage({ id }: { readonly id: string }): ReactNode {
               </div>
             ),
           },
+          ...(ext !== undefined && about !== undefined && about.settings.length > 0
+            ? [
+                {
+                  id: 'settings',
+                  label: t('ext.settings'),
+                  content: <ExtensionSettings id={ext.id} />,
+                },
+              ]
+            : []),
           {
             id: 'features',
             label: t('ext.tab.features'),
