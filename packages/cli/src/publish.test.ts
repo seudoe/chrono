@@ -43,6 +43,11 @@ describe('publishing', () => {
     expect(() => login(env, 'chx_good', 'http://example.com')).toThrow('https');
   });
 
+  it('signs in to the public server unless told otherwise', () => {
+    const own = { KALENDS_CONFIG_DIR: join(dir, 'default') };
+    expect(login(own, 'chx_good')).toBe('https://kalends.onrender.com');
+  });
+
   it('uploads the file with the saved token', async () => {
     login(env, 'chx_good', `${url}/store/publish`);
     expect(readFileSync(join(env.KALENDS_CONFIG_DIR, 'publish.json'), 'utf8')).toContain(url);

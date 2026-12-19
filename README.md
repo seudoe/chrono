@@ -448,7 +448,8 @@ npx kalends dev
 ```
 
 Publishing from the command line: on `/dev/<name>/access-tokens` make a token, then
-`npx kalends login --token <token>` once and `npx kalends publish` in the project. Guides are in
+`npx kalends login --token <token>` once and `npx kalends publish` in the project (for a server you
+run yourself, add `--server <address>` to `login`). Guides are in
 [`docs/dev`](docs/dev/getting-started.md).
 
 ### Extension library (`packages/sdk`) and test tools (`packages/test`)

@@ -315,7 +315,7 @@ export function devRoutes(deps: Deps): Hono<Env> {
 
   app.get('/:username/access-tokens', async (c) => {
     const here = await mine(c);
-    return here instanceof Response ? here : c.html(tokensBody(here.viewer));
+    return here instanceof Response ? here : c.html(tokensBody(here.viewer, config.publicUrl));
   });
 
   app.post('/:username/access-tokens', async (c) => {
@@ -323,9 +323,14 @@ export function devRoutes(deps: Deps): Hono<Env> {
     if (got instanceof Response) return got;
     const { here } = got;
     if ((await market.publisherOf(here.devId)) === undefined) {
-      return c.html(tokensBody(here.viewer, undefined, 'Choose a publisher name first.'), 400);
+      return c.html(
+        tokensBody(here.viewer, config.publicUrl, undefined, 'Choose a publisher name first.'),
+        400,
+      );
     }
-    return c.html(tokensBody(here.viewer, await market.newPublishToken(here.devId)));
+    return c.html(
+      tokensBody(here.viewer, config.publicUrl, await market.newPublishToken(here.devId)),
+    );
   });
 
   app.get('/:username/trusted-publishers', async (c) => {

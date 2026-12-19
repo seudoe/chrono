@@ -1517,3 +1517,8 @@ participated". For the second, provided events take an optional `checked`. Views
 **Errors + fixes.** A view's first message was lost if its extension was not running yet, leaving
 the tab blank; the app now starts the extension before passing the message on. The extension's own
 tests once ran against a stale `kalends` build (`turbo run build --filter=kalends --force`).
+
+**Developer publishing and docs (2026-12-19).** `kalends login` now defaults to
+`https://kalends.onrender.com` (before: this computer, so a developer following the docs could not
+publish). The token page prints `--server`, and the docs say which app `dev` opens. Needs a new
+`kalends` release on npm and a Render redeploy.

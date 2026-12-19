@@ -7,7 +7,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { CliError } from './output.js';
 
-export const DEFAULT_SERVER = 'http://127.0.0.1:8787';
+export const DEFAULT_SERVER = 'https://kalends.onrender.com';
 
 const fileIn = (env: NodeJS.ProcessEnv): string =>
   join(

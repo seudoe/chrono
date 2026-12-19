@@ -415,7 +415,7 @@ export const settingsBody = (
       </form>`,
   );
 
-export const tokensBody = (v: DevViewer, token?: string, error?: string): Part =>
+export const tokensBody = (v: DevViewer, server: string, token?: string, error?: string): Part =>
   shell(
     v,
     'Access tokens',
@@ -429,7 +429,7 @@ export const tokensBody = (v: DevViewer, token?: string, error?: string): Part =
         token === undefined
           ? ''
           : html`<p>Copy this now; it is not shown again.</p>
-              <pre>npx kalends login --token ${token}</pre>`
+              <pre>npx kalends login --token ${token} --server ${server}</pre>`
       }
       <form method="post" action="${base(v)}/access-tokens">
         ${csrf(v)}<button class="primary">Make a new publishing token</button>

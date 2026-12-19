@@ -91,6 +91,9 @@ Each event may carry `checked`. `false` unticks it in Directories (off the calen
 it, and leaving it out keeps whatever the person chose. Send it only when they asked your extension
 to manage the boxes.
 
+Folders and `checked` need an app release newer than 0.2.1. Older apps refuse fields they do not
+know, so be ready to send the events again without them.
+
 ## Which one
 
 - Specific to the user, and they would be upset to lose it: **locked**.

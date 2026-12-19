@@ -1,7 +1,8 @@
 # Your first Kalends extension
 
-You need [Node.js](https://nodejs.org) 22 or newer, and the Kalends desktop app to see your
-extension running. Everything else comes in one npm package: `kalends`.
+You need [Node.js](https://nodejs.org) 22 or newer, and the
+[Kalends desktop app](https://kalends.onrender.com/download) to see your extension running.
+Everything else comes in one npm package: `kalends`. You do not need the Kalends source code.
 
 ## The whole thing
 
@@ -74,6 +75,29 @@ npx kalends dev
 A second Kalends window opens, marked **Extension Development Host**. It has its own data (filled
 from `test/fixtures/profile.json`), never syncs, and reloads your extension when you save. Its
 **Development** panel shows every call, and can run jobs, mock the network or cut it off.
+
+### Which app does `dev` open?
+
+The `kalends` package does not contain the app. `dev` uses the first of these:
+
+1. `--app <path>`, as in `npx kalends dev --app "D:\Apps\Kalends\Kalends.exe"`.
+2. The `KALENDS_APP_PATH` environment variable.
+3. `"appPath"` in `kalends.config.json`.
+4. The installed app.
+5. An `apps/desktop` folder above your project (a checkout of Kalends).
+
+The installed app is found by itself, so most people set nothing. If one of the first three points
+somewhere that has no app, `dev` stops and says so. `test`, `build`, `validate` and `package` do
+not need the app, except `test --driver`.
+
+To try unreleased features, point `--app` at `apps/desktop` in a checkout of Kalends, after
+running `pnpm install` and `pnpm build:app` there. Rebuild it when that code changes.
+
+Source folders and ticking or unticking [provided events](locked-and-provided.md) need an app
+release newer than 0.2.1.
+
+An extension that lives inside the Kalends repository borrows settings from it, so a copy of its
+folder does not work on its own. Start a new project with `create-extension` instead.
 
 ## 4. Change something
 

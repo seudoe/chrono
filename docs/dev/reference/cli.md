@@ -107,7 +107,7 @@ Save the publishing token you made on the store website.
 
 `kalends login --token <token>`
 
-| Option            | What it does                                        |
-| ----------------- | --------------------------------------------------- |
-| `--token <token>` | From the Publish page of the store.                 |
-| `--server <url>`  | The Kalends server (default http://127.0.0.1:8787). |
+| Option            | What it does                                               |
+| ----------------- | ---------------------------------------------------------- |
+| `--token <token>` | From the Publish page of the store.                        |
+| `--server <url>`  | The Kalends server (default https://kalends.onrender.com). |

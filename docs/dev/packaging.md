@@ -14,9 +14,12 @@ licences are collected into a notices file.
 
 1. Open `<your server>/dev`, sign up as a developer and choose your publisher name. Your extension ids
    start with it.
-2. Upload the `.chx` there, or make a publishing token and run `kalends login --token <token>` once,
-   then `kalends publish` from the project.
+2. Upload the `.chx` there, or make a publishing token and run
+   `npx kalends login --token <token>` once, then `npx kalends publish` from the project.
 3. An admin approves each version. Rejections say why on your extension's page under `/dev`.
+
+`login` uses `https://kalends.onrender.com`. For another server, such as one you run yourself, add
+`--server <address>`, for example `--server http://127.0.0.1:8787`.
 
 Installed copies update by themselves, unless a version adds a required permission or a website; then
 the user is asked first.
