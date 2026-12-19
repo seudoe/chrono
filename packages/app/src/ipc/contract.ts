@@ -503,6 +503,7 @@ export const contract = {
         end: instant,
         viewerZone: zone,
         directoryIds: z.array(id).nullable(),
+        exactDirectories: bool.optional(),
         query: z.string().max(500).optional(),
         weekStart: z.number().int().min(1).max(7).optional(),
       }),
@@ -579,7 +580,11 @@ export const contract = {
       errors: STD,
     }),
     counters: method({
-      params: z.object({ directoryIds: z.array(id).nullable(), zone }),
+      params: z.object({
+        directoryIds: z.array(id).nullable(),
+        exactDirectories: bool.optional(),
+        zone,
+      }),
       result: entity<Counters>(),
       errors: [],
     }),

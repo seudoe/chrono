@@ -436,3 +436,32 @@ describe('who provides an event', () => {
     expect(as('store')).toBe(true);
   });
 });
+
+describe('the calendar and ticked folders', () => {
+  it('shows exactly the ticked folders, and whatever is in none', () => {
+    const child = value(
+      call('provided.set', {
+        collection: 'lc',
+        events: [{ id: 'a', title: 'in child', temporal: when(10) }],
+        folder: 'LeetCode',
+      }) as never,
+    );
+    expect(child).toMatchObject({ added: 1 });
+    const parent = String(svc.db.all('SELECT mount_directory_id AS id FROM installations')[0]?.id);
+    const draft = { title: 'loose', semanticType: 'event', temporal: when(12) };
+    expect(svc.itemsCreate({ draft }).ok).toBe(true);
+    const titles = (exactDirectories: boolean, directoryIds: string[]) => {
+      const r = svc.itemsWindow({
+        start: '2026-12-10T00:00:00Z',
+        end: '2026-12-11T00:00:00Z',
+        viewerZone: 'UTC',
+        directoryIds,
+        exactDirectories,
+      });
+      return r.value.entries.map((e) => e.item.title).sort();
+    };
+    expect(titles(false, [parent])).toEqual(['in child']);
+    expect(titles(true, [parent])).toEqual(['loose']);
+    expect(titles(true, [])).toEqual([]);
+  });
+});

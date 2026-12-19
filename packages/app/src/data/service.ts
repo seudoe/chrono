@@ -382,6 +382,7 @@ export class DataService {
     end: string;
     viewerZone: string;
     directoryIds: string[] | null;
+    exactDirectories?: boolean | undefined;
     query?: string | undefined;
     weekStart?: number | undefined;
   }) {
@@ -392,6 +393,7 @@ export class DataService {
         end: p.end as Instant,
         viewerZone: p.viewerZone as IanaZone,
         directoryIds: p.directoryIds,
+        exactDirectories: p.exactDirectories,
         query: p.query,
         visibleOnly: true,
         ...(p.weekStart === undefined ? {} : { weekStart: p.weekStart }),
@@ -675,12 +677,21 @@ export class DataService {
     return r.ok ? ok({ restored: r.value }) : this.fail(r.error);
   }
 
-  itemsCounters(p: { directoryIds: string[] | null; zone: string }) {
+  itemsCounters(p: {
+    directoryIds: string[] | null;
+    exactDirectories?: boolean | undefined;
+    zone: string;
+  }) {
     const tree = treeOf(listDirectories(this.db));
     const sel =
       p.directoryIds === null
         ? ('all' as const)
-        : coreSelectionClosure(tree, p.directoryIds as DirectoryId[]);
+        : p.exactDirectories === true
+          ? {
+              dirs: new Set(p.directoryIds as DirectoryId[]),
+              includeRoot: p.directoryIds.length > 0,
+            }
+          : coreSelectionClosure(tree, p.directoryIds as DirectoryId[]);
     const rows = this.db.all(
       "SELECT json FROM items WHERE deleted_at IS NULL AND status IN ('planned','in_progress','awaiting_update') OR (deleted_at IS NULL AND start_ms >= ? AND start_ms < ?)",
       [Date.now() - 86_400_000 * 2, Date.now() + 86_400_000 * 2],

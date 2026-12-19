@@ -121,8 +121,12 @@ export function visibilityStates(
 ): Map<string, Visibility> {
   const states = new Map<string, Visibility>();
   const visit = (dir: TreeDirectory): { all: boolean; any: boolean } => {
-    let all = checked.has(dir.id);
-    let any = all;
+    // A folder that only holds folders has nothing of its own to show: they decide its box.
+    const own =
+      dir.children.some((c) => c.kind !== 'directory') ||
+      !dir.children.some((c) => c.kind === 'directory');
+    let all = !own || checked.has(dir.id);
+    let any = own && checked.has(dir.id);
     for (const c of dir.children) {
       if (c.kind !== 'directory') {
         if (c.visible === false) all = false;

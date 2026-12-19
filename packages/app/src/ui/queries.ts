@@ -95,6 +95,7 @@ export function useWindow(args: WindowArgs | null): Q<typeof api.items.window> {
           end: args.end,
           viewerZone: args.zone,
           directoryIds: args.directoryIds,
+          exactDirectories: true,
           weekStart: args.weekStart,
           ...(args.query === undefined ? {} : { query: args.query }),
         }),
@@ -109,7 +110,7 @@ export const useCounters = (
 ): Q<typeof api.items.counters> =>
   useQuery({
     queryKey: keys.counters({ directoryIds, zone }),
-    queryFn: () => unwrap(api.items.counters({ directoryIds, zone })),
+    queryFn: () => unwrap(api.items.counters({ directoryIds, zone, exactDirectories: true })),
     refetchInterval: 60_000,
   });
 

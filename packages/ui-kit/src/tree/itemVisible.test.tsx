@@ -152,6 +152,25 @@ describe('a directory and the events in it', () => {
     expect(hiddenItemIds(dir).sort()).toEqual(['deep', 'hidden']);
   });
 
+  it('takes its box from its subfolders when it holds nothing else', () => {
+    const folder = (id: string): TreeDirectory => ({
+      kind: 'directory',
+      id,
+      name: id,
+      children: [event(`${id}-event`, true)],
+    });
+    const parent: TreeDirectory = {
+      kind: 'directory',
+      id: 'all',
+      name: 'All',
+      children: [folder('a'), folder('b')],
+    };
+    const state = (...ids: string[]) => visibilityStates([parent], new Set(ids)).get('all');
+    expect(state('all')).toBe('unchecked');
+    expect(state('all', 'a')).toBe('mixed');
+    expect(state('a', 'b')).toBe('checked');
+  });
+
   it('shows one event of an unchecked directory on its own', () => {
     const [shown, hidden] = dir.children as [TreeItem, TreeItem];
     expect(toggleItem(hidden, dir, new Set())).toEqual({

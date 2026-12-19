@@ -10,6 +10,7 @@ import {
   type CounterKind,
   type MenuEntry,
   type TreeNode,
+  visibilityStates,
 } from '@kalends/ui-kit';
 import type { ItemRow } from '../ipc/index.js';
 import {
@@ -206,9 +207,10 @@ export function DirectoriesView({ viewer }: { readonly viewer: Viewer }): ReactN
   const [coloring, setColoring] = useState<string | null>(null);
   const coloringDir = coloring === null ? undefined : dirById.get(coloring);
   const hiddenIds = (rows ?? []).filter((r) => r.hidden).map((r) => r.id);
-  const allShown =
-    hiddenIds.length === 0 && dirs?.every((d) => checked?.has(String(d.id)) === true) === true;
-  const someShown = dirs?.some((d) => checked?.has(String(d.id)) === true) === true;
+  // The header box says what the folder boxes under it say.
+  const boxes = [...visibilityStates(roots, checked ?? new Set()).values()];
+  const allShown = hiddenIds.length === 0 && boxes.every((b) => b === 'checked');
+  const someShown = boxes.some((b) => b !== 'unchecked');
 
   const [naming, setNaming] = useState<{ parentId: string | null } | null>(null);
   /** A name field appears in the tree; the directory is made once it has a name. */

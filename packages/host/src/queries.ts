@@ -28,6 +28,11 @@ export interface WindowQuery {
   readonly viewerZone: IanaZone;
   /** Checked directories (descendants are included). `null` = everything, including loose items. */
   readonly directoryIds: readonly string[] | null;
+  /**
+   * The ids are the whole answer: subfolders count only if listed, and items in no folder are
+   * kept unless the list is empty. This is what the app's checkboxes mean.
+   */
+  readonly exactDirectories?: boolean | undefined;
   /** A search-language query narrowing the result. */
   readonly query?: string | undefined;
   readonly weekStart?: number;
@@ -101,7 +106,13 @@ const inList = (n: number) => Array.from({ length: n }, () => '?').join(',');
 
 export function queryWindow(db: Db, q: WindowQuery, nowIso: Instant): WindowResult {
   const dirs = listDirectories(db);
-  const closure = q.directoryIds === null ? null : selectionClosure(dirs, q.directoryIds);
+  const exact = q.exactDirectories === true;
+  const closure =
+    q.directoryIds === null
+      ? null
+      : exact
+        ? new Set(q.directoryIds)
+        : selectionClosure(dirs, q.directoryIds);
   const startMs = Date.parse(q.start);
   const endMs = Date.parse(q.end);
 
@@ -109,8 +120,9 @@ export function queryWindow(db: Db, q: WindowQuery, nowIso: Instant): WindowResu
   const dirFilter = (alias = '') => {
     if (closure === null) return { sql: '', params: [] as SqlValue[] };
     const ids = [...closure];
+    const listed = `${alias}directory_id IN (${inList(ids.length)})`;
     return {
-      sql: ` AND ${alias}directory_id IN (${inList(ids.length)})`,
+      sql: exact ? ` AND (${alias}directory_id IS NULL OR ${listed})` : ` AND ${listed}`,
       params: ids as SqlValue[],
     };
   };
