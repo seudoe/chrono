@@ -1,6 +1,13 @@
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { TreeItem, TreeRow } from './model.js';
+import {
+  hiddenItemIds,
+  toggleItem,
+  visibilityStates,
+  type TreeDirectory,
+  type TreeItem,
+  type TreeRow,
+} from './model.js';
 import { TreeRowView, type TreeRowHandlers } from './TreeRow.js';
 import { Tree } from './Tree.js';
 
@@ -97,7 +104,7 @@ describe('the tree', () => {
             onSelectionChange={vi.fn()}
             checked={new Set()}
             onCheckedChange={vi.fn()}
-            onItemVisibleChange={change}
+            onItemsVisibleChange={change}
           />,
         );
         const row = await waitFor(() => {
@@ -108,11 +115,52 @@ describe('the tree', () => {
         expect(row.getAttribute('aria-checked')).toBe(String(visible));
         fireEvent.focus(row);
         fireEvent.keyDown(row, { key: ' ' });
-        expect(change).toHaveBeenCalledExactlyOnceWith('a', !visible);
+        expect(change).toHaveBeenCalledExactlyOnceWith(['a'], !visible);
         cleanup();
       }
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+});
+
+describe('a directory and the events in it', () => {
+  const event = (id: string, visible: boolean): TreeItem => ({
+    kind: 'item',
+    id,
+    name: id,
+    type: 'event',
+    visible,
+  });
+  const dir: TreeDirectory = {
+    kind: 'directory',
+    id: 'cps',
+    name: 'CPs',
+    children: [
+      event('shown', true),
+      event('hidden', false),
+      { kind: 'directory', id: 'sub', name: 'Sub', children: [event('deep', false)] },
+    ],
+  };
+  const all = new Set(['cps', 'sub']);
+
+  it('is only checked when everything inside is shown', () => {
+    expect(visibilityStates([dir], all).get('cps')).toBe('mixed');
+    expect(visibilityStates([dir], new Set()).get('cps')).toBe('unchecked');
+    const full = { ...dir, children: [event('shown', true)] };
+    expect(visibilityStates([full], all).get('cps')).toBe('checked');
+    expect(hiddenItemIds(dir).sort()).toEqual(['deep', 'hidden']);
+  });
+
+  it('shows one event of an unchecked directory on its own', () => {
+    const [shown, hidden] = dir.children as [TreeItem, TreeItem];
+    expect(toggleItem(hidden, dir, new Set())).toEqual({
+      check: 'cps',
+      show: ['hidden'],
+      hide: ['shown'],
+    });
+    expect(toggleItem(shown, dir, new Set())).toEqual({ check: 'cps', show: [], hide: [] });
+    expect(toggleItem(shown, dir, all)).toEqual({ show: [], hide: ['shown'] });
+    expect(toggleItem(hidden, undefined, all)).toEqual({ show: ['hidden'], hide: [] });
   });
 });

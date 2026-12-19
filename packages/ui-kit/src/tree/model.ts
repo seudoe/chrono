@@ -2,7 +2,7 @@ import type { Priority, SemanticType } from '@kalends/core';
 import type { IconName } from '../icons/Icon.js';
 import type { ItemColorId } from '../tokens/tokens.generated.js';
 
-/** A directory row. Only directories carry the visibility checkbox (decision G-Q9). */
+/** A directory row. Its checkbox sums up everything inside it (decision G-Q9). */
 export interface TreeDirectory {
   readonly kind: 'directory';
   readonly id: string;
@@ -111,9 +111,9 @@ function subtreeDirectoryIds(dir: TreeDirectory): string[] {
 export type Visibility = 'checked' | 'unchecked' | 'mixed';
 
 /**
- * Tri-state visibility of every directory from the set of individually checked directory ids
- * (G-Q9): checked when its whole directory subtree is checked, unchecked when none of it is,
- * mixed otherwise. One post-order pass.
+ * Tri-state visibility of every directory (G-Q9): checked when everything in it is drawn on the
+ * calendar (its directory subtree checked and no item in it unchecked), unchecked when none of
+ * the subtree is checked, mixed otherwise. One post-order pass.
  */
 export function visibilityStates(
   roots: readonly TreeNode[],
@@ -124,7 +124,10 @@ export function visibilityStates(
     let all = checked.has(dir.id);
     let any = all;
     for (const c of dir.children) {
-      if (c.kind !== 'directory') continue;
+      if (c.kind !== 'directory') {
+        if (c.visible === false) all = false;
+        continue;
+      }
       const r = visit(c);
       all &&= r.all;
       any ||= r.any;
@@ -147,6 +150,46 @@ export function toggleVisibility(
   if (current === 'checked') for (const id of ids) next.delete(id);
   else for (const id of ids) next.add(id);
   return next;
+}
+
+/** The unchecked items anywhere inside a directory: checking it shows them again. */
+export function hiddenItemIds(dir: TreeDirectory): string[] {
+  const out: string[] = [];
+  const stack: TreeNode[] = [...dir.children];
+  for (let n = stack.pop(); n; n = stack.pop()) {
+    if (n.kind === 'directory') stack.push(...n.children);
+    else if (n.visible === false) out.push(n.id);
+  }
+  return out;
+}
+
+export interface ItemToggle {
+  /** The directory that has to be checked for the item to show. */
+  readonly check?: string;
+  readonly show: readonly string[];
+  readonly hide: readonly string[];
+}
+
+/**
+ * Pressing an item's checkbox. An item in an unchecked directory reads as unchecked; checking it
+ * checks the directory for that item alone, so the others beside it are unchecked first.
+ */
+export function toggleItem(
+  item: TreeItem,
+  parent: TreeDirectory | undefined,
+  checked: ReadonlySet<string>,
+): ItemToggle {
+  const open = parent === undefined || checked.has(parent.id);
+  if (open) {
+    return item.visible === false ? { show: [item.id], hide: [] } : { show: [], hide: [item.id] };
+  }
+  return {
+    check: parent.id,
+    show: item.visible === false ? [item.id] : [],
+    hide: parent.children.flatMap((c) =>
+      c.kind === 'item' && c.id !== item.id && c.visible === true ? [c.id] : [],
+    ),
+  };
 }
 
 /** Ids of rows between two indices, inclusive, in display order. */

@@ -205,7 +205,9 @@ export function DirectoriesView({ viewer }: { readonly viewer: Viewer }): ReactN
   const extensionMenus = useExtensionUi().menus;
   const [coloring, setColoring] = useState<string | null>(null);
   const coloringDir = coloring === null ? undefined : dirById.get(coloring);
-  const allShown = dirs?.every((d) => checked?.has(String(d.id)) === true) === true;
+  const hiddenIds = (rows ?? []).filter((r) => r.hidden).map((r) => r.id);
+  const allShown =
+    hiddenIds.length === 0 && dirs?.every((d) => checked?.has(String(d.id)) === true) === true;
   const someShown = dirs?.some((d) => checked?.has(String(d.id)) === true) === true;
 
   const [naming, setNaming] = useState<{ parentId: string | null } | null>(null);
@@ -300,6 +302,7 @@ export function DirectoriesView({ viewer }: { readonly viewer: Viewer }): ReactN
           isIndeterminate={!allShown && someShown}
           onChange={() => {
             ui.set({ checked: new Set(allShown ? [] : dirs.map((d) => String(d.id))) });
+            if (!allShown) void setItemsVisible(hiddenIds, true);
             goCalendar();
           }}
         >
@@ -376,8 +379,8 @@ export function DirectoriesView({ viewer }: { readonly viewer: Viewer }): ReactN
             ui.set({ checked: next });
             goCalendar();
           }}
-          onItemVisibleChange={(id, visible) => {
-            void setItemsVisible([id], visible);
+          onItemsVisibleChange={(ids, visible) => {
+            void setItemsVisible(ids, visible);
             goCalendar();
           }}
           onAction={(id) => {

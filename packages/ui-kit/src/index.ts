@@ -225,6 +225,8 @@ export {
   indexTree,
   isWithin,
   rangeIds,
+  hiddenItemIds,
+  toggleItem,
   toggleVisibility,
   typeaheadIndex,
   visibilityStates,

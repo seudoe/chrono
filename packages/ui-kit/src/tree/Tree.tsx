@@ -25,6 +25,8 @@ import {
   type TreeNode,
   type TreeRow,
   type TreeRowAction,
+  hiddenItemIds,
+  toggleItem,
   toggleVisibility,
   typeaheadIndex,
   visibilityStates,
@@ -68,8 +70,8 @@ export interface TreeProps {
   /** Individually checked directory ids (visibility, G-Q9). */
   readonly checked: ReadonlySet<string>;
   readonly onCheckedChange: (next: ReadonlySet<string>) => void;
-  /** An item's own checkbox was toggled (rows with `visible` set). */
-  readonly onItemVisibleChange?: ((id: string, visible: boolean) => void) | undefined;
+  /** Items to check or uncheck (rows with `visible` set), after a press on any checkbox. */
+  readonly onItemsVisibleChange?: ((ids: readonly string[], visible: boolean) => void) | undefined;
   /** Enter or double-click on a row (open an item, reveal a directory). */
   readonly onAction?: ((id: string) => void) | undefined;
   /**
@@ -132,7 +134,7 @@ export function Tree({
   onSelectionChange,
   checked,
   onCheckedChange,
-  onItemVisibleChange,
+  onItemsVisibleChange,
   onAction,
   onRename,
   creating,
@@ -299,13 +301,21 @@ export function Tree({
   };
 
   const toggleVisible = (row: TreeRow): void => {
-    if (row.node.kind !== 'directory') {
-      if (row.node.visible !== undefined) onItemVisibleChange?.(row.node.id, !row.node.visible);
+    const change = (ids: readonly string[], visible: boolean): void => {
+      if (ids.length > 0) onItemsVisibleChange?.(ids, visible);
+    };
+    if (row.node.kind === 'directory') {
+      const state = visibility.get(row.node.id) ?? 'unchecked';
+      onCheckedChange(toggleVisibility(row.node, checked, state));
+      if (state !== 'checked') change(hiddenItemIds(row.node), true);
       return;
     }
-    onCheckedChange(
-      toggleVisibility(row.node, checked, visibility.get(row.node.id) ?? 'unchecked'),
-    );
+    if (row.node.visible === undefined) return;
+    const parent = row.parentId === null ? undefined : index.byId.get(row.parentId);
+    const next = toggleItem(row.node, parent?.kind === 'directory' ? parent : undefined, checked);
+    change(next.hide, false);
+    change(next.show, true);
+    if (next.check !== undefined) onCheckedChange(new Set([...checked, next.check]));
   };
 
   const startRename = (row: TreeRow): void => {
@@ -658,7 +668,7 @@ export function Tree({
                     ? (visibility.get(node.id) ?? (node.id === NEW_ID ? 'checked' : 'unchecked'))
                     : node.visible === undefined
                       ? undefined
-                      : node.visible
+                      : node.visible && (row.parentId === null || checked.has(row.parentId))
                         ? 'checked'
                         : 'unchecked'
                 }

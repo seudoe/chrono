@@ -79,7 +79,11 @@ export async function restoreItems(ids: readonly string[]): Promise<void> {
 }
 
 export async function setItemsVisible(ids: readonly string[], visible: boolean): Promise<void> {
-  await attempt(() => unwrap(api.items.setHidden({ ids: [...ids], hidden: !visible })));
+  // The call takes a limited number at a time.
+  for (let at = 0; at < ids.length; at += 5000) {
+    const some = ids.slice(at, at + 5000);
+    await attempt(() => unwrap(api.items.setHidden({ ids: some, hidden: !visible })));
+  }
 }
 
 export async function moveItems(ids: readonly string[], directoryId: string | null): Promise<void> {
