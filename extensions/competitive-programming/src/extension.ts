@@ -6,6 +6,10 @@ import { isKalendsError, time, type ExtensionContext, type ProvidedEvent } from 
 import { NAMES, SITES, upcoming, type Contest, type Site } from './sites.js';
 
 const VIEW = 'usen.competitive-programming.main';
+const TAB = 'usen.competitive-programming.sources';
+
+/** Which contests the main view lists. */
+type Selected = Site | 'all';
 
 /** A contest you said you took part in. It is kept for good. */
 type Participated = Contest & { readonly site: Site };
@@ -13,8 +17,14 @@ type Participated = Contest & { readonly site: Site };
 /** A contest that has started leaves the site's list; it stays on the calendar this long. */
 const KEEP_SECONDS = 30 * 86_400;
 
-function eventFor(site: Site, c: Contest, took: boolean): ProvidedEvent {
+function eventFor(
+  site: Site,
+  c: Contest,
+  took: boolean,
+  checked: boolean | undefined,
+): ProvidedEvent {
   return {
+    ...(checked === undefined ? {} : { checked }),
     id: c.id,
     title: took ? `✓ ${c.title}` : c.title,
     semanticType: 'event',
@@ -40,7 +50,9 @@ async function read(ctx: ExtensionContext) {
     const found = await seen(ctx, site);
     if (found !== undefined) listed[site] = found;
   }
-  return { settings, mine, listed };
+  // Sites whose boxes were last set for you, so that switching that off can tick them again.
+  const checking = (await ctx.api.storage.local.get<Site[]>('checking')) ?? [];
+  return { settings, mine, listed, checking };
 }
 
 type State = Awaited<ReturnType<typeof read>>;
@@ -54,17 +66,28 @@ async function provide(ctx: ExtensionContext, site: Site, events: ProvidedEvent[
   given.set(ctx, last);
   const next = JSON.stringify(events);
   if (last.get(site) === next) return { added: 0 };
-  // An empty answer is only ever sent on purpose.
-  const options = { allowEmpty: true };
-  let result;
-  try {
-    result = await ctx.api.provided.set(site, events, { ...options, folder: NAMES[site] });
-  } catch (error) {
-    if (!String(error).includes('"folder"')) throw error;
-    result = await ctx.api.provided.set(site, events, options);
-  }
+  const result = await set(ctx, site, events);
   last.set(site, next);
   return result;
+}
+
+async function set(ctx: ExtensionContext, site: Site, events: ProvidedEvent[]) {
+  // An empty answer is only ever sent on purpose.
+  const options = { allowEmpty: true };
+  const plain = events.map(({ checked: _checked, ...event }) => event);
+  // An older app refuses what it does not know, so say less until it accepts.
+  const attempts = [
+    () => ctx.api.provided.set(site, events, { ...options, folder: NAMES[site] }),
+    () => ctx.api.provided.set(site, plain, { ...options, folder: NAMES[site] }),
+  ];
+  for (const attempt of attempts) {
+    try {
+      return await attempt();
+    } catch (error) {
+      if (!String(error).includes('Unrecognized key')) throw error;
+    }
+  }
+  return ctx.api.provided.set(site, plain, options);
 }
 
 /** Puts on the calendar what the last download and your choices add up to. No network. */
@@ -86,11 +109,22 @@ async function publish(ctx: ExtensionContext, site: Site, state: State): Promise
     if (settings.onlyParticipated === true) return false;
     return c.kinds.length === 0 || c.kinds.some((k) => (settings[k] ?? on(k)) === true);
   });
+  const check = settings.checkOnlyParticipated === true;
+  const checked = state.checking.includes(site);
   const result = await provide(
     ctx,
     site,
-    wanted.map((c) => eventFor(site, c, took.has(c.id))),
+    wanted.map((c) => {
+      const mineToo = took.has(c.id);
+      return eventFor(site, c, mineToo, check ? mineToo : checked ? true : undefined);
+    }),
   );
+  if (check !== checked) {
+    state.checking = check
+      ? [...state.checking, site]
+      : state.checking.filter((other) => other !== site);
+    await ctx.api.storage.local.set('checking', state.checking);
+  }
   return result.added;
 }
 
@@ -157,9 +191,19 @@ async function say(ctx: ExtensionContext, text: string): Promise<void> {
   }
 }
 
-/** What the Contests page draws. */
-async function page(ctx: ExtensionContext) {
-  const { settings, mine, listed } = await read(ctx);
+/** What the tab and the Contests page draw. */
+function tab(state: State, selected: Selected) {
+  return {
+    kind: 'tab' as const,
+    selected,
+    sources: SITES.map((id) => ({ id, name: NAMES[id], on: state.settings[id] !== false })),
+    showOnly: state.settings.onlyParticipated === true,
+    checkOnly: state.settings.checkOnlyParticipated === true,
+  };
+}
+
+function page(state: State, selected: Selected) {
+  const { settings, mine, listed } = state;
   const rows = new Map<string, Participated & { participated: boolean }>();
   for (const c of mine) rows.set(`${c.site}/${c.id}`, { ...c, participated: true });
   for (const site of SITES) {
@@ -169,13 +213,15 @@ async function page(ctx: ExtensionContext) {
     }
   }
   return {
-    sources: SITES.map((id) => ({ id, name: NAMES[id], on: settings[id] !== false })),
-    onlyParticipated: settings.onlyParticipated === true,
+    kind: 'page' as const,
+    title: selected === 'all' ? 'All contests' : NAMES[selected],
+    off: selected !== 'all' && settings[selected] === false,
     contests: [...rows.values()]
-      .filter((c) => settings[c.site] !== false)
+      .filter((c) => settings[c.site] !== false && (selected === 'all' || c.site === selected))
       .sort((a, b) => a.start - b.start)
       .map(({ site, id, title, start, end, participated }) => ({
         site,
+        source: NAMES[site],
         id,
         title,
         start,
@@ -185,13 +231,18 @@ async function page(ctx: ExtensionContext) {
   };
 }
 
-export type Page = Awaited<ReturnType<typeof page>>;
+export type Message = ReturnType<typeof tab> | ReturnType<typeof page>;
 
 export type Request =
   | { readonly type: 'load' }
   | { readonly type: 'refresh' }
+  | { readonly type: 'open'; readonly selected: Selected }
   | { readonly type: 'source'; readonly site: Site; readonly on: boolean }
-  | { readonly type: 'only'; readonly on: boolean }
+  | {
+      readonly type: 'setting';
+      readonly key: 'onlyParticipated' | 'checkOnlyParticipated';
+      readonly on: boolean;
+    }
   | {
       readonly type: 'participated';
       readonly site: Site;
@@ -219,8 +270,16 @@ export function activate(ctx: ExtensionContext): void {
     queue = next.catch(() => undefined);
     return next;
   };
+  let selected: Selected = 'all';
   const show = async (): Promise<void> => {
-    await ctx.api.views.postMessage(VIEW, await page(ctx));
+    const state = await read(ctx);
+    await ctx.api.views.postMessage(TAB, tab(state, selected));
+    await ctx.api.views.postMessage(VIEW, page(state, selected));
+  };
+  const open = async (what: Selected): Promise<void> => {
+    selected = what;
+    await ctx.api.views.reveal(VIEW);
+    await show();
   };
   // Whatever arrives before the next one starts shares it: switching several settings in a row
   // must not do the same work once per switch.
@@ -247,32 +306,35 @@ export function activate(ctx: ExtensionContext): void {
     await say(ctx, `Contests updated. New: ${String(added)}.${missed}`);
   };
 
+  const receive = async (raw: unknown): Promise<void> => {
+    const request = raw as Request;
+    if (request.type === 'load') {
+      await show();
+    } else if (request.type === 'open') {
+      await open(request.selected);
+    } else if (request.type === 'refresh') {
+      await update();
+    } else if (request.type === 'participated') {
+      await serial(async () => {
+        await mark(ctx, request.site, request.id, request.on);
+        await show();
+      });
+    } else {
+      const key = request.type === 'source' ? request.site : request.key;
+      await ctx.api.settings.update(key, request.on);
+      await apply();
+    }
+  };
+
   ctx.subscriptions.push(
-    ctx.api.commands.register('usen.competitive-programming.open', () =>
-      ctx.api.views.reveal(VIEW),
-    ),
+    ctx.api.commands.register('usen.competitive-programming.open', () => open('all')),
     ctx.api.commands.register('usen.competitive-programming.sync', update),
     ctx.api.scheduler.onJob('refresh', run),
     ctx.api.settings.onDidChange(() => {
       apply().catch(report);
     }),
-    ctx.api.views.onDidReceiveMessage(VIEW, async (raw) => {
-      const request = raw as Request;
-      if (request.type === 'load') {
-        await show();
-      } else if (request.type === 'refresh') {
-        await update();
-      } else if (request.type === 'participated') {
-        await serial(async () => {
-          await mark(ctx, request.site, request.id, request.on);
-          await show();
-        });
-      } else {
-        const key = request.type === 'source' ? request.site : 'onlyParticipated';
-        await ctx.api.settings.update(key, request.on);
-        await apply();
-      }
-    }),
+    ctx.api.views.onDidReceiveMessage(VIEW, receive),
+    ctx.api.views.onDidReceiveMessage(TAB, receive),
   );
   if (ctx.activationReason === 'onInstall') run().catch(report);
 }

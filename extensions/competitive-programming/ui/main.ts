@@ -1,6 +1,6 @@
 /** The Contests page. It only draws; the extension does the writing. */
 import { acquireViewApi } from 'kalends/sdk/view';
-import type { Page, Request } from '../src/extension.js';
+import type { Message, Request } from '../src/extension.js';
 import './style.css';
 
 const kalends = acquireViewApi();
@@ -32,30 +32,56 @@ function toggle(label: string, on: boolean, change: (on: boolean) => void): HTML
   return made;
 }
 
-function draw(page: Page): void {
-  const sources = element('div', '', 'bar');
-  sources.append(
-    ...page.sources.map((s) =>
-      toggle(s.name, s.on, (on) => {
-        send({ type: 'source', site: s.id, on });
-      }),
-    ),
-  );
+type Tab = Extract<Message, { kind: 'tab' }>;
+type Page = Extract<Message, { kind: 'page' }>;
 
-  const actions = element('div', '', 'bar');
+/** The left-bar tab: which source to list, which are on, and what the calendar gets. */
+function drawTab(tab: Tab): void {
+  const pick = (selected: Tab['selected'], name: string): HTMLButtonElement => {
+    const button = element('button', name, 'source');
+    button.setAttribute('aria-current', String(tab.selected === selected));
+    button.addEventListener('click', () => {
+      send({ type: 'open', selected });
+    });
+    return button;
+  };
+  const list = element('ul');
+  const all = element('li');
+  all.append(pick('all', 'All contests'));
+  list.append(
+    all,
+    ...tab.sources.map((s) => {
+      const box = toggle('', s.on, (on) => {
+        send({ type: 'source', site: s.id, on });
+      });
+      box.title = `Show ${s.name} on the calendar`;
+      box.querySelector('input')?.setAttribute('aria-label', box.title);
+      const row = element('li');
+      row.append(box, pick(s.id, s.name));
+      return row;
+    }),
+  );
+  const settings = element('div', '', 'settings');
+  settings.append(
+    toggle('Show only participated', tab.showOnly, (on) => {
+      send({ type: 'setting', key: 'onlyParticipated', on });
+    }),
+    toggle('Check only participated', tab.checkOnly, (on) => {
+      send({ type: 'setting', key: 'checkOnlyParticipated', on });
+    }),
+  );
+  root.replaceChildren(list, settings);
+}
+
+function drawPage(page: Page): void {
+  const heading = element('div', '', 'bar');
   const refresh = element('button', 'Update now');
   refresh.addEventListener('click', () => {
     send({ type: 'refresh' });
   });
-  actions.append(
-    toggle('Show only participated on the calendar', page.onlyParticipated, (on) => {
-      send({ type: 'only', on });
-    }),
-    refresh,
-  );
+  heading.append(element('h2', page.title), refresh);
 
   const list = element('ul');
-  const names = new Map(page.sources.map((s) => [s.id, s.name]));
   list.append(
     ...page.contests.map((c) => {
       const what = element('span', c.title, 'what');
@@ -64,7 +90,7 @@ function draw(page: Page): void {
         timeStyle: 'short',
         timeZone: kalends.environment?.zone,
       });
-      what.append(element('span', `${names.get(c.site) ?? c.site} · ${start}`, 'when'));
+      what.append(element('span', `${c.source} · ${start}`, 'when'));
       const button = element('button', c.participated ? '✓ Participated' : 'Participated');
       button.setAttribute('aria-pressed', String(c.participated));
       button.setAttribute('aria-label', `Participated in ${c.title}`);
@@ -76,12 +102,15 @@ function draw(page: Page): void {
       return row;
     }),
   );
-  const empty =
-    page.contests.length === 0 ? [element('p', 'No contests yet. Press Update now.')] : [];
-  root.replaceChildren(sources, actions, list, ...empty);
+  const why = page.off
+    ? 'This source is switched off in the Contests tab.'
+    : 'No contests yet. Press Update now.';
+  root.replaceChildren(heading, list, ...(page.contests.length === 0 ? [element('p', why)] : []));
 }
 
-kalends.onMessage((message) => {
-  draw(message as Page);
+kalends.onMessage((raw) => {
+  const message = raw as Message;
+  if (message.kind === 'tab') drawTab(message);
+  else drawPage(message);
 });
 send({ type: 'load' });

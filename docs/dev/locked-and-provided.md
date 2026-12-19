@@ -87,6 +87,10 @@ export async function refresh({ api }: ExtensionContext): Promise<void> {
 Call it from a [job](items-and-jobs.md#jobs) to keep the list fresh. The app shows the user when you
 last delivered it.
 
+Each event may carry `checked`. `false` unticks it in Directories (off the calendar), `true` ticks
+it, and leaving it out keeps whatever the person chose. Send it only when they asked your extension
+to manage the boxes.
+
 ## Which one
 
 - Specific to the user, and they would be upset to lose it: **locked**.

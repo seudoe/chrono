@@ -159,21 +159,49 @@ describe('competitive programming', () => {
       await t.mock.host.idle();
     };
     await send({ type: 'participated', site: 'codeforces', id: 'cf-1', on: true });
-    await send({ type: 'only', on: true });
+    await send({ type: 'setting', key: 'onlyParticipated', on: true });
     expect(t.titles()).toEqual(['✓ Codeforces Round (Div. 2)']);
     const shown = t.mock.host.views.messagesTo(view).at(-1) as {
-      onlyParticipated: boolean;
       contests: { participated: boolean }[];
     };
-    expect(shown.onlyParticipated).toBe(true);
     expect(shown.contests.filter((c) => c.participated)).toHaveLength(1);
 
     await send({ type: 'source', site: 'codeforces', on: false });
     expect(t.titles()).toEqual([]);
     await send({ type: 'source', site: 'codeforces', on: true });
-    await send({ type: 'only', on: false });
+    await send({ type: 'setting', key: 'onlyParticipated', on: false });
     expect(t.titles()).toEqual([ALL[0], ALL[1], ALL[3], '✓ Codeforces Round (Div. 2)']);
     await send({ type: 'participated', site: 'codeforces', id: 'cf-1', on: false });
     expect(t.titles()).toEqual(ALL);
+  });
+
+  it('ticks only what you took part in, and ticks the rest again afterwards', async () => {
+    const t = host();
+    await t.sync();
+    const tab = 'usen.competitive-programming.sources';
+    const send = async (message: object): Promise<void> => {
+      await t.mock.host.views.send(tab, message);
+      await t.mock.host.idle();
+    };
+    const unticked = () =>
+      t.mock.host.items.list().filter((i) => i.deletedAt === undefined && i.hidden === true).length;
+    await send({ type: 'participated', site: 'codeforces', id: 'cf-1', on: true });
+    await send({ type: 'setting', key: 'checkOnlyParticipated', on: true });
+    expect(t.titles()).toHaveLength(4);
+    expect(unticked()).toBe(3);
+    await send({ type: 'setting', key: 'checkOnlyParticipated', on: false });
+    expect(unticked()).toBe(0);
+  });
+
+  it('lists the source picked in the tab', async () => {
+    const t = host();
+    await t.sync();
+    await t.mock.host.views.send('usen.competitive-programming.sources', {
+      type: 'open',
+      selected: 'leetcode',
+    });
+    await t.mock.host.idle();
+    const shown = t.mock.host.views.messagesTo('usen.competitive-programming.main').at(-1);
+    expect(shown).toMatchObject({ title: 'LeetCode', contests: [{ source: 'LeetCode' }] });
   });
 });

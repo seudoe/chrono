@@ -1509,3 +1509,11 @@ An installed extension's settings have their own tab. Ideas and their plans: `..
 
 **Left.** The CLI's version check compares `engines.kalends` with the desktop app's version for a
 checkout, though they are different numbers. Release the app before publishing 1.2.0.
+
+**Contests tab (2026-12-19, extension 1.3.0).** A left-bar tab lists the sources (click one to list
+its contests, untick it to switch it off) and holds "Show only participated" and "Check only
+participated". For the second, provided events take an optional `checked`. Views follow the theme.
+
+**Errors + fixes.** A view's first message was lost if its extension was not running yet, leaving
+the tab blank; the app now starts the extension before passing the message on. The extension's own
+tests once ran against a stale `kalends` build (`turbo run build --filter=kalends --force`).

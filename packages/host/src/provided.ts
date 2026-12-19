@@ -232,7 +232,7 @@ export function setProvided(
   const result = { added: 0, updated: 0, removed: 0, unchanged: 0, keptPrevious: false };
 
   for (const [key, event] of wanted) {
-    const { id: _id, ...fields } = event;
+    const { id: _id, checked, ...fields } = event;
     const before = existing.get(key);
     if (before === undefined) {
       ops.push(
@@ -241,6 +241,7 @@ export function setProvided(
           availability: 'free',
           semanticType: 'event',
           ...fields,
+          ...(checked === false ? { hidden: true } : {}),
           priority: 2,
           status: 'planned',
           directoryId: folderId ?? c.mountDirectoryId,
@@ -279,6 +280,9 @@ export function setProvided(
         Reflect.deleteProperty(next, k);
       }
     }
+    // Left alone unless the extension says; `hidden` is how an unticked event is stored.
+    if (checked === false) next.hidden = true;
+    else if (checked === true) Reflect.deleteProperty(next, 'hidden');
     const patch = b.patchItem(base, next as unknown as Item);
     if (patch !== undefined) ops.push(patch);
     if (first && folderId !== undefined && base.directoryId === c.mountDirectoryId) {

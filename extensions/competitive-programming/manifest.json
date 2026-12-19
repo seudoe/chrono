@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "usen.competitive-programming",
   "displayName": "Competitive Programming",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Upcoming Codeforces, CodeChef, AtCoder and LeetCode contests on your calendar.",
   "icon": "assets/icon.png",
   "license": "UNLICENSED",
@@ -19,7 +19,8 @@
       "storage",
       "items.provide",
       "scheduler.background",
-      "views.main"
+      "views.main",
+      "views.sidebar"
     ]
   },
   "network": {
@@ -78,7 +79,8 @@
     "onCommand:usen.competitive-programming.sync",
     "onJob:refresh",
     "onCommand:usen.competitive-programming.open",
-    "onView:usen.competitive-programming.main"
+    "onView:usen.competitive-programming.main",
+    "onView:usen.competitive-programming.sources"
   ],
   "contributes": {
     "commands": [
@@ -170,6 +172,11 @@
           "type": "boolean",
           "title": "Show only contests I participated in",
           "default": false
+        },
+        "checkOnlyParticipated": {
+          "type": "boolean",
+          "title": "Tick only contests I participated in",
+          "default": false
         }
       }
     },
@@ -179,6 +186,13 @@
         "title": "Contests",
         "location": "main",
         "entry": "dist/ui/index.html"
+      },
+      {
+        "id": "usen.competitive-programming.sources",
+        "title": "Contests",
+        "location": "sidebar",
+        "entry": "dist/ui/index.html",
+        "icon": "assets/tab.svg"
       }
     ],
     "statusBar": [
@@ -187,7 +201,12 @@
         "text": "Contests",
         "command": "usen.competitive-programming.open"
       }
-    ]
+    ],
+    "activityBar": {
+      "id": "usen.competitive-programming.bar",
+      "title": "Contests",
+      "icon": "assets/tab.svg"
+    }
   },
   "ui": ["dist/ui/index.html"]
 }

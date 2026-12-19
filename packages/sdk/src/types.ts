@@ -92,6 +92,11 @@ export interface ProvidedEvent {
   tags?: string[];
   /** Used when the event first appears. After that the colour is the person's. */
   color?: string;
+  /**
+   * Ticks or unticks the event in Directories; an unticked one is off the calendar. Leave it out
+   * and the box stays however the person left it.
+   */
+  checked?: boolean;
 }
 
 export interface ProvidedResult {

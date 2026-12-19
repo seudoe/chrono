@@ -42,7 +42,11 @@ export const ProvidedEventSchema = base
   .omit({ directoryId: true, status: true, priority: true })
   .partial()
   .required({ title: true, temporal: true })
-  .extend({ id: z.string().min(1).max(512) })
+  .extend({
+    id: z.string().min(1).max(512),
+    /** Ticks or unticks the event in Directories; absent leaves the box as it is. */
+    checked: z.boolean().optional(),
+  })
   .strict();
 export type ProvidedEvent = z.infer<typeof ProvidedEventSchema>;
 
