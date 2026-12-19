@@ -33,7 +33,7 @@ const page = (title: string, content: unknown): Page =>
 const alert = (error?: string) =>
   error === undefined ? '' : html`<p class="error" role="alert">${error}</p>`;
 
-/** The email box, and the same answer for every address once a code is asked for. */
+/** The email box, then the box for the code. */
 export const adminLoginPage = (step: 'email' | 'code', email = '', error?: string): Page =>
   step === 'email'
     ? page(
@@ -49,7 +49,7 @@ export const adminLoginPage = (step: 'email' | 'code', email = '', error?: strin
       )
     : page(
         'Enter the code',
-        html`<p>If this address is allowed, a code was sent to it.</p>
+        html`<p>A code was sent to ${email}. It works for 10 minutes.</p>
           ${alert(error)}
           <form method="post" action="/admin/verify">
             <input type="hidden" name="email" value="${email}" />

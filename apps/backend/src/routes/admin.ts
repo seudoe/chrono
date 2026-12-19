@@ -1,6 +1,6 @@
 /**
  * /admin: an email box, a code, and one page for an hour. Nothing on the site links here.
- * The reply to an email never says whether it is on the list.
+ * The reply to an email says whether it is on the list, and why a code could not be sent.
  */
 import { Hono, type Context } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
@@ -10,6 +10,8 @@ import { ADMIN_SESSION_MS, type AdminSession } from '../admins.js';
 import { hashToken } from '../auth.js';
 import type { Deps } from '../deps.js';
 import { ApiError, maxBody, type Env } from '../http.js';
+import { log } from '../log.js';
+import { MailError } from '../mail.js';
 import { adminDashboard, adminLoginPage, type AdminData } from './adminPages.js';
 
 const COOKIE = 'kalends_admin';
@@ -73,11 +75,22 @@ export function adminRoutes(deps: Deps): Hono<Env> {
   app.post('/code', async (c) => {
     const form = await c.req.parseBody();
     const email = Email.safeParse(field(form.email));
-    // Whatever was typed, the answer is the same page.
-    if (!email.success) return c.html(adminLoginPage('code', ''));
+    const refuse = (status: 400 | 403 | 500 | 502, why: string) =>
+      c.html(adminLoginPage('email', '', why), status);
+    if (!email.success) return refuse(400, 'Enter a valid email address.');
     limit('admin-code', 30, 3_600_000);
     limit(`admin-code:${email.data}`, 5, 600_000);
-    await admins.sendCode(email.data);
+    try {
+      if (!(await admins.sendCode(email.data))) {
+        return await refuse(403, 'That address is not allowed to sign in here.');
+      }
+    } catch (error) {
+      if (error instanceof MailError) {
+        return refuse(502, `The code could not be sent: ${error.message}`);
+      }
+      log('An admin code could not be made:', error);
+      return refuse(500, 'Server error: the code could not be made. See the server’s log.');
+    }
     return c.html(adminLoginPage('code', email.data));
   });
 

@@ -25,16 +25,16 @@ describe('the admin page', () => {
     expect(await r.text()).toContain('name="email"');
   });
 
-  it('answers the same for an address that is not listed, and sends it nothing', async () => {
-    const listed = await (await s.form('/admin/code', { email: 'second@example.com' })).text();
-    const stranger = await (await s.form('/admin/code', { email: 'stranger@example.com' })).text();
+  it('says when an address is not listed or not an address, and sends it nothing', async () => {
+    const listed = await s.form('/admin/code', { email: 'second@example.com' });
+    const stranger = await s.form('/admin/code', { email: 'stranger@example.com' });
     const rubbish = await s.form('/admin/code', { email: 'not an email' });
+    expect(listed.status).toBe(200);
     expect(s.codes.has('second@example.com')).toBe(true);
+    expect(stranger.status).toBe(403);
+    expect(await stranger.text()).toContain('not allowed');
     expect(s.codes.has('stranger@example.com')).toBe(false);
-    expect(stranger.replace('stranger@example.com', 'X')).toBe(
-      listed.replace('second@example.com', 'X'),
-    );
-    expect(rubbish.status).toBe(200);
+    expect(rubbish.status).toBe(400);
     const refused = await s.form('/admin/verify', { email: 'stranger@example.com', otp: '123456' });
     expect(refused.status).toBe(400);
   });

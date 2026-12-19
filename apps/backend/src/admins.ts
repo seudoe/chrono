@@ -62,10 +62,10 @@ export async function createAdmins(
   };
 
   return {
-    /** Sends a code to a listed address; to any other it does nothing, and the caller says the same. */
-    async sendCode(address: string): Promise<void> {
+    /** Sends a code to a listed address; `false` for any other, which gets nothing. */
+    async sendCode(address: string): Promise<boolean> {
       const email = normal(address);
-      if (!listed(email)) return;
+      if (!listed(email)) return false;
       const secretCode = String(randomInt(0, 1_000_000)).padStart(6, '0');
       await db.run(
         `INSERT INTO ${code} (email, hash, expires_at, attempts) VALUES (?,?,?,0)
@@ -73,6 +73,7 @@ export async function createAdmins(
         [email, codeHash(email, secretCode), now() + CODE_MS],
       );
       await mail(email, secretCode, 'admin');
+      return true;
     },
 
     /** A one-hour session for a right code; undefined for a wrong, used, expired or unlisted one. */

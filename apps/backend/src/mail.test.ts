@@ -40,6 +40,21 @@ describe('mail', () => {
     log.mockRestore();
   });
 
+  it('tells an admin why their code did not go, and hints at blocked ports', async () => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    const failing = (error: Error) =>
+      mailerFor(config(SMTP), { sendMail: () => Promise.reject(error) })('a@b.c', '1', 'admin');
+    await expect(failing(new Error('Invalid login: 535'))).rejects.toThrow(/535$/);
+    await expect(
+      failing(Object.assign(new Error('Connection timeout'), { code: 'ETIMEDOUT' })),
+    ).rejects.toThrow('2525');
+    const unset = mailerFor(
+      config({ KALENDS_HOST: '0.0.0.0', KALENDS_PUBLIC_URL: 'https://k.example.com' }),
+    );
+    expect(() => unset('a@b.c', '1', 'admin')).toThrow('No mail service');
+    log.mockRestore();
+  });
+
   it('has no service by default: prints on a local server, sends nothing on a public one', () => {
     expect(hasMailService(config({}))).toBe(false);
     expect(() => mailerFor(config({}))('a@example.com', '1')).not.toThrow();
