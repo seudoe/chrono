@@ -1494,3 +1494,18 @@ recording while the area changes) and Ctrl+Alt+A, then Unstop.
 extension's own, kept through renames, removed once empty. Competitive Programming uses one per site
 (`kalends` 0.3.0, not published; it depends on the workspace copy, and older apps refuse the option).
 An installed extension's settings have their own tab. Ideas and their plans: `../plan-ofIdea.md`.
+
+**After trying it (2026-12-19).**
+
+- `kalends dev` opened the installed 0.2.1 app, which refuses `folder`, so the folders stayed empty.
+  The extension now retries without it, and its `kalends.config.json` points at `apps/desktop`.
+- A ticked parent still showed its unticked subfolders' events: the query added all descendants.
+  The app's calendar and counters now ask for exactly the ticked folders (`exactDirectories`);
+  extensions, export and the assistant are unchanged. A folder holding only folders takes its box
+  from them.
+- Contests page (1.2.0): sources on/off, "Participated", "show only participated". Choices redraw
+  from stored contests. Reading storage per site hit the read rate limit; it is read once now.
+- Checked by clicking through the desktop app with live contests.
+
+**Left.** The CLI's version check compares `engines.kalends` with the desktop app's version for a
+checkout, though they are different numbers. Release the app before publishing 1.2.0.

@@ -149,4 +149,31 @@ describe('competitive programming', () => {
     await t.sync();
     expect(t.titles()).not.toContain('Codeforces Round (Div. 2)');
   });
+
+  it('marks what you took part in, and can show only that', async () => {
+    const t = host();
+    await t.sync();
+    const view = 'usen.competitive-programming.main';
+    const send = async (message: object): Promise<void> => {
+      await t.mock.host.views.send(view, message);
+      await t.mock.host.idle();
+    };
+    await send({ type: 'participated', site: 'codeforces', id: 'cf-1', on: true });
+    await send({ type: 'only', on: true });
+    expect(t.titles()).toEqual(['✓ Codeforces Round (Div. 2)']);
+    const shown = t.mock.host.views.messagesTo(view).at(-1) as {
+      onlyParticipated: boolean;
+      contests: { participated: boolean }[];
+    };
+    expect(shown.onlyParticipated).toBe(true);
+    expect(shown.contests.filter((c) => c.participated)).toHaveLength(1);
+
+    await send({ type: 'source', site: 'codeforces', on: false });
+    expect(t.titles()).toEqual([]);
+    await send({ type: 'source', site: 'codeforces', on: true });
+    await send({ type: 'only', on: false });
+    expect(t.titles()).toEqual([ALL[0], ALL[1], ALL[3], '✓ Codeforces Round (Div. 2)']);
+    await send({ type: 'participated', site: 'codeforces', id: 'cf-1', on: false });
+    expect(t.titles()).toEqual(ALL);
+  });
 });

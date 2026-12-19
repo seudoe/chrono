@@ -1,6 +1,6 @@
 {
   "name": "@kalends/ext-competitive-programming",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "description": "First-party extension: programming contests.",
   "private": true,
   "type": "module",

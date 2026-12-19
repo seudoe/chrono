@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "usen.competitive-programming",
   "displayName": "Competitive Programming",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Upcoming Codeforces, CodeChef, AtCoder and LeetCode contests on your calendar.",
   "icon": "assets/icon.png",
   "license": "UNLICENSED",
@@ -13,7 +13,14 @@
   "main": "dist/extension.js",
   "platforms": ["desktop"],
   "capabilities": {
-    "required": ["commands", "network", "storage", "items.provide", "scheduler.background"]
+    "required": [
+      "commands",
+      "network",
+      "storage",
+      "items.provide",
+      "scheduler.background",
+      "views.main"
+    ]
   },
   "network": {
     "origins": [
@@ -69,10 +76,17 @@
     "onInstall",
     "onSettingChanged",
     "onCommand:usen.competitive-programming.sync",
-    "onJob:refresh"
+    "onJob:refresh",
+    "onCommand:usen.competitive-programming.open",
+    "onView:usen.competitive-programming.main"
   ],
   "contributes": {
     "commands": [
+      {
+        "id": "usen.competitive-programming.open",
+        "category": "Competitive Programming",
+        "title": "Open contests"
+      },
       {
         "id": "usen.competitive-programming.sync",
         "category": "Competitive Programming",
@@ -151,8 +165,29 @@
           "type": "boolean",
           "title": "AtCoder: weekday contests",
           "default": false
+        },
+        "onlyParticipated": {
+          "type": "boolean",
+          "title": "Show only contests I participated in",
+          "default": false
         }
       }
-    }
-  }
+    },
+    "views": [
+      {
+        "id": "usen.competitive-programming.main",
+        "title": "Contests",
+        "location": "main",
+        "entry": "dist/ui/index.html"
+      }
+    ],
+    "statusBar": [
+      {
+        "id": "usen.competitive-programming.contests",
+        "text": "Contests",
+        "command": "usen.competitive-programming.open"
+      }
+    ]
+  },
+  "ui": ["dist/ui/index.html"]
 }
