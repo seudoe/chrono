@@ -1535,5 +1535,5 @@ desktop app, the web app and local server files start empty under the new names.
 - **Idea:** a calendar header over event bars and a deadline dot. Masters and variants are in `brand/`.
 - **Built:** used by the website header and favicon, the web app sign-in screens and favicon, the
   desktop icons and the README, each with a dark and a light form. The desktop window and tray
-  switch badge with the theme; the installer and shortcut icon cannot, so they keep the bright one.
+  switch badge with the theme; the installer and shortcut icon cannot, so they are black and white.
 - **Left:** a desktop release and a Render redeploy to show it. Trademark and look-alike search.
