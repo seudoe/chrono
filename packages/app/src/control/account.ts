@@ -332,6 +332,8 @@ export class AccountController {
       .signOut()
       .catch(() => undefined);
     await this.forget();
+    // Offer the built-in server again, not the one just left (it may be an old address).
+    this.server = this.deps.defaultServer;
     this.error = null;
     this.changed();
   }

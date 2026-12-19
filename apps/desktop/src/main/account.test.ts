@@ -127,6 +127,20 @@ it('says so, and opens no browser tab, when no server answers', async () => {
   expect(d.account.state().phase).toBe('signedOut');
 });
 
+it('offers the built-in server again after signing out of another one', async () => {
+  const d = device('moved');
+  await sessionFile(d.file, {
+    available: () => Promise.resolve(true),
+    encrypt: (s) => Promise.resolve(Buffer.from(`sealed:${s}`)),
+    decrypt: (b) => Promise.resolve(b.toString().slice('sealed:'.length)),
+  }).save({ server: 'http://127.0.0.1:9', userId: 'u', email: 'a@b.c', refreshToken: 'r' });
+  await d.account.start();
+  expect(d.account.state().server).toBe('http://127.0.0.1:9');
+  await d.account.signOut();
+  expect(d.account.state().server).toBe(url);
+  d.account.stop();
+});
+
 it('accepts https and local servers only', () => {
   expect(serverAddress('http://127.0.0.1:8787/')).toBe('http://127.0.0.1:8787');
   expect(serverAddress('https://kalends.example.com/x')).toBe('https://kalends.example.com');
