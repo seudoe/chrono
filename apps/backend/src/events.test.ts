@@ -42,7 +42,7 @@ describe('change notices', () => {
   });
 
   it('asks a device that is too far behind to start over', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'kalends-prune-'));
+    const dir = mkdtempSync(join(tmpdir(), 'synqroy-prune-'));
     const db = openSqlite(join(dir, 'p.db'));
     await db.exec(SCHEMA);
     const user = forUser(db, 'u');
@@ -66,7 +66,7 @@ describe('provider sign-in', () => {
     const query = new URLSearchParams({
       code_challenge: 'a'.repeat(43),
       state: 'state-123456',
-      redirect_uri: 'kalends://auth/callback',
+      redirect_uri: 'synqroy://auth/callback',
       device_name: '<img src=x>',
       platform: 'win32',
     });
@@ -105,7 +105,7 @@ describe('provider sign-in', () => {
     const query = new URLSearchParams({
       code_challenge: 'a'.repeat(43),
       state: 'state-123456',
-      redirect_uri: 'kalends://auth/callback',
+      redirect_uri: 'synqroy://auth/callback',
       device_name: 'x',
       platform: 'x',
     });

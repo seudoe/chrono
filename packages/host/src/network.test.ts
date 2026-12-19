@@ -103,7 +103,7 @@ describe('@security G2 network broker', () => {
     const r = await broker.fetch(ctx, { url: 'https://api.acme.com/v1/events?x=1' });
     expect(r.ok && r.value.body).toBe('{"a":1}');
     expect(calls[0]?.ip).toBe('93.184.216.34');
-    expect(calls[0]?.headers['User-Agent']).toBe('Kalends-Extension/1.0.0 (acme.sync)');
+    expect(calls[0]?.headers['User-Agent']).toBe('Synqroy-Extension/1.0.0 (acme.sync)');
     expect(audit).toEqual([
       { origin: 'https://api.acme.com', method: 'GET', status: 200, bytes: 7, outcome: 'ok' },
     ]);
@@ -219,7 +219,7 @@ describe('@security G2 network broker', () => {
         .map((k) => k.toLowerCase())
         .sort(),
     ).toEqual(['user-agent', 'x-ok']);
-    expect(h['User-Agent']).toMatch(/^Kalends-Extension/);
+    expect(h['User-Agent']).toMatch(/^Synqroy-Extension/);
   });
 
   it('drops Set-Cookie from responses and base64-encodes binary bodies', async () => {

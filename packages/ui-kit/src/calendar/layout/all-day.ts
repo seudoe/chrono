@@ -1,4 +1,4 @@
-import type { PlainDate } from '@kalends/core';
+import type { PlainDate } from '@synqroy/core';
 import { diffDays } from '../dates.js';
 import type { CalendarEntry } from '../model.js';
 

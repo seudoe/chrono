@@ -1,5 +1,5 @@
 /** Every tab the app knows: the built-in ones and the ones extensions add (prompt 15 §4). */
-import type { IconName } from '@kalends/ui-kit';
+import type { IconName } from '@synqroy/ui-kit';
 import type { ViewDef } from '../layout/model.js';
 import type { ExtensionUiDto } from '../ipc/index.js';
 import { t } from './i18n.js';

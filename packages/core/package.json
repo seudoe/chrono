@@ -1,5 +1,5 @@
 {
-  "name": "@kalends/core",
+  "name": "@synqroy/core",
   "version": "0.0.0",
   "description": "Pure domain logic: items, time, recurrence, ACL, ops, merge.",
   "private": true,
@@ -8,7 +8,7 @@
   "sideEffects": false,
   "exports": {
     ".": {
-      "@kalends/source": "./src/index.ts",
+      "@synqroy/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
@@ -28,7 +28,7 @@
     "clean": "node ../../tools/scripts/rm.mjs dist coverage .turbo"
   },
   "dependencies": {
-    "@kalends/config": "workspace:*",
+    "@synqroy/config": "workspace:*",
     "zod": "catalog:",
     "temporal-polyfill": "catalog:"
   },

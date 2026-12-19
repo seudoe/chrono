@@ -18,11 +18,11 @@ export default defineConfig({
   dts: false,
   sourcemap: true,
   clean: false,
-  // The trusted bootstrap files are plain assets served by kalends-ext://<id>/__host/.
+  // The trusted bootstrap files are plain assets served by synqroy-ext://<id>/__host/.
   onSuccess: 'node scripts/copy-host.mjs',
   external: ['electron', 'libsql'],
-  noExternal: [/^@kalends\//, 'zod', 'drizzle-orm'],
+  noExternal: [/^@synqroy\//, 'zod', 'drizzle-orm'],
   esbuildOptions(options) {
-    options.conditions = ['@kalends/source', 'import', 'module'];
+    options.conditions = ['@synqroy/source', 'import', 'module'];
   },
 });

@@ -4,14 +4,14 @@ import { defineConfig } from 'vite';
 
 const here = (path: string): string => fileURLToPath(new URL(path, import.meta.url));
 
-/** The web app, built to `dist`, which the Kalends server serves. */
+/** The web app, built to `dist`, which the Synqroy server serves. */
 export default defineConfig({
   plugins: [react()],
   resolve: {
-    conditions: ['@kalends/source'],
+    conditions: ['@synqroy/source'],
     // The shared data rules were written for Node; these are the browser's versions.
     alias: [
-      { find: /^@kalends\/host\/db$/, replacement: here('src/platform/db.ts') },
+      { find: /^@synqroy\/host\/db$/, replacement: here('src/platform/db.ts') },
       { find: /^node:crypto$/, replacement: here('src/platform/crypto.ts') },
       { find: /^node:fs$/, replacement: here('src/platform/fs.ts') },
       { find: /^node:path$/, replacement: here('src/platform/path.ts') },

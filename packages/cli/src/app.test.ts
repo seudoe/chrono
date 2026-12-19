@@ -42,8 +42,8 @@ async function run(cwd: string, argv: string[], stop?: AbortController): Promise
 
 /** A project with a stand-in for the installed app. */
 const withApp = (): { root: string; app: string } => {
-  const root = testProject({ 'fake/Kalends.exe': '', 'test/fixtures/profile.json': '{}' });
-  return { root, app: join(root, 'fake', 'Kalends.exe') };
+  const root = testProject({ 'fake/Synqroy.exe': '', 'test/fixtures/profile.json': '{}' });
+  return { root, app: join(root, 'fake', 'Synqroy.exe') };
 };
 
 describe('finding the app', () => {
@@ -51,9 +51,9 @@ describe('finding the app', () => {
     const { root, app } = withApp();
     const base = { env: {}, from: root, home: root };
     expect(locateApp({ ...base, flag: app }).path).toBe(app);
-    expect(locateApp({ ...base, env: { KALENDS_APP_PATH: app } }).kind).toBe('installed');
-    expect(locateApp({ ...base, configured: 'fake/Kalends.exe' }).path).toBe(app);
-    expect(() => locateApp({ ...base, flag: 'nowhere' })).toThrow('no Kalends app');
+    expect(locateApp({ ...base, env: { SYNQROY_APP_PATH: app } }).kind).toBe('installed');
+    expect(locateApp({ ...base, configured: 'fake/Synqroy.exe' }).path).toBe(app);
+    expect(() => locateApp({ ...base, flag: 'nowhere' })).toThrow('no Synqroy app');
   });
 
   it('says what to do when there is none', () => {
@@ -66,7 +66,7 @@ describe('finding the app', () => {
         platform: 'win32',
       }),
     ).toThrow('--app');
-    expect(standardPaths('darwin', {}, '/h')[0]).toContain('Kalends.app');
+    expect(standardPaths('darwin', {}, '/h')[0]).toContain('Synqroy.app');
     expect(standardPaths('linux', {}, '/h')[0]).toContain('.local');
   });
 
@@ -80,7 +80,7 @@ describe('finding the app', () => {
     };
     expect(() => {
       checkVersion(app, '^1.0.0');
-    }).toThrow('engines.kalends');
+    }).toThrow('engines.synqroy');
     expect(() => {
       checkVersion(app, '>=0.0.0');
     }).not.toThrow();
@@ -92,8 +92,8 @@ describe('commands that use the app', () => {
     const { root, app } = withApp();
     const ran = await run(root, ['dev', '--app', app, '--clean-profile']);
     expect(ran.err).toBe('');
-    expect(ran.out).toContain('[kalends] build started');
-    expect(ran.out).toContain('[kalends] build finished with 0 errors');
+    expect(ran.out).toContain('[synqroy] build started');
+    expect(ran.out).toContain('[synqroy] build finished with 0 errors');
     expect(ran.launched[0]).toEqual([
       `--extensionDevelopmentPath=${root}`,
       '--profile=dev',
@@ -129,7 +129,7 @@ describe('commands that use the app', () => {
     const doctor = await run(root, ['doctor', '--app', app]);
     server.close();
     expect(doctor.out).toContain('FIX  Port 9333 is free');
-    expect(doctor.out).toContain('ok   kalends 0.0.0');
+    expect(doctor.out).toContain('ok   synqroy 0.0.0');
     expect(doctor.code).toBe(1);
   });
 

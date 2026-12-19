@@ -85,7 +85,7 @@ export function KeyboardShortcut({
           </span>
         ))}
       </span>
-      <span className="kalends-visually-hidden">{spoken}</span>
+      <span className="synqroy-visually-hidden">{spoken}</span>
     </span>
   );
 }

@@ -23,8 +23,8 @@
     },
     "engines": {
       "type": "object",
-      "properties": { "kalends": { "type": "string" }, "api": { "type": "string" } },
-      "required": ["kalends", "api"],
+      "properties": { "synqroy": { "type": "string" }, "api": { "type": "string" } },
+      "required": ["synqroy", "api"],
       "additionalProperties": false
     },
     "main": { "type": "string", "minLength": 1, "maxLength": 256 },

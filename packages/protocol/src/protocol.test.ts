@@ -23,7 +23,7 @@ const base = {
   displayName: 'Acme Sync',
   version: '1.2.3',
   description: 'Syncs things.',
-  engines: { kalends: '^1.0.0', api: '^1.0.0' },
+  engines: { synqroy: '^1.0.0', api: '^1.0.0' },
   main: 'dist/extension.js',
   platforms: ['desktop'],
   capabilities: { required: ['items.create', 'network'], optional: [] },

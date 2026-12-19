@@ -1,9 +1,9 @@
 import { readFile, stat, writeFile } from 'node:fs/promises';
 import { basename } from 'node:path';
 import { dialog, ipcMain, shell, type IpcMainInvokeEvent, type BrowserWindow } from 'electron';
-import { contract } from '@kalends/app/ipc/contract';
-import { findMethod, methodsOf, type IpcResult } from '@kalends/app/ipc/define';
-import { INTERNAL_DOMAINS, MAIN_DOMAINS } from '@kalends/app/data/handlers';
+import { contract } from '@synqroy/app/ipc/contract';
+import { findMethod, methodsOf, type IpcResult } from '@synqroy/app/ipc/define';
+import { INTERNAL_DOMAINS, MAIN_DOMAINS } from '@synqroy/app/data/handlers';
 import type { DataClient } from './dataClient.js';
 import { isAppUrl, isSafeExternalUrl } from './security.js';
 
@@ -88,7 +88,7 @@ export function registerRouter(deps: RouterDeps): void {
         const win = deps.getWindow();
         const opts = {
           properties: ['openFile' as const],
-          filters: [{ name: 'Kalends', extensions: p.extensions }],
+          filters: [{ name: 'Synqroy', extensions: p.extensions }],
         };
         const res =
           win === undefined

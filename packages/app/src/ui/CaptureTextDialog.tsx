@@ -1,6 +1,6 @@
 /** "Capture from text": paste, read, and the review card takes it from there. */
 import { useState, type ReactNode } from 'react';
-import { Button, Dialog } from '@kalends/ui-kit';
+import { Button, Dialog } from '@synqroy/ui-kit';
 import { attempt } from './actions.js';
 import { api, unwrap } from './api.js';
 import { t } from './i18n.js';

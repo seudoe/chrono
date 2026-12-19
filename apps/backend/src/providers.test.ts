@@ -1,4 +1,4 @@
-import { ProviderError, type ChatEvent, type ChatRequest } from '@kalends/ai';
+import { ProviderError, type ChatEvent, type ChatRequest } from '@synqroy/ai';
 import { describe, expect, it } from 'vitest';
 import { loadConfig } from './config.js';
 import {
@@ -203,7 +203,7 @@ describe('gateway', () => {
   });
 
   it('uses the placeholder only when no key is set', () => {
-    const base = { KALENDS_DATA_DIR: process.env.TEMP ?? '.', KALENDS_SECRET: 's' };
+    const base = { SYNQROY_DATA_DIR: process.env.TEMP ?? '.', SYNQROY_SECRET: 's' };
     expect(configuredProviders(loadConfig(base)).map((p) => p.id)).toEqual(['fake']);
     const both = loadConfig({ ...base, GROQ_API_KEY: 'a', GEMINI_API_KEY: 'b' });
     expect(configuredProviders(both).map((p) => p.id)).toEqual(['groq', 'gemini', 'gemini-lite']);
@@ -270,7 +270,7 @@ describe('Groq key rotation', () => {
 
   it('rotates round-robin across keys on consecutive requests', async () => {
     const used: string[] = [];
-    const base = { KALENDS_DATA_DIR: process.env.TEMP ?? '.', KALENDS_SECRET: 's' };
+    const base = { SYNQROY_DATA_DIR: process.env.TEMP ?? '.', SYNQROY_SECRET: 's' };
     const cfg = loadConfig({ ...base, GROQ_API_KEYS: 'k1,k2,k3' });
     const [groq] = configuredProviders(cfg, {
       fetch: (_url, init) => {
@@ -423,7 +423,7 @@ describe('Groq key rotation', () => {
   it('falls back to Gemini when all Groq keys fail, or waits for the earliest waking key', async () => {
     let now = 0;
     const used: string[] = [];
-    const base = { KALENDS_DATA_DIR: process.env.TEMP ?? '.', KALENDS_SECRET: 's' };
+    const base = { SYNQROY_DATA_DIR: process.env.TEMP ?? '.', SYNQROY_SECRET: 's' };
     const withGemini = loadConfig({
       ...base,
       GROQ_API_KEYS: 'k1,k2',
@@ -483,8 +483,8 @@ describe('Groq key rotation', () => {
 
   it('shares cooldown state between chat and transcriber when given one KeyRotator', async () => {
     const cfg = loadConfig({
-      KALENDS_DATA_DIR: process.env.TEMP ?? '.',
-      KALENDS_SECRET: 's',
+      SYNQROY_DATA_DIR: process.env.TEMP ?? '.',
+      SYNQROY_SECRET: 's',
       GROQ_API_KEYS: 'k1,k2',
     });
     const rotator = new KeyRotator(cfg.groqApiKeys, () => 0);

@@ -1,4 +1,4 @@
-import type { TransportRequest } from '@kalends/host/network';
+import type { TransportRequest } from '@synqroy/host/network';
 import { describe, expect, it, vi } from 'vitest';
 import { DevTools } from './devTools.js';
 

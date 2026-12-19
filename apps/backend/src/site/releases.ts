@@ -25,7 +25,7 @@ const PLATFORMS = [
   {
     id: 'mac',
     name: 'macOS',
-    note: 'Open the disk image and drag Kalends to Applications.',
+    note: 'Open the disk image and drag Synqroy to Applications.',
     files: [['.dmg', 'Disk image (.dmg)']],
   },
   {

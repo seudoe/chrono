@@ -119,7 +119,6 @@ minimumReleaseAgeExclude:
   - '@storybook/react@11.0.3'
   - storybook@11.0.3
   - electron@45.6.2
-  - kalends@0.1.1 || 0.2.0
 
 # eslint-plugin-react and eslint-plugin-jsx-a11y have not published ESLint 10 peer ranges yet.
 # Both are exercised on ESLint 10 by packages/config/test/eslint-config.test.ts; remove these

@@ -1,7 +1,7 @@
 /** Errors an extension can catch. Codes are stable and never renamed. */
-import type { RpcErrorCode } from '@kalends/protocol';
+import type { RpcErrorCode } from '@synqroy/protocol';
 
-export type KalendsErrorCode = RpcErrorCode;
+export type SynqroyErrorCode = RpcErrorCode;
 
 const RETRYABLE: ReadonlySet<string> = new Set([
   'RATE_LIMITED',
@@ -13,17 +13,17 @@ const RETRYABLE: ReadonlySet<string> = new Set([
 ]);
 
 /** Thrown by every `api.*` call that fails. */
-export class KalendsError extends Error {
+export class SynqroyError extends Error {
   /** Stable machine-readable code, for example `CAPABILITY_MISSING`. */
-  readonly code: KalendsErrorCode;
+  readonly code: SynqroyErrorCode;
   /** Extra detail: `capability`, `retryAfterMs`, `currentRevision`, `origin`. */
   readonly data: Readonly<Record<string, unknown>>;
   /** True when trying again later can succeed. */
   readonly retryable: boolean;
 
-  constructor(code: KalendsErrorCode, message: string, data: Record<string, unknown> = {}) {
+  constructor(code: SynqroyErrorCode, message: string, data: Record<string, unknown> = {}) {
     super(message);
-    this.name = 'KalendsError';
+    this.name = 'SynqroyError';
     this.code = code;
     this.data = data;
     this.retryable = RETRYABLE.has(code);
@@ -31,12 +31,12 @@ export class KalendsError extends Error {
 }
 
 /** Narrows an unknown error, optionally to one code. */
-export function isKalendsError(error: unknown, code?: KalendsErrorCode): error is KalendsError {
+export function isSynqroyError(error: unknown, code?: SynqroyErrorCode): error is SynqroyError {
   // By name as well as by class: the test tools bundle their own copy of this class.
   const ours =
-    error instanceof KalendsError ||
-    (error instanceof Error && error.name === 'KalendsError' && 'code' in error);
-  return ours && (code === undefined || (error as KalendsError).code === code);
+    error instanceof SynqroyError ||
+    (error instanceof Error && error.name === 'SynqroyError' && 'code' in error);
+  return ours && (code === undefined || (error as SynqroyError).code === code);
 }
 
 /**
@@ -46,14 +46,14 @@ export function isKalendsError(error: unknown, code?: KalendsErrorCode): error i
  */
 export async function withRetry<T>(
   fn: () => Promise<T>,
-  options: { retries?: number; on?: readonly KalendsErrorCode[]; delayMs?: number } = {},
+  options: { retries?: number; on?: readonly SynqroyErrorCode[]; delayMs?: number } = {},
 ): Promise<T> {
   const { retries = 2, on = ['RATE_LIMITED', 'NETWORK_TIMEOUT'], delayMs = 1000 } = options;
   for (let attempt = 0; ; attempt++) {
     try {
       return await fn();
     } catch (e) {
-      if (attempt >= retries || !isKalendsError(e) || !on.includes(e.code)) throw e;
+      if (attempt >= retries || !isSynqroyError(e) || !on.includes(e.code)) throw e;
       const wait = e.data.retryAfterMs;
       await new Promise((r) => setTimeout(r, typeof wait === 'number' ? wait : delayMs));
     }

@@ -16,73 +16,73 @@ change at any time.
 ```css
 body {
   margin: 0;
-  font-family: var(--kalends-font-family);
-  font-size: var(--kalends-font-size);
-  line-height: var(--kalends-line-height);
-  color: var(--kalends-text);
-  background: var(--kalends-surface);
+  font-family: var(--synqroy-font-family);
+  font-size: var(--synqroy-font-size);
+  line-height: var(--synqroy-line-height);
+  color: var(--synqroy-text);
+  background: var(--synqroy-surface);
 }
 button {
-  min-block-size: var(--kalends-control-height);
-  border: 1px solid var(--kalends-control-border);
-  border-radius: var(--kalends-radius-control);
-  background: var(--kalends-control-bg);
-  color: var(--kalends-text);
+  min-block-size: var(--synqroy-control-height);
+  border: 1px solid var(--synqroy-control-border);
+  border-radius: var(--synqroy-radius-control);
+  background: var(--synqroy-control-bg);
+  color: var(--synqroy-text);
 }
 :focus-visible {
-  outline: var(--kalends-focus-width) solid var(--kalends-focus);
+  outline: var(--synqroy-focus-width) solid var(--synqroy-focus);
 }
 ```
 
 Every text pair below (text, text-muted, accent, the status colours and their -bg variants)
-meets WCAG 2.2 AA in both themes. Keep it that way: don't put `--kalends-text-muted` on an
+meets WCAG 2.2 AA in both themes. Keep it that way: don't put `--synqroy-text-muted` on an
 accent fill. Honour `forced-colors: active` and `prefers-reduced-motion` in your own styles.
 
 | Variable | Use | Light / compact | Dark / comfortable |
 |---|---|---|---|
-| `--kalends-canvas` | Page background behind panels. | `#eceef3` | `#101524` |
-| `--kalends-surface` | Background of the view. | `#ffffff` | `#28324c` |
-| `--kalends-surface-raised` | Cards, popovers and menus above the surface. | `#ffffff` | `#313c5a` |
-| `--kalends-surface-sunken` | Inset areas such as wells and code blocks. | `#e3e6ed` | `#0b101d` |
-| `--kalends-text` | Primary text. | `#1e212a` | `#f6f7f9` |
-| `--kalends-text-muted` | Secondary text. Still meets 4.5:1. | `#565d6f` | `#c1c7d5` |
-| `--kalends-text-disabled` | Disabled text only (exempt from contrast). | `#878fa3` | `#878fa3` |
-| `--kalends-divider` | Decorative separators. Not for control boundaries. | `#2e333f17` | `#f6f7f917` |
-| `--kalends-control-border` | Boundaries of inputs and buttons (3:1). | `#6c7488` | `#a3abbd` |
-| `--kalends-control-bg` | Background of inputs and secondary buttons. | `#eceef3` | `#313c5a` |
-| `--kalends-control-bg-hover` | Hovered control background. | `#e3e6ed` | `#3a4668` |
-| `--kalends-field-bg` | Recessed background of text inputs, selects and date fields. | `#ffffff` | `#0b101d` |
-| `--kalends-field-bg-hover` | Hovered text input background. | `#f6f7f9` | `#151b2c` |
-| `--kalends-accent` | Primary actions, links, checked controls. | `#1853c6` | `#aac8ff` |
-| `--kalends-accent-hover` | Hovered primary action. | `#093da1` | `#cddfff` |
-| `--kalends-on-accent` | Text and icons on the accent colour. | `#ffffff` | `#0e1016` |
-| `--kalends-focus` | Focus ring colour. | `#1853c6` | `#aac8ff` |
-| `--kalends-selection-bg` | Selected row or item background. | `#e6efff` | `#032a78` |
-| `--kalends-selection-text` | Text on the selection background. | `#1e212a` | `#f6f7f9` |
-| `--kalends-danger` | Errors and destructive actions (text and outlines). | `#b00a1d` | `#ffb0a8` |
-| `--kalends-danger-bg` | Background of error messages. | `#fff4f3` | `#470005` |
-| `--kalends-warning` | Warnings (text and icons). | `#653e00` | `#f6bb75` |
-| `--kalends-warning-bg` | Background of warning messages. | `#fff5ea` | `#321c00` |
-| `--kalends-success` | Success (text and icons). | `#005725` | `#95dba4` |
-| `--kalends-success-bg` | Background of success messages. | `#eefbf0` | `#002a0e` |
-| `--kalends-info` | Information (text and icons). | `#1853c6` | `#aac8ff` |
-| `--kalends-info-bg` | Background of information messages. | `#f2f7ff` | `#011b55` |
-| `--kalends-font-family` | UI font stack. | `"Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif` | same |
-| `--kalends-font-family-mono` | Monospace font stack. | `ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace` | same |
-| `--kalends-font-size` | Base UI font size (follows density). | compact `0.8125rem` | comfortable `0.875rem` |
-| `--kalends-line-height` | Base UI line height (follows density). | compact `1.125rem` | comfortable `1.25rem` |
-| `--kalends-space-1` | Spacing step 1 (smallest; follows density). | compact `0.125rem` | comfortable `0.25rem` |
-| `--kalends-space-2` | Spacing step 2. | compact `0.25rem` | comfortable `0.5rem` |
-| `--kalends-space-3` | Spacing step 3. | compact `0.375rem` | comfortable `0.75rem` |
-| `--kalends-space-4` | Spacing step 4. | compact `0.5rem` | comfortable `1rem` |
-| `--kalends-space-5` | Spacing step 5. | compact `0.75rem` | comfortable `1.5rem` |
-| `--kalends-space-6` | Spacing step 6. | compact `1rem` | comfortable `2rem` |
-| `--kalends-space-7` | Spacing step 7. | compact `1.5rem` | comfortable `3rem` |
-| `--kalends-space-8` | Spacing step 8 (largest). | compact `2rem` | comfortable `4rem` |
-| `--kalends-radius-control` | Corner radius of controls. | `0.25rem` | same |
-| `--kalends-radius-panel` | Corner radius of panels and cards. | `0.375rem` | same |
-| `--kalends-control-height` | Height of buttons and inputs (follows density). | compact `1.75rem` | comfortable `2.75rem` |
-| `--kalends-row-height` | Height of list rows (follows density). | compact `1.5rem` | comfortable `2rem` |
-| `--kalends-focus-width` | Focus ring width. | `2px` | same |
+| `--synqroy-canvas` | Page background behind panels. | `#eceef3` | `#101524` |
+| `--synqroy-surface` | Background of the view. | `#ffffff` | `#28324c` |
+| `--synqroy-surface-raised` | Cards, popovers and menus above the surface. | `#ffffff` | `#313c5a` |
+| `--synqroy-surface-sunken` | Inset areas such as wells and code blocks. | `#e3e6ed` | `#0b101d` |
+| `--synqroy-text` | Primary text. | `#1e212a` | `#f6f7f9` |
+| `--synqroy-text-muted` | Secondary text. Still meets 4.5:1. | `#565d6f` | `#c1c7d5` |
+| `--synqroy-text-disabled` | Disabled text only (exempt from contrast). | `#878fa3` | `#878fa3` |
+| `--synqroy-divider` | Decorative separators. Not for control boundaries. | `#2e333f17` | `#f6f7f917` |
+| `--synqroy-control-border` | Boundaries of inputs and buttons (3:1). | `#6c7488` | `#a3abbd` |
+| `--synqroy-control-bg` | Background of inputs and secondary buttons. | `#eceef3` | `#313c5a` |
+| `--synqroy-control-bg-hover` | Hovered control background. | `#e3e6ed` | `#3a4668` |
+| `--synqroy-field-bg` | Recessed background of text inputs, selects and date fields. | `#ffffff` | `#0b101d` |
+| `--synqroy-field-bg-hover` | Hovered text input background. | `#f6f7f9` | `#151b2c` |
+| `--synqroy-accent` | Primary actions, links, checked controls. | `#1853c6` | `#aac8ff` |
+| `--synqroy-accent-hover` | Hovered primary action. | `#093da1` | `#cddfff` |
+| `--synqroy-on-accent` | Text and icons on the accent colour. | `#ffffff` | `#0e1016` |
+| `--synqroy-focus` | Focus ring colour. | `#1853c6` | `#aac8ff` |
+| `--synqroy-selection-bg` | Selected row or item background. | `#e6efff` | `#032a78` |
+| `--synqroy-selection-text` | Text on the selection background. | `#1e212a` | `#f6f7f9` |
+| `--synqroy-danger` | Errors and destructive actions (text and outlines). | `#b00a1d` | `#ffb0a8` |
+| `--synqroy-danger-bg` | Background of error messages. | `#fff4f3` | `#470005` |
+| `--synqroy-warning` | Warnings (text and icons). | `#653e00` | `#f6bb75` |
+| `--synqroy-warning-bg` | Background of warning messages. | `#fff5ea` | `#321c00` |
+| `--synqroy-success` | Success (text and icons). | `#005725` | `#95dba4` |
+| `--synqroy-success-bg` | Background of success messages. | `#eefbf0` | `#002a0e` |
+| `--synqroy-info` | Information (text and icons). | `#1853c6` | `#aac8ff` |
+| `--synqroy-info-bg` | Background of information messages. | `#f2f7ff` | `#011b55` |
+| `--synqroy-font-family` | UI font stack. | `"Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif` | same |
+| `--synqroy-font-family-mono` | Monospace font stack. | `ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace` | same |
+| `--synqroy-font-size` | Base UI font size (follows density). | compact `0.8125rem` | comfortable `0.875rem` |
+| `--synqroy-line-height` | Base UI line height (follows density). | compact `1.125rem` | comfortable `1.25rem` |
+| `--synqroy-space-1` | Spacing step 1 (smallest; follows density). | compact `0.125rem` | comfortable `0.25rem` |
+| `--synqroy-space-2` | Spacing step 2. | compact `0.25rem` | comfortable `0.5rem` |
+| `--synqroy-space-3` | Spacing step 3. | compact `0.375rem` | comfortable `0.75rem` |
+| `--synqroy-space-4` | Spacing step 4. | compact `0.5rem` | comfortable `1rem` |
+| `--synqroy-space-5` | Spacing step 5. | compact `0.75rem` | comfortable `1.5rem` |
+| `--synqroy-space-6` | Spacing step 6. | compact `1rem` | comfortable `2rem` |
+| `--synqroy-space-7` | Spacing step 7. | compact `1.5rem` | comfortable `3rem` |
+| `--synqroy-space-8` | Spacing step 8 (largest). | compact `2rem` | comfortable `4rem` |
+| `--synqroy-radius-control` | Corner radius of controls. | `0.25rem` | same |
+| `--synqroy-radius-panel` | Corner radius of panels and cards. | `0.375rem` | same |
+| `--synqroy-control-height` | Height of buttons and inputs (follows density). | compact `1.75rem` | comfortable `2.75rem` |
+| `--synqroy-row-height` | Height of list rows (follows density). | compact `1.5rem` | comfortable `2rem` |
+| `--synqroy-focus-width` | Focus ring width. | `2px` | same |
 
-The machine-readable list is `@kalends/ui-kit/public-tokens.json`.
+The machine-readable list is `@synqroy/ui-kit/public-tokens.json`.

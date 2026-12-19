@@ -70,7 +70,7 @@ export const EventRow = memo(function EventRow({
         <span className={styles.rowBar} aria-hidden />
         <span className={styles.rowMain}>
           <span className={styles.rowTitle}>{entryTitle(entry, t)}</span>
-          <span className="kalends-visually-hidden">{spokenTime}</span>
+          <span className="synqroy-visually-hidden">{spokenTime}</span>
           {entry.directory !== undefined && !entry.isPrivate && (
             <span className={styles.rowDirectory} aria-hidden>
               {entry.directory}

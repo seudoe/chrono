@@ -11,7 +11,7 @@ export const manifest = (extra: Record<string, unknown> = {}): Record<string, un
   displayName: 'Demo',
   version: '1.2.0',
   description: 'A demo.',
-  engines: { kalends: '>=0.0.0', api: '^1.0.0' },
+  engines: { synqroy: '>=0.0.0', api: '^1.0.0' },
   main: 'dist/extension.js',
   platforms: ['desktop'],
   capabilities: { required: ['commands'] },
@@ -37,7 +37,7 @@ export function linkPackage(root: string, name: string): void {
 }
 
 export function testProject(files: Record<string, string> = {}): string {
-  const root = mkdtempSync(join(tmpdir(), 'kalends-cli-'));
+  const root = mkdtempSync(join(tmpdir(), 'synqroy-cli-'));
   made.push(root);
   const all = {
     'manifest.json': JSON.stringify(manifest()),
@@ -48,8 +48,8 @@ export function testProject(files: Record<string, string> = {}): string {
     mkdirSync(dirname(join(root, path)), { recursive: true });
     writeFileSync(join(root, path), text);
   }
-  mkdirSync(join(root, 'node_modules', '@kalends'), { recursive: true });
-  const sdk = join(root, 'node_modules', '@kalends', 'sdk');
+  mkdirSync(join(root, 'node_modules', '@synqroy'), { recursive: true });
+  const sdk = join(root, 'node_modules', '@synqroy', 'sdk');
   symlinkSync(join(packages, 'sdk'), sdk, 'junction');
   links.push(sdk);
   return root;

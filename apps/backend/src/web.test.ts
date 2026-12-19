@@ -7,11 +7,11 @@ import type { Env } from './http.js';
 import { serveWeb } from './web.js';
 
 function server(): Hono<Env> {
-  const outer = mkdtempSync(join(tmpdir(), 'kalends-web-'));
+  const outer = mkdtempSync(join(tmpdir(), 'synqroy-web-'));
   const dir = join(outer, 'dist');
   mkdirSync(join(dir, 'assets'), { recursive: true });
   writeFileSync(join(outer, 'secret.txt'), 'secret');
-  writeFileSync(join(dir, 'index.html'), '<title>Kalends</title>');
+  writeFileSync(join(dir, 'index.html'), '<title>Synqroy</title>');
   writeFileSync(join(dir, 'assets', 'a.js'), 'export {}');
   writeFileSync(join(dir, 'ext-host.html'), '<script>go()</script>');
   writeFileSync(join(dir, 'ext-view.html'), '<script>show()</script>');
@@ -25,7 +25,7 @@ describe('serving the web app', () => {
     const app = server();
     for (const path of ['/callback?code=x', '/user/pat/calendar']) {
       const res = await app.request(path);
-      expect(await res.text()).toContain('Kalends');
+      expect(await res.text()).toContain('Synqroy');
       expect(res.headers.get('content-security-policy')).toContain("frame-ancestors 'none'");
     }
     const script = await app.request('/assets/a.js');

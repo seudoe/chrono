@@ -37,7 +37,7 @@ describe(PACKAGE_NAME, () => {
 
   it('explains itself and rejects mistakes', async () => {
     const cwd = testProject();
-    expect((await run(cwd)).out).toContain('kalends <command>');
+    expect((await run(cwd)).out).toContain('synqroy <command>');
     expect((await run(cwd, 'validate', '--help')).out).toContain('--strict');
     expect((await run(cwd, '--version')).out.trim()).toBe(VERSION);
     expect((await run(cwd, 'nope')).code).toBe(1);
@@ -82,7 +82,7 @@ describe(PACKAGE_NAME, () => {
   });
 
   it('refuses an extension API the app does not provide', async () => {
-    const engines = { kalends: '*', api: '^9.0.0' };
+    const engines = { synqroy: '*', api: '^9.0.0' };
     const result = await validate(
       loadProject(testProject({ 'manifest.json': JSON.stringify(manifest({ engines })) })),
     );

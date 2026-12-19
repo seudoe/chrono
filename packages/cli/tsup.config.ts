@@ -1,8 +1,8 @@
 import { defineConfig } from 'tsup';
 
-// Published package (decision J2): bundles @kalends/core, @kalends/interop and @kalends/config so it
+// Published package (decision J2): bundles @synqroy/core, @synqroy/interop and @synqroy/config so it
 // never depends on a private package at install time. CI verifies the packed tarball.
-const BUNDLED = /^@kalends\/(core|interop|config)(\/.*)?$/;
+const BUNDLED = /^@synqroy\/(core|interop|config)(\/.*)?$/;
 
 export default defineConfig({
   entry: ['src/index.ts', 'src/bin.ts'],
@@ -14,6 +14,6 @@ export default defineConfig({
   clean: true,
   noExternal: [BUNDLED],
   esbuildOptions(options) {
-    options.conditions = ['@kalends/source'];
+    options.conditions = ['@synqroy/source'];
   },
 });

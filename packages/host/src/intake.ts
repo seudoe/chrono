@@ -5,14 +5,14 @@
 import { createHash } from 'node:crypto';
 import { lstat, readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { domainError, err, ok, type Result } from '@kalends/core';
+import { domainError, err, ok, type Result } from '@synqroy/core';
 import {
   API_VERSION,
   satisfies,
   validateManifest,
   type Manifest,
   type ManifestIssue,
-} from '@kalends/protocol';
+} from '@synqroy/protocol';
 import {
   DEFAULT_ARCHIVE_LIMITS,
   checkEntryName,
@@ -69,9 +69,9 @@ function fromFiles(
       ),
     );
   }
-  if (!satisfies(opts.appVersion, manifest.engines.kalends)) {
+  if (!satisfies(opts.appVersion, manifest.engines.synqroy)) {
     return bad(
-      `This extension needs Kalends ${manifest.engines.kalends}; you have ${opts.appVersion}.`,
+      `This extension needs Synqroy ${manifest.engines.synqroy}; you have ${opts.appVersion}.`,
       { reason: 'app_version' },
     );
   }

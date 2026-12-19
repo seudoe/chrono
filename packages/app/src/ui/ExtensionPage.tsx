@@ -4,15 +4,15 @@
  */
 import { useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Button, InlineMessage, Tabs } from '@kalends/ui-kit';
+import { Button, InlineMessage, Tabs } from '@synqroy/ui-kit';
 import {
   aboutOf,
   CAPABILITY_INFO,
   ManifestSchema,
   type Capability,
   type ExtensionAbout,
-} from '@kalends/protocol';
-import type { MarketDetail } from '@kalends/api-client';
+} from '@synqroy/protocol';
+import type { MarketDetail } from '@synqroy/api-client';
 import type { ExtensionInfoDto } from '../ipc/index.js';
 import { api, unwrap } from './api.js';
 import { attempt, notify } from './actions.js';

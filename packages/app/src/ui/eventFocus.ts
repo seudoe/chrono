@@ -1,4 +1,4 @@
-import type { PlainDate } from '@kalends/core';
+import type { PlainDate } from '@synqroy/core';
 import { dayOfRow } from './rowOrder.js';
 
 /** The event a link asked for (`?event=<id>`), or null. */

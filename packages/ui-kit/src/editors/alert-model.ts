@@ -1,4 +1,4 @@
-import type { Duration } from '@kalends/core';
+import type { Duration } from '@synqroy/core';
 
 export const OFFSET_UNITS = ['minutes', 'hours', 'days', 'weeks'] as const;
 export type OffsetUnit = (typeof OFFSET_UNITS)[number];

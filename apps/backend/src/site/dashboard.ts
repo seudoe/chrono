@@ -21,7 +21,7 @@ export const dashboardPage = (page: {
 }): Part =>
   html`<!doctype html>
     <html lang="en" data-side="${page.side ?? 'user'}">
-      ${head(`${page.title} · Kalends`)}
+      ${head(`${page.title} · Synqroy`)}
       <body>
         <div class="dash">
           <aside class="dash-nav">

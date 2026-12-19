@@ -1,8 +1,8 @@
 {
-  "product": "Kalends",
-  "scope": "kalends",
-  "cli": "kalends",
+  "product": "Synqroy",
+  "scope": "synqroy",
+  "cli": "synqroy",
   "packageExtension": ".chx",
-  "protocol": "kalends-ext",
-  "appId": "dev.kalends.app"
+  "protocol": "synqroy-ext",
+  "appId": "dev.synqroy.app"
 }

@@ -19,7 +19,7 @@ import {
   loadZip,
   pruneVersions,
   writePackage,
-} from '@kalends/app/extensions/installer';
+} from '@synqroy/app/extensions/installer';
 
 const manifest = (over: Record<string, unknown> = {}): Record<string, unknown> => ({
   manifestVersion: 1,
@@ -27,7 +27,7 @@ const manifest = (over: Record<string, unknown> = {}): Record<string, unknown> =
   displayName: 'Acme Sync',
   version: '1.2.0',
   description: 'Syncs things.',
-  engines: { kalends: '^1.0.0', api: '^1.0.0' },
+  engines: { synqroy: '^1.0.0', api: '^1.0.0' },
   main: 'dist/extension.js',
   platforms: ['desktop'],
   capabilities: { required: ['items.read.basic'], optional: ['items.create', 'network'] },
@@ -46,7 +46,7 @@ const files = (m: Record<string, unknown> = manifest()) => [
 const opts = { dev: false, appVersion: '1.0.0' };
 let tmp: string;
 beforeEach(() => {
-  tmp = mkdtempSync(join(tmpdir(), 'kalends-inst-'));
+  tmp = mkdtempSync(join(tmpdir(), 'synqroy-inst-'));
 });
 afterEach(() => {
   rmSync(tmp, { recursive: true, force: true });
@@ -84,14 +84,14 @@ describe('package intake', () => {
   it('checks API, app version and platform compatibility', () => {
     expect(
       reason(
-        loadZip(makeZip(files(manifest({ engines: { kalends: '^1.0.0', api: '^2.0.0' } }))), opts),
+        loadZip(makeZip(files(manifest({ engines: { synqroy: '^1.0.0', api: '^2.0.0' } }))), opts),
       ),
     ).toMatch(/API/);
     expect(
       reason(
-        loadZip(makeZip(files(manifest({ engines: { kalends: '^3.0.0', api: '^1.0.0' } }))), opts),
+        loadZip(makeZip(files(manifest({ engines: { synqroy: '^3.0.0', api: '^1.0.0' } }))), opts),
       ),
-    ).toMatch(/Kalends/);
+    ).toMatch(/Synqroy/);
     expect(reason(loadZip(makeZip(files(manifest({ platforms: ['mobile'] }))), opts))).toMatch(
       /desktop/,
     );

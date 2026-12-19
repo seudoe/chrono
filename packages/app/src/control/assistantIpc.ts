@@ -1,4 +1,4 @@
-import type { ErrorCode } from '@kalends/core';
+import type { ErrorCode } from '@synqroy/core';
 import type { AssistantSettings } from '../ipc/assistant.js';
 import type { IpcResult } from '../ipc/define.js';
 import type { AssistantController } from './assistant.js';

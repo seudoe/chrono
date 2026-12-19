@@ -81,7 +81,7 @@ export const EventChip = memo(function EventChip({
           </span>
         )}
         <span className={styles.chipTitle}>{entryTitle(entry, t)}</span>
-        <span className="kalends-visually-hidden">{spokenTime}</span>
+        <span className="synqroy-visually-hidden">{spokenTime}</span>
         <EntryGlyphs entry={entry} />
         <SpokenDetails entry={entry} t={t} extra={continuation} />
         {continuesAfter && (

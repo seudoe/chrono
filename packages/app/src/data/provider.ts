@@ -1,11 +1,11 @@
 /** Who is behind a locked or provided item, for the label the calendar shows on it. */
-import { isProvided, type Item } from '@kalends/core';
-import type { Db } from '@kalends/host/db';
-import { providedAtKey } from '@kalends/host/provided';
+import { isProvided, type Item } from '@synqroy/core';
+import type { Db } from '@synqroy/host/db';
+import { providedAtKey } from '@synqroy/host/provided';
 import type { ItemProvider } from '../ipc/contract.js';
 
 /** Publishers that are us. Only believed for packages the store signed: an id alone is a claim. */
-const OFFICIAL = new Set(['kalends', 'usen']);
+const OFFICIAL = new Set(['synqroy', 'usen']);
 
 export function providerOf(db: Db, item: Item): ItemProvider | null {
   const id = item.source.kind === 'extension' ? item.source.extensionId : undefined;

@@ -9,14 +9,14 @@ import {
   type ItemId,
   type ItemTemporal,
   type RecurrenceException,
-} from '@kalends/core';
+} from '@synqroy/core';
 import {
   Button,
   IconButton,
   InlineMessage,
   RecurrenceScopeDialog,
   type EditScope,
-} from '@kalends/ui-kit';
+} from '@synqroy/ui-kit';
 import { ExtensionFields, ExtensionMenu } from './extensionUi.js';
 import { copyToEdit, ProviderLine } from './LockedDialog.js';
 import { api, ApiError, unwrap } from './api.js';

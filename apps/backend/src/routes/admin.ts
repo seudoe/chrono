@@ -14,7 +14,7 @@ import { log } from '../log.js';
 import { MailError } from '../mail.js';
 import { adminDashboard, adminLoginPage, type AdminData } from './adminPages.js';
 
-const COOKIE = 'kalends_admin';
+const COOKIE = 'synqroy_admin';
 const Email = z
   .email()
   .max(254)

@@ -5,7 +5,7 @@
  */
 import { expect, test } from 'vitest';
 import { I, KOLKATA, LONDON, NY, itemId, makeItem } from '../test/fixtures.js';
-import { expand, instantFromEpochMs, instantToEpochMs, type Item } from '@kalends/core';
+import { expand, instantFromEpochMs, instantToEpochMs, type Item } from '@synqroy/core';
 
 const RULES = [
   'FREQ=DAILY',

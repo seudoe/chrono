@@ -14,12 +14,12 @@
   }
   window.addEventListener('message', function (e) {
     var d = e.data;
-    if (started || e.source !== window || !d || d.type !== 'kalends-ext-port' || !e.ports[0])
+    if (started || e.source !== window || !d || d.type !== 'synqroy-ext-port' || !e.ports[0])
       return;
     started = true;
     var port = e.ports[0];
     var init = d.init;
-    var worker = new Worker('kalends-ext://' + init.id + '/' + init.main, {
+    var worker = new Worker('synqroy-ext://' + init.id + '/' + init.main, {
       type: 'module',
       name: init.id,
     });

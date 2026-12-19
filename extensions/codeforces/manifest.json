@@ -7,7 +7,7 @@
   "icon": "assets/icon.png",
   "license": "UNLICENSED",
   "engines": {
-    "kalends": ">=0.0.0",
+    "synqroy": ">=0.0.0",
     "api": "^1.0.0"
   },
   "main": "dist/extension.js",

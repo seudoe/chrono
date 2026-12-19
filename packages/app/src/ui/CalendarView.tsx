@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
-import { addDays, instantFromEpochMs, type Item, type PlainDate } from '@kalends/core';
+import { addDays, instantFromEpochMs, type Item, type PlainDate } from '@synqroy/core';
 import {
   CalendarToolbar,
   MonthGrid,
@@ -10,8 +10,8 @@ import {
   useI18n,
   visibleRange,
   type CalendarEntry,
-} from '@kalends/ui-kit';
-import { Button } from '@kalends/ui-kit';
+} from '@synqroy/ui-kit';
+import { Button } from '@synqroy/ui-kit';
 import { api, unwrap } from './api.js';
 import { ExtensionMenu } from './extensionUi.js';
 import { t } from './i18n.js';

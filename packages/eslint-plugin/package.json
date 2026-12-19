@@ -1,18 +1,18 @@
 {
-  "name": "@kalends/eslint-plugin",
+  "name": "@synqroy/eslint-plugin",
   "version": "0.0.0",
   "description": "Lint rules for extension authors.",
   "type": "module",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/kalends-calendar/kalends.git",
+    "url": "https://github.com/synqroy-calendar/synqroy.git",
     "directory": "packages/eslint-plugin"
   },
   "sideEffects": false,
   "exports": {
     ".": {
-      "@kalends/source": "./src/index.ts",
+      "@synqroy/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
@@ -41,10 +41,10 @@
     "clean": "node ../../tools/scripts/rm.mjs dist coverage .turbo"
   },
   "dependencies": {
-    "@kalends/protocol": "workspace:*"
+    "@synqroy/protocol": "workspace:*"
   },
   "devDependencies": {
-    "@kalends/config": "workspace:*",
+    "@synqroy/config": "workspace:*",
     "@types/node": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "eslint": "catalog:",

@@ -1,15 +1,15 @@
 /**
- * Protocol handlers for extensions (prompt 05 §5.1): `kalends-ext://<id>/<path>` serves files of an
+ * Protocol handlers for extensions (prompt 05 §5.1): `synqroy-ext://<id>/<path>` serves files of an
  * installed package, read-only, confined to its directory, with a CSP per kind. Pure resolution
  * here; the Electron wiring is at the bottom.
  */
 import { readFile, realpath } from 'node:fs/promises';
 import { extname, join, normalize, resolve as resolvePath, sep } from 'node:path';
-import { EXT_SCHEME, HOST_PREFIX } from '@kalends/host/config';
+import { EXT_SCHEME, HOST_PREFIX } from '@synqroy/host/config';
 
-import type { PackageResolver } from '@kalends/app/extensions/manager';
+import type { PackageResolver } from '@synqroy/app/extensions/manager';
 
-export type { PackageResolver, ServedPackage } from '@kalends/app/extensions/manager';
+export type { PackageResolver, ServedPackage } from '@synqroy/app/extensions/manager';
 
 const MIME: Readonly<Record<string, string>> = {
   '.js': 'text/javascript; charset=utf-8',
@@ -48,7 +48,7 @@ export function uiCsp(id: string): string {
     "child-src 'none'",
     "form-action 'none'",
     "base-uri 'none'",
-    'frame-ancestors kalends-app:',
+    'frame-ancestors synqroy-app:',
   ].join('; ');
 }
 

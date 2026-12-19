@@ -1,23 +1,23 @@
 {
-  "name": "@kalends/test",
+  "name": "@synqroy/test",
   "version": "0.0.0",
   "description": "Mock extension context and test runner for extension authors.",
   "type": "module",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/kalends-calendar/kalends.git",
+    "url": "https://github.com/synqroy-calendar/synqroy.git",
     "directory": "packages/test"
   },
   "sideEffects": false,
   "exports": {
     ".": {
-      "@kalends/source": "./src/index.ts",
+      "@synqroy/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
     "./app": {
-      "@kalends/source": "./src/app.ts",
+      "@synqroy/source": "./src/app.ts",
       "types": "./dist/app.d.ts",
       "import": "./dist/app.js"
     },
@@ -50,21 +50,21 @@
     "clean": "node ../../tools/scripts/rm.mjs dist coverage .turbo"
   },
   "dependencies": {
-    "@kalends/protocol": "workspace:*",
-    "@kalends/sdk": "workspace:*",
+    "@synqroy/protocol": "workspace:*",
+    "@synqroy/sdk": "workspace:*",
     "libsql": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@kalends/config": "workspace:*",
-    "@kalends/core": "workspace:*",
+    "@synqroy/config": "workspace:*",
+    "@synqroy/core": "workspace:*",
     "@vitest/coverage-v8": "catalog:",
     "eslint": "catalog:",
     "tsup": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:",
-    "@kalends/host": "workspace:*",
+    "@synqroy/host": "workspace:*",
     "@types/node": "catalog:",
     "playwright": "catalog:"
   },

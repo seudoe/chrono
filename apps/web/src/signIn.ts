@@ -2,10 +2,10 @@
  * Signing in from the browser: the same PKCE flow as a device. The page leaves for the server's
  * sign-in page and comes back to `/callback`, so what it needs then waits in this tab's storage.
  */
-import type { SignInAttempt } from '@kalends/app/control/stores';
+import type { SignInAttempt } from '@synqroy/app/control/stores';
 import type { KeyValue } from './stores.js';
 
-const KEY = 'kalends.signin';
+const KEY = 'synqroy.signin';
 
 interface Pending {
   readonly server: string;

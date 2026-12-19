@@ -2,7 +2,7 @@
  * Several devices edit and sync in random order, with lost replies. Afterwards every copy must be
  * the same as the server's, and the server's data must still make sense (prompt 08 §11).
  */
-import type { Directory, EntityType, Item, Operation } from '@kalends/core';
+import type { Directory, EntityType, Item, Operation } from '@synqroy/core';
 import {
   mergeOp,
   syncOnce,
@@ -10,7 +10,7 @@ import {
   type SyncView,
   type Transport,
   type Write,
-} from '@kalends/sync';
+} from '@synqroy/sync';
 import fc from 'fast-check';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -22,7 +22,7 @@ import { SCHEMA } from './storage/schema.js';
 import { openSqlite } from './storage/sqlite.js';
 import { pull, push } from './sync.js';
 
-const dir = mkdtempSync(join(tmpdir(), 'kalends-sim-'));
+const dir = mkdtempSync(join(tmpdir(), 'synqroy-sim-'));
 const db = openSqlite(join(dir, 'sim.db'));
 await db.exec(SCHEMA);
 afterAll(async () => {
@@ -186,8 +186,8 @@ function edit(d: Device, { kind, a, b }: Action, clock: number): void {
     d.edit(op.createItem(item({ directoryId: target })));
   } else if (kind === 'external') {
     const externalId = `p${String(a % 3)}`;
-    if (d.view.findExternal('kalends.leetcode', externalId) === undefined) {
-      const source = { kind: 'extension', extensionId: 'kalends.leetcode', externalId } as const;
+    if (d.view.findExternal('synqroy.leetcode', externalId) === undefined) {
+      const source = { kind: 'extension', extensionId: 'synqroy.leetcode', externalId } as const;
       d.edit(op.createItem(item({ source: source as Item['source'] })));
     }
   } else if (kind === 'title' && thing !== undefined) {

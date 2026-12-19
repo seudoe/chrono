@@ -57,7 +57,7 @@ export const Typography: StoryObj = {
     <div className={styles.stack}>
       {TYPE_ROLES.map((role) => (
         <p key={role} style={{ font: `var(--font-${role})` }}>
-          {role}: Technical interview <time className="kalends-tabular">16:00–17:00</time>
+          {role}: Technical interview <time className="synqroy-tabular">16:00–17:00</time>
         </p>
       ))}
     </div>

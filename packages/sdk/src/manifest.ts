@@ -1,7 +1,7 @@
 /** For build tooling: write `manifest.ts` with checking, then emit it as `manifest.json`. */
-import type { Manifest } from '@kalends/protocol';
+import type { Manifest } from '@synqroy/protocol';
 
-export type { Capability, Manifest } from '@kalends/protocol';
+export type { Capability, Manifest } from '@synqroy/protocol';
 
 type DeepPartial<T> = T extends object ? { [K in keyof T]?: DeepPartial<T[K]> } : T;
 

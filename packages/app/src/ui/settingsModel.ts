@@ -2,7 +2,7 @@
  * The settings schema and its mapping to the flat `settings` keys the rest of the app reads
  * (prompt 04 §9). The form edits a nested object; storage stays one JSON value per key.
  */
-import type { JsonObject, JsonSchema, JsonValue } from '@kalends/ui-kit';
+import type { JsonObject, JsonSchema, JsonValue } from '@synqroy/ui-kit';
 import { t } from './i18n.js';
 
 type Flat = Readonly<Record<string, unknown>>;

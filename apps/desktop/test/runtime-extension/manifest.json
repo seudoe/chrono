@@ -5,7 +5,7 @@
   "version": "1.0.0",
   "description": "Exercises the real host, router and data service.",
   "engines": {
-    "kalends": "^1.0.0",
+    "synqroy": "^1.0.0",
     "api": "^1.0.0"
   },
   "main": "dist/extension.js",

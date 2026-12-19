@@ -1,11 +1,11 @@
 // A real packaged extension, installed into the web runtime over the real data service.
 import '../src/platform/pageGlobals.js';
-import { buildHandlers } from '@kalends/app/data/handlers';
-import { handleCall } from '@kalends/app/data/rpc';
-import { DataService } from '@kalends/app/data/service';
-import type { HostLike } from '@kalends/app/extensions/supervisor';
-import type { ExtensionInfoDto, PendingInstallDto } from '@kalends/app/ipc/contract';
-import { ApiError, type ApiClient } from '@kalends/api-client';
+import { buildHandlers } from '@synqroy/app/data/handlers';
+import { handleCall } from '@synqroy/app/data/rpc';
+import { DataService } from '@synqroy/app/data/service';
+import type { HostLike } from '@synqroy/app/extensions/supervisor';
+import type { ExtensionInfoDto, PendingInstallDto } from '@synqroy/app/ipc/contract';
+import { ApiError, type ApiClient } from '@synqroy/api-client';
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -28,7 +28,7 @@ const chx = readFileSync(
 describe('extensions in the browser', () => {
   it('installs a package, starts it and removes it', async () => {
     const service = new DataService({
-      dir: '/kalends',
+      dir: '/synqroy',
       appVersion: '0.0.0',
       platform: 'web',
       systemZone: 'UTC',
@@ -84,7 +84,7 @@ describe('extensions in the browser', () => {
     const { pending } = await call<{ pending: PendingInstallDto }>('extensions.pickPackage', {
       kind: 'zip',
     });
-    expect(pending.id).toBe('kalends.indian-holidays');
+    expect(pending.id).toBe('synqroy.indian-holidays');
     await call('extensions.install', {
       token: pending.token,
       capabilities: pending.required,

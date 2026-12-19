@@ -9,7 +9,7 @@ Your open issues and pull requests, and reviews waiting for you, as tasks.
 2. Tick **Enable Device Flow** and save.
 3. Copy the **Client ID** (it is public; never copy a client secret) into
    `manifest.json` → `contributes.authProviders[0].clientId`.
-4. Run `pnpm --filter @kalends/ext-github package` and install the `.chx` file.
+4. Run `pnpm --filter @synqroy/ext-github package` and install the `.chx` file.
 
 Then run "GitHub: Sign in".
 

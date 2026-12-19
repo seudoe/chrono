@@ -1,7 +1,7 @@
 /**
- * @kalends/ui-kit: the design system every Kalends screen is built from (prompt 03).
+ * @synqroy/ui-kit: the design system every Synqroy screen is built from (prompt 03).
  * Importing the package loads the global stylesheet (tokens + base layer); the built package also
- * ships it, with every component's styles, as `@kalends/ui-kit/styles.css`.
+ * ships it, with every component's styles, as `@synqroy/ui-kit/styles.css`.
  */
 import './styles/index.css';
 
@@ -16,12 +16,12 @@ export {
   type Translator,
 } from './i18n/translator.js';
 export {
-  KalendsProvider,
+  SynqroyProvider,
   useAppearance,
   type Appearance,
-  type KalendsProviderProps,
+  type SynqroyProviderProps,
   type ThemePreference,
-} from './theme/KalendsProvider.js';
+} from './theme/SynqroyProvider.js';
 export { getSystemTheme, subscribeSystemTheme } from './theme/system-theme.js';
 export {
   COLOR_ROLES,

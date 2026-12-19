@@ -88,7 +88,7 @@ export const EventBlock = memo(function EventBlock({
         <span className={styles.blockTitle}>{entryTitle(entry, t)}</span>
         <span className={styles.blockTime}>
           {/* A comma for screen readers between title and time (hidden: layout shows the gap). */}
-          <span className="kalends-visually-hidden">{t('list.separator')}</span>
+          <span className="synqroy-visually-hidden">{t('list.separator')}</span>
           {time}
         </span>
         <EntryGlyphs entry={entry} />

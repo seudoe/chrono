@@ -1,4 +1,4 @@
-import { type PlainDate, UTC } from '@kalends/core';
+import { type PlainDate, UTC } from '@synqroy/core';
 import type { Translate } from '../i18n/translator.js';
 import {
   dayOf,

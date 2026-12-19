@@ -1,16 +1,16 @@
 /**
- * Data-layer performance budgets (prompt 04 §12). Skipped unless `KALENDS_PERF=1`, because it
- * seeds tens of thousands of rows: `KALENDS_PERF=1 pnpm exec vitest run src/data/perf.test.ts`.
+ * Data-layer performance budgets (prompt 04 §12). Skipped unless `SYNQROY_PERF=1`, because it
+ * seeds tens of thousands of rows: `SYNQROY_PERF=1 pnpm exec vitest run src/data/perf.test.ts`.
  */
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { afterAll, describe, expect, it } from 'vitest';
-import { createSequentialIdGenerator } from '@kalends/core';
+import { createSequentialIdGenerator } from '@synqroy/core';
 import { DataService } from './service.js';
 
-const run = process.env.KALENDS_PERF === '1';
+const run = process.env.SYNQROY_PERF === '1';
 const SEARCH_ITEMS = 50_000;
 const OCCURRENCES = 5_000;
 
@@ -20,8 +20,8 @@ interface Seeded {
 }
 
 describe.skipIf(!run)('performance budgets', { timeout: 600_000 }, () => {
-  const keep = process.env.KALENDS_PERF_KEEP;
-  const dir = keep ?? mkdtempSync(join(tmpdir(), 'kalends-perf-'));
+  const keep = process.env.SYNQROY_PERF_KEEP;
+  const dir = keep ?? mkdtempSync(join(tmpdir(), 'synqroy-perf-'));
   const svc = new DataService({
     dir,
     appVersion: '0.0.0',

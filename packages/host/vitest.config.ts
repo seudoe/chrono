@@ -1,10 +1,10 @@
-import { kalendsVitestConfig } from '@kalends/config/vitest';
+import { synqroyVitestConfig } from '@synqroy/config/vitest';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig(
-  kalendsVitestConfig({
-    name: '@kalends/host',
-    // Exercised through a real database in apps/desktop (extData, service) and by @kalends/test.
+  synqroyVitestConfig({
+    name: '@synqroy/host',
+    // Exercised through a real database in apps/desktop (extData, service) and by @synqroy/test.
     coverageExclude: [
       'src/nodeTransport.ts',
       // Tested with hostile packages in apps/desktop and apps/backend.

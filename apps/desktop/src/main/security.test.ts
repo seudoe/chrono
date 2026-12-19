@@ -25,8 +25,8 @@ describe('@security hardening rules', () => {
     expect(CSP).not.toMatch(/unsafe-eval|script-src[^;]*unsafe-inline/);
   });
   it.each([
-    ['kalends-app://app/index.html', true],
-    ['kalends-app://evil/index.html', false],
+    ['synqroy-app://app/index.html', true],
+    ['synqroy-app://evil/index.html', false],
     ['file:///etc/passwd', false],
     ['https://example.com', false],
     ['not a url', false],
@@ -39,21 +39,21 @@ describe('@security hardening rules', () => {
     ['file:///C:/Windows/system32/calc.exe', false],
     ['javascript:alert(1)', false],
     ['data:text/html,<script>', false],
-    ['kalends://open/1', false],
+    ['synqroy://open/1', false],
     ['ms-msdt:/id', false],
     ['', false],
   ])('external URL: %s', (url, expected) => {
     expect(isSafeExternalUrl(url)).toBe(expected);
   });
   it('only notifications and copying are permitted, for the app origin', () => {
-    expect(permissionAllowed('clipboard-sanitized-write', 'kalends-app://app/index.html')).toBe(
+    expect(permissionAllowed('clipboard-sanitized-write', 'synqroy-app://app/index.html')).toBe(
       true,
     );
-    expect(permissionAllowed('clipboard-read', 'kalends-app://app/index.html')).toBe(false);
-    expect(permissionAllowed('notifications', 'kalends-app://app/index.html')).toBe(true);
-    expect(permissionAllowed('media', 'kalends-app://app/index.html')).toBe(false);
-    expect(permissionAllowed('media', 'kalends-app://app/index.html', ['audio'])).toBe(true);
-    expect(permissionAllowed('media', 'kalends-app://app/index.html', ['video', 'audio'])).toBe(
+    expect(permissionAllowed('clipboard-read', 'synqroy-app://app/index.html')).toBe(false);
+    expect(permissionAllowed('notifications', 'synqroy-app://app/index.html')).toBe(true);
+    expect(permissionAllowed('media', 'synqroy-app://app/index.html')).toBe(false);
+    expect(permissionAllowed('media', 'synqroy-app://app/index.html', ['audio'])).toBe(true);
+    expect(permissionAllowed('media', 'synqroy-app://app/index.html', ['video', 'audio'])).toBe(
       false,
     );
     expect(permissionAllowed('media', 'https://evil.example', ['audio'])).toBe(false);

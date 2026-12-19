@@ -12,7 +12,7 @@ import {
   KeyboardShortcut,
   TitleBar,
   type EditorTab,
-} from '@kalends/ui-kit';
+} from '@synqroy/ui-kit';
 import { HOME, keepLoaded } from '../layout/tabs.js';
 import { api, unwrap } from './api.js';
 import { CalendarView } from './CalendarView.js';

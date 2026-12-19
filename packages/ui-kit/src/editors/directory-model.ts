@@ -1,4 +1,4 @@
-import type { Directory, DirectoryId } from '@kalends/core';
+import type { Directory, DirectoryId } from '@synqroy/core';
 
 export interface DirectoryOption {
   readonly id: DirectoryId;

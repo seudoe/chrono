@@ -13,10 +13,10 @@ import {
   type Principal,
   type Result,
   type UndoConflict,
-} from '@kalends/core';
-import type { Db } from '@kalends/host/db';
-import { applyOperations, type Applied, type PipelineDeps } from '@kalends/host/pipeline';
-import { loadState, newTouched, touch } from '@kalends/host/store';
+} from '@synqroy/core';
+import type { Db } from '@synqroy/host/db';
+import { applyOperations, type Applied, type PipelineDeps } from '@synqroy/host/pipeline';
+import { loadState, newTouched, touch } from '@synqroy/host/store';
 
 const UNDO_WINDOW_MS = 24 * 3600_000;
 

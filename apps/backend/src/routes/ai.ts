@@ -10,7 +10,7 @@ import {
   ProviderError,
   ToolDefSchema,
   type ChatRequest,
-} from '@kalends/ai';
+} from '@synqroy/ai';
 import { Hono, type Context } from 'hono';
 import { stream as streamBody, streamSSE } from 'hono/streaming';
 import { z } from 'zod';

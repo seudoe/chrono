@@ -1,7 +1,7 @@
-# @kalends/web
+# @synqroy/web
 
-Kalends in the browser: the same screens, data rules and extension runtime as the desktop app
-(`@kalends/app`), served by the Kalends server.
+Synqroy in the browser: the same screens, data rules and extension runtime as the desktop app
+(`@synqroy/app`), served by the Synqroy server.
 
 ## Run it
 

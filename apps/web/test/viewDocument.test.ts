@@ -33,7 +33,7 @@ describe('a view as one document', () => {
     expect(scripts).toEqual([
       'boot();',
       'const note = "é";',
-      "parent.postMessage({ type: 'kalends-view-ready' }, '*');",
+      "parent.postMessage({ type: 'synqroy-view-ready' }, '*');",
     ]);
     const sheet = decode(page.querySelector('link')?.href ?? '');
     expect(sheet).toContain('@import url("data:text/css');

@@ -37,7 +37,7 @@ import {
   type Principal,
   type ProjectedItem,
   type UserId,
-} from '@kalends/core';
+} from '@synqroy/core';
 import {
   METHODS,
   type ItemInput,
@@ -45,8 +45,8 @@ import {
   type MethodName,
   type ProvidedEvent,
   type QueryOptions,
-} from '@kalends/protocol';
-import { err, ok } from '@kalends/core';
+} from '@synqroy/protocol';
+import { err, ok } from '@synqroy/core';
 import { extError, type ExtError, type ExtResult } from './errors.js';
 import {
   authorizeOps,

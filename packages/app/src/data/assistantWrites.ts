@@ -3,7 +3,7 @@
  * the actor `ai`, checked against the AI's own grants inside the write transaction, and applied as
  * one undoable group. A preview is the same thing rolled back, so what is shown is what happens.
  */
-import type { WriteRequest } from '@kalends/ai';
+import type { WriteRequest } from '@synqroy/ai';
 import {
   AlertSchema,
   OpBuilder,
@@ -42,10 +42,10 @@ import {
   type RecurrenceException,
   type Result,
   type TrackerLink,
-} from '@kalends/core';
-import type { Db } from '@kalends/host/db';
-import { applyOperations } from '@kalends/host/pipeline';
-import { exceptionsFor, getItem, listDirectories } from '@kalends/host/queries';
+} from '@synqroy/core';
+import type { Db } from '@synqroy/host/db';
+import { applyOperations } from '@synqroy/host/pipeline';
+import { exceptionsFor, getItem, listDirectories } from '@synqroy/host/queries';
 import { aiContext, type WriteDeps } from './assistantAccess.js';
 import { parseWhen, whenText, type When } from './assistantTime.js';
 

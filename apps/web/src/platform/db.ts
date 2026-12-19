@@ -1,10 +1,10 @@
 /**
  * The browser's database: SQLite compiled to WebAssembly, kept in this site's private storage.
- * The build puts this in place of `@kalends/host/db`, so the data rules above it are unchanged.
+ * The build puts this in place of `@synqroy/host/db`, so the data rules above it are unchanged.
  * It runs only in the data worker.
  */
 import sqlite3InitModule, { type Database } from '@sqlite.org/sqlite-wasm';
-import type { Db, Row, SqlValue } from '@kalends/host/db';
+import type { Db, Row, SqlValue } from '@synqroy/host/db';
 
 export type { Db, Row, SqlValue };
 
@@ -18,7 +18,7 @@ export async function prepare(options: { memory?: boolean } = {}): Promise<void>
     open = () => new sqlite3.oo1.DB(':memory:');
     return;
   }
-  const pool = await sqlite3.installOpfsSAHPoolVfs({ name: 'kalends' });
+  const pool = await sqlite3.installOpfsSAHPoolVfs({ name: 'synqroy' });
   open = (path) => new pool.OpfsSAHPoolDb(path);
 }
 

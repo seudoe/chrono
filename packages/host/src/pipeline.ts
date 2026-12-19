@@ -23,7 +23,7 @@ import {
   type OpsState,
   type Principal,
   type Result,
-} from '@kalends/core';
+} from '@synqroy/core';
 import type { Db } from './db.js';
 import { getItem } from './queries.js';
 import {

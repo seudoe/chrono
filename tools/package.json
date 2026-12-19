@@ -1,5 +1,5 @@
 {
-  "name": "@kalends/tools",
+  "name": "@synqroy/tools",
   "version": "0.0.0",
   "description": "Repo scripts: boundary/browser/published/template checks, cleaning, dev profile.",
   "private": true,
@@ -10,7 +10,7 @@
     "clean": "node scripts/rm.mjs .turbo"
   },
   "devDependencies": {
-    "@kalends/config": "workspace:*",
+    "@synqroy/config": "workspace:*",
     "dependency-cruiser": "catalog:",
     "esbuild": "catalog:",
     "eslint": "catalog:"

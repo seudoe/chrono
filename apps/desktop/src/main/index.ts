@@ -1,13 +1,13 @@
 /** Main process (prompt 04 §2): kept light. Lifecycle, window, tray, protocol, IPC router. */
-import { AssistantController } from '@kalends/app/control/assistant';
+import { AssistantController } from '@synqroy/app/control/assistant';
 import { CaptureController } from '../capture/controller.js';
 import { CaptureQueue } from '../capture/queue.js';
 import { CaptureStore } from '../capture/store.js';
 import { CaptureShell, handleCaptureIpc } from './captureShell.js';
-import { handleAssistantIpc } from '@kalends/app/control/assistantIpc';
+import { handleAssistantIpc } from '@synqroy/app/control/assistantIpc';
 import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
-import type { IanaZone, Instant } from '@kalends/core';
+import type { IanaZone, Instant } from '@synqroy/core';
 import { join } from 'node:path';
 import { writeFile } from 'node:fs/promises';
 import {
@@ -24,15 +24,15 @@ import {
   safeStorage,
 } from 'electron';
 import { hostname } from 'node:os';
-import { AccountController } from '@kalends/app/control/account';
-import { fileStore } from '@kalends/app/control/files';
+import { AccountController } from '@synqroy/app/control/account';
+import { fileStore } from '@synqroy/app/control/files';
 import { loopbackSignIn, sessionFile } from './signIn.js';
-import { handleAccountIpc } from '@kalends/app/control/accountIpc';
+import { handleAccountIpc } from '@synqroy/app/control/accountIpc';
 import { EXTENSION_SCHEME_PRIVILEGES } from '../extensions/register.js';
-import { EXT_SCHEME } from '@kalends/host/config';
-import { handleExtensionsIpc } from '@kalends/app/extensions/ipc';
+import { EXT_SCHEME } from '@synqroy/host/config';
+import { handleExtensionsIpc } from '@synqroy/app/extensions/ipc';
 import { ExtensionRuntime } from '../extensions/runtime.js';
-import type { ChangeBatchDto } from '@kalends/app/ipc/contract';
+import type { ChangeBatchDto } from '@synqroy/app/ipc/contract';
 import { startAlerts, type AlertsController } from './alerts.js';
 import { DataClient } from './dataClient.js';
 import { defaultServer } from './defaultServer.js';
@@ -50,7 +50,7 @@ import {
   permissionAllowed,
 } from './security.js';
 
-const APP_ID = 'app.kalends.desktop';
+const APP_ID = 'app.synqroy.desktop';
 const args = process.argv.slice(1);
 const hasFlag = (name: string): boolean => args.includes(`--${name}`);
 
@@ -102,7 +102,7 @@ function lockDownContents(contents: WebContents): void {
   });
   // An extension view may not navigate itself anywhere after it loaded.
   contents.on('will-frame-navigate', (event) => {
-    if (!event.isMainFrame && event.frame?.url.startsWith('kalends-ext:') === true) {
+    if (!event.isMainFrame && event.frame?.url.startsWith('synqroy-ext:') === true) {
       event.preventDefault();
     }
   });
@@ -166,7 +166,7 @@ function createWindow(): BrowserWindow {
     minHeight: 480,
     show: false,
     backgroundColor: dark ? '#101524' : '#ffffff',
-    title: 'Kalends',
+    title: 'Synqroy',
     icon: appIcon(256),
     titleBarStyle: 'hidden',
     ...(process.platform === 'darwin'
@@ -227,9 +227,9 @@ function showMainWindow(): void {
 
 function createTray(): void {
   tray = new Tray(appIcon(32));
-  tray.setToolTip('Kalends');
+  tray.setToolTip('Synqroy');
   const menu = Menu.buildFromTemplate([
-    { label: 'Open Kalends', click: showMainWindow },
+    { label: 'Open Synqroy', click: showMainWindow },
     {
       label: 'Capture…',
       click: () => {
@@ -240,14 +240,14 @@ function createTray(): void {
       label: 'New item',
       click: () => {
         showMainWindow();
-        send('kalends:event', { type: 'new-item' });
+        send('synqroy:event', { type: 'new-item' });
       },
     },
     {
       label: 'Quick add',
       click: () => {
         showMainWindow();
-        send('kalends:event', { type: 'quick-add' });
+        send('synqroy:event', { type: 'quick-add' });
       },
     },
     { type: 'separator' },
@@ -279,7 +279,7 @@ function createTray(): void {
 
 function applyLoginItem(): void {
   // Never register a dev binary, or a throwaway e2e run, to start at login.
-  if (!app.isPackaged || process.env.KALENDS_E2E === '1') return;
+  if (!app.isPackaged || process.env.SYNQROY_E2E === '1') return;
   app.setLoginItemSettings({ openAtLogin: true, args: ['--hidden'] });
 }
 
@@ -297,7 +297,7 @@ function installMacMenu(): void {
       {
         label: 'Help',
         submenu: [
-          { label: 'Kalends help', click: () => void shell.openExternal('https://example.com') },
+          { label: 'Synqroy help', click: () => void shell.openExternal('https://example.com') },
         ],
       },
     ]),
@@ -369,10 +369,10 @@ function createCapture(
     },
     openSignIn: () => {
       showMainWindow();
-      send('kalends:event', { type: 'navigate', payload: 'kalends://settings/account' });
+      send('synqroy:event', { type: 'navigate', payload: 'synqroy://settings/account' });
     },
     useShortcut: developmentPaths.length === 0,
-    testFile: options.isolated ? process.env.KALENDS_CAPTURE_FILE : undefined,
+    testFile: options.isolated ? process.env.SYNQROY_CAPTURE_FILE : undefined,
     report: (line) => {
       if (options.isolated) process.stderr.write(`${line}\n`);
     },
@@ -388,14 +388,14 @@ if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   app.on('second-instance', (_e, argv) => {
-    // `kalends --capture` from a desktop shortcut or window manager: no main window.
+    // `synqroy --capture` from a desktop shortcut or window manager: no main window.
     if (argv.includes('--capture')) {
       void capture?.start('screen');
       return;
     }
     showMainWindow();
-    const link = argv.find((a) => a.startsWith('kalends://'));
-    if (link !== undefined) send('kalends:event', { type: 'navigate', payload: link });
+    const link = argv.find((a) => a.startsWith('synqroy://'));
+    if (link !== undefined) send('synqroy:event', { type: 'navigate', payload: link });
   });
 
   app.on('web-contents-created', (_e, contents) => {
@@ -420,14 +420,14 @@ if (!app.requestSingleInstanceLock()) {
         safeMode,
       },
       onChange: (batch: ChangeBatchDto) => {
-        send('kalends:change', batch);
+        send('synqroy:change', batch);
         alerts?.onChange(batch);
         extensions?.onChange(batch);
         account?.poke();
       },
       onFatal: (message) => {
         fatalMessage = message;
-        send('kalends:event', { type: 'fatal', payload: message });
+        send('synqroy:event', { type: 'fatal', payload: message });
       },
     });
     const client = data;
@@ -442,10 +442,10 @@ if (!app.requestSingleInstanceLock()) {
       getWindow,
       openItem: (id) => {
         showMainWindow();
-        send('kalends:event', { type: 'open-item', payload: id });
+        send('synqroy:event', { type: 'open-item', payload: id });
       },
       emit: (event) => {
-        send('kalends:event', { type: 'ext-ui', payload: event });
+        send('synqroy:event', { type: 'ext-ui', payload: event });
       },
     });
     extensions = runtime;
@@ -462,7 +462,7 @@ if (!app.requestSingleInstanceLock()) {
       platform: process.platform,
       defaultServer: defaultServer(process.env, app.getAppPath()),
       onState: (state) => {
-        send('kalends:event', { type: 'account', payload: state });
+        send('synqroy:event', { type: 'account', payload: state });
         // Captures that waited for a sign-in or a connection.
         void captures?.drain().catch(() => undefined);
       },
@@ -478,7 +478,7 @@ if (!app.requestSingleInstanceLock()) {
       store: fileStore(join(dir, 'assistant.json')),
       zone,
       emit: (event) => {
-        send('kalends:event', { type: 'assistant', payload: event });
+        send('synqroy:event', { type: 'assistant', payload: event });
       },
       notify: (title, body) => {
         if (!Notification.isSupported()) return;
@@ -567,11 +567,11 @@ if (!app.requestSingleInstanceLock()) {
       zone: () => Intl.DateTimeFormat().resolvedOptions().timeZone,
       openItem: (id) => {
         showMainWindow();
-        send('kalends:event', { type: 'open-item', payload: id });
+        send('synqroy:event', { type: 'open-item', payload: id });
       },
       openCentre: () => {
         showMainWindow();
-        send('kalends:event', { type: 'notification' });
+        send('synqroy:event', { type: 'notification' });
       },
     });
     createTray();
@@ -585,11 +585,11 @@ if (!app.requestSingleInstanceLock()) {
     }
     if (hasFlag('capture')) void reader.shell.start('screen');
     mainWindow = createWindow();
-    if (fatalMessage !== undefined) send('kalends:event', { type: 'fatal', payload: fatalMessage });
+    if (fatalMessage !== undefined) send('synqroy:event', { type: 'fatal', payload: fatalMessage });
     void setupUpdater({
       data,
       notify: (message) => {
-        send('kalends:event', { type: 'update-ready', payload: message });
+        send('synqroy:event', { type: 'update-ready', payload: message });
       },
     });
   });

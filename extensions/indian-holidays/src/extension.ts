@@ -1,11 +1,11 @@
 /** Holidays of India from Google's public calendar, as all-day entries. */
 import {
-  isKalendsError,
+  isSynqroyError,
   time,
   withRetry,
   type ExtensionContext,
   type ItemInput,
-} from '@kalends/sdk';
+} from '@synqroy/sdk';
 
 const FEED =
   'https://calendar.google.com/calendar/ical/en.indian%23holiday%40group.v.calendar.google.com/public/basic.ics';
@@ -101,7 +101,7 @@ async function sync(ctx: ExtensionContext): Promise<number> {
       try {
         await withRetry(() => ctx.api.items.delete([entry.id]));
       } catch (error) {
-        if (!isKalendsError(error) || error.code !== 'NOT_FOUND') throw error;
+        if (!isSynqroyError(error) || error.code !== 'NOT_FOUND') throw error;
       }
       Reflect.deleteProperty(seen, uid);
     }
@@ -116,7 +116,7 @@ async function say(ctx: ExtensionContext, text: string): Promise<void> {
   try {
     await ctx.api.window.showMessage(text);
   } catch (error) {
-    if (!isKalendsError(error) || error.code !== 'RATE_LIMITED') throw error;
+    if (!isSynqroyError(error) || error.code !== 'RATE_LIMITED') throw error;
   }
 }
 
@@ -134,7 +134,7 @@ export function activate(ctx: ExtensionContext): void {
   };
 
   ctx.subscriptions.push(
-    ctx.api.commands.register('kalends.indian-holidays.sync', async () => {
+    ctx.api.commands.register('synqroy.indian-holidays.sync', async () => {
       const added = await run();
       await say(ctx, `Holidays are up to date. New: ${String(added)}.`);
     }),

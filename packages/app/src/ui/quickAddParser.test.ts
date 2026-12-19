@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Directory, IanaZone } from '@kalends/core';
+import type { Directory, IanaZone } from '@synqroy/core';
 import { matchDirectory, parseQuickAdd } from './quickAddParser.js';
 
 const dir = (id: string, name: string, parentId: string | null): Directory =>

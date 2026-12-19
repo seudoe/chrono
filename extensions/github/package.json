@@ -1,27 +1,27 @@
 {
-  "name": "@kalends/ext-github",
+  "name": "@synqroy/ext-github",
   "version": "1.0.0",
   "description": "First-party extension: GitHub.",
   "private": true,
   "type": "module",
   "license": "UNLICENSED",
   "scripts": {
-    "build": "kalends build",
-    "dev": "kalends dev",
-    "validate": "kalends validate",
-    "package": "kalends package",
+    "build": "synqroy build",
+    "dev": "synqroy dev",
+    "validate": "synqroy validate",
+    "package": "synqroy package",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "eslint . --max-warnings=0",
     "test": "vitest run --coverage",
     "clean": "node ../../tools/scripts/rm.mjs dist coverage .turbo"
   },
   "dependencies": {
-    "@kalends/sdk": "workspace:*"
+    "@synqroy/sdk": "workspace:*"
   },
   "devDependencies": {
-    "@kalends/cli": "workspace:*",
-    "@kalends/config": "workspace:*",
-    "@kalends/test": "workspace:*",
+    "@synqroy/cli": "workspace:*",
+    "@synqroy/config": "workspace:*",
+    "@synqroy/test": "workspace:*",
     "@vitest/coverage-v8": "catalog:",
     "eslint": "catalog:",
     "typescript": "catalog:",

@@ -1,11 +1,11 @@
 /**
- * `window.kalends` for the browser: what the desktop's preload and main process give the screens.
+ * `window.synqroy` for the browser: what the desktop's preload and main process give the screens.
  * Calendar requests go to the data worker; the rest is answered here.
  */
-import { INTERNAL_DOMAINS, MAIN_DOMAINS } from '@kalends/app/data/handlers';
-import { contract, type ChangeBatchDto } from '@kalends/app/ipc/contract';
-import { findMethod, methodsOf, type IpcResult } from '@kalends/app/ipc/define';
-import type { AppEvent, Bridge } from '@kalends/app/ui/api';
+import { INTERNAL_DOMAINS, MAIN_DOMAINS } from '@synqroy/app/data/handlers';
+import { contract, type ChangeBatchDto } from '@synqroy/app/ipc/contract';
+import { findMethod, methodsOf, type IpcResult } from '@synqroy/app/ipc/define';
+import type { AppEvent, Bridge } from '@synqroy/app/ui/api';
 
 export type Handle = (channel: string, params: unknown) => Promise<IpcResult<unknown>>;
 

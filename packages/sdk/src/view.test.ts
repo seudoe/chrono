@@ -30,7 +30,7 @@ describe('view api', () => {
     event('view.init', {
       viewId: 'v',
       state: { tab: 2 },
-      tokens: { '--kalends-text': '#000' },
+      tokens: { '--synqroy-text': '#000' },
       environment: { locale: 'en', zone: 'UTC', platform: 'x', reducedMotion: false },
     });
     await view.ready;
@@ -49,12 +49,12 @@ describe('view api', () => {
 
     const themes: unknown[] = [];
     view.theme.onDidChange((t) => themes.push(t));
-    event('theme.changed', { tokens: { '--kalends-text': '#fff' } });
-    expect(view.theme.tokens['--kalends-text']).toBe('#fff');
+    event('theme.changed', { tokens: { '--synqroy-text': '#fff' } });
+    expect(view.theme.tokens['--synqroy-text']).toBe('#fff');
     expect(themes).toHaveLength(1);
 
     view.setState({ tab: 3 });
-    expect(sent.at(-1)).toEqual({ type: 'kalends-view-state', state: { tab: 3 } });
+    expect(sent.at(-1)).toEqual({ type: 'synqroy-view-state', state: { tab: 3 } });
     expect(() => {
       view.setState('x'.repeat(70_000));
     }).toThrow(/64 KB/);

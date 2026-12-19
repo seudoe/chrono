@@ -1,39 +1,39 @@
 {
-  "name": "@kalends/sdk",
+  "name": "@synqroy/sdk",
   "version": "0.0.0",
   "description": "The public extension SDK.",
   "type": "module",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/kalends-calendar/kalends.git",
+    "url": "https://github.com/synqroy-calendar/synqroy.git",
     "directory": "packages/sdk"
   },
   "sideEffects": false,
   "exports": {
     ".": {
-      "@kalends/source": "./src/index.ts",
+      "@synqroy/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
     "./runtime": {
-      "@kalends/source": "./src/runtime.ts",
+      "@synqroy/source": "./src/runtime.ts",
       "types": "./dist/runtime.d.ts",
       "import": "./dist/runtime.js"
     },
     "./view": {
-      "@kalends/source": "./src/view.ts",
+      "@synqroy/source": "./src/view.ts",
       "types": "./dist/view.d.ts",
       "import": "./dist/view.js"
     },
     "./manifest": {
-      "@kalends/source": "./src/manifest.ts",
+      "@synqroy/source": "./src/manifest.ts",
       "types": "./dist/manifest.d.ts",
       "import": "./dist/manifest.js"
     },
     "./package.json": "./package.json",
     "./testing": {
-      "@kalends/source": "./src/testing.ts",
+      "@synqroy/source": "./src/testing.ts",
       "types": "./dist/testing.d.ts",
       "import": "./dist/testing.js"
     }
@@ -77,10 +77,10 @@
     "clean": "node ../../tools/scripts/rm.mjs dist coverage .turbo"
   },
   "dependencies": {
-    "@kalends/protocol": "workspace:*"
+    "@synqroy/protocol": "workspace:*"
   },
   "devDependencies": {
-    "@kalends/config": "workspace:*",
+    "@synqroy/config": "workspace:*",
     "@vitest/coverage-v8": "catalog:",
     "eslint": "catalog:",
     "tsup": "catalog:",

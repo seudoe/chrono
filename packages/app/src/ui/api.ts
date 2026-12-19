@@ -1,4 +1,4 @@
-import type { ChangeBatchDto, KalendsApi, IpcError, IpcResult } from '../ipc/index.js';
+import type { ChangeBatchDto, SynqroyApi, IpcError, IpcResult } from '../ipc/index.js';
 
 export interface AppEvent {
   readonly type:
@@ -15,8 +15,8 @@ export interface AppEvent {
   readonly payload?: unknown;
 }
 
-/** `window.kalends` as the preload defines it: the generated API plus subscriptions. */
-export type Bridge = KalendsApi & {
+/** `window.synqroy` as the preload defines it: the generated API plus subscriptions. */
+export type Bridge = SynqroyApi & {
   readonly platform: string;
   onChange(cb: (batch: ChangeBatchDto) => void): () => void;
   onEvent(cb: (e: AppEvent) => void): () => void;
@@ -29,7 +29,7 @@ export type Bridge = KalendsApi & {
 
 declare global {
   interface Window {
-    readonly kalends: Bridge;
+    readonly synqroy: Bridge;
   }
 }
 
@@ -50,4 +50,4 @@ export async function unwrap<T>(promise: Promise<IpcResult<T>>): Promise<T> {
   return r.value;
 }
 
-export const api: Bridge = window.kalends;
+export const api: Bridge = window.synqroy;

@@ -1,4 +1,4 @@
-# @kalends/core
+# @synqroy/core
 
 Pure domain logic: the item model, time, recurrence, alerts, directory tree, hierarchical ACL,
 search query language, computed state, availability, operations/undo, sync merge, dedupe and

@@ -20,10 +20,10 @@ List what you need in `capabilities.required` or `capabilities.optional`. The us
 | `alerts.manage`        | Add and change alerts on items it can edit.                                                                                                     | medium |
 | `notifications.show`   | Show system notifications, limited to one per minute.                                                                                           | low    |
 | `network`              | Contact only the websites listed in its manifest, and only the ones you approve.                                                                | high   |
-| `scheduler.background` | Run on a schedule while Kalends is in the tray.                                                                                                 | low    |
+| `scheduler.background` | Run on a schedule while Synqroy is in the tray.                                                                                                 | low    |
 | `storage`              | Keep a small amount of its own settings and cache on this device.                                                                               | low    |
 | `secrets`              | Keep tokens and keys encrypted on this device.                                                                                                  | medium |
-| `auth.oauth`           | Ask you to sign in to an online service. The extension, not Kalends, receives access.                                                           | high   |
+| `auth.oauth`           | Ask you to sign in to an online service. The extension, not Synqroy, receives access.                                                           | high   |
 | `views.main`           | Show its own page in the main area.                                                                                                             | low    |
 | `views.sidebar`        | Show its own panel in the sidebar.                                                                                                              | low    |
 | `commands`             | Add commands to the palette and menus.                                                                                                          | low    |

@@ -1,13 +1,13 @@
 # Packaging and versions
 
-`kalends package` validates, builds for production and writes `<name>-<version>.chx`. Packaging the
+`synqroy package` validates, builds for production and writes `<name>-<version>.chx`. Packaging the
 same files twice gives the same bytes. README, CHANGELOG and LICENSE go in, and third-party
 licences are collected into a notices file.
 
 - Raise `version` (SemVer) for every release.
 - `engines.api` is the extension API you were written for; the app refuses a different major.
-- While Kalends is unreleased the app's own version is `0.0.0`, so templates say
-  `engines.kalends: ">=0.0.0"`.
+- While Synqroy is unreleased the app's own version is `0.0.0`, so templates say
+  `engines.synqroy: ">=0.0.0"`.
 - You can share the file, and the user installs it from the Extensions page, or publish it.
 
 ## Publishing
@@ -15,10 +15,10 @@ licences are collected into a notices file.
 1. Open `<your server>/dev`, sign up as a developer and choose your publisher name. Your extension ids
    start with it.
 2. Upload the `.chx` there, or make a publishing token and run
-   `npx kalends login --token <token>` once, then `npx kalends publish` from the project.
+   `npx synqroy login --token <token>` once, then `npx synqroy publish` from the project.
 3. An admin approves each version. Rejections say why on your extension's page under `/dev`.
 
-`login` uses `https://kalends.onrender.com`. For another server, such as one you run yourself, add
+`login` uses `https://synqroy.onrender.com`. For another server, such as one you run yourself, add
 `--server <address>`, for example `--server http://127.0.0.1:8787`.
 
 Installed copies update by themselves, unless a version adds a required permission or a website; then

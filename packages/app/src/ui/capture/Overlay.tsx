@@ -1,6 +1,6 @@
 /** The frozen screen with a box to drag, things to black out, and one button that sends. */
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
-import { Button } from '@kalends/ui-kit';
+import { Button } from '@synqroy/ui-kit';
 import type { Box, CaptureBridge, OverlayInit } from '../../capture.js';
 import { t } from '../i18n.js';
 

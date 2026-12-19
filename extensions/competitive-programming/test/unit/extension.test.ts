@@ -1,4 +1,4 @@
-import { createMockContext, type Mock } from 'kalends/test';
+import { createMockContext, type Mock } from 'synqroy/test';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { activate } from '../../src/extension.js';
 import { codeforcesKinds, URLS, type Site } from '../../src/sites.js';

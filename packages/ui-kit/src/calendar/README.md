@@ -3,7 +3,7 @@
 Prompt 03 §5. Every view takes **already-expanded occurrences** as `CalendarEntry` values
 (build them with `toCalendarEntry(item | occurrence, viewerZone, extras)`) plus viewer settings
 from `CalendarProvider` (zone, week start, hour cycle, working hours, snap step). Views never
-compute recurrence or zone rules; they use `@kalends/core` time helpers and `Intl` with the
+compute recurrence or zone rules; they use `@synqroy/core` time helpers and `Intl` with the
 viewer's zone.
 
 ## Layout (`layout/`, pure)

@@ -1,10 +1,10 @@
 import type { UserConfig } from 'vite';
 import type { InlineConfig } from 'vitest/node';
 
-export declare const SOURCE_CONDITION: '@kalends/source';
+export declare const SOURCE_CONDITION: '@synqroy/source';
 export declare const SECURITY_TEST_GLOB: string;
 
-export interface KalendsVitestOptions {
+export interface SynqroyVitestOptions {
   /** Project name shown in Vitest output; use the package name. */
   readonly name: string;
   /** `jsdom` for React component tests. Default `node`. */
@@ -21,6 +21,6 @@ export interface KalendsVitestOptions {
   readonly coverageExclude?: string[];
 }
 
-export declare function kalendsVitestConfig(
-  options: KalendsVitestOptions,
+export declare function synqroyVitestConfig(
+  options: SynqroyVitestOptions,
 ): UserConfig & { test: InlineConfig };

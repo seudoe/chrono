@@ -1,4 +1,4 @@
 import { defineConfig } from 'vitest/config';
-import { kalendsVitestConfig } from './vitest/preset.js';
+import { synqroyVitestConfig } from './vitest/preset.js';
 
-export default defineConfig(kalendsVitestConfig({ name: '@kalends/config' }));
+export default defineConfig(synqroyVitestConfig({ name: '@synqroy/config' }));

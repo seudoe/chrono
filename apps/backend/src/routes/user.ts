@@ -380,7 +380,7 @@ export function userRoutes(deps: Deps): Hono<Env> {
   app.get('/:username/account-settings/export', async (c) => {
     const here = await mine(c);
     if (here instanceof Response) return here;
-    c.header('content-disposition', 'attachment; filename="kalends-export.json"');
+    c.header('content-disposition', 'attachment; filename="synqroy-export.json"');
     return c.json({
       exportedAt: new Date(now()).toISOString(),
       email: here.viewer.email,

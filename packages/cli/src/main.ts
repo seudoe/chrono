@@ -14,7 +14,7 @@ export function parseArgs(argv: readonly string[], command: Command): Args {
     const [name = '', inline] = arg.slice(2).split(/=(.*)/s);
     const option = command.options.find((o) => o.name === name);
     if (option === undefined) {
-      throw new CliError(`Unknown option --${name}. See: kalends ${command.name} --help`);
+      throw new CliError(`Unknown option --${name}. See: synqroy ${command.name} --help`);
     }
     if (option.value === undefined) {
       if (inline !== undefined) throw new CliError(`--${name} takes no value.`);
@@ -31,7 +31,7 @@ export function parseArgs(argv: readonly string[], command: Command): Args {
 export function help(command?: Command): string {
   if (command === undefined) {
     const rows = COMMANDS.map((c) => `  ${c.name.padEnd(10)} ${c.summary}`).join('\n');
-    return `kalends ${VERSION}\n\nUsage: kalends <command> [options]\n\n${rows}\n\nHelp for one command: kalends <command> --help`;
+    return `synqroy ${VERSION}\n\nUsage: synqroy <command> [options]\n\n${rows}\n\nHelp for one command: synqroy <command> --help`;
   }
   const rows = command.options
     .map(
@@ -39,7 +39,7 @@ export function help(command?: Command): string {
         `  ${`--${o.name}${o.value === undefined ? '' : ` <${o.value}>`}`.padEnd(22)} ${o.help}`,
     )
     .join('\n');
-  const usage = `Usage: kalends ${command.usage ?? command.name}${rows === '' ? '' : ' [options]'}`;
+  const usage = `Usage: synqroy ${command.usage ?? command.name}${rows === '' ? '' : ' [options]'}`;
   return `${command.summary}\n\n${usage}${rows === '' ? '' : `\n\n${rows}`}`;
 }
 

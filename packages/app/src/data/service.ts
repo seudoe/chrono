@@ -46,11 +46,11 @@ import {
   type RecurrenceException,
   type Result,
   type UserId,
-} from '@kalends/core';
-import { DEFAULT_LIMITS } from '@kalends/host/config';
+} from '@synqroy/core';
+import { DEFAULT_LIMITS } from '@synqroy/host/config';
 import { providerOf } from './provider.js';
 import { SyncData } from './syncData.js';
-import { ExtData } from '@kalends/host/extData';
+import { ExtData } from '@synqroy/host/extData';
 import type { IpcError, IpcResult } from '../ipc/define.js';
 import type {
   AlertFireDto,
@@ -59,16 +59,16 @@ import type {
   SavedView,
   VirtualFolder,
 } from '../ipc/contract.js';
-import { openDb, type Db } from '@kalends/host/db';
+import { openDb, type Db } from '@synqroy/host/db';
 import { redo, undo, canRedo, canUndo, type HistoryDeps } from './history.js';
 import {
   CURRENT_SCHEMA_VERSION,
   migrate,
   pendingMigrations,
   schemaVersion,
-} from '@kalends/host/migrations';
-import type { Seeder } from '@kalends/host/fixtures';
-import { applyOperations, type ChangeBatch, type PipelineDeps } from '@kalends/host/pipeline';
+} from '@synqroy/host/migrations';
+import type { Seeder } from '@synqroy/host/fixtures';
+import { applyOperations, type ChangeBatch, type PipelineDeps } from '@synqroy/host/pipeline';
 import {
   exceptionsFor,
   selectionClosure,
@@ -78,9 +78,9 @@ import {
   search,
   specFor,
   trashed,
-} from '@kalends/host/queries';
+} from '@synqroy/host/queries';
 import { buildDoc, parseDoc, toIcs } from './exchange.js';
-import { parseItem } from '@kalends/host/store';
+import { parseItem } from '@synqroy/host/store';
 
 export interface ServiceOptions {
   readonly dir: string;
@@ -118,7 +118,7 @@ export class DataService {
   constructor(readonly opts: ServiceOptions) {
     mkdirSync(opts.dir, { recursive: true });
     mkdirSync(join(opts.dir, 'backups'), { recursive: true });
-    this.db = openDb(join(opts.dir, 'kalends.db'));
+    this.db = openDb(join(opts.dir, 'synqroy.db'));
     this.nowFn = opts.now ?? (() => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z') as Instant);
     this.ids =
       opts.ids ??
@@ -997,26 +997,26 @@ export class DataService {
     return { dirs, items };
   }
 
-  /** Serialises the chosen directories (or everything) as a Kalends JSON document or an .ics file. */
+  /** Serialises the chosen directories (or everything) as a Synqroy JSON document or an .ics file. */
   exchangeExport(p: { format: 'json' | 'ics'; directoryIds: string[] | null }) {
     const { dirs, items } = this.exportScope(p.directoryIds);
     const now = this.nowFn();
     const stamp = now.slice(0, 10);
     if (p.format === 'ics')
       return ok({
-        filename: `kalends-${stamp}.ics`,
+        filename: `synqroy-${stamp}.ics`,
         content: toIcs(items, now),
         count: items.length,
       });
     return ok({
-      filename: `kalends-${stamp}.json`,
+      filename: `synqroy-${stamp}.json`,
       content: JSON.stringify(buildDoc(dirs, items, now), null, 2),
       count: items.length,
     });
   }
 
   /**
-   * Imports a Kalends JSON document. Everything gets fresh ids (so importing twice duplicates,
+   * Imports a Synqroy JSON document. Everything gets fresh ids (so importing twice duplicates,
    * visibly, rather than overwriting); a snapshot is taken first (prompt 04 §8.3).
    */
   exchangeImport(p: {

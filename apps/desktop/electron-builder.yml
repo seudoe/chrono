@@ -2,15 +2,15 @@
 #   Windows: CSC_LINK, CSC_KEY_PASSWORD (or WIN_CSC_LINK / WIN_CSC_KEY_PASSWORD)
 #   macOS:   CSC_LINK, CSC_KEY_PASSWORD, APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD, APPLE_TEAM_ID
 # Unsigned builds work for the prototype; they just cannot auto-update (see src/main/updater.ts).
-appId: app.kalends.desktop
-productName: Kalends
-copyright: Copyright © Kalends contributors
+appId: app.synqroy.desktop
+productName: Synqroy
+copyright: Copyright © Synqroy contributors
 directories:
   output: release
   buildResources: build
 asar: true
 # The download page finds installers by their ending; the rest says which computer it is for.
-artifactName: Kalends-${version}-${os}-${arch}.${ext}
+artifactName: Synqroy-${version}-${os}-${arch}.${ext}
 files:
   - dist/main/**
   - dist/preload/**
@@ -24,8 +24,8 @@ asarUnpack:
   - '**/node_modules/@libsql/**'
 npmRebuild: false
 protocols:
-  - name: Kalends
-    schemes: [kalends]
+  - name: Synqroy
+    schemes: [synqroy]
 afterPack: scripts/fuses.cjs
 win:
   target: [{ target: nsis, arch: [x64] }]
@@ -45,4 +45,4 @@ linux:
   category: Office
 publish:
   provider: generic
-  url: https://updates.invalid/kalends # placeholder: the real feed is configured per release channel
+  url: https://updates.invalid/synqroy # placeholder: the real feed is configured per release channel

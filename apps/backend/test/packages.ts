@@ -52,7 +52,7 @@ export function extensionPackage(
     version,
     description: 'Shows upcoming contests',
     categories: ['Education'],
-    engines: { kalends: '>=0.0.0', api: '^1.0.0' },
+    engines: { synqroy: '>=0.0.0', api: '^1.0.0' },
     main: 'main.js',
     platforms: ['desktop'],
     capabilities: { required: ['network'], optional: [] },

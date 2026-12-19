@@ -1,7 +1,7 @@
 {
-  "name": "@kalends/web",
+  "name": "@synqroy/web",
   "version": "0.0.0",
-  "description": "The calendar in a browser, served by the Kalends server.",
+  "description": "The calendar in a browser, served by the Synqroy server.",
   "private": true,
   "type": "module",
   "license": "UNLICENSED",
@@ -14,14 +14,14 @@
     "clean": "node ../../tools/scripts/rm.mjs dist coverage .turbo"
   },
   "dependencies": {
-    "@kalends/api-client": "workspace:*",
-    "@kalends/app": "workspace:*",
-    "@kalends/core": "workspace:*",
+    "@synqroy/api-client": "workspace:*",
+    "@synqroy/app": "workspace:*",
+    "@synqroy/core": "workspace:*",
     "@noble/hashes": "catalog:",
     "buffer": "catalog:",
     "fflate": "catalog:",
-    "@kalends/config": "workspace:*",
-    "@kalends/host": "workspace:*",
+    "@synqroy/config": "workspace:*",
+    "@synqroy/host": "workspace:*",
     "@sqlite.org/sqlite-wasm": "catalog:"
   },
   "devDependencies": {

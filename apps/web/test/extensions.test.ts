@@ -22,7 +22,7 @@ describe('the browser stand-ins for Node', () => {
   });
 
   it('unpacks compressed data and stops at the limit', () => {
-    const text = new TextEncoder().encode('kalends '.repeat(5000));
+    const text = new TextEncoder().encode('synqroy '.repeat(5000));
     const packed = deflateSync(text);
     const out = inflateRawSync(packed, { maxOutputLength: text.length + 1 });
     expect(crc32(out)).toBe(crc32(text));

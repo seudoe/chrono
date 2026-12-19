@@ -3,15 +3,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash, randomBytes } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { Instant, Item } from '@kalends/core';
+import type { Instant, Item } from '@synqroy/core';
 import { builder, item } from '../test/fixtures.js';
 import { startServer } from '../test/harness.js';
 
 let s: Awaited<ReturnType<typeof startServer>>;
 beforeAll(async () => {
-  const web = mkdtempSync(join(tmpdir(), 'kalends-web-'));
+  const web = mkdtempSync(join(tmpdir(), 'synqroy-web-'));
   mkdirSync(join(web, 'assets'), { recursive: true });
-  writeFileSync(join(web, 'index.html'), '<title>Kalends calendar</title>');
+  writeFileSync(join(web, 'index.html'), '<title>Synqroy calendar</title>');
   s = await startServer({}, { webDir: web });
 });
 afterAll(async () => {
@@ -100,7 +100,7 @@ describe('the people pages', () => {
     const t = tab(pat.cookie);
     const mine = await t.get('/user/pat/calendar?event=abc');
     expect(mine.status).toBe(200);
-    expect(await mine.text()).toContain('Kalends calendar');
+    expect(await mine.text()).toContain('Synqroy calendar');
     expect(mine.headers.get('content-security-policy')).toContain("frame-ancestors 'none'");
     expect((await t.get('/user/pat2/calendar')).status).toBe(404);
     const out = await s.request('/user/pat/calendar', { redirect: 'manual' });
@@ -188,7 +188,7 @@ describe('the people pages', () => {
     expect(await (await t.get('/user/pat/account-settings')).text()).not.toContain('Phone');
 
     const file = await t.get('/user/pat/account-settings/export');
-    expect(file.headers.get('content-disposition')).toContain('kalends-export.json');
+    expect(file.headers.get('content-disposition')).toContain('synqroy-export.json');
     expect(((await file.json()) as { email: string }).email).toBe('pat@example.com');
   });
 
@@ -339,7 +339,7 @@ describe('the pages are written as real markup', () => {
 describe('signing in with another service', () => {
   it('offers each side its own services and sends them to the right redirect address', async () => {
     const keys = {
-      KALENDS_PUBLIC_URL: 'https://kalends.test',
+      SYNQROY_PUBLIC_URL: 'https://synqroy.test',
       GOOGLE_CLIENT_ID: 'gid',
       GOOGLE_CLIENT_SECRET: 'gsecret',
       GITHUB_CLIENT_ID: 'hid',
@@ -373,11 +373,11 @@ describe('signing in with another service', () => {
         const target = new URL(res.headers.get('location') ?? '');
         expect(target.host, path).toContain(host);
         expect(target.searchParams.get('redirect_uri'), path).toBe(
-          `https://kalends.test${callback}`,
+          `https://synqroy.test${callback}`,
         );
         // The library's own cookie carries the side's name, so the two never collide.
         const cookie = res.headers.getSetCookie().join(';');
-        expect(cookie, path).toContain(`kalends-${path.startsWith('/dev') ? 'dev' : 'user'}.state`);
+        expect(cookie, path).toContain(`synqroy-${path.startsWith('/dev') ? 'dev' : 'user'}.state`);
       }
       for (const path of ['/user/social/github', '/dev/social/linkedin']) {
         expect((await social.request(path)).status, path).toBe(404);

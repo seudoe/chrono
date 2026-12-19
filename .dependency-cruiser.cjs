@@ -3,11 +3,11 @@
  * Package dependency boundaries (prompt 01 §3 table, ADR 0002). Run: pnpm check:boundaries.
  *
  * Every row of the table in prompt 01 §3 is one entry in RULES below. Each entry lists:
- *   workspace: the @kalends packages the package may import (everything else is forbidden)
+ *   workspace: the @synqroy packages the package may import (everything else is forbidden)
  *   external:  'any', or the only third-party packages it may import
  *   forbidExternal: third-party packages it must never import (when external is 'any')
  *   builtins:  whether Node built-ins are allowed
- * `@kalends/config` (brand tokens, redaction) is allowed everywhere: it is the floor every package
+ * `@synqroy/config` (brand tokens, redaction) is allowed everywhere: it is the floor every package
  * stands on, and it is itself pure.
  *
  * Test files and tool config files are excluded: tests run in Node and may use dev tooling.
@@ -161,20 +161,20 @@ const RULES = [
     builtins: true,
   },
   {
-    name: 'create-kalends-extension',
-    from: '^packages/create-kalends-extension/',
-    workspace: ['create-kalends-extension', 'protocol', 'config'],
+    name: 'create-synqroy-extension',
+    from: '^packages/create-synqroy-extension/',
+    workspace: ['create-synqroy-extension', 'protocol', 'config'],
     external: 'any',
     forbidExternal: [...ELECTRON, ...REACT],
     builtins: true,
   },
   {
-    name: 'kalends',
-    from: '^packages/kalends/',
+    name: 'synqroy',
+    from: '^packages/synqroy/',
     workspace: [
-      'kalends',
+      'synqroy',
       'cli',
-      'create-kalends-extension',
+      'create-synqroy-extension',
       'sdk',
       'test',
       'eslint-plugin',
@@ -262,7 +262,7 @@ forbidden.push(
   },
   {
     name: 'extensions: public SDK only',
-    comment: 'First-party extensions are built only with @kalends/sdk (prompt 01 §3, prompt 11).',
+    comment: 'First-party extensions are built only with @synqroy/sdk (prompt 01 §3, prompt 11).',
     severity: 'error',
     from: { path: '^extensions/([^/]+)/' },
     to: { path: '^(?:packages|apps|extensions)/', pathNot: ['^packages/sdk/', '^extensions/$1/'] },
@@ -322,7 +322,7 @@ module.exports = {
     combinedDependencies: false,
     enhancedResolveOptions: {
       exportsFields: ['exports'],
-      conditionNames: ['@kalends/source', 'import', 'types', 'default'],
+      conditionNames: ['@synqroy/source', 'import', 'types', 'default'],
       mainFields: ['module', 'main', 'types'],
       extensions: ['.ts', '.tsx', '.js', '.mjs', '.json'],
     },

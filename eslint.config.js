@@ -1,5 +1,5 @@
 // @ts-check
 import { fileURLToPath } from 'node:url';
-import { kalendsEslintConfig } from '@kalends/config/eslint';
+import { synqroyEslintConfig } from '@synqroy/config/eslint';
 
-export default kalendsEslintConfig({ rootDir: fileURLToPath(new URL('.', import.meta.url)) });
+export default synqroyEslintConfig({ rootDir: fileURLToPath(new URL('.', import.meta.url)) });

@@ -1,4 +1,4 @@
-import type { PlainDate } from '@kalends/core';
+import type { PlainDate } from '@synqroy/core';
 import { describe, expect, it } from 'vitest';
 import { createTranslator } from '../i18n/translator.js';
 import { dateGridTarget, logicalArrow, rangeTitle, stepDate, visibleRange } from './views.js';

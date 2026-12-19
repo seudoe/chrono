@@ -12,7 +12,7 @@ import type { Blobs } from './types.js';
 
 const dirs: string[] = [];
 const temp = (): string => {
-  const d = mkdtempSync(join(tmpdir(), 'kalends-blobs-'));
+  const d = mkdtempSync(join(tmpdir(), 'synqroy-blobs-'));
   dirs.push(d);
   return d;
 };
@@ -54,7 +54,7 @@ contract('Supabase', () =>
   supabaseBlobs({
     url: 'https://example.supabase.co/',
     serviceRoleKey: 'service-key',
-    bucket: 'kalends',
+    bucket: 'synqroy',
     fetch: fakeSupabase().fetch,
   }),
 );
@@ -63,7 +63,7 @@ describe('Supabase file storage', () => {
   const settings = (f: typeof fetch) => ({
     url: 'https://example.supabase.co',
     serviceRoleKey: 'service-key',
-    bucket: 'kalends',
+    bucket: 'synqroy',
     fetch: f,
   });
 

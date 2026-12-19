@@ -1,6 +1,6 @@
 /** Capture settings, what is waiting to be read, and the history (prompt 10 §9). */
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Button, InlineMessage, Select, TextField } from '@kalends/ui-kit';
+import { Button, InlineMessage, Select, TextField } from '@synqroy/ui-kit';
 import type { CaptureState } from '../capture.js';
 import { attempt } from './actions.js';
 import { api, unwrap } from './api.js';

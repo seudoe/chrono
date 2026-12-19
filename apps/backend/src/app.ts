@@ -1,7 +1,7 @@
 /** Puts the server together. Tests build one with a fake clock, mailer and provider. */
 import { log } from './log.js';
-import type { AiProvider } from '@kalends/ai';
-import { EXT_COMPAT_VERSION } from '@kalends/host/config';
+import type { AiProvider } from '@synqroy/ai';
+import { EXT_COMPAT_VERSION } from '@synqroy/host/config';
 import { Hono } from 'hono';
 import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
@@ -154,9 +154,9 @@ export async function createServer(config: Config, options: Options = {}) {
       assets: fromHere('../site'),
       docs: fromHere('../../../docs/dev'),
       releases: join(config.dataDir, 'releases'),
-      ...(config.KALENDS_RELEASES_REPO === undefined
+      ...(config.SYNQROY_RELEASES_REPO === undefined
         ? {}
-        : { hosted: githubReleases(config.KALENDS_RELEASES_REPO) }),
+        : { hosted: githubReleases(config.SYNQROY_RELEASES_REPO) }),
     }),
   );
   app.route('/admin', adminRoutes(deps));

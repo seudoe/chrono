@@ -4,13 +4,13 @@ Prompt 03 §24. These components are drawn by the host, never by an extension, s
 can't spoof them. Every string an extension supplies (its name, the reason it gives, capability
 labels) is rendered as plain text. Nothing is ever passed to `dangerouslySetInnerHTML`.
 
-The types in `model.ts` belong to the ui-kit (decision log N34). `@kalends/core` has no ACL model
+The types in `model.ts` belong to the ui-kit (decision log N34). `@synqroy/core` has no ACL model
 yet, so the app maps its resolver's output onto them.
 
 | Component                 | Purpose                                                                                                   |
 | ------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `IdentityBlock`           | icon, name, id (monospace), version and source badge (development / file / marketplace)                   |
-| `InstallConsentDialog`    | capabilities, data sent outside Kalends, platforms, short hash (full hash in a tooltip), unsigned warning |
+| `InstallConsentDialog`    | capabilities, data sent outside Synqroy, platforms, short hash (full hash in a tooltip), unsigned warning |
 | `PermissionRequestDialog` | the extension's quoted reason, a directory checkbox list (N35), access level and duration                 |
 | `EscalationDialog`        | on an update, capabilities grouped as New / No longer needed / Already allowed                            |
 | `AccessTraceView`         | why access was allowed or denied (`formatTrace` gives one line per resolution step)                       |

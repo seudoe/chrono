@@ -12,7 +12,7 @@
         'use strict';
         function receive(e) {
           var d = e.data;
-          if (e.source !== window.parent || !d || d.type !== 'kalends-view-document') return;
+          if (e.source !== window.parent || !d || d.type !== 'synqroy-view-document') return;
           window.removeEventListener('message', receive);
           document.open();
           document.write(String(d.html));

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ItemInputSchema } from '@kalends/protocol';
+import { ItemInputSchema } from '@synqroy/protocol';
 import { recurrence, time } from './time.js';
 
 const accepted = (temporal: unknown, rec?: unknown) =>

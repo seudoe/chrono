@@ -14,12 +14,12 @@ for (const file of ['.env.local', '.env']) {
 }
 
 // The download page offers this repository's newest release; set the variable empty to turn that off.
-const config = loadConfig({ KALENDS_RELEASES_REPO: 'seudoe/kalends', ...process.env });
+const config = loadConfig({ SYNQROY_RELEASES_REPO: 'seudoe/synqroy', ...process.env });
 // The web app's build output, found from where this file was built.
 const webDir = fileURLToPath(new URL('../../web/dist', import.meta.url));
 const hasWeb = existsSync(`${webDir}/index.html`);
 const server = await createServer(config, hasWeb ? { webDir } : {});
-serve({ fetch: server.app.fetch, hostname: config.KALENDS_HOST, port: config.KALENDS_PORT }, () => {
+serve({ fetch: server.app.fetch, hostname: config.SYNQROY_HOST, port: config.SYNQROY_PORT }, () => {
   const groqLabel =
     config.groqApiKeys.length === 0
       ? undefined
@@ -29,7 +29,7 @@ serve({ fetch: server.app.fetch, hostname: config.KALENDS_HOST, port: config.KAL
   const ai = [groqLabel, config.GEMINI_API_KEY === undefined ? undefined : 'Gemini'].filter(
     Boolean,
   );
-  log(`Kalends server on ${config.publicUrl}`);
+  log(`Synqroy server on ${config.publicUrl}`);
   log(`Website: ${config.publicUrl}/`);
   log(
     hasWeb ? 'Web app: served at /user/<name>/calendar' : 'Web app: not built (pnpm start:local)',
@@ -37,15 +37,15 @@ serve({ fetch: server.app.fetch, hostname: config.KALENDS_HOST, port: config.KAL
   log(`Extensions: ${config.publicUrl}/extensions`);
   log(
     config.adminEmails.length === 0
-      ? 'Admin page: no addresses listed (KALENDS_ADMIN_EMAILS); /admin signs nobody in.'
+      ? 'Admin page: no addresses listed (SYNQROY_ADMIN_EMAILS); /admin signs nobody in.'
       : `Admin page: ${config.publicUrl}/admin (${String(config.adminEmails.length)} listed)`,
   );
   log(
     hasMailService(config)
-      ? `Mail: sent through ${config.KALENDS_SMTP_HOST ?? ''}`
+      ? `Mail: sent through ${config.SYNQROY_SMTP_HOST ?? ''}`
       : config.localOnly
         ? 'Mail: not set; codes are printed here.'
-        : 'Mail: not set (KALENDS_SMTP_*); no codes can be sent.',
+        : 'Mail: not set (SYNQROY_SMTP_*); no codes can be sent.',
   );
   for (const [kind, set] of [
     ['people', server.deps.accounts],
@@ -58,22 +58,22 @@ serve({ fetch: server.app.fetch, hostname: config.KALENDS_HOST, port: config.KAL
     }
   }
   log(
-    config.KALENDS_DB === 'postgres'
-      ? 'Database: Postgres (KALENDS_DATABASE_URL)'
+    config.SYNQROY_DB === 'postgres'
+      ? 'Database: Postgres (SYNQROY_DATABASE_URL)'
       : `Database: SQLite files in ${config.dataDir}`,
   );
   log(
-    config.KALENDS_FILES === 'supabase'
-      ? `Files: Supabase Storage, bucket "${config.KALENDS_STORAGE_BUCKET}"`
+    config.SYNQROY_FILES === 'supabase'
+      ? `Files: Supabase Storage, bucket "${config.SYNQROY_STORAGE_BUCKET}"`
       : `Files: ${config.dataDir}`,
   );
   if (
     !config.localOnly &&
-    config.KALENDS_SECRET === undefined &&
-    (config.KALENDS_DB === 'postgres' || config.KALENDS_FILES === 'supabase')
+    config.SYNQROY_SECRET === undefined &&
+    (config.SYNQROY_DB === 'postgres' || config.SYNQROY_FILES === 'supabase')
   ) {
     log(
-      'Warning: KALENDS_SECRET is not set, so it is made on this disk. If the host wipes the disk, everyone is signed out. Set KALENDS_SECRET.',
+      'Warning: SYNQROY_SECRET is not set, so it is made on this disk. If the host wipes the disk, everyone is signed out. Set SYNQROY_SECRET.',
     );
   }
   if (config.backupMinutes > 0) {

@@ -1,7 +1,7 @@
 /** AI settings: what the assistant may see and do, and what it brings up by itself (09 §10). */
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { INSIGHT_KINDS } from '@kalends/core';
-import { Button, Select, Switch, TextField } from '@kalends/ui-kit';
+import { INSIGHT_KINDS } from '@synqroy/core';
+import { Button, Select, Switch, TextField } from '@synqroy/ui-kit';
 import type {
   AccessLevel,
   AccessRow,

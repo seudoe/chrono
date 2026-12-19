@@ -1,4 +1,4 @@
-import type { IanaZone, PlainDate } from '@kalends/core';
+import type { IanaZone, PlainDate } from '@synqroy/core';
 import { useDayClicks } from './useDayClicks.js';
 import {
   type CSSProperties,
@@ -337,13 +337,13 @@ export function TimeGrid({
         <div ref={headRef} role="rowgroup" className={styles.head}>
           <div role="row" className={styles.row}>
             <div role="columnheader" className={styles.corner}>
-              <span className="kalends-visually-hidden">{t('calendar.time')}</span>
+              <span className="synqroy-visually-hidden">{t('calendar.time')}</span>
               {settings.showWeekNumbers && (
                 <span>
                   <span aria-hidden>
                     {t('calendar.weekNumberShort', { week: isoWeekNumber(startDate) })}
                   </span>
-                  <span className="kalends-visually-hidden">
+                  <span className="synqroy-visually-hidden">
                     {t('calendar.weekNumber', { week: isoWeekNumber(startDate) })}
                   </span>
                 </span>
@@ -376,7 +376,7 @@ export function TimeGrid({
                 <span aria-hidden className={styles.dayNumber}>
                   {Number(date.slice(8, 10))}
                 </span>
-                <span className="kalends-visually-hidden">
+                <span className="synqroy-visually-hidden">
                   {fullDayFmt.format(plainDateToUtc(date))}
                 </span>
               </div>
@@ -684,7 +684,7 @@ function Preview({ store }: { readonly store: PreviewStore }): ReactNode {
 function LiveRegion({ store }: { readonly store: PreviewStore }): ReactNode {
   const { announcement } = usePreviewState(store);
   return (
-    <div className="kalends-visually-hidden" aria-live="polite">
+    <div className="synqroy-visually-hidden" aria-live="polite">
       {announcement}
     </div>
   );

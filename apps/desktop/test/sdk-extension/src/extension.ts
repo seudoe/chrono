@@ -1,12 +1,12 @@
 /** Uses the SDK the way an extension author would, and records what happened. */
-import { isKalendsError, recurrence, time, type ExtensionContext } from '@kalends/sdk';
+import { isSynqroyError, recurrence, time, type ExtensionContext } from '@synqroy/sdk';
 
 const code = async (call: () => Promise<unknown>): Promise<string> => {
   try {
     await call();
     return 'ok';
   } catch (e) {
-    return isKalendsError(e) ? e.code : String(e);
+    return isSynqroyError(e) ? e.code : String(e);
   }
 };
 

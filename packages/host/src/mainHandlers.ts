@@ -3,7 +3,7 @@
  * capability, rate and parameter shape; these only do the work. Methods with no handler here and
  * none in the data service are reported to the extension as not available.
  */
-import { err, ok, type Capability } from '@kalends/core';
+import { err, ok, type Capability } from '@synqroy/core';
 import { extError } from './errors.js';
 import type { AuthBroker } from './auth.js';
 import type { NetworkBroker, FetchParams } from './network.js';
@@ -59,7 +59,7 @@ function aiHandlers(ai: NonNullable<MainHandlerDeps['ai']>): Record<string, Hand
   const ask = async (extensionId: string, prompt: string, schema: unknown) => {
     try {
       const answer = await ai(extensionId, prompt, schema);
-      if (answer === undefined) return internal('Sign in to Kalends to use AI.');
+      if (answer === undefined) return internal('Sign in to Synqroy to use AI.');
       return ok(schema === undefined ? answer.text : answer.data);
     } catch (e) {
       return internal(e instanceof Error ? e.message : 'The AI request failed.');

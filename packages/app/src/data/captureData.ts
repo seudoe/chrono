@@ -12,8 +12,8 @@ import {
   type IanaZone,
   type Instant,
   type Item,
-} from '@kalends/core';
-import { listDirectories, queryWindow } from '@kalends/host/queries';
+} from '@synqroy/core';
+import { listDirectories, queryWindow } from '@synqroy/host/queries';
 import type { FolderOption, ReviewEntry } from '../capture.js';
 import type { IpcResult } from '../ipc/define.js';
 import { whenText } from './assistantTime.js';

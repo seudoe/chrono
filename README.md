@@ -1,4 +1,4 @@
-# Kalends
+# Synqroy
 
 A calendar for events, tasks and deadlines, built around extensions. Everything here runs on your
 own computer.
@@ -20,7 +20,7 @@ Two terminals:
 
 ```sh
 pnpm start:local                      # 1. server: website, web app and extensions catalogue
-pnpm --filter @kalends/desktop dev:app # 2. desktop app
+pnpm --filter @synqroy/desktop dev:app # 2. desktop app
 ```
 
 | What           | Where                                                   |
@@ -44,7 +44,7 @@ If a port or build is "already in use", an earlier copy is still running. Close 
   server's terminal.
 - **Developers:** `/dev` has its own sign-up and its own accounts. Anyone can sign up, claim a
   publisher name and upload; an admin approves each extension and can ban a developer.
-- **Admins:** list their emails in `KALENDS_ADMIN_EMAILS`. They open `/admin` (linked from nowhere),
+- **Admins:** list their emails in `SYNQROY_ADMIN_EMAILS`. They open `/admin` (linked from nowhere),
   get a code by email, and stay signed in for one hour.
 - **Google and GitHub sign-in:** off. They appear only if their keys are set.
 
@@ -66,7 +66,7 @@ flowchart LR
   subgraph PC["Your computer"]
     Desktop["Desktop app"]
     Web["Web app, in the browser"]
-    LocalDB[("Desktop database<br/>kalends.db")]
+    LocalDB[("Desktop database<br/>synqroy.db")]
     BrowserDB[("Browser database<br/>SQLite in site storage")]
     Desktop --> LocalDB
     Web --> BrowserDB
@@ -74,7 +74,7 @@ flowchart LR
 
   subgraph Server["Server (apps/backend)"]
     API["API, website, catalogue"]
-    ServerDB[("Server databases<br/>kalends-server.db, auth-user.db,<br/>auth-dev.db, auth-admin.db")]
+    ServerDB[("Server databases<br/>synqroy-server.db, auth-user.db,<br/>auth-dev.db, auth-admin.db")]
     Files[("Data folder<br/>uploads, packages, releases")]
     API --> ServerDB
     API --> Files
@@ -97,14 +97,14 @@ flowchart LR
 
 | Data                                            | Where                                                                         | Written by            |
 | ----------------------------------------------- | ----------------------------------------------------------------------------- | --------------------- |
-| Your calendar (desktop)                         | `<user data>/profiles/<profile>/kalends.db`                                   | the data process      |
+| Your calendar (desktop)                         | `<user data>/profiles/<profile>/synqroy.db`                                   | the data process      |
 | Backups (desktop)                               | `backups/` beside that file                                                   | the data process      |
 | Sign-in session (desktop)                       | `account.json` beside it, encrypted                                           | the main process      |
 | Installed extensions (desktop)                  | `extensions/` beside it                                                       | the extension runtime |
 | Your calendar (web)                             | SQLite in the browser's private storage                                       | the data worker       |
 | Installed extensions (web)                      | the browser’s IndexedDB                                                       | the extension runtime |
 | Session and small settings (web)                | the browser's `localStorage`                                                  | the page              |
-| Devices, synced copies, catalogue, AI usage     | `apps/backend/data/kalends-server.db` (or Postgres)                           | the server            |
+| Devices, synced copies, catalogue, AI usage     | `apps/backend/data/synqroy-server.db` (or Postgres)                           | the server            |
 | People, passwords, email codes                  | `apps/backend/data/auth-user.db`                                              | the sign-in library   |
 | Developers (extension authors)                  | `apps/backend/data/auth-dev.db`                                               | the sign-in library   |
 | Admins, their codes and one-hour sessions       | `apps/backend/data/auth-admin.db`                                             | `admins.ts`           |
@@ -113,7 +113,7 @@ flowchart LR
 
 The server's database and files are reached only through `src/storage/`, so where they live is a
 setting, not code (see [Storage](#storage-the-layer-between-the-server-and-its-data)).
-`KALENDS_DATA_DIR` moves the folder used for SQLite files and disk storage.
+`SYNQROY_DATA_DIR` moves the folder used for SQLite files and disk storage.
 
 ### Inside the server
 
@@ -140,7 +140,7 @@ flowchart LR
   People --> Sessions["people.ts, devs.ts<br/>website sessions, bans"] --> DB
   Store -.reads the /user login.-> Sessions
   Admin["routes/admin.ts<br/>/admin"] --> Admins["admins.ts<br/>listed emails, codes"] --> AdminDB[("auth-admin.db")]
-  Sync --> User["data/user.ts<br/>one user's rows only"] --> DB[("kalends-server.db")]
+  Sync --> User["data/user.ts<br/>one user's rows only"] --> DB[("synqroy-server.db")]
   Store --> MarketStore["market/<br/>versions, signing, approvals"]
   Market --> MarketStore
   MarketStore --> DB
@@ -174,11 +174,11 @@ flowchart LR
 
 | Setting                                                                | Meaning                                                                                            |
 | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `KALENDS_DB=sqlite` (default)                                          | four SQLite files in `KALENDS_DATA_DIR`                                                            |
-| `KALENDS_DB=postgres` + `KALENDS_DATABASE_URL`                         | one Postgres database; tables are prefixed `u_`, `d_`, `a_` per kind of account                    |
-| `KALENDS_FILES=disk` (default)                                         | packages, people's files and the signing key in the data folder                                    |
-| `KALENDS_FILES=supabase` + `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | the same, in a private Supabase Storage bucket                                                     |
-| `KALENDS_BACKUP_MINUTES`                                               | SQLite files copied to file storage this often; default 10 when SQLite is used with Supabase files |
+| `SYNQROY_DB=sqlite` (default)                                          | four SQLite files in `SYNQROY_DATA_DIR`                                                            |
+| `SYNQROY_DB=postgres` + `SYNQROY_DATABASE_URL`                         | one Postgres database; tables are prefixed `u_`, `d_`, `a_` per kind of account                    |
+| `SYNQROY_FILES=disk` (default)                                         | packages, people's files and the signing key in the data folder                                    |
+| `SYNQROY_FILES=supabase` + `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | the same, in a private Supabase Storage bucket                                                     |
+| `SYNQROY_BACKUP_MINUTES`                                               | SQLite files copied to file storage this often; default 10 when SQLite is used with Supabase files |
 
 - **Switching databases:** Neon works with the Postgres setting and no code change. Another database
   (Turso, for example) needs one new driver file in `storage/` that implements `Db`.
@@ -188,8 +188,8 @@ flowchart LR
 - **Backup trade-off:** with SQLite and a host that wipes its disk, up to one interval of changes can
   be lost if the host stops without warning. A normal stop (`SIGTERM`) makes one last copy first.
   Choose Postgres when that is not acceptable.
-- **Tests:** the same 118 server tests run on SQLite (`pnpm --filter @kalends/backend test`) and on
-  Postgres (`pnpm --filter @kalends/backend test:pg`, an in-process Postgres engine). Supabase Storage
+- **Tests:** the same 118 server tests run on SQLite (`pnpm --filter @synqroy/backend test`) and on
+  Postgres (`pnpm --filter @synqroy/backend test:pg`, an in-process Postgres engine). Supabase Storage
   is tested against a stand-in; neither it nor a real Supabase database has been tried.
 
 ### Inside the desktop app
@@ -197,10 +197,10 @@ flowchart LR
 ```mermaid
 flowchart TB
   subgraph Renderer["Window (renderer, sandboxed)"]
-    UI["Screens: @kalends/app/ui + @kalends/ui-kit"]
+    UI["Screens: @synqroy/app/ui + @synqroy/ui-kit"]
     View["Extension views (sandboxed frames)"]
   end
-  Preload["preload: window.kalends"]
+  Preload["preload: window.synqroy"]
 
   subgraph Main["Main process"]
     Router["router: checks every call"]
@@ -213,7 +213,7 @@ flowchart TB
 
   subgraph Data["Data process"]
     Service["DataService"]
-    DB[("kalends.db")]
+    DB[("synqroy.db")]
     Service --> DB
   end
 
@@ -235,8 +235,8 @@ flowchart TB
   Capture --> Server
 ```
 
-- The window cannot open files or the database. It can only call the listed `window.kalends` methods.
-- The data process is the only one that opens `kalends.db`.
+- The window cannot open files or the database. It can only call the listed `window.synqroy` methods.
+- The data process is the only one that opens `synqroy.db`.
 - After a write it announces the change; the screens, alerts, extensions and sync react to it.
 
 ### Inside the web app
@@ -245,7 +245,7 @@ flowchart TB
 flowchart TB
   subgraph Tab["Browser tab"]
     UI["Same screens as desktop"]
-    Bridge["bridge.ts: window.kalends"]
+    Bridge["bridge.ts: window.synqroy"]
     Ctl["account, sync, assistant, alerts"]
     Runtime["extension runtime"]
     Frames["Extension hosts<br/>hidden sandboxed frames"]
@@ -275,10 +275,10 @@ flowchart TB
 ```mermaid
 flowchart LR
   subgraph Project["Your extension project"]
-    Code["code + manifest.json<br/>imports @kalends/sdk"]
+    Code["code + manifest.json<br/>imports @synqroy/sdk"]
   end
-  Code -- "kalends package" --> Chx[".chx file"]
-  Chx -- "kalends publish" --> Store["Store: review and approve"]
+  Code -- "synqroy package" --> Chx[".chx file"]
+  Chx -- "synqroy publish" --> Store["Store: review and approve"]
   Store -- "signed download" --> Installer
   Chx -- "install from file" --> Installer["Installer in the app<br/>shows what it asks for"]
   Installer --> Host["Sandbox runs the code"]
@@ -289,8 +289,8 @@ flowchart LR
 
 - An extension never gets the database, files or the network directly. Every call goes through the
   router, which checks what you granted.
-- `@kalends/protocol` defines the calls and the manifest, so the SDK and the apps agree.
-- `@kalends/test` gives extension authors a mock app to test against.
+- `@synqroy/protocol` defines the calls and the manifest, so the SDK and the apps agree.
+- `@synqroy/test` gives extension authors a mock app to test against.
 
 ### Sync
 
@@ -347,7 +347,7 @@ flowchart BT
   backend --> sync
   backend --> ai
   sdk["sdk: what extensions import"] --> protocol
-  cli["cli: kalends command"] --> protocol
+  cli["cli: synqroy command"] --> protocol
   test["test: mock app"] --> sdk
   test --> host
 ```
@@ -369,8 +369,8 @@ Settings go in `apps/backend/.env.local`; `.env.example` lists them. Without an 
 gives placeholder replies. By default data is kept in `apps/backend/data`; delete that folder to start
 over. To keep it somewhere that survives a restart, set the storage options above.
 
-**Keeping a hosted server awake:** when `KALENDS_PUBLIC_URL` is a public address, the server calls its
-own `/v1/health` every 10 minutes (`KALENDS_KEEP_ALIVE_MINUTES`, 0 to turn off). It cannot wake a
+**Keeping a hosted server awake:** when `SYNQROY_PUBLIC_URL` is a public address, the server calls its
+own `/v1/health` every 10 minutes (`SYNQROY_KEEP_ALIVE_MINUTES`, 0 to turn off). It cannot wake a
 server that has stopped, so also have something outside call that address.
 
 ### Website (`apps/backend/site` and `src/site`)
@@ -379,20 +379,20 @@ The landing page, download page and developer docs, served by the server in a da
 theme. The docs pages are made from `docs/dev` and `packages/sdk/README.md`, so edit those.
 
 **Releases:** put installers (`.exe`, `.dmg`, `.AppImage`, `.deb`, `.apk`, `.ipa`) in
-`apps/backend/data/releases` (or `releases` under `KALENDS_DATA_DIR`). The download page offers the
+`apps/backend/data/releases` (or `releases` under `SYNQROY_DATA_DIR`). The download page offers the
 newest file of each kind at once, and says "coming soon" for the rest.
 
 ### Desktop app (`apps/desktop`)
 
 ```sh
-pnpm --filter @kalends/desktop dev:app   # run, restarting on change
-pnpm --filter @kalends/desktop start     # run the last build
-pnpm --filter @kalends/desktop package   # make an installer for this system, in release/
+pnpm --filter @synqroy/desktop dev:app   # run, restarting on change
+pnpm --filter @synqroy/desktop start     # run the last build
+pnpm --filter @synqroy/desktop package   # make an installer for this system, in release/
 ```
 
-One address is used everywhere: `KALENDS_PUBLIC_URL` in `apps/backend/.env.local`. The server uses it
-for sign-in links and cookies, and `pnpm --filter @kalends/desktop package` packs the same address into
-the installer as the server it talks to first. (`KALENDS_SERVER` overrides it for one build; people
+One address is used everywhere: `SYNQROY_PUBLIC_URL` in `apps/backend/.env.local`. The server uses it
+for sign-in links and cookies, and `pnpm --filter @synqroy/desktop package` packs the same address into
+the installer as the server it talks to first. (`SYNQROY_SERVER` overrides it for one build; people
 can still type a different server in Settings → Account.) Then copy the installer into the server's `data/releases`.
 
 It works without the server. To sync, sign in from Settings → Account and sync; your browser opens.
@@ -406,7 +406,7 @@ and reload the page after a change:
 
 ```sh
 pnpm dev:server
-pnpm --filter @kalends/web dev
+pnpm --filter @synqroy/web dev
 ```
 
 ### Extensions catalogue
@@ -416,8 +416,8 @@ write reviews.
 
 1. Package an extension (below).
 2. Sign up at `/dev`, choose a publisher name under Settings and upload the `.chx` on the Extensions
-   page. The name `kalends`, which the bundled extensions use, is reserved.
-3. An admin signs in at `/admin` (an address listed in `KALENDS_ADMIN_EMAILS`) and approves it.
+   page. The name `synqroy`, which the bundled extensions use, is reserved.
+3. An admin signs in at `/admin` (an address listed in `SYNQROY_ADMIN_EMAILS`) and approves it.
 4. In the app (signed in), open Extensions → Explore and install it. Reviews are written on
    `/extensions`, signed in with the `/user` login.
 
@@ -428,7 +428,7 @@ write reviews.
 `codeforces`, `indian-holidays` and `github`.
 
 ```sh
-pnpm --filter @kalends/ext-codeforces package   # writes extensions/codeforces/codeforces-<version>.chx
+pnpm --filter @synqroy/ext-codeforces package   # writes extensions/codeforces/codeforces-<version>.chx
 ```
 
 Install the file from Extensions → Install from file, or publish it. GitHub first needs your own
@@ -436,26 +436,26 @@ client ID: see [its README](extensions/github/README.md).
 
 ### Writing an extension
 
-Extension authors install one package, `kalends` (`packages/kalends`). It bundles the command line,
+Extension authors install one package, `synqroy` (`packages/synqroy`). It bundles the command line,
 the scaffolder, the SDK, the test tools and the lint rules, so it is the only one that goes on npm.
-It is [on npm](https://www.npmjs.com/package/kalends):
+It is [on npm](https://www.npmjs.com/package/synqroy):
 
 ```sh
 mkdir my-extension && cd my-extension
-npm install kalends
-npx kalends create-extension
-npx kalends dev
+npm install synqroy
+npx synqroy create-extension
+npx synqroy dev
 ```
 
 Publishing from the command line: on `/dev/<name>/access-tokens` make a token, then
-`npx kalends login --token <token>` once and `npx kalends publish` in the project (for a server you
+`npx synqroy login --token <token>` once and `npx synqroy publish` in the project (for a server you
 run yourself, add `--server <address>` to `login`). Guides are in
 [`docs/dev`](docs/dev/getting-started.md).
 
 ### Extension library (`packages/sdk`) and test tools (`packages/test`)
 
-`@kalends/sdk` is what extension code imports (types, `time`, `recurrence`, errors) and
-`@kalends/test` holds the test tools. Authors get them as `kalends/sdk` and `kalends/test`.
+`@synqroy/sdk` is what extension code imports (types, `time`, `recurrence`, errors) and
+`@synqroy/test` holds the test tools. Authors get them as `synqroy/sdk` and `synqroy/test`.
 
 | Read                                               | For                                                    |
 | -------------------------------------------------- | ------------------------------------------------------ |
@@ -464,14 +464,14 @@ run yourself, add `--server <address>` to `login`). Guides are in
 | [`docs/dev/reference/`](docs/dev/reference/cli.md) | every capability, method, error, command and lint rule |
 | [`docs/dev/debugging.md`](docs/dev/debugging.md)   | the extension development window                       |
 
-In an extension project: `npx kalends test` (mock app), `npx kalends test --driver` (real app),
-`npx kalends validate`.
-In this repository: `pnpm --filter @kalends/sdk test` and `pnpm --filter @kalends/test test`.
+In an extension project: `npx synqroy test` (mock app), `npx synqroy test --driver` (real app),
+`npx synqroy validate`.
+In this repository: `pnpm --filter @synqroy/sdk test` and `pnpm --filter @synqroy/test test`.
 
 ### Component workshop (`packages/ui-kit`)
 
 ```sh
-pnpm --filter @kalends/ui-kit storybook   # http://localhost:6006
+pnpm --filter @synqroy/ui-kit storybook   # http://localhost:6006
 ```
 
 ### Libraries (`packages/`)
@@ -487,9 +487,9 @@ Not started.
 
 ```sh
 pnpm run ci                          # types, lint, tests, build and the repository checks
-pnpm --filter @kalends/backend test   # one package
-pnpm --filter @kalends/backend test:pg   # the server tests again, on Postgres
-pnpm --filter @kalends/desktop e2e    # launches the built desktop app
+pnpm --filter @synqroy/backend test   # one package
+pnpm --filter @synqroy/backend test:pg   # the server tests again, on Postgres
+pnpm --filter @synqroy/desktop e2e    # launches the built desktop app
 ```
 
 Stop any running `dev` command before `pnpm run ci`, or the desktop build refuses to start.

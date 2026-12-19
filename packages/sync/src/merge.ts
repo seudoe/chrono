@@ -13,7 +13,7 @@ import {
   type FieldPatch,
   type Item,
   type Operation,
-} from '@kalends/core';
+} from '@synqroy/core';
 import type { PushStatus } from './wire.js';
 
 export interface SyncView {

@@ -1,6 +1,6 @@
 /** The main process's door to the assistant's data (`xhost.ai`, never reachable from the UI). */
-import type { WriteRequest } from '@kalends/ai';
-import type { IanaZone, InsightKind } from '@kalends/core';
+import type { WriteRequest } from '@synqroy/ai';
+import type { IanaZone, InsightKind } from '@synqroy/core';
 import type { IpcResult } from '../ipc/define.js';
 import type { AccessLevel, AiCapabilities } from './assistantAccess.js';
 import type { DataService } from './service.js';

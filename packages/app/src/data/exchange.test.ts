@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Item } from '@kalends/core';
+import type { Item } from '@synqroy/core';
 import { fold, icsText, parseDoc, toIcs } from './exchange.js';
 
 const item = (over: Record<string, unknown>): Item =>
@@ -66,10 +66,10 @@ describe('parseDoc', () => {
     expect('error' in parseDoc('nope')).toBe(true);
     expect('error' in parseDoc('{"format":"other"}')).toBe(true);
     expect(
-      'error' in parseDoc('{"format":"kalends-export","version":99,"directories":[],"items":[]}'),
+      'error' in parseDoc('{"format":"synqroy-export","version":99,"directories":[],"items":[]}'),
     ).toBe(true);
     expect(
-      'error' in parseDoc('{"format":"kalends-export","version":1,"directories":[],"items":[]}'),
+      'error' in parseDoc('{"format":"synqroy-export","version":1,"directories":[],"items":[]}'),
     ).toBe(false);
   });
 });

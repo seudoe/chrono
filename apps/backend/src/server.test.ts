@@ -1,6 +1,6 @@
-import { ProviderError, type AiProvider } from '@kalends/ai';
-import type { Item } from '@kalends/core';
-import type { PullPage, PushResult } from '@kalends/sync';
+import { ProviderError, type AiProvider } from '@synqroy/ai';
+import type { Item } from '@synqroy/core';
+import type { PullPage, PushResult } from '@synqroy/sync';
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -134,7 +134,7 @@ describe('sync', () => {
     const b = await s.signIn('twin@example.com', 'B');
     const source = {
       kind: 'extension',
-      extensionId: 'kalends.leetcode',
+      extensionId: 'synqroy.leetcode',
       externalId: 'lc-1',
     } as Item['source'];
     const first = item({ source });
@@ -405,7 +405,7 @@ describe('AI gateway', () => {
   it('collects and deduplicates Groq keys from GROQ_API_KEY and GROQ_API_KEYS', () => {
     const config = loadConfig({
       GROQ_API_KEYS: ' a , b , , a ',
-      KALENDS_DATA_DIR: join(tmpdir(), 'kalends-config'),
+      SYNQROY_DATA_DIR: join(tmpdir(), 'synqroy-config'),
     });
     expect(config.GROQ_API_KEY).toBe('a');
     expect(config.groqApiKeys).toEqual(['a', 'b']);
@@ -413,14 +413,14 @@ describe('AI gateway', () => {
     const combined = loadConfig({
       GROQ_API_KEY: 'a,b',
       GROQ_API_KEYS: 'b,c',
-      KALENDS_DATA_DIR: join(tmpdir(), 'kalends-config'),
+      SYNQROY_DATA_DIR: join(tmpdir(), 'synqroy-config'),
     });
     expect(combined.GROQ_API_KEY).toBe('a');
     expect(combined.groqApiKeys).toEqual(['a', 'b', 'c']);
   });
 
   it('refuses a list of Gemini keys and exposes a single groq provider in /v1/ai/info', async () => {
-    expect(() => loadConfig({ GEMINI_API_KEY: 'a,b', KALENDS_DATA_DIR: 'unused' })).toThrow(
+    expect(() => loadConfig({ GEMINI_API_KEY: 'a,b', SYNQROY_DATA_DIR: 'unused' })).toThrow(
       /not rotated/,
     );
     const other = await startServer({ GROQ_API_KEYS: 'k1,k2,k3' });

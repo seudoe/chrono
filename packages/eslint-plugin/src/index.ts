@@ -1,17 +1,17 @@
 /**
- * @kalends/eslint-plugin: lint rules for extension authors.
+ * @synqroy/eslint-plugin: lint rules for extension authors.
  *
  * ```js
  * // eslint.config.js
- * import kalends from '@kalends/eslint-plugin';
- * export default [kalends.configs.recommended];
+ * import synqroy from '@synqroy/eslint-plugin';
+ * export default [synqroy.configs.recommended];
  * ```
  */
 import type { ESLint, Linter } from 'eslint';
 import { rules } from './rules.js';
 
 /** Package identifier, used by smoke tests and diagnostics. */
-export const PACKAGE_NAME = '@kalends/eslint-plugin';
+export const PACKAGE_NAME = '@synqroy/eslint-plugin';
 
 const severity: Record<keyof typeof rules, 'error' | 'warn'> = {
   'no-node-builtins': 'error',
@@ -25,9 +25,9 @@ const severity: Record<keyof typeof rules, 'error' | 'warn'> = {
 };
 
 const recommended: Linter.Config = {
-  name: 'kalends/recommended',
+  name: 'synqroy/recommended',
   rules: Object.fromEntries(
-    Object.entries(severity).map(([name, level]) => [`kalends/${name}`, level]),
+    Object.entries(severity).map(([name, level]) => [`synqroy/${name}`, level]),
   ),
 };
 
@@ -36,7 +36,7 @@ const plugin: ESLint.Plugin & { configs: { recommended: Linter.Config } } = {
   rules,
   configs: { recommended },
 };
-recommended.plugins = { kalends: plugin };
+recommended.plugins = { synqroy: plugin };
 
 export { rules };
 export default plugin;

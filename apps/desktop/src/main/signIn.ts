@@ -4,7 +4,7 @@
  */
 import { readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
-import type { Session, SessionStore, SignInAttempt } from '@kalends/app/control/stores';
+import type { Session, SessionStore, SignInAttempt } from '@synqroy/app/control/stores';
 
 export interface Cipher {
   available(): Promise<boolean>;
@@ -63,16 +63,16 @@ export function loopbackSignIn(
         url.searchParams.get('state') !== attempt.state ||
         !code
       ) {
-        page(400, 'This is not a sign-in Kalends asked for.');
+        page(400, 'This is not a sign-in Synqroy asked for.');
         return;
       }
       attempt.complete(code, redirectUri).then(
         () => {
-          page(200, 'You are signed in. You can close this tab and go back to Kalends.');
+          page(200, 'You are signed in. You can close this tab and go back to Synqroy.');
           close();
         },
         () => {
-          page(500, 'Signing in did not work. Go back to Kalends and try again.');
+          page(500, 'Signing in did not work. Go back to Synqroy and try again.');
           close();
         },
       );

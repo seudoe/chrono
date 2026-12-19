@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import type { IanaZone, PlainDate } from '@kalends/core';
+import type { IanaZone, PlainDate } from '@synqroy/core';
 import { useProfile, useSettings } from './queries.js';
 import { todayIn } from './time.js';
 

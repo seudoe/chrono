@@ -1,9 +1,9 @@
 /**
- * @kalends/ai: provider interface and normalised types. Adapters live in the backend.
+ * @synqroy/ai: provider interface and normalised types. Adapters live in the backend.
  */
 
 /** Package identifier, used by smoke tests and diagnostics. */
-export const PACKAGE_NAME = '@kalends/ai';
+export const PACKAGE_NAME = '@synqroy/ai';
 
 export {
   ChatMessageSchema,

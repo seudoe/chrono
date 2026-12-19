@@ -27,7 +27,7 @@ import {
   type DevViewer,
 } from './devPages.js';
 
-const COOKIE = 'kalends_dev';
+const COOKIE = 'synqroy_dev';
 const Email = z.email().max(254);
 const field = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
 

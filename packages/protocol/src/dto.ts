@@ -1,6 +1,6 @@
 /** Wire shapes shared by methods (prompt 06 §3.4). */
 import { z } from 'zod';
-import { ItemSchema } from '@kalends/core';
+import { ItemSchema } from '@synqroy/core';
 
 const base = ItemSchema.pick({
   title: true,

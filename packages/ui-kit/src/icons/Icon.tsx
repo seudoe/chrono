@@ -1,4 +1,4 @@
-import type { Availability, Priority, SemanticType } from '@kalends/core';
+import type { Availability, Priority, SemanticType } from '@synqroy/core';
 import {
   AlarmClock,
   ArrowDown,

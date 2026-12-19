@@ -2,7 +2,7 @@
  * Programming contests as provided events: only this extension can change them. Each site is its
  * own collection, so one site being down leaves the others, and its own events, as they were.
  */
-import { isKalendsError, time, type ExtensionContext, type ProvidedEvent } from 'kalends/sdk';
+import { isSynqroyError, time, type ExtensionContext, type ProvidedEvent } from 'synqroy/sdk';
 import { NAMES, SITES, upcoming, type Contest, type Site } from './sites.js';
 
 const VIEW = 'usen.competitive-programming.main';
@@ -187,7 +187,7 @@ async function say(ctx: ExtensionContext, text: string): Promise<void> {
   try {
     await ctx.api.window.showMessage(text);
   } catch (error) {
-    if (!isKalendsError(error) || error.code !== 'RATE_LIMITED') throw error;
+    if (!isSynqroyError(error) || error.code !== 'RATE_LIMITED') throw error;
   }
 }
 

@@ -1,6 +1,6 @@
 // Bundles each pure package for `platform: 'browser'` and fails on any Node built-in import
 // (prompt 01 §3). These packages must run unchanged in Node, browsers, Web Workers and React
-// Native (future mobile). Workspace packages resolve to their sources via `@kalends/source`.
+// Native (future mobile). Workspace packages resolve to their sources via `@synqroy/source`.
 import { builtinModules } from 'node:module';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -38,7 +38,7 @@ for (const pkg of PURE_PACKAGES) {
       platform: 'browser',
       format: 'esm',
       target: 'es2023',
-      conditions: ['@kalends/source'],
+      conditions: ['@synqroy/source'],
       logLevel: 'silent',
       plugins: [rejectBuiltins],
     });

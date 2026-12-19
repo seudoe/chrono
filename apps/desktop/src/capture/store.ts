@@ -1,7 +1,7 @@
 /** Capture settings and the last month's history: counts and outcomes, never content. */
 import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { z } from 'zod';
-import type { CaptureSettings, HistoryEntry } from '@kalends/app/capture';
+import type { CaptureSettings, HistoryEntry } from '@synqroy/app/capture';
 
 export const DEFAULT_CAPTURE_SETTINGS: CaptureSettings = {
   shortcut: 'CommandOrControl+Alt+S',

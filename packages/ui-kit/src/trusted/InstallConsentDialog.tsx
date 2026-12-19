@@ -11,7 +11,7 @@ export interface InstallConsentDialogProps {
   readonly isOpen: boolean;
   readonly identity: ExtensionIdentity;
   readonly capabilities: readonly CapabilityGroup[];
-  /** Plain-language descriptions of data leaving Kalends; empty means none. */
+  /** Plain-language descriptions of data leaving Synqroy; empty means none. */
   readonly transmissions: readonly string[];
   readonly platforms: readonly string[];
   /** Package file hash; shown shortened, full value in the title tooltip. */

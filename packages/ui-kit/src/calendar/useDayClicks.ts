@@ -1,4 +1,4 @@
-import type { PlainDate } from '@kalends/core';
+import type { PlainDate } from '@synqroy/core';
 import { useEffect, useMemo, useRef } from 'react';
 
 /** How long a click waits to see whether a second one follows. */

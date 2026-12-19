@@ -3,6 +3,6 @@ import { PACKAGE_NAME } from './index.js';
 
 describe('api-client', () => {
   it('exports its package name', () => {
-    expect(PACKAGE_NAME).toBe('@kalends/api-client');
+    expect(PACKAGE_NAME).toBe('@synqroy/api-client');
   });
 });

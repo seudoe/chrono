@@ -4,10 +4,10 @@
  * queue, crash accounting with quarantine (3 crashes in 10 minutes), memory polling, and kill
  * switches. The window factory is injected so all of it is tested without Electron.
  */
-import { eventMessage } from '@kalends/protocol';
-import { ok } from '@kalends/core';
-import type { ExtensionLimits } from '@kalends/host/config';
-import type { Conn, Handler, RpcRouter } from '@kalends/host/router';
+import { eventMessage } from '@synqroy/protocol';
+import { ok } from '@synqroy/core';
+import type { ExtensionLimits } from '@synqroy/host/config';
+import type { Conn, Handler, RpcRouter } from '@synqroy/host/router';
 
 export interface HostLike {
   pid(): number;

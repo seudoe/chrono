@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ManifestSchema, type Manifest } from '@kalends/protocol';
+import { ManifestSchema, type Manifest } from '@synqroy/protocol';
 import type { ExtensionUiEvent } from './uiTypes.js';
 import { ContributionRegistry } from './contributions.js';
 import type { HandlerCtx } from './router.js';
@@ -10,7 +10,7 @@ const manifest: Manifest = ManifestSchema.parse({
   displayName: 'Demo',
   version: '1.0.0',
   description: 'd',
-  engines: { kalends: '^1.0.0', api: '^1.0.0' },
+  engines: { synqroy: '^1.0.0', api: '^1.0.0' },
   main: 'dist/e.js',
   platforms: ['desktop'],
   capabilities: { required: ['commands'], optional: ['notifications.show'] },

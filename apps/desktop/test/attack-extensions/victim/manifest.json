@@ -4,7 +4,7 @@
   "displayName": "Victim",
   "version": "1.0.0",
   "description": "Holds data the attacker must not see.",
-  "engines": { "kalends": "^1.0.0", "api": "^1.0.0" },
+  "engines": { "synqroy": "^1.0.0", "api": "^1.0.0" },
   "main": "dist/extension.js",
   "platforms": ["desktop"],
   "capabilities": { "required": [], "optional": [] }

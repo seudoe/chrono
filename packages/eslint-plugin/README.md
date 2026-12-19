@@ -1,10 +1,10 @@
-# @kalends/eslint-plugin
+# @synqroy/eslint-plugin
 
 Lint rules for extension authors.
 
 **Status:** scaffold only. Implemented by prompt 07 (`PROMPTS/`).
 
-**Published** to npm. Never depends on a private `@kalends/*` package at install time (decision J2).
+**Published** to npm. Never depends on a private `@synqroy/*` package at install time (decision J2).
 
 ## Scripts
 

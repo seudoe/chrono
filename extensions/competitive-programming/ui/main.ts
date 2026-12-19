@@ -1,12 +1,12 @@
 /** The Contests page. It only draws; the extension does the writing. */
-import { acquireViewApi } from 'kalends/sdk/view';
+import { acquireViewApi } from 'synqroy/sdk/view';
 import type { Message, Request } from '../src/extension.js';
 import './style.css';
 
-const kalends = acquireViewApi();
+const synqroy = acquireViewApi();
 const root = document.querySelector('#root') ?? document.body;
 const send = (request: Request): void => {
-  void kalends.postMessage(request);
+  void synqroy.postMessage(request);
 };
 
 function element<K extends keyof HTMLElementTagNameMap>(
@@ -85,10 +85,10 @@ function drawPage(page: Page): void {
   list.append(
     ...page.contests.map((c) => {
       const what = element('span', c.title, 'what');
-      const start = new Date(c.start * 1000).toLocaleString(kalends.environment?.locale, {
+      const start = new Date(c.start * 1000).toLocaleString(synqroy.environment?.locale, {
         dateStyle: 'medium',
         timeStyle: 'short',
-        timeZone: kalends.environment?.zone,
+        timeZone: synqroy.environment?.zone,
       });
       what.append(element('span', `${c.source} · ${start}`, 'when'));
       const button = element('button', c.participated ? '✓ Participated' : 'Participated');
@@ -108,7 +108,7 @@ function drawPage(page: Page): void {
   root.replaceChildren(heading, list, ...(page.contests.length === 0 ? [element('p', why)] : []));
 }
 
-kalends.onMessage((raw) => {
+synqroy.onMessage((raw) => {
   const message = raw as Message;
   if (message.kind === 'tab') drawTab(message);
   else drawPage(message);

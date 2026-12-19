@@ -13,8 +13,8 @@ import {
   parseInbound,
   type MethodDef,
   type RpcErrorCode,
-} from '@kalends/protocol';
-import type { Capability } from '@kalends/core';
+} from '@synqroy/protocol';
+import type { Capability } from '@synqroy/core';
 import type { ExtensionLimits } from './config.js';
 import { extError, type ExtError, type ExtResult } from './errors.js';
 import { RateLimiter } from './rate.js';

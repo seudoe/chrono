@@ -1,4 +1,4 @@
-# @kalends/db
+# @synqroy/db
 
 Drizzle schemas and migrations: shared, local-only, cloud-only.
 

@@ -1,6 +1,6 @@
 /** The assistant tab: a conversation, its message box, and the list of earlier ones (09 §8). */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Button, Icon, IconButton, InlineMessage, MenuButton } from '@kalends/ui-kit';
+import { Button, Icon, IconButton, InlineMessage, MenuButton } from '@synqroy/ui-kit';
 import type {
   AssistantEvent,
   AssistantState,
@@ -43,7 +43,7 @@ function Entries({
   const flush = (key: number): void => {
     if (looked.size === 0) return;
     out.push(
-      <p key={`did-${String(key)}`} className="kalends-chat-quiet">
+      <p key={`did-${String(key)}`} className="synqroy-chat-quiet">
         {[...looked].join(' · ')}
       </p>,
     );
@@ -243,11 +243,11 @@ export function AssistantPane(): ReactNode {
     })();
   };
 
-  if (state === undefined) return <p className="kalends-chat-quiet">{t('ai.loading')}</p>;
+  if (state === undefined) return <p className="synqroy-chat-quiet">{t('ai.loading')}</p>;
 
   return (
-    <div className="kalends-chat">
-      <div className="kalends-chat-head">
+    <div className="synqroy-chat">
+      <div className="synqroy-chat-head">
         <IconButton
           label={t('ai.conversations')}
           icon="menu"
@@ -256,7 +256,7 @@ export function AssistantPane(): ReactNode {
             reload();
           }}
         />
-        <h2 className="kalends-chat-title">{known?.title ?? t('ai.newThread')}</h2>
+        <h2 className="synqroy-chat-title">{known?.title ?? t('ai.newThread')}</h2>
         {threadId !== null && (
           <IconButton
             label={t('ai.newThread')}
@@ -279,7 +279,7 @@ export function AssistantPane(): ReactNode {
 
       <div
         ref={log}
-        className="kalends-chat-log"
+        className="synqroy-chat-log"
         role="log"
         aria-label={t('ai.conversation')}
         aria-busy={busy}
@@ -301,7 +301,7 @@ export function AssistantPane(): ReactNode {
           </Button>
         )}
         {state.status === 'ready' && state.needsNotice && (
-          <section className="kalends-chat-card" aria-label={t('ai.noticeTitle')}>
+          <section className="synqroy-chat-card" aria-label={t('ai.noticeTitle')}>
             <strong>{t('ai.noticeTitle')}</strong>
             <p style={{ margin: 0 }}>
               {t('ai.noticeBody', { provider: state.provider ?? t('ai.theProvider') })}
@@ -322,11 +322,11 @@ export function AssistantPane(): ReactNode {
 
         {threadId === null ? (
           <>
-            <div className="kalends-chat-hello">
+            <div className="synqroy-chat-hello">
               <Icon name="sparkles" size="xl" />
               <strong>{t('ai.hello')}</strong>
-              <p className="kalends-chat-quiet">{t('ai.helloHelp')}</p>
-              <div className="kalends-chat-chips">
+              <p className="synqroy-chat-quiet">{t('ai.helloHelp')}</p>
+              <div className="synqroy-chat-chips">
                 {QUICK.map((key) => (
                   <Button
                     key={key}
@@ -342,9 +342,9 @@ export function AssistantPane(): ReactNode {
               </div>
             </div>
             {state.briefing !== null && (
-              <section className="kalends-chat-card" aria-label={t('ai.briefing')}>
+              <section className="synqroy-chat-card" aria-label={t('ai.briefing')}>
                 <strong>{t('ai.briefing')}</strong>
-                <div className="kalends-chat-answer">
+                <div className="synqroy-chat-answer">
                   <Answer text={state.briefing} />
                 </div>
               </section>
@@ -359,13 +359,13 @@ export function AssistantPane(): ReactNode {
           />
         )}
         {streaming !== '' && (
-          <div className="kalends-chat-answer">
+          <div className="synqroy-chat-answer">
             <Answer text={streaming} />
           </div>
         )}
         {busy && streaming === '' && (
           <div role="status" aria-label={t('ai.thinking')}>
-            <span className="kalends-chat-dots" aria-hidden>
+            <span className="synqroy-chat-dots" aria-hidden>
               <i />
               <i />
               <i />
@@ -374,10 +374,10 @@ export function AssistantPane(): ReactNode {
         )}
       </div>
 
-      <div className="kalends-chat-foot">
+      <div className="synqroy-chat-foot">
         {context !== undefined && (
-          <div className="kalends-chat-tools">
-            <span className="kalends-chat-quiet">{t('ai.about', { title: context.title })}</span>
+          <div className="synqroy-chat-tools">
+            <span className="synqroy-chat-quiet">{t('ai.about', { title: context.title })}</span>
             <IconButton
               label={t('ai.dropContext')}
               icon="x"
@@ -387,8 +387,8 @@ export function AssistantPane(): ReactNode {
             />
           </div>
         )}
-        <div className="kalends-chat-entry">
-          <div className="kalends-chat-box">
+        <div className="synqroy-chat-entry">
+          <div className="synqroy-chat-box">
             <textarea
               ref={box}
               rows={1}
@@ -431,22 +431,22 @@ export function AssistantPane(): ReactNode {
             icon={voice.phase === 'recording' ? 'stop' : 'mic'}
             className={
               voice.phase === 'recording'
-                ? 'kalends-chat-mic kalends-chat-recording'
-                : 'kalends-chat-mic'
+                ? 'synqroy-chat-mic synqroy-chat-recording'
+                : 'synqroy-chat-mic'
             }
             isDisabled={!usable || voice.phase === 'writing'}
             onPress={speakNow}
           />
         </div>
         {voice.phase !== 'idle' && (
-          <span role="status" className="kalends-chat-quiet">
+          <span role="status" className="synqroy-chat-quiet">
             {voice.phase === 'recording'
               ? t('ai.listening', { seconds: voice.seconds, keys })
               : t('ai.writing')}
           </span>
         )}
         {state.quota !== null && (
-          <span className="kalends-chat-quiet">
+          <span className="synqroy-chat-quiet">
             {t('ai.left', { count: state.quota.remaining })}
           </span>
         )}

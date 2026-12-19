@@ -1,4 +1,4 @@
-import type { IanaZone, PlainDate } from '@kalends/core';
+import type { IanaZone, PlainDate } from '@synqroy/core';
 import {
   type PointerEvent as ReactPointerEvent,
   type RefObject,

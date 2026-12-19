@@ -2,15 +2,15 @@
 
 # Lint rules
 
-`kalends/eslint`. `configs.recommended` turns all of them on.
+`synqroy/eslint`. `configs.recommended` turns all of them on.
 
 | Rule                                | Level | What it catches                                   |
 | ----------------------------------- | ----- | ------------------------------------------------- |
-| `kalends/no-node-builtins`          | error | Extensions run in a sandbox without Node.js       |
-| `kalends/no-dynamic-code`           | error | The sandbox blocks code built from text           |
-| `kalends/no-raw-network`            | error | Network requests go through ctx.api.network       |
-| `kalends/declared-commands`         | error | Registered commands must be in the manifest       |
-| `kalends/declared-origins`          | error | Requests may only go to addresses in the manifest |
-| `kalends/no-await-in-activate-loop` | warn  | Slow activate() makes the app stop the extension  |
-| `kalends/dispose-subscriptions`     | warn  | Keep what listeners return, so they are removed   |
-| `kalends/prefer-upsert-external-id` | warn  | Imports should be safe to run twice               |
+| `synqroy/no-node-builtins`          | error | Extensions run in a sandbox without Node.js       |
+| `synqroy/no-dynamic-code`           | error | The sandbox blocks code built from text           |
+| `synqroy/no-raw-network`            | error | Network requests go through ctx.api.network       |
+| `synqroy/declared-commands`         | error | Registered commands must be in the manifest       |
+| `synqroy/declared-origins`          | error | Requests may only go to addresses in the manifest |
+| `synqroy/no-await-in-activate-loop` | warn  | Slow activate() makes the app stop the extension  |
+| `synqroy/dispose-subscriptions`     | warn  | Keep what listeners return, so they are removed   |
+| `synqroy/prefer-upsert-external-id` | warn  | Imports should be safe to run twice               |

@@ -1,6 +1,6 @@
 /**
- * The one place that decides where data lives. `KALENDS_DB` picks the database (a SQLite file, or
- * Postgres: Supabase, Neon …) and `KALENDS_FILES` picks the file storage (this disk, or Supabase
+ * The one place that decides where data lives. `SYNQROY_DB` picks the database (a SQLite file, or
+ * Postgres: Supabase, Neon …) and `SYNQROY_FILES` picks the file storage (this disk, or Supabase
  * Storage). To add another database or store, add a driver here; nothing else changes.
  */
 import { join } from 'node:path';
@@ -25,7 +25,7 @@ export type {
   StorageSettings,
 } from './types.js';
 
-const MAIN_FILE = 'kalends-server.db';
+const MAIN_FILE = 'synqroy-server.db';
 const SCOPE_FILE: Record<ScopeName, string> = {
   user: 'auth-user.db',
   dev: 'auth-dev.db',
@@ -34,14 +34,14 @@ const SCOPE_FILE: Record<ScopeName, string> = {
 const SQLITE_FILES = [MAIN_FILE, ...Object.values(SCOPE_FILE)];
 
 async function filesFor(settings: StorageSettings): Promise<Blobs> {
-  if (settings.KALENDS_FILES === 'disk') return diskBlobs(settings.dataDir);
+  if (settings.SYNQROY_FILES === 'disk') return diskBlobs(settings.dataDir);
   if (settings.SUPABASE_URL === undefined || settings.SUPABASE_SERVICE_ROLE_KEY === undefined) {
-    throw new Error('KALENDS_FILES=supabase needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.');
+    throw new Error('SYNQROY_FILES=supabase needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.');
   }
   return supabaseBlobs({
     url: settings.SUPABASE_URL,
     serviceRoleKey: settings.SUPABASE_SERVICE_ROLE_KEY,
-    bucket: settings.KALENDS_STORAGE_BUCKET,
+    bucket: settings.SYNQROY_STORAGE_BUCKET,
   });
 }
 
@@ -49,9 +49,9 @@ export async function openStorage(settings: StorageSettings): Promise<Storage> {
   const blobs = await filesFor(settings);
   const dataDir = settings.dataDir;
 
-  if (settings.KALENDS_DB === 'postgres') {
-    const url = settings.KALENDS_DATABASE_URL;
-    if (url === undefined) throw new Error('KALENDS_DB=postgres needs KALENDS_DATABASE_URL.');
+  if (settings.SYNQROY_DB === 'postgres') {
+    const url = settings.SYNQROY_DATABASE_URL;
+    if (url === undefined) throw new Error('SYNQROY_DB=postgres needs SYNQROY_DATABASE_URL.');
     const database = openPostgres(url);
     await database.exec(SCHEMA);
     const scopes = new Map<ScopeName, Scope>();

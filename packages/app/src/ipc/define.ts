@@ -4,7 +4,7 @@
  * dispatcher and the renderer client are all derived from it, so there are no hand-written
  * channel strings.
  */
-import type { ErrorCode, Result } from '@kalends/core';
+import type { ErrorCode, Result } from '@synqroy/core';
 import { z } from 'zod';
 
 export interface MethodDef<P extends z.ZodType = z.ZodType, R extends z.ZodType = z.ZodType> {

@@ -1,11 +1,11 @@
 /** Open GitHub work as tasks: assigned issues and pull requests, and reviews asked of you. */
 import {
-  isKalendsError,
+  isSynqroyError,
   time,
   withRetry,
   type ExtensionContext,
   type ItemInput,
-} from '@kalends/sdk';
+} from '@synqroy/sdk';
 import manifest from '../manifest.json';
 
 const SEARCH = 'https://api.github.com/search/issues?per_page=100&q=';
@@ -100,7 +100,7 @@ async function sync(ctx: ExtensionContext): Promise<number> {
         await withRetry(() => ctx.api.items.update(entry.id, { status: 'completed' }));
       } catch (error) {
         // You deleted it; nothing to mark.
-        if (!isKalendsError(error) || error.code !== 'NOT_FOUND') throw error;
+        if (!isSynqroyError(error) || error.code !== 'NOT_FOUND') throw error;
       }
       seen[key] = { ...entry, done: true };
     }
@@ -115,7 +115,7 @@ async function say(ctx: ExtensionContext, text: string): Promise<void> {
   try {
     await ctx.api.window.showMessage(text);
   } catch (error) {
-    if (!isKalendsError(error) || error.code !== 'RATE_LIMITED') throw error;
+    if (!isSynqroyError(error) || error.code !== 'RATE_LIMITED') throw error;
   }
 }
 
@@ -148,12 +148,12 @@ export function activate(ctx: ExtensionContext, id: string = clientId()): void {
   };
 
   ctx.subscriptions.push(
-    ctx.api.commands.register('kalends.github.signIn', signIn),
-    ctx.api.commands.register('kalends.github.sync', async () => {
+    ctx.api.commands.register('synqroy.github.signIn', signIn),
+    ctx.api.commands.register('synqroy.github.sync', async () => {
       if (await signedIn()) await report();
       else await signIn();
     }),
-    ctx.api.commands.register('kalends.github.signOut', async () => {
+    ctx.api.commands.register('synqroy.github.signOut', async () => {
       await ctx.api.auth.disconnect('github');
       await say(ctx, 'Signed out of GitHub. Your tasks are kept.');
     }),

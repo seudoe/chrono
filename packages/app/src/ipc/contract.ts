@@ -1,5 +1,5 @@
-import type { ExtensionAbout } from '@kalends/protocol';
-import type { MarketDetail, MarketListing } from '@kalends/api-client';
+import type { ExtensionAbout } from '@synqroy/protocol';
+import type { MarketDetail, MarketListing } from '@synqroy/api-client';
 import type {
   Alert,
   Counters,
@@ -8,9 +8,9 @@ import type {
   FilterSpec,
   Item,
   RecurrenceException,
-} from '@kalends/core';
-import type { ExtensionPromptDto, ExtensionUiDto, ExtensionUiEvent } from '@kalends/host/uiTypes';
-import { INSIGHT_KINDS, ShadesSchema } from '@kalends/core';
+} from '@synqroy/core';
+import type { ExtensionPromptDto, ExtensionUiDto, ExtensionUiEvent } from '@synqroy/host/uiTypes';
+import { INSIGHT_KINDS, ShadesSchema } from '@synqroy/core';
 import { z } from 'zod';
 import type {
   AccessRow,
@@ -908,6 +908,6 @@ export const contract = {
 } as const;
 
 export type AppContract = typeof contract;
-export type KalendsApi = ClientApi<Omit<AppContract, 'xhost'>>;
+export type SynqroyApi = ClientApi<Omit<AppContract, 'xhost'>>;
 
 export type { ExtensionPromptDto, ExtensionUiDto, ExtensionUiEvent };

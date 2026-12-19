@@ -34,7 +34,7 @@ function nodeGuard(root: string): esbuild.Plugin {
     setup(build) {
       const parents = new Map<string, string>();
       build.onResolve({ filter: /.*/ }, async (args) => {
-        if (args.pluginData === 'kalends-guard') return undefined;
+        if (args.pluginData === 'synqroy-guard') return undefined;
         if (isBuiltin(args.path)) {
           const chain = [args.path];
           let at: string | undefined = args.importer;
@@ -58,10 +58,10 @@ function nodeGuard(root: string): esbuild.Plugin {
           importer: args.importer,
           resolveDir: args.resolveDir,
           kind: args.kind,
-          pluginData: 'kalends-guard',
+          pluginData: 'synqroy-guard',
         });
         if (resolved.errors.length > 0 && args.path.endsWith('/sdk/runtime')) {
-          return { errors: [{ text: 'The SDK is not installed. Run: npm install kalends' }] };
+          return { errors: [{ text: 'The SDK is not installed. Run: npm install synqroy' }] };
         }
         if (resolved.errors.length === 0 && args.importer !== '') {
           if (!parents.has(resolved.path)) parents.set(resolved.path, args.importer);
@@ -72,13 +72,13 @@ function nodeGuard(root: string): esbuild.Plugin {
   };
 }
 
-/** The SDK comes inside the `kalends` package; `@kalends/sdk` on its own works too. */
+/** The SDK comes inside the `synqroy` package; `@synqroy/sdk` on its own works too. */
 function runtimeFor(root: string): string {
   for (let dir = root; ; dir = dirname(dir)) {
-    if (existsSync(join(dir, 'node_modules', 'kalends', 'package.json'))) {
-      return 'kalends/sdk/runtime';
+    if (existsSync(join(dir, 'node_modules', 'synqroy', 'package.json'))) {
+      return 'synqroy/sdk/runtime';
     }
-    if (dirname(dir) === dir) return '@kalends/sdk/runtime';
+    if (dirname(dir) === dir) return '@synqroy/sdk/runtime';
   }
 }
 
@@ -102,7 +102,7 @@ export function bundleOptions(project: Project, opts: BundleOptions): esbuild.Bu
     stdin: {
       contents: WRAPPER(`./${slash(relative(root, project.entry))}`, runtimeFor(root)),
       resolveDir: root,
-      sourcefile: 'kalends-entry.js',
+      sourcefile: 'synqroy-entry.js',
       loader: 'js',
     },
     outfile: join(project.outDir, 'extension.js'),
@@ -240,10 +240,10 @@ export interface Watcher {
 export async function watch(project: Project, report: (text: string) => void): Promise<Watcher> {
   let builds = 0;
   const announce: esbuild.Plugin = {
-    name: 'kalends-announce',
+    name: 'synqroy-announce',
     setup(b) {
       b.onStart(() => {
-        report('[kalends] build started');
+        report('[synqroy] build started');
       });
       b.onEnd((result) => {
         for (const e of result.errors) {
@@ -256,7 +256,7 @@ export async function watch(project: Project, report: (text: string) => void): P
         }
         if (result.errors.length === 0)
           writeBuildId(project, `${String(Date.now())}-${String(++builds)}`);
-        report(`[kalends] build finished with ${String(result.errors.length)} errors`);
+        report(`[synqroy] build finished with ${String(result.errors.length)} errors`);
       });
     },
   };

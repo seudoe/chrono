@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Button, EmptyState, InlineMessage, TextField } from '@kalends/ui-kit';
+import { Button, EmptyState, InlineMessage, TextField } from '@synqroy/ui-kit';
 import { api, unwrap } from './api.js';
 import { attempt, notify } from './actions.js';
 import { t } from './i18n.js';

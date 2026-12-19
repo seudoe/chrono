@@ -1,8 +1,8 @@
-# @kalends/template
+# @synqroy/template
 
 Copy this folder to add a package. Then:
 
-1. Rename the folder and set `name` in `package.json` to `@kalends/<folder>`.
+1. Rename the folder and set `name` in `package.json` to `@synqroy/<folder>`.
 2. Replace `description`, `src/index.ts` and the test.
 3. If the package is **not** pure (needs Node, DOM, React or Electron), switch `tsconfig.json`
    to the matching base in `packages/config/tsconfig/` and the `platform` in `tsup.config.ts`.

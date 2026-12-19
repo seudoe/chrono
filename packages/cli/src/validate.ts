@@ -1,11 +1,11 @@
 /**
- * `kalends validate`: what the app checks when installing, plus the static checks.
+ * `synqroy validate`: what the app checks when installing, plus the static checks.
  */
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, relative, resolve } from 'node:path';
-import { API_VERSION, satisfies } from '@kalends/protocol';
+import { API_VERSION, satisfies } from '@synqroy/protocol';
 import * as esbuild from 'esbuild';
 import { bundleOptions, filesIn, shortName } from './build.js';
 import { checkBundle, checkUsage, findSecrets, type Diagnostic } from './checks.js';
@@ -109,7 +109,7 @@ const SOURCE = /\.(ts|tsx|js|jsx|mjs|json|html|css|env)$/;
 
 function secretScan(project: Project): Diagnostic[] {
   const folders = [dirname(relative(project.root, project.entry)) || '.', 'ui'];
-  const files = new Set(['manifest.json', 'kalends.config.json']);
+  const files = new Set(['manifest.json', 'synqroy.config.json']);
   for (const folder of folders) {
     for (const f of filesIn(join(project.root, folder))) {
       if (SOURCE.test(f) && !f.includes('node_modules/')) {

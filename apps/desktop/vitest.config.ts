@@ -1,12 +1,12 @@
-import { kalendsVitestConfig } from '@kalends/config/vitest';
+import { synqroyVitestConfig } from '@synqroy/config/vitest';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig(
-  kalendsVitestConfig({
-    name: '@kalends/desktop',
+  synqroyVitestConfig({
+    name: '@synqroy/desktop',
     // Shells that need a real Electron (windows, tray, IPC wiring). They are
     // covered by `pnpm e2e` against the packaged app; the logic behind them lives
-    // in @kalends/app and stays under the coverage gate.
+    // in @synqroy/app and stays under the coverage gate.
     coverageExclude: [
       'src/renderer/main.tsx',
       'src/main/{alerts,captureShell,dataClient,icon,protocol,router}.ts',

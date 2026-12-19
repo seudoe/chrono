@@ -26,18 +26,18 @@ import {
   type Item,
   type Operation,
   type Principal,
-} from '@kalends/core';
-import { mergeOp, type PullPage, type PushResult, type SyncView, type Write } from '@kalends/sync';
+} from '@synqroy/core';
+import { mergeOp, type PullPage, type PushResult, type SyncView, type Write } from '@synqroy/sync';
 import type { z } from 'zod';
-import type { Db, SqlValue } from '@kalends/host/db';
-import type { ChangeBatch } from '@kalends/host/pipeline';
+import type { Db, SqlValue } from '@synqroy/host/db';
+import type { ChangeBatch } from '@synqroy/host/pipeline';
 import {
   parseDirectory,
   parseItem,
   putDirectory,
   putItem,
   type Changed,
-} from '@kalends/host/store';
+} from '@synqroy/host/store';
 
 const SCHEMAS: Record<EntityType, z.ZodType> = {
   item: ItemSchema,

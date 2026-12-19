@@ -2,7 +2,7 @@
  * The rules. Each one matches something the app would refuse or that goes wrong at run time.
  */
 import { builtinModules } from 'node:module';
-import { wildcardMatches } from '@kalends/protocol';
+import { wildcardMatches } from '@synqroy/protocol';
 import type { Rule } from 'eslint';
 import { manifestFor, type ManifestFacts } from './manifest.js';
 
@@ -45,7 +45,7 @@ function textOf(node: Loose | undefined): { text: string; whole: boolean } | und
   return undefined;
 }
 
-/** Does the callee end with `.a.b`, as in `ctx.api.a.b(…)` or `kalends.a.b(…)`? */
+/** Does the callee end with `.a.b`, as in `ctx.api.a.b(…)` or `synqroy.a.b(…)`? */
 function ends(callee: Loose | undefined, a: string, b: string): boolean {
   if (callee?.type !== 'MemberExpression' || callee.property?.name !== b) return false;
   const object = callee.object;

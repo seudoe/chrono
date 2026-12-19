@@ -15,15 +15,15 @@ export interface Transport {
 }
 
 const SUBJECTS = {
-  'sign-in': 'Your Kalends code',
-  admin: 'Your Kalends admin code',
+  'sign-in': 'Your Synqroy code',
+  admin: 'Your Synqroy admin code',
 } as const;
 
 /** Whether the settings name a mail service. */
 export const hasMailService = (config: Config): boolean =>
-  config.KALENDS_SMTP_HOST !== undefined &&
-  config.KALENDS_SMTP_USER !== undefined &&
-  config.KALENDS_SMTP_PASSWORD !== undefined;
+  config.SYNQROY_SMTP_HOST !== undefined &&
+  config.SYNQROY_SMTP_USER !== undefined &&
+  config.SYNQROY_SMTP_PASSWORD !== undefined;
 
 /** Why an admin's code was not sent, in words fit to show on the page. */
 export class MailError extends Error {
@@ -49,25 +49,25 @@ export function mailerFor(config: Config, transport?: Transport): Mailer {
   if (!hasMailService(config)) {
     if (config.localOnly) return consoleMailer;
     return (_email, _code, purpose) => {
-      const missing = 'No mail service is set (KALENDS_SMTP_HOST, _USER, _PASSWORD)';
+      const missing = 'No mail service is set (SYNQROY_SMTP_HOST, _USER, _PASSWORD)';
       log(`${missing}: a sign-in code was not sent.`);
       if (purpose === 'admin') throw new MailError(`${missing}.`);
     };
   }
-  const port = config.KALENDS_SMTP_PORT;
+  const port = config.SYNQROY_SMTP_PORT;
   const sender: Transport =
     transport ??
     nodemailer.createTransport({
-      host: config.KALENDS_SMTP_HOST,
+      host: config.SYNQROY_SMTP_HOST,
       port,
       secure: port === 465,
-      auth: { user: config.KALENDS_SMTP_USER, pass: config.KALENDS_SMTP_PASSWORD },
+      auth: { user: config.SYNQROY_SMTP_USER, pass: config.SYNQROY_SMTP_PASSWORD },
       // The library waits two minutes by default, with the person staring at a loading page.
       connectionTimeout: 10_000,
       greetingTimeout: 10_000,
       socketTimeout: 20_000,
     });
-  const from = config.KALENDS_MAIL_FROM ?? config.KALENDS_SMTP_USER ?? '';
+  const from = config.SYNQROY_MAIL_FROM ?? config.SYNQROY_SMTP_USER ?? '';
   return async (email, code, purpose = 'sign-in') => {
     try {
       await sender.sendMail({

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Button, Dialog } from '@kalends/ui-kit';
+import { Button, Dialog } from '@synqroy/ui-kit';
 import { attempt, createDirectory } from './actions.js';
 import { t } from './i18n.js';
 import { devHostProfile } from './launch.js';

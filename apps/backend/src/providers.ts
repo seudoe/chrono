@@ -9,7 +9,7 @@ import {
   type ChatEvent,
   type ChatRequest,
   type ToolCall,
-} from '@kalends/ai';
+} from '@synqroy/ai';
 import type { Config } from './config.js';
 import { log } from './log.js';
 

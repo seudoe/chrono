@@ -5,11 +5,11 @@
  */
 import { mkdir, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { domainError, err, ok, type Capability, type Result } from '@kalends/core';
-import { wildcardMatches, type Manifest } from '@kalends/protocol';
-import type { Package } from '@kalends/host/intake';
+import { domainError, err, ok, type Capability, type Result } from '@synqroy/core';
+import { wildcardMatches, type Manifest } from '@synqroy/protocol';
+import type { Package } from '@synqroy/host/intake';
 
-export { loadFolder, loadZip, type IntakeOptions, type Package } from '@kalends/host/intake';
+export { loadFolder, loadZip, type IntakeOptions, type Package } from '@synqroy/host/intake';
 
 const bad = (message: string, details?: Record<string, unknown>): Result<never> =>
   err(domainError('VALIDATION_FAILED', message, details));

@@ -127,7 +127,7 @@ export const userLoginPage = (
           : ''
       }
       ${form}
-      <p class="links"><a href="/user">About Kalends</a></p>`,
+      <p class="links"><a href="/user">About Synqroy</a></p>`,
     html`<strong>Your calendar, on every device.</strong> Log in to open it in your browser.`,
     'user',
   );

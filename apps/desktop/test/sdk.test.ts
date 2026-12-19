@@ -1,5 +1,5 @@
 /**
- * `@security` end-to-end: an extension written with `@kalends/sdk`, bundled to one file, running in
+ * `@security` end-to-end: an extension written with `@synqroy/sdk`, bundled to one file, running in
  * the real host. Runs the built bundle: `pnpm run build:main` first.
  */
 import { spawnSync } from 'node:child_process';
@@ -20,7 +20,7 @@ const electronBin = ((): string | undefined => {
   }
 })();
 const canRun =
-  existsSync(runner) && electronBin !== undefined && process.env.KALENDS_SKIP_ATTACK !== '1';
+  existsSync(runner) && electronBin !== undefined && process.env.SYNQROY_SKIP_ATTACK !== '1';
 
 interface Run {
   readonly fatal?: string;
@@ -31,7 +31,7 @@ interface Run {
 describe.skipIf(!canRun)('@security an SDK extension end to end', () => {
   let run: Run;
   beforeAll(async () => {
-    const work = mkdtempSync(join(tmpdir(), 'kalends-sdk-'));
+    const work = mkdtempSync(join(tmpdir(), 'synqroy-sdk-'));
     const source = join(app, 'test', 'sdk-extension');
     const built = join(work, 'v1');
     await build({
@@ -46,7 +46,7 @@ describe.skipIf(!canRun)('@security an SDK extension end to end', () => {
       noExternal: [/.*/],
       splitting: false,
       esbuildOptions(options) {
-        options.conditions = ['@kalends/source', 'import', 'module'];
+        options.conditions = ['@synqroy/source', 'import', 'module'];
       },
     });
     cpSync(join(source, 'manifest.json'), join(built, 'manifest.json'));

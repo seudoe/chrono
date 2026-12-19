@@ -8,7 +8,7 @@ import {
 import { useI18n } from '../i18n/I18nProvider.js';
 import type { MessageKey } from '../i18n/translator.js';
 import { Icon } from '../icons/Icon.js';
-import { useAppearance } from '../theme/KalendsProvider.js';
+import { useAppearance } from '../theme/SynqroyProvider.js';
 import { ITEM_COLOR_HEX, ITEM_COLOR_IDS, type ItemColorId } from '../tokens/tokens.generated.js';
 import { fieldStyles } from './Field.js';
 import styles from './tags.module.css';

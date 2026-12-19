@@ -3,7 +3,7 @@
  * through `html`, which shows it as text, or through `userMarkdown` for their read me.
  */
 import { html, raw } from 'hono/html';
-import { CAPABILITY_INFO, type Capability, type Manifest } from '@kalends/protocol';
+import { CAPABILITY_INFO, type Capability, type Manifest } from '@synqroy/protocol';
 import { MAX_REVIEW, type Listing, type Market, type Sort } from '../market/market.js';
 import { sitePage } from '../site/layout.js';
 import { userMarkdown } from '../site/userText.js';
@@ -44,7 +44,7 @@ export const layout = (
   heading?: Part,
 ): Part =>
   sitePage({
-    title: `${title} · Kalends extensions`,
+    title: `${title} · Synqroy extensions`,
     section: 'extensions',
     account: viewer === undefined ? undefined : { href: '/user', label: 'Your account' },
     body: html`<div class="page">
@@ -190,7 +190,7 @@ export const extensionPage = (
     html`<div class="ext">
       <div>
         <p class="lede">${x.description}</p>
-        <p>To install it, open Kalends, go to Extensions and choose Explore.</p>
+        <p>To install it, open Synqroy, go to Extensions and choose Explore.</p>
         ${notice(error)}
         ${
           x.readme === ''

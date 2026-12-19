@@ -2,7 +2,7 @@
  * Development loop: rebuilds main, preload, data service and renderer on every source change
  * (including the workspace packages) and restarts Electron once the build settles.
  *
- *   pnpm --filter @kalends/desktop dev:app
+ *   pnpm --filter @synqroy/desktop dev:app
  *
  * Extra arguments go to Electron (default profile: dev), e.g. `-- --profile=scratch`.
  */

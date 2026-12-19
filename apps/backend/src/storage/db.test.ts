@@ -30,7 +30,7 @@ const freePort = (): Promise<number> =>
     });
   });
 
-const dir = mkdtempSync(join(tmpdir(), 'kalends-db-'));
+const dir = mkdtempSync(join(tmpdir(), 'synqroy-db-'));
 let engine: PGlite;
 let socket: PGLiteSocketServer;
 let port = 0;

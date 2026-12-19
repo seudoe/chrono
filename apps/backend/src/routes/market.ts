@@ -71,7 +71,7 @@ export function marketRoutes(deps: Deps): Hono<Env> {
   return app;
 }
 
-/** `kalends publish`: the token is the sign-in, and it can do nothing but upload. */
+/** `synqroy publish`: the token is the sign-in, and it can do nothing but upload. */
 export function publishRoutes(deps: Deps): Hono<Env> {
   const app = new Hono<Env>();
   app.post('/publish', maxBody(MAX_PACKAGE_BYTES + 1024), async (c) => {

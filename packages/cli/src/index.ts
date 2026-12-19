@@ -1,5 +1,5 @@
 /**
- * @kalends/cli: build, run, check and package extensions. The binary is `kalends`.
+ * @synqroy/cli: build, run, check and package extensions. The binary is `synqroy`.
  */
 export { build, watch } from './build.js';
 export { locateApp, type AppLocation } from './app.js';
@@ -12,4 +12,4 @@ export { zip } from './zip.js';
 export type { Diagnostic } from './checks.js';
 
 /** Package identifier, used by smoke tests and diagnostics. */
-export const PACKAGE_NAME = '@kalends/cli';
+export const PACKAGE_NAME = '@synqroy/cli';

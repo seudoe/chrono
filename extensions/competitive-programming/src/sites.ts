@@ -1,5 +1,5 @@
 /** Where each site's contest list comes from, and how to read it. */
-import type { ExtensionContext } from 'kalends/sdk';
+import type { ExtensionContext } from 'synqroy/sdk';
 
 export type Site = 'codeforces' | 'codechef' | 'atcoder' | 'leetcode';
 

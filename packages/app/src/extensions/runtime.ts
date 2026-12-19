@@ -1,26 +1,26 @@
 /**
- * The extension runtime both apps run (prompt 05): it connects the rules in `@kalends/host` to the
+ * The extension runtime both apps run (prompt 05): it connects the rules in `@synqroy/host` to the
  * data service. Everything that differs between a desktop and a browser is in `Platform`; picking a
  * package to install is in each app's subclass.
  */
-import { err, ok, type Result } from '@kalends/core';
-import type { ApiClient } from '@kalends/api-client';
-import { API_VERSION, methodDef } from '@kalends/protocol';
-import { AuthBroker } from '@kalends/host/auth';
-import { DEFAULT_LIMITS, EXT_COMPAT_VERSION } from '@kalends/host/config';
-import { ContributionRegistry } from '@kalends/host/contributions';
-import { extError } from '@kalends/host/errors';
-import { isDataMethod } from '@kalends/host/extData';
-import { AUTH_KEY_PREFIX, mainHandlers, type SecretCipher } from '@kalends/host/mainHandlers';
-import { NetworkBroker, type Resolver, type Transport } from '@kalends/host/network';
-import { RpcRouter } from '@kalends/host/router';
+import { err, ok, type Result } from '@synqroy/core';
+import type { ApiClient } from '@synqroy/api-client';
+import { API_VERSION, methodDef } from '@synqroy/protocol';
+import { AuthBroker } from '@synqroy/host/auth';
+import { DEFAULT_LIMITS, EXT_COMPAT_VERSION } from '@synqroy/host/config';
+import { ContributionRegistry } from '@synqroy/host/contributions';
+import { extError } from '@synqroy/host/errors';
+import { isDataMethod } from '@synqroy/host/extData';
+import { AUTH_KEY_PREFIX, mainHandlers, type SecretCipher } from '@synqroy/host/mainHandlers';
+import { NetworkBroker, type Resolver, type Transport } from '@synqroy/host/network';
+import { RpcRouter } from '@synqroy/host/router';
 import {
   ExtScheduler,
   parseDuration,
   type JobSpec,
   type JobState,
   type JobStore,
-} from '@kalends/host/scheduler';
+} from '@synqroy/host/scheduler';
 import type {
   ChangeBatchDto,
   DevEntryDto,
@@ -219,7 +219,7 @@ export abstract class ExtensionRuntime {
     });
     this.notify = (id, title, body, itemId): void => {
       const name = this.manager.manifestOf(id)?.displayName ?? id;
-      // The extension's name is always shown: it cannot pose as Kalends or another app.
+      // The extension's name is always shown: it cannot pose as Synqroy or another app.
       platform.notify(
         `${name}: ${title}`,
         body,

@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createSequentialIdGenerator, type IanaZone, type Instant } from '@kalends/core';
+import { createSequentialIdGenerator, type IanaZone, type Instant } from '@synqroy/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { captureOp, type Review } from './captureData.js';
 import { DataService } from './service.js';
@@ -14,7 +14,7 @@ let clock: number;
 
 beforeEach(() => {
   clock = Date.parse(NOW);
-  dir = mkdtempSync(join(tmpdir(), 'kalends-capture-'));
+  dir = mkdtempSync(join(tmpdir(), 'synqroy-capture-'));
   svc = new DataService({
     dir,
     appVersion: '0.0.0',

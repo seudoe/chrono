@@ -1,6 +1,6 @@
-import { zip } from '@kalends/cli';
+import { zip } from '@synqroy/cli';
 import { describe, expect, it } from 'vitest';
-import { loadZip } from '@kalends/app/extensions/installer';
+import { loadZip } from '@synqroy/app/extensions/installer';
 
 describe('a package written by the CLI', () => {
   it('passes every check the app makes on install', () => {
@@ -10,7 +10,7 @@ describe('a package written by the CLI', () => {
       displayName: 'Demo',
       version: '1.0.0',
       description: 'A demo.',
-      engines: { kalends: '>=0.0.0', api: '^1.0.0' },
+      engines: { synqroy: '>=0.0.0', api: '^1.0.0' },
       main: 'dist/extension.js',
       platforms: ['desktop'],
       capabilities: { required: [] },

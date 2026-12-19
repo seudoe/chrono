@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ENVELOPE_VERSION } from '@kalends/protocol';
-import { isKalendsError, withRetry, type KalendsError } from './errors.js';
+import { ENVELOPE_VERSION } from '@synqroy/protocol';
+import { isSynqroyError, withRetry, type SynqroyError } from './errors.js';
 import { createRpc, ENVELOPE } from './rpc.js';
 import { runExtension, type WorkerScope } from './runtime.js';
 import type { ExtensionContext, ExtensionModule } from './context.js';
@@ -146,7 +146,7 @@ describe('rpc client', () => {
     vi.useRealTimers();
   });
 
-  it('maps host errors to KalendsError with their data', async () => {
+  it('maps host errors to SynqroyError with their data', async () => {
     const rpc = createRpc((m) => {
       const { id } = m as { id: number };
       queueMicrotask(() => {
@@ -162,16 +162,16 @@ describe('rpc client', () => {
       tries++;
       return rpc.call('items.query');
     }).catch((e: unknown) => e);
-    expect(isKalendsError(failure, 'RATE_LIMITED')).toBe(true);
-    expect((failure as KalendsError).retryable).toBe(true);
+    expect(isSynqroyError(failure, 'RATE_LIMITED')).toBe(true);
+    expect((failure as SynqroyError).retryable).toBe(true);
     expect(tries).toBe(3);
   });
 
   it('recognises an error made by another copy of the SDK', () => {
-    const other = Object.assign(new Error('gone'), { name: 'KalendsError', code: 'NOT_FOUND' });
-    expect(isKalendsError(other, 'NOT_FOUND')).toBe(true);
-    expect(isKalendsError(other, 'RATE_LIMITED')).toBe(false);
-    expect(isKalendsError(new Error('gone'))).toBe(false);
+    const other = Object.assign(new Error('gone'), { name: 'SynqroyError', code: 'NOT_FOUND' });
+    expect(isSynqroyError(other, 'NOT_FOUND')).toBe(true);
+    expect(isSynqroyError(other, 'RATE_LIMITED')).toBe(false);
+    expect(isSynqroyError(new Error('gone'))).toBe(false);
   });
 
   it('cancels on abort and gives up after the deadline, telling the host both times', async () => {

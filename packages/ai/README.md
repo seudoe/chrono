@@ -1,4 +1,4 @@
-# @kalends/ai
+# @synqroy/ai
 
 The pure parts of the Assistant: tool definitions, system prompt, the agent loop and the rules for
 what may change without a click. No network and no database here.

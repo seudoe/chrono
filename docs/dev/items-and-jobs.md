@@ -4,7 +4,7 @@ Give every item that comes from somewhere else an `externalId`, and write it wit
 `upsertMany`. Running the same import twice then changes nothing.
 
 ```ts
-import { time, type ExtensionContext } from 'kalends/sdk';
+import { time, type ExtensionContext } from 'synqroy/sdk';
 
 export async function importEvents(
   { api, mount }: ExtensionContext,
@@ -37,7 +37,7 @@ need later: use `api.storage`.
 ## Slow work
 
 ```ts
-import type { ExtensionContext } from 'kalends/sdk';
+import type { ExtensionContext } from 'synqroy/sdk';
 
 export function importAll({ api }: ExtensionContext, pages: string[]): Promise<void> {
   return api.window.withProgress('Importing', async (report) => {

@@ -1,4 +1,4 @@
-# @kalends/desktop
+# @synqroy/desktop
 
 Electron desktop app.
 

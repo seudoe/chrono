@@ -6,7 +6,7 @@ export interface Dragged {
   readonly id: string;
 }
 
-const DRAG_TYPE = 'application/x-kalends-layout';
+const DRAG_TYPE = 'application/x-synqroy-layout';
 
 // Browsers hide drag data during dragover, and a layout drag never leaves this window, so the
 // thing being dragged lives here. setData is still needed for the drag to start everywhere.

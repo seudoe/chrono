@@ -2,7 +2,7 @@
  * The assistant's view of the calendar (prompt 09 §4, §6, §9), in the data process. Everything it
  * returns is cut down to what the AI may see, and text from the calendar is marked as data.
  */
-import { parseToolCall, parseWrite, type ReadTool, type WriteRequest } from '@kalends/ai';
+import { parseToolCall, parseWrite, type ReadTool, type WriteRequest } from '@synqroy/ai';
 import {
   INSIGHT_KINDS,
   addDays,
@@ -25,7 +25,7 @@ import {
   type Item,
   type Result,
   type TrackerLink,
-} from '@kalends/core';
+} from '@synqroy/core';
 import {
   exceptionsFor,
   getItem,
@@ -33,7 +33,7 @@ import {
   queryWindow,
   search,
   type WindowEntry,
-} from '@kalends/host/queries';
+} from '@synqroy/host/queries';
 import {
   ACCESS_LEVELS,
   accessOf,

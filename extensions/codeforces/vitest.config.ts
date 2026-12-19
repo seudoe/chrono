@@ -1,7 +1,7 @@
-import { kalendsVitestConfig } from '@kalends/config/vitest';
+import { synqroyVitestConfig } from '@synqroy/config/vitest';
 import { defineConfig } from 'vitest/config';
 
-const config = kalendsVitestConfig({ name: '@kalends/ext-codeforces' });
+const config = synqroyVitestConfig({ name: '@synqroy/ext-codeforces' });
 
-// `kalends test` runs Vitest with --dir test/unit, so the pattern cannot start at the root.
+// `synqroy test` runs Vitest with --dir test/unit, so the pattern cannot start at the root.
 export default defineConfig({ ...config, test: { ...config.test, include: ['**/*.test.ts'] } });

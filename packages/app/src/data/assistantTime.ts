@@ -10,7 +10,7 @@ import {
   type Instant,
   type ItemTemporal,
   type PlainDate,
-} from '@kalends/core';
+} from '@synqroy/core';
 
 export type When =
   | { readonly kind: 'date'; readonly date: PlainDate }

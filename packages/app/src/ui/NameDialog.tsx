@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Button, Dialog, TextField } from '@kalends/ui-kit';
+import { Button, Dialog, TextField } from '@synqroy/ui-kit';
 import { t } from './i18n.js';
 
 export interface NameDialogProps {

@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode, useEffect } from 'react';
-import type { Directory, PlainDate, Status } from '@kalends/core';
+import type { Directory, PlainDate, Status } from '@synqroy/core';
 import {
   Checkbox,
   CounterStrip,
@@ -11,7 +11,7 @@ import {
   type MenuEntry,
   type TreeNode,
   visibilityStates,
-} from '@kalends/ui-kit';
+} from '@synqroy/ui-kit';
 import type { ItemRow } from '../ipc/index.js';
 import {
   createDirectory,

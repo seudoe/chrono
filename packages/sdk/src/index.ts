@@ -1,8 +1,8 @@
 /**
- * @kalends/sdk: write Kalends extensions.
+ * @synqroy/sdk: write Synqroy extensions.
  *
  * ```ts
- * import { time, type ExtensionContext } from '@kalends/sdk';
+ * import { time, type ExtensionContext } from '@synqroy/sdk';
  *
  * export async function activate({ api }: ExtensionContext) {
  *   await api.items.create({ title: 'Hello', temporal: time.allDay('2026-01-26') });
@@ -11,12 +11,12 @@
  */
 
 /** Package identifier, used by smoke tests and diagnostics. */
-export const PACKAGE_NAME = '@kalends/sdk';
+export const PACKAGE_NAME = '@synqroy/sdk';
 
-export type { KalendsApi, FetchInit, FetchResponse, KeyValueStore, MessageLevel } from './api.js';
+export type { SynqroyApi, FetchInit, FetchResponse, KeyValueStore, MessageLevel } from './api.js';
 export type { ExtensionContext, ExtensionModule } from './context.js';
 export type { Disposable, Event } from './emitter.js';
-export { KalendsError, isKalendsError, withRetry, type KalendsErrorCode } from './errors.js';
+export { SynqroyError, isSynqroyError, withRetry, type SynqroyErrorCode } from './errors.js';
 export { recurrence, time } from './time.js';
 export type {
   Availability,

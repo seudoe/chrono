@@ -2,14 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { githubReleases } from './githubReleases.js';
 import { downloadPage } from './releases.js';
 
-const url = 'https://github.com/o/r/releases/download/v1/Kalends-1.0.0-win-x64.exe';
+const url = 'https://github.com/o/r/releases/download/v1/Synqroy-1.0.0-win-x64.exe';
 const answer = {
   ok: true,
   status: 200,
   json: () =>
     Promise.resolve({
       assets: [
-        { name: 'Kalends-1.0.0-win-x64.exe', size: 2_097_152, browser_download_url: url },
+        { name: 'Synqroy-1.0.0-win-x64.exe', size: 2_097_152, browser_download_url: url },
         { name: 'elsewhere.exe', size: 1, browser_download_url: 'https://example.com/x.exe' },
       ],
     }),

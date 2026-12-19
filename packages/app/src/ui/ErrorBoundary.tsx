@@ -1,5 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
-import { Button } from '@kalends/ui-kit';
+import { Button } from '@synqroy/ui-kit';
 import { t } from './i18n.js';
 
 interface State {

@@ -2,7 +2,7 @@
  * The assistant's tools (prompt 09 §4): names, argument schemas and descriptions. They run on the
  * device; the server only relays what the model asks for.
  */
-import { SEMANTIC_TYPES, STATUSES } from '@kalends/core';
+import { SEMANTIC_TYPES, STATUSES } from '@synqroy/core';
 import { z } from 'zod';
 import type { ToolDef } from './types.js';
 

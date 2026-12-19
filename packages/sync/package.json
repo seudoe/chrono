@@ -1,5 +1,5 @@
 {
-  "name": "@kalends/sync",
+  "name": "@synqroy/sync",
   "version": "0.0.0",
   "description": "Sync protocol types and client/server merge drivers.",
   "private": true,
@@ -8,7 +8,7 @@
   "sideEffects": false,
   "exports": {
     ".": {
-      "@kalends/source": "./src/index.ts",
+      "@synqroy/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
@@ -27,12 +27,12 @@
     "clean": "node ../../tools/scripts/rm.mjs dist coverage .turbo"
   },
   "dependencies": {
-    "@kalends/core": "workspace:*",
-    "@kalends/protocol": "workspace:*",
+    "@synqroy/core": "workspace:*",
+    "@synqroy/protocol": "workspace:*",
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@kalends/config": "workspace:*",
+    "@synqroy/config": "workspace:*",
     "@vitest/coverage-v8": "catalog:",
     "eslint": "catalog:",
     "tsup": "catalog:",

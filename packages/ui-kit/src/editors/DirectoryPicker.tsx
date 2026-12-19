@@ -1,4 +1,4 @@
-import type { Directory, DirectoryId } from '@kalends/core';
+import type { Directory, DirectoryId } from '@synqroy/core';
 import { type ReactNode, useMemo, useState } from 'react';
 import { DialogTrigger, ListBox, ListBoxItem } from 'react-aria-components';
 import { Button } from '../forms/Button.js';

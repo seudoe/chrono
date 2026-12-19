@@ -130,7 +130,7 @@ export async function viewDocument(
   first.setAttribute('src', script(bootstrap));
   page.head.prepend(first);
   const last = page.createElement('script');
-  last.setAttribute('src', script("parent.postMessage({ type: 'kalends-view-ready' }, '*');"));
+  last.setAttribute('src', script("parent.postMessage({ type: 'synqroy-view-ready' }, '*');"));
   page.body.append(last);
   return `<!doctype html>${page.documentElement.outerHTML}`;
 }

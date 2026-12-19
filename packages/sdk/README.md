@@ -1,14 +1,14 @@
-# @kalends/sdk
+# @synqroy/sdk
 
-Write Kalends extensions in TypeScript or JavaScript. It needs no other packages at run time and
+Write Synqroy extensions in TypeScript or JavaScript. It needs no other packages at run time and
 adds about 4 KB (gzipped) to a worker and 2 KB to a view.
 
 | Import                  | Use it for                                  |
 | ----------------------- | ------------------------------------------- |
-| `@kalends/sdk`          | types, `time`, `recurrence`, `KalendsError` |
-| `@kalends/sdk/runtime`  | `runExtension(module)` in your entry file   |
-| `@kalends/sdk/view`     | `acquireViewApi()` inside a view page       |
-| `@kalends/sdk/manifest` | `defineManifest()` for build tooling        |
+| `@synqroy/sdk`          | types, `time`, `recurrence`, `SynqroyError` |
+| `@synqroy/sdk/runtime`  | `runExtension(module)` in your entry file   |
+| `@synqroy/sdk/view`     | `acquireViewApi()` inside a view page       |
+| `@synqroy/sdk/manifest` | `defineManifest()` for build tooling        |
 
 Start with [getting started](../../docs/dev/getting-started.md); the reference lists every
 [capability](../../docs/dev/reference/capabilities.md),
@@ -21,7 +21,7 @@ This is [`examples/codeforces.ts`](examples/codeforces.ts), which is type-checke
 
 ```ts
 /** The worked example from the README: keep upcoming Codeforces contests in the calendar. */
-import { time, type ExtensionContext } from '@kalends/sdk';
+import { time, type ExtensionContext } from '@synqroy/sdk';
 
 interface Contest {
   id: number;
@@ -81,7 +81,7 @@ export function activate(ctx: ExtensionContext): void {
 try {
   await api.items.update(id, { title }, { expectedRevision });
 } catch (e) {
-  if (isKalendsError(e, 'REVISION_CONFLICT')) return reload();
+  if (isSynqroyError(e, 'REVISION_CONFLICT')) return reload();
   throw e;
 }
 ```

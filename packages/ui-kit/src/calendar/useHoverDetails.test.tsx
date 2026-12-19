@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { IanaZone } from '@kalends/core';
+import type { IanaZone } from '@synqroy/core';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EventChip } from './EventChip.js';

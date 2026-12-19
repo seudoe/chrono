@@ -1,4 +1,4 @@
-# @kalends/marketplace-web
+# @synqroy/marketplace-web
 
 Placeholder only. The marketplace website is served by the backend at `/extensions`.
 

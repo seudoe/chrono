@@ -7,8 +7,8 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { err, ok } from '@kalends/core';
-import type { Manifest } from '@kalends/protocol';
+import { err, ok } from '@synqroy/core';
+import type { Manifest } from '@synqroy/protocol';
 import { extError, type ExtResult } from './errors.js';
 
 export type AuthProvider = Manifest['contributes']['authProviders'][number];
@@ -81,7 +81,7 @@ async function loopback(state: string, signal: AbortSignal) {
       return;
     }
     res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', connection: 'close' });
-    res.end('You can close this tab and go back to Kalends.');
+    res.end('You can close this tab and go back to Synqroy.');
     done(url.searchParams.get('code') ?? undefined);
   });
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
@@ -171,7 +171,7 @@ export class AuthBroker {
     const agreed = await this.deps.consent(
       extensionId,
       `Sign in to ${provider.label} (${new URL(provider.tokenUrl).host}). ` +
-        `This extension, not Kalends, receives access: ${scopes.join(', ') || 'basic access'}.`,
+        `This extension, not Synqroy, receives access: ${scopes.join(', ') || 'basic access'}.`,
       signal,
     );
     if (agreed !== true) return failed('The sign-in was not allowed.');

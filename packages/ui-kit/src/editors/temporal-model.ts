@@ -13,7 +13,7 @@ import {
   type Instant,
   type ItemTemporal,
   type PlainDate,
-} from '@kalends/core';
+} from '@synqroy/core';
 
 export type TemporalShape = ItemTemporal['shape'];
 

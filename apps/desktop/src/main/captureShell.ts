@@ -26,8 +26,8 @@ import type {
   CardView,
   OverlayInit,
   OverlayResult,
-} from '@kalends/app/capture';
-import type { IpcResult } from '@kalends/app/ipc/define';
+} from '@synqroy/app/capture';
+import type { IpcResult } from '@synqroy/app/ipc/define';
 import { APP_URL, WEB_PREFERENCES, isAppUrl } from './security.js';
 
 const CARD_WIDTH = 420;
@@ -164,7 +164,7 @@ export class CaptureShell {
     ) {
       this.deps.controller.fail(
         'screen',
-        'Allow Kalends to record the screen in System Settings → Privacy & Security.',
+        'Allow Synqroy to record the screen in System Settings → Privacy & Security.',
       );
       return;
     }
@@ -240,7 +240,7 @@ export class CaptureShell {
     }
     const image = nativeImage.createFromPath(path);
     if (image.isEmpty()) {
-      this.deps.controller.fail('file', 'That file is not a picture Kalends can read.');
+      this.deps.controller.fail('file', 'That file is not a picture Synqroy can read.');
       return;
     }
     await this.preview('file', image);
@@ -346,7 +346,7 @@ export class CaptureShell {
       resizable: false,
       maximizable: false,
       fullscreenable: false,
-      title: 'Kalends capture',
+      title: 'Synqroy capture',
       webPreferences: { ...WEB_PREFERENCES, preload: this.deps.preload },
     });
     win.setAlwaysOnTop(true, 'floating');

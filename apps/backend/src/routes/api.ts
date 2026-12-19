@@ -1,5 +1,5 @@
 /** Signed-in routes: account, devices, sync, extensions, job leases and files. */
-import { MAX_PULL_LIMIT, MAX_PUSH_BYTES, PushRequestSchema } from '@kalends/sync';
+import { MAX_PULL_LIMIT, MAX_PUSH_BYTES, PushRequestSchema } from '@synqroy/sync';
 import { Hono } from 'hono';
 import { streamSSE } from 'hono/streaming';
 import { createHash } from 'node:crypto';
@@ -32,7 +32,7 @@ export function apiRoutes(deps: Deps): Hono<Env> {
     });
   });
   app.get('/account/export', async (c) => {
-    c.header('content-disposition', 'attachment; filename="kalends-export.json"');
+    c.header('content-disposition', 'attachment; filename="synqroy-export.json"');
     return c.json({
       exportedAt: new Date(now()).toISOString(),
       email: await accounts.email(c.var.user.userId),

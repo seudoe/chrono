@@ -16,7 +16,7 @@ import {
   type Occurrence,
   type QueryContext,
   type RecurrenceException,
-} from '@kalends/core';
+} from '@synqroy/core';
 import type { Db, SqlValue } from './db.js';
 import { parseDirectory, parseItem } from './store.js';
 

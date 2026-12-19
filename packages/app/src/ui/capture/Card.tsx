@@ -1,6 +1,6 @@
 /** The review card: what was found, and yes or no for each (decision L4). */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Button, InlineMessage } from '@kalends/ui-kit';
+import { Button, InlineMessage } from '@synqroy/ui-kit';
 import type {
   CaptureBridge,
   CardAction,

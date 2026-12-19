@@ -3,7 +3,7 @@ import { html, raw } from 'hono/html';
 
 export type Part = ReturnType<typeof html>;
 
-export const PRODUCT = 'Kalends';
+export const PRODUCT = 'Synqroy';
 
 /** Only this site's own files; no inline script or style. */
 export const SITE_POLICY = [
@@ -14,9 +14,9 @@ export const SITE_POLICY = [
   "frame-ancestors 'none'",
 ].join('; ');
 
-/** A K whose arm is the new crescent: the day the Kalends were called. */
+/** An S, drawn as one rounded stroke. */
 export const mark = raw(
-  '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="km" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#aac8ff"/><stop offset="1" stop-color="#b79cff"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#km)"/><rect x="16" y="14" width="8.5" height="36" rx="4.25" fill="#10121a"/><path d="M49 13C36 16 28 23 28 32s8 16 21 19c-7-6-11-12-11-19s4-13 11-19Z" fill="#10121a"/></svg>',
+  '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="km" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#aac8ff"/><stop offset="1" stop-color="#b79cff"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#km)"/><path d="M43 20c-3-4-7-6-12-6-7 0-12 4-12 9 0 12 26 6 26 18 0 5-6 9-13 9-5 0-10-2-13-6" fill="none" stroke="#10121a" stroke-width="8.5" stroke-linecap="round"/></svg>',
 );
 
 export const themeToggle = raw(
@@ -79,7 +79,7 @@ const SIDES: Record<Audience, Side> = {
       ['/terms', 'Terms'],
       ['/privacy', 'Privacy'],
     ],
-    note: 'Build for Kalends.',
+    note: 'Build for Synqroy.',
   },
 };
 

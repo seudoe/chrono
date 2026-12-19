@@ -4,8 +4,8 @@
  * to a request is the identity of the iframe it made, never anything the message claims (G3).
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ExtensionViewFrame, InlineMessage } from '@kalends/ui-kit';
-import publicTokens from '@kalends/ui-kit/public-tokens.json';
+import { ExtensionViewFrame, InlineMessage } from '@synqroy/ui-kit';
+import publicTokens from '@synqroy/ui-kit/public-tokens.json';
 import type { ExtensionUiDto, ExtensionUiEvent } from '../ipc/index.js';
 import { api } from './api.js';
 import { t } from './i18n.js';
@@ -97,13 +97,13 @@ function Frame({ view }: { readonly view: ViewInfo }): ReactNode {
     port.current = channel.port1;
     channel.port1.onmessage = (m: MessageEvent<unknown>) => {
       const data = m.data as { type?: unknown; key?: unknown; state?: unknown } | null;
-      if (data?.type === 'kalends-view-key') {
+      if (data?.type === 'synqroy-view-key') {
         const k = data as unknown as KeyboardEventInit;
         if (k.key === 'F6' || k.key === 'Escape') frame.current?.blur();
         window.dispatchEvent(new KeyboardEvent('keydown', k));
         return;
       }
-      if (data?.type === 'kalends-view-state') {
+      if (data?.type === 'synqroy-view-state') {
         const { state } = data as { state?: unknown };
         if (JSON.stringify([state]).length <= MAX_STATE) saved.set(`${id}/${viewId}`, state);
         return;
@@ -113,7 +113,7 @@ function Frame({ view }: { readonly view: ViewInfo }): ReactNode {
       });
     };
     // The frame has an opaque origin, so '*' is the only target it can be addressed by.
-    target.postMessage({ type: 'kalends-view-port', tokens: tokens() }, '*', [channel.port2]);
+    target.postMessage({ type: 'synqroy-view-port', tokens: tokens() }, '*', [channel.port2]);
     const state = saved.get(`${id}/${viewId}`) ?? null;
     const init = { viewId, state, tokens: tokens(), environment: environment() };
     channel.port1.postMessage(event('view.init', init));
@@ -140,7 +140,7 @@ function Frame({ view }: { readonly view: ViewInfo }): ReactNode {
     // Our relay page is up: hand it the view, and connect once the view's own scripts have run.
     const ready = (e: MessageEvent<unknown>): void => {
       const type = (e.data as { type?: unknown } | null)?.type;
-      if (e.source !== target || type !== 'kalends-view-ready') return;
+      if (e.source !== target || type !== 'synqroy-view-ready') return;
       unlisten.current();
       handshake(target);
     };
@@ -149,7 +149,7 @@ function Frame({ view }: { readonly view: ViewInfo }): ReactNode {
     unlisten.current = () => {
       window.removeEventListener('message', ready);
     };
-    target.postMessage({ type: 'kalends-view-document', html: page }, '*');
+    target.postMessage({ type: 'synqroy-view-document', html: page }, '*');
   };
 
   return (
@@ -178,7 +178,7 @@ function Frame({ view }: { readonly view: ViewInfo }): ReactNode {
           sandbox="allow-scripts"
           allow=""
           referrerPolicy="no-referrer"
-          src={local === undefined ? `kalends-ext://${id}/${view.entry}` : '/ext-view.html'}
+          src={local === undefined ? `synqroy-ext://${id}/${view.entry}` : '/ext-view.html'}
           onLoad={connect}
           style={{ display: 'block', inlineSize: '100%', blockSize: '100%', border: 0 }}
         />

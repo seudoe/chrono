@@ -22,7 +22,7 @@ import {
   type OpsState,
   type Principal,
   type PrincipalState,
-} from '@kalends/core';
+} from '@synqroy/core';
 import type { Db } from './db.js';
 import { parseDirectory } from './store.js';
 

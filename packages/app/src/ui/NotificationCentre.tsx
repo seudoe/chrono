@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Button, Dialog, EmptyState } from '@kalends/ui-kit';
+import { Button, Dialog, EmptyState } from '@synqroy/ui-kit';
 import { api, unwrap } from './api.js';
 import { t } from './i18n.js';
 import { useUi } from './store.js';

@@ -1,7 +1,7 @@
-/** Kalends JSON documents and iCalendar (RFC 5545) export. Pure functions; no database access. */
-import type { Directory, Item } from '@kalends/core';
+/** Synqroy JSON documents and iCalendar (RFC 5545) export. Pure functions; no database access. */
+import type { Directory, Item } from '@synqroy/core';
 
-export const EXCHANGE_FORMAT = 'kalends-export';
+export const EXCHANGE_FORMAT = 'synqroy-export';
 export const EXCHANGE_VERSION = 1;
 
 export interface ExchangeDoc {
@@ -29,11 +29,11 @@ export function parseDoc(text: string): ExchangeDoc | { readonly error: string }
     return { error: 'The file is not valid JSON.' };
   }
   if (typeof raw !== 'object' || raw === null)
-    return { error: 'The file is not a Kalends export.' };
+    return { error: 'The file is not a Synqroy export.' };
   const o = raw as Record<string, unknown>;
-  if (o.format !== EXCHANGE_FORMAT) return { error: 'The file is not a Kalends export.' };
+  if (o.format !== EXCHANGE_FORMAT) return { error: 'The file is not a Synqroy export.' };
   if (typeof o.version !== 'number' || o.version > EXCHANGE_VERSION)
-    return { error: 'The file was made by a newer version of Kalends.' };
+    return { error: 'The file was made by a newer version of Synqroy.' };
   if (!Array.isArray(o.directories) || !Array.isArray(o.items))
     return { error: 'The export is missing its directories or items.' };
   return {
@@ -114,7 +114,7 @@ const STATUS: Record<string, string> = {
 
 export function itemToVevent(item: Item, stamp: string): string[] {
   const t = item.temporal;
-  const lines = ['BEGIN:VEVENT', `UID:${item.id}@kalends`, `DTSTAMP:${utc(stamp)}`];
+  const lines = ['BEGIN:VEVENT', `UID:${item.id}@synqroy`, `DTSTAMP:${utc(stamp)}`];
   if (t.shape === 'moment') {
     lines.push(dateTime('DTSTART', t.at, t.zone));
   } else if (t.shape === 'interval') {
@@ -142,7 +142,7 @@ export function toIcs(items: readonly Item[], stamp: string): string {
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Kalends//Desktop//EN',
+    'PRODID:-//Synqroy//Desktop//EN',
     'CALSCALE:GREGORIAN',
   ];
   for (const it of items) lines.push(...itemToVevent(it, stamp));

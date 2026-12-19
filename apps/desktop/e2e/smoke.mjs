@@ -89,7 +89,7 @@ async function checkView() {
   let target;
   for (let i = 0; i < 50 && target === undefined; i++) {
     const list = await (await fetch(`http://localhost:${String(port)}/json/list`)).json();
-    target = list.find((p) => p.url.startsWith('kalends-ext://attack.view/ui/'));
+    target = list.find((p) => p.url.startsWith('synqroy-ext://attack.view/ui/'));
     if (target === undefined) await sleep(100);
   }
   check('view: frame has its own target', target !== undefined);
@@ -163,7 +163,7 @@ try {
 
   // Flows through the real IPC bridge.
   const flows = await evaluate(`(async () => {
-    const c = window.kalends;
+    const c = window.synqroy;
     const out = {};
     const dir = await c.directories.create({ parentId: null, name: 'E2E' });
     out.dir = dir.ok;
@@ -190,7 +190,7 @@ try {
 
   // Extensions: the page renders, the list call works, and the internal data channel is absent.
   const ext = await evaluate(`(async () => {
-    const list = await window.kalends.extensions.list({});
+    const list = await window.synqroy.extensions.list({});
     const tab = document.querySelector('[aria-label="Extensions"]');
     tab?.click();
     await new Promise((r) => setTimeout(r, 500));
@@ -198,7 +198,7 @@ try {
       list: list.ok && Array.isArray(list.value),
       page: document.body.innerText.includes('View probe'),
       statusItem: document.body.innerText.includes('Probe ready'),
-      internalHidden: window.kalends.xhost === undefined,
+      internalHidden: window.synqroy.xhost === undefined,
     };
   })()`);
   for (const [k, v] of Object.entries(ext)) check(`extensions: ${k}`, v === true);

@@ -6,7 +6,7 @@ import {
   type PlainDate,
   startOfDay,
   toZoned,
-} from '@kalends/core';
+} from '@synqroy/core';
 
 const MINUTE = 60_000;
 

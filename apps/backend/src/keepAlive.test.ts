@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { keepAlive } from './keepAlive.js';
 
 const config = {
-  publicUrl: 'https://kalends.example',
+  publicUrl: 'https://synqroy.example',
   localOnly: false,
-  KALENDS_KEEP_ALIVE_MINUTES: 10,
+  SYNQROY_KEEP_ALIVE_MINUTES: 10,
 };
 const TEN_MINUTES = 600_000;
 
@@ -25,7 +25,7 @@ describe('keep-alive', () => {
     expect(get).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(TEN_MINUTES + 1);
     expect(get).toHaveBeenCalledTimes(2);
-    expect(get).toHaveBeenCalledWith('https://kalends.example/v1/health', expect.anything());
+    expect(get).toHaveBeenCalledWith('https://synqroy.example/v1/health', expect.anything());
     stop();
     await vi.advanceTimersByTimeAsync(TEN_MINUTES);
     expect(get).toHaveBeenCalledTimes(2);
@@ -42,7 +42,7 @@ describe('keep-alive', () => {
   it('does nothing on a local server or when turned off', async () => {
     const get = vi.fn(() => Promise.resolve({ status: 200 }));
     keepAlive({ ...config, localOnly: true }, get);
-    keepAlive({ ...config, KALENDS_KEEP_ALIVE_MINUTES: 0 }, get);
+    keepAlive({ ...config, SYNQROY_KEEP_ALIVE_MINUTES: 0 }, get);
     await vi.advanceTimersByTimeAsync(TEN_MINUTES);
     expect(get).not.toHaveBeenCalled();
   });

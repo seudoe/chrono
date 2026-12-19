@@ -6,7 +6,7 @@
  * 2. src/tokens/tokens.generated.ts: typed constants (role names, resolved hex per theme, item
  *    colours, public token names)
  * 3. src/theme/extension-theme.generated.css + public-tokens.generated.json: the public
- *    `--kalends-*` subset injected into extension views (decision H8)
+ *    `--synqroy-*` subset injected into extension views (decision H8)
  * 4. docs/dev/theming.md: the public token reference for extension authors
  *
  * Generated files are committed (packages resolve from source without a build). `--check` fails
@@ -157,8 +157,8 @@ export const ITEM_COLOR_HEX: Readonly<
   Record<ThemeName, Readonly<Record<ItemColorId, Readonly<Record<'fill' | 'border' | 'dot' | 'text', string>>>>>
 > = ${json(ITEM_COLORS)};
 
-/** Public \`--kalends-*\` variable names available to extension views (stable contract). */
-export const PUBLIC_TOKEN_NAMES = ${json(PUBLIC_TOKENS.map((t) => `--kalends-${t.name}`))} as const;
+/** Public \`--synqroy-*\` variable names available to extension views (stable contract). */
+export const PUBLIC_TOKEN_NAMES = ${json(PUBLIC_TOKENS.map((t) => `--synqroy-${t.name}`))} as const;
 `;
 }
 
@@ -168,7 +168,7 @@ function publicValue(t: PublicToken, theme: ThemeName, density: Density): string
   const k = t.source.token;
   const v = DENSITY[density][k] ?? TYPOGRAPHY[k] ?? SHAPE[k];
   if (v === undefined)
-    throw new Error(`Public token --kalends-${t.name}: unknown source token ${k}`);
+    throw new Error(`Public token --synqroy-${t.name}: unknown source token ${k}`);
   return v;
 }
 
@@ -183,10 +183,10 @@ const fixedTokens = PUBLIC_TOKENS.filter(
 function extensionCss(): string {
   const colors = (theme: ThemeName): Decls => [
     ['color-scheme', theme],
-    ...colorTokens.map((t) => [`--kalends-${t.name}`, publicValue(t, theme, 'compact')] as const),
+    ...colorTokens.map((t) => [`--synqroy-${t.name}`, publicValue(t, theme, 'compact')] as const),
   ];
   const sizes = (density: Density): Decls =>
-    densityTokens.map((t) => [`--kalends-${t.name}`, publicValue(t, 'light', density)] as const);
+    densityTokens.map((t) => [`--synqroy-${t.name}`, publicValue(t, 'light', density)] as const);
   return [
     `/* ${HEADER} */\n`,
     '/*',
@@ -196,7 +196,7 @@ function extensionCss(): string {
     block(':root', [
       ...colors('light'),
       ...fixedTokens.map(
-        (t) => [`--kalends-${t.name}`, publicValue(t, 'light', 'compact')] as const,
+        (t) => [`--synqroy-${t.name}`, publicValue(t, 'light', 'compact')] as const,
       ),
       ...sizes('compact'),
     ]),
@@ -212,7 +212,7 @@ function publicJson(): string {
     json({
       $comment: HEADER,
       tokens: PUBLIC_TOKENS.map((t) => {
-        const name = `--kalends-${t.name}`;
+        const name = `--synqroy-${t.name}`;
         if ('color' in t.source) {
           return {
             name,
@@ -248,7 +248,7 @@ function publicJson(): string {
 
 function theming(): string {
   const rows = PUBLIC_TOKENS.map((t) => {
-    const name = `\`--kalends-${t.name}\``;
+    const name = `\`--synqroy-${t.name}\``;
     if ('color' in t.source) {
       return `| ${name} | ${t.description} | \`${publicValue(t, 'light', 'compact')}\` | \`${publicValue(t, 'dark', 'compact')}\` |`;
     }
@@ -275,33 +275,33 @@ change at any time.
 \`\`\`css
 body {
   margin: 0;
-  font-family: var(--kalends-font-family);
-  font-size: var(--kalends-font-size);
-  line-height: var(--kalends-line-height);
-  color: var(--kalends-text);
-  background: var(--kalends-surface);
+  font-family: var(--synqroy-font-family);
+  font-size: var(--synqroy-font-size);
+  line-height: var(--synqroy-line-height);
+  color: var(--synqroy-text);
+  background: var(--synqroy-surface);
 }
 button {
-  min-block-size: var(--kalends-control-height);
-  border: 1px solid var(--kalends-control-border);
-  border-radius: var(--kalends-radius-control);
-  background: var(--kalends-control-bg);
-  color: var(--kalends-text);
+  min-block-size: var(--synqroy-control-height);
+  border: 1px solid var(--synqroy-control-border);
+  border-radius: var(--synqroy-radius-control);
+  background: var(--synqroy-control-bg);
+  color: var(--synqroy-text);
 }
 :focus-visible {
-  outline: var(--kalends-focus-width) solid var(--kalends-focus);
+  outline: var(--synqroy-focus-width) solid var(--synqroy-focus);
 }
 \`\`\`
 
 Every text pair below (text, text-muted, accent, the status colours and their -bg variants)
-meets WCAG 2.2 AA in both themes. Keep it that way: don't put \`--kalends-text-muted\` on an
+meets WCAG 2.2 AA in both themes. Keep it that way: don't put \`--synqroy-text-muted\` on an
 accent fill. Honour \`forced-colors: active\` and \`prefers-reduced-motion\` in your own styles.
 
 | Variable | Use | Light / compact | Dark / comfortable |
 |---|---|---|---|
 ${rows.join('\n')}
 
-The machine-readable list is \`@kalends/ui-kit/public-tokens.json\`.
+The machine-readable list is \`@synqroy/ui-kit/public-tokens.json\`.
 `;
 }
 
@@ -334,6 +334,6 @@ for (const [rel, make] of OUTPUTS) {
   }
 }
 if (check && stale > 0) {
-  console.error('Run `pnpm --filter @kalends/ui-kit tokens` and commit the result.');
+  console.error('Run `pnpm --filter @synqroy/ui-kit tokens` and commit the result.');
   process.exitCode = 1;
 }

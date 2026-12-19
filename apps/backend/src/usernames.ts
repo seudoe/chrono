@@ -62,7 +62,7 @@ export async function usernameStore(scope: Scope): Promise<{
   forUser: (userId: string, email: string) => Promise<string>;
   userOf: (username: string) => Promise<string | undefined>;
 }> {
-  const table = scope.table('kalends_username');
+  const table = scope.table('synqroy_username');
   await scope.db.exec(
     `CREATE TABLE IF NOT EXISTS ${table} (user_id TEXT PRIMARY KEY, username TEXT NOT NULL UNIQUE)`,
   );

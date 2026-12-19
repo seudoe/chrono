@@ -3,7 +3,7 @@
  * a dependency is found too, and its source map points back at the original file and line.
  */
 import { TraceMap, originalPositionFor } from '@jridgewell/trace-mapping';
-import { METHODS, wildcardMatches, type Manifest } from '@kalends/protocol';
+import { METHODS, wildcardMatches, type Manifest } from '@synqroy/protocol';
 import { parse, type Node } from 'acorn';
 import { full } from 'acorn-walk';
 import { analyze } from 'eslint-scope';
@@ -51,9 +51,9 @@ function chain(node: Loose | undefined): string[] {
 
 /** Code that is not the author's to fix: the SDK itself. */
 const isSdk = (file: string): boolean =>
-  /(^|\/)(@kalends\/sdk|node_modules\/kalends\/dist\/sdk|packages\/(sdk|protocol|core|kalends\/dist\/sdk))\//.test(
+  /(^|\/)(@synqroy\/sdk|node_modules\/synqroy\/dist\/sdk|packages\/(sdk|protocol|core|synqroy\/dist\/sdk))\//.test(
     file,
-  ) || file === 'kalends-entry.js';
+  ) || file === 'synqroy-entry.js';
 const isDependency = (file: string): boolean => file.includes('node_modules/');
 
 export interface BundleFacts {
@@ -77,7 +77,7 @@ export function checkBundle(code: string, map: string, manifest: Manifest): Bund
       column: node.loc?.start.column ?? 0,
     });
     return {
-      file: (at.source ?? 'kalends-entry.js').replace(/^(\.\.\/)+/, ''),
+      file: (at.source ?? 'synqroy-entry.js').replace(/^(\.\.\/)+/, ''),
       line: at.line ?? 1,
     };
   };

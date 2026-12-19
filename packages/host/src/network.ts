@@ -5,8 +5,8 @@
  * network and the production transport pins the address it was given.
  */
 import { isIPv4, isIPv6 } from 'node:net';
-import { wildcardMatches } from '@kalends/protocol';
-import { err, ok } from '@kalends/core';
+import { wildcardMatches } from '@synqroy/protocol';
+import { err, ok } from '@synqroy/core';
 import { extError, type ExtError, type ExtResult } from './errors.js';
 
 // ---- address classification -------------------------------------------------------------------
@@ -265,7 +265,7 @@ export class NetworkBroker {
           return checked;
         }
         const headers: Record<string, string> = {
-          'User-Agent': `Kalends-Extension/${this.deps.appVersion} (${ctx.extensionId})`,
+          'User-Agent': `Synqroy-Extension/${this.deps.appVersion} (${ctx.extensionId})`,
         };
         for (const [k, v] of userHeaders) headers[k] = v;
         if (token !== undefined) headers.Authorization = `Bearer ${token}`;

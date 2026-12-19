@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, utimesSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createSequentialIdGenerator, type Instant } from '@kalends/core';
+import { createSequentialIdGenerator, type Instant } from '@synqroy/core';
 import { DataService } from './service.js';
 
 let dir: string;
@@ -11,7 +11,7 @@ let clock = Date.parse('2026-12-09T09:00:00Z');
 const tick = () => new Date((clock += 1000)).toISOString().replace('.000Z', 'Z') as Instant;
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'kalends-svc2-'));
+  dir = mkdtempSync(join(tmpdir(), 'synqroy-svc2-'));
   svc = new DataService({
     dir,
     appVersion: '1.2.3',

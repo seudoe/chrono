@@ -1,9 +1,9 @@
 body {
   margin: 0;
   padding: 16px;
-  font: var(--kalends-font, 13px system-ui);
-  color: var(--kalends-text, CanvasText);
-  background: var(--kalends-surface, Canvas);
+  font: var(--synqroy-font, 13px system-ui);
+  color: var(--synqroy-text, CanvasText);
+  background: var(--synqroy-surface, Canvas);
 }
 .bar {
   display: flex;
@@ -22,7 +22,7 @@ li {
   gap: 12px;
   align-items: center;
   padding: 8px 0;
-  border-top: 1px solid var(--kalends-divider, rgb(128 128 128 / 30%));
+  border-top: 1px solid var(--synqroy-divider, rgb(128 128 128 / 30%));
 }
 .what {
   flex: 1;
@@ -35,8 +35,8 @@ li {
 button {
   font: inherit;
   color: inherit;
-  background: var(--kalends-control-bg, ButtonFace);
-  border: 1px solid var(--kalends-control-border, ButtonBorder);
+  background: var(--synqroy-control-bg, ButtonFace);
+  border: 1px solid var(--synqroy-control-border, ButtonBorder);
   border-radius: 4px;
   padding: 4px 10px;
   cursor: pointer;

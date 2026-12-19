@@ -18,7 +18,7 @@ import {
   type SemanticType,
   type Status,
   type Availability,
-} from '@kalends/core';
+} from '@synqroy/core';
 import {
   AlertsEditor,
   AvailabilityPicker,
@@ -35,7 +35,7 @@ import {
   TextField,
   temporalIssues,
   type Anchor,
-} from '@kalends/ui-kit';
+} from '@synqroy/ui-kit';
 import { createDirectory } from './actions.js';
 import { t } from './i18n.js';
 import type { Viewer } from './viewer.js';

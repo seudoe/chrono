@@ -12,7 +12,7 @@ type Page = ReturnType<typeof html>;
 const page = (title: string, content: unknown): Page =>
   html`<!doctype html>
     <html lang="en" data-side="admin">
-      ${head(`${title} · Kalends`)}
+      ${head(`${title} · Synqroy`)}
       <body>
         <div class="auth">
           <aside class="auth-side">

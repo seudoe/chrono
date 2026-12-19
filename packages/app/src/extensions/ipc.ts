@@ -1,7 +1,7 @@
 /** The renderer-facing `extensions.*` channels, answered by main. Params are already validated. */
-import type { Capability } from '@kalends/core';
-import type { DevRequest } from '@kalends/app/ipc/contract';
-import type { IpcResult } from '@kalends/app/ipc/define';
+import type { Capability } from '@synqroy/core';
+import type { DevRequest } from '@synqroy/app/ipc/contract';
+import type { IpcResult } from '@synqroy/app/ipc/define';
 import type { Approval } from './installer.js';
 import type { ExtensionRuntime } from './runtime.js';
 import type { ExtensionStore } from './store.js';

@@ -1,5 +1,5 @@
 import { useDayClicks, type DayClicks } from './useDayClicks.js';
-import { dateInZone, instantFromEpochMs, type PlainDate } from '@kalends/core';
+import { dateInZone, instantFromEpochMs, type PlainDate } from '@synqroy/core';
 import {
   type CSSProperties,
   type KeyboardEvent,
@@ -198,7 +198,7 @@ export function MonthGrid({
       <div role="row" className={styles.headRow}>
         {weekNumbers && (
           <div role="columnheader" className={styles.weekHead}>
-            <span className="kalends-visually-hidden">{t('calendar.week')}</span>
+            <span className="synqroy-visually-hidden">{t('calendar.week')}</span>
           </div>
         )}
         {Array.from({ length: 7 }, (_, i) => {
@@ -206,7 +206,7 @@ export function MonthGrid({
           return (
             <div key={d} role="columnheader" className={styles.weekday}>
               <span aria-hidden>{short.format(plainDateToUtc(d))}</span>
-              <span className="kalends-visually-hidden">{long.format(plainDateToUtc(d))}</span>
+              <span className="synqroy-visually-hidden">{long.format(plainDateToUtc(d))}</span>
             </div>
           );
         })}
@@ -217,7 +217,7 @@ export function MonthGrid({
             {weekNumbers && (
               <div role="rowheader" className={styles.weekNumber}>
                 <span aria-hidden>{isoWeekNumber(start)}</span>
-                <span className="kalends-visually-hidden">
+                <span className="synqroy-visually-hidden">
                   {t('calendar.weekNumber', { week: isoWeekNumber(start) })}
                 </span>
               </div>
@@ -294,7 +294,7 @@ const DayCell = memo(function DayCell({
   const number = (
     <>
       <span aria-hidden>{numberLabel}</span>
-      <span className="kalends-visually-hidden">{fullLabel}</span>
+      <span className="synqroy-visually-hidden">{fullLabel}</span>
     </>
   );
   return (

@@ -1,4 +1,4 @@
-import type { PlainDate } from '@kalends/core';
+import type { PlainDate } from '@synqroy/core';
 import type { ReactNode } from 'react';
 import { Button, IconButton } from '../forms/Button.js';
 import { SegmentedControl } from '../forms/Choices.js';

@@ -10,7 +10,7 @@ import {
   type MessagePortMain,
   type Session,
 } from 'electron';
-import { EXT_SCHEME, HOST_PREFIX } from '@kalends/host/config';
+import { EXT_SCHEME, HOST_PREFIX } from '@synqroy/host/config';
 import { respond, resolveRequest, type PackageResolver } from './serve.js';
 
 export interface HostWindowOptions {
@@ -56,7 +56,7 @@ export function lockSession(
   ses.setSpellCheckerEnabled(false);
   const own = `${EXT_SCHEME}://${id}/`;
   ses.webRequest.onBeforeRequest((details, callback) => {
-    if (process.env.KALENDS_EXT_DEBUG === '1') {
+    if (process.env.SYNQROY_EXT_DEBUG === '1') {
       process.stderr.write(`[ext-wr] ${details.url} ${String(!details.url.startsWith(own))}\n`);
     }
     callback({ cancel: !details.url.startsWith(own) });
@@ -68,7 +68,7 @@ export function lockSession(
   if (ses.protocol.isProtocolHandled(EXT_SCHEME)) ses.protocol.unhandle(EXT_SCHEME);
   ses.protocol.handle(EXT_SCHEME, (request) => {
     const r = resolveRequest(request.url, lookup, hostDir, id);
-    if (process.env.KALENDS_EXT_DEBUG === '1') {
+    if (process.env.SYNQROY_EXT_DEBUG === '1') {
       process.stderr.write(`[ext-req] ${request.url} -> ${r.kind}\n`);
     }
     return respond(r);
@@ -113,7 +113,7 @@ export function createHostWindow(opts: HostWindowOptions): HostWindow {
     event.preventDefault();
   });
   wc.setWebRTCIPHandlingPolicy('disable_non_proxied_udp');
-  if (process.env.KALENDS_EXT_DEBUG === '1') {
+  if (process.env.SYNQROY_EXT_DEBUG === '1') {
     const log = (text: string): void => {
       process.stderr.write(`${text}
 `);
@@ -152,7 +152,7 @@ export function createHostWindow(opts: HostWindowOptions): HostWindow {
   port.start();
   wc.once('did-finish-load', () => {
     wc.postMessage(
-      'kalends-ext:port',
+      'synqroy-ext:port',
       { id: opts.id, main: opts.main, pingEveryMs: opts.pingEveryMs ?? 5000 },
       [port2],
     );

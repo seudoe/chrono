@@ -1,4 +1,4 @@
-import { err } from '@kalends/core';
+import { err } from '@synqroy/core';
 import { contract } from '../ipc/contract.js';
 import { findMethod, type IpcResult } from '../ipc/define.js';
 import type { Handler } from './handlers.js';

@@ -1,4 +1,4 @@
-import { addDays, dayOfWeek, daysBetween, type PlainDate } from '@kalends/core';
+import { addDays, dayOfWeek, daysBetween, type PlainDate } from '@synqroy/core';
 import { describe, expect, it } from 'vitest';
 import {
   dayNumber,

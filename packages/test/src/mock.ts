@@ -12,14 +12,14 @@ import {
   type Item,
   type Level,
   type UserId,
-} from '@kalends/core';
-import { AuthBroker } from '@kalends/host/auth';
-import { DEFAULT_LIMITS } from '@kalends/host/config';
-import { ContributionRegistry } from '@kalends/host/contributions';
-import { openDb } from '@kalends/host/db';
-import { extError } from '@kalends/host/errors';
-import { ExtData, isDataMethod } from '@kalends/host/extData';
-import * as prefs from '@kalends/host/extPrefs';
+} from '@synqroy/core';
+import { AuthBroker } from '@synqroy/host/auth';
+import { DEFAULT_LIMITS } from '@synqroy/host/config';
+import { ContributionRegistry } from '@synqroy/host/contributions';
+import { openDb } from '@synqroy/host/db';
+import { extError } from '@synqroy/host/errors';
+import { ExtData, isDataMethod } from '@synqroy/host/extData';
+import * as prefs from '@synqroy/host/extPrefs';
 import {
   directoryPaths,
   grantDirectory,
@@ -27,25 +27,25 @@ import {
   type Fixture,
   type Seeder,
   trashItem,
-} from '@kalends/host/fixtures';
-import { AUTH_KEY_PREFIX, mainHandlers } from '@kalends/host/mainHandlers';
-import { migrate } from '@kalends/host/migrations';
-import { loadMocks, mockResolver, mockTransport, type NetworkMock } from '@kalends/host/mocks';
-import { NetworkBroker } from '@kalends/host/network';
-import type { ChangeBatch } from '@kalends/host/pipeline';
-import { listDirectories } from '@kalends/host/queries';
-import { RpcRouter, type ExtState } from '@kalends/host/router';
-import { ExtScheduler, parseDuration, type JobSpec, type JobState } from '@kalends/host/scheduler';
-import { parseItem } from '@kalends/host/store';
+} from '@synqroy/host/fixtures';
+import { AUTH_KEY_PREFIX, mainHandlers } from '@synqroy/host/mainHandlers';
+import { migrate } from '@synqroy/host/migrations';
+import { loadMocks, mockResolver, mockTransport, type NetworkMock } from '@synqroy/host/mocks';
+import { NetworkBroker } from '@synqroy/host/network';
+import type { ChangeBatch } from '@synqroy/host/pipeline';
+import { listDirectories } from '@synqroy/host/queries';
+import { RpcRouter, type ExtState } from '@synqroy/host/router';
+import { ExtScheduler, parseDuration, type JobSpec, type JobState } from '@synqroy/host/scheduler';
+import { parseItem } from '@synqroy/host/store';
 import {
   API_VERSION,
   errorResponse,
   validateManifest,
   type Manifest,
   type RpcErrorCode,
-} from '@kalends/protocol';
-import type { KalendsApi, ExtensionContext } from '@kalends/sdk';
-import { createApi, createEvents, createRpc, type Handlers } from '@kalends/sdk/testing';
+} from '@synqroy/protocol';
+import type { SynqroyApi, ExtensionContext } from '@synqroy/sdk';
+import { createApi, createEvents, createRpc, type Handlers } from '@synqroy/sdk/testing';
 
 export interface MockOptions {
   /** The manifest, or the path to it. Default: `manifest.json` in the working folder. */
@@ -451,7 +451,7 @@ export function createMockContext(options: MockOptions = {}): Mock {
     );
   });
 
-  const api: KalendsApi = createApi(rpc.call, events, handlers);
+  const api: SynqroyApi = createApi(rpc.call, events, handlers);
   const ctx: ExtensionContext = {
     extension: {
       id,

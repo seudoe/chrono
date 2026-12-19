@@ -4,7 +4,7 @@ import {
   type Instant,
   type ItemTemporal,
   type PlainDate,
-} from '@kalends/core';
+} from '@synqroy/core';
 import { describe, expect, it } from 'vitest';
 import {
   convertShape,

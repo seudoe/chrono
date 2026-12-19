@@ -20,7 +20,7 @@ import {
   type Operation,
   type Principal,
   type UserId,
-} from '@kalends/core';
+} from '@synqroy/core';
 import { z } from 'zod';
 import { applyOperations, type PipelineDeps } from './pipeline.js';
 import { listDirectories } from './queries.js';

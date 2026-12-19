@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ok } from '@kalends/core';
+import { ok } from '@synqroy/core';
 import { mainHandlers, type MainHandlerDeps } from './mainHandlers.js';
 import type { HandlerCtx } from './router.js';
 

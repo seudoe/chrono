@@ -1,6 +1,6 @@
 import { create } from 'zustand';
-import type { CalendarView } from '@kalends/ui-kit';
-import type { PlainDate } from '@kalends/core';
+import type { CalendarView } from '@synqroy/ui-kit';
+import type { PlainDate } from '@synqroy/core';
 import type { Layout, Place } from '../layout/model.js';
 import type { Loaded, Tab } from '../layout/tabs.js';
 import { reveal, settle, type Open } from '../layout/workbench.js';

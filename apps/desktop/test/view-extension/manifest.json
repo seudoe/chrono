@@ -4,7 +4,7 @@
   "displayName": "View probe",
   "version": "1.0.0",
   "description": "Shows a view that tries to get out of its frame.",
-  "engines": { "kalends": "^1.0.0", "api": "^1.0.0" },
+  "engines": { "synqroy": "^1.0.0", "api": "^1.0.0" },
   "main": "dist/extension.js",
   "ui": ["ui/index.html", "ui/view.js", "ui/other.html"],
   "platforms": ["desktop"],

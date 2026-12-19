@@ -18,11 +18,11 @@ import {
   type UserId,
   type DeviceId,
   type Level,
-} from '@kalends/core';
-import { loadAclContext } from '@kalends/host/authorize';
-import type { Db } from '@kalends/host/db';
-import { applyOperations, type PipelineDeps } from '@kalends/host/pipeline';
-import { listDirectories } from '@kalends/host/queries';
+} from '@synqroy/core';
+import { loadAclContext } from '@synqroy/host/authorize';
+import type { Db } from '@synqroy/host/db';
+import { applyOperations, type PipelineDeps } from '@synqroy/host/pipeline';
+import { listDirectories } from '@synqroy/host/queries';
 
 export interface WriteDeps extends PipelineDeps {
   readonly userId: UserId;
@@ -77,7 +77,7 @@ const grant = (
   resource,
   level,
   effect,
-  grantedBy: { type: 'service', id: 'kalends' },
+  grantedBy: { type: 'service', id: 'synqroy' },
   grantedAt: at,
 });
 

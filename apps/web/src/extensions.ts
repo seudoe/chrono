@@ -5,13 +5,13 @@
  * open.
  */
 import './platform/pageGlobals.js';
-import type { ApiClient } from '@kalends/api-client';
-import { ApiError } from '@kalends/api-client';
-import { handleExtensionsIpc } from '@kalends/app/extensions/ipc';
-import { ExtensionRuntime, type Platform, type RuntimeDeps } from '@kalends/app/extensions/runtime';
-import type { PendingInstallDto } from '@kalends/app/ipc/contract';
-import { err, ok, type Result } from '@kalends/core';
-import type { Transport } from '@kalends/host/network';
+import type { ApiClient } from '@synqroy/api-client';
+import { ApiError } from '@synqroy/api-client';
+import { handleExtensionsIpc } from '@synqroy/app/extensions/ipc';
+import { ExtensionRuntime, type Platform, type RuntimeDeps } from '@synqroy/app/extensions/runtime';
+import type { PendingInstallDto } from '@synqroy/app/ipc/contract';
+import { err, ok, type Result } from '@synqroy/core';
+import type { Transport } from '@synqroy/host/network';
 import type { Handle } from './bridge.js';
 import { Buffer } from './platform/buffer.js';
 import { viewDocument } from './viewDocument.js';

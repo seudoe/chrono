@@ -1,6 +1,6 @@
 /** Hardening helpers (prompt 04 §11). Pure where possible so `@security` tests can assert them. */
 
-export const APP_SCHEME = 'kalends-app';
+export const APP_SCHEME = 'synqroy-app';
 export const APP_ORIGIN = `${APP_SCHEME}://app`;
 export const APP_URL = `${APP_ORIGIN}/index.html`;
 
@@ -15,7 +15,7 @@ export const CSP = [
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
   "connect-src 'self'",
-  'frame-src kalends-ext:',
+  'frame-src synqroy-ext:',
   "object-src 'none'",
   "base-uri 'none'",
   "form-action 'none'",

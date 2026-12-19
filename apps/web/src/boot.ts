@@ -1,10 +1,10 @@
 /** Puts the web app together: database, account, assistant, reminders, then the screens. */
-import { AccountController } from '@kalends/app/control/account';
-import { handleAccountIpc } from '@kalends/app/control/accountIpc';
-import { startAlerts, type AlertsController } from '@kalends/app/control/alerts';
-import { AssistantController } from '@kalends/app/control/assistant';
-import { handleAssistantIpc } from '@kalends/app/control/assistantIpc';
-import viewBootstrap from '@kalends/app/view-bootstrap?raw';
+import { AccountController } from '@synqroy/app/control/account';
+import { handleAccountIpc } from '@synqroy/app/control/accountIpc';
+import { startAlerts, type AlertsController } from '@synqroy/app/control/alerts';
+import { AssistantController } from '@synqroy/app/control/assistant';
+import { handleAssistantIpc } from '@synqroy/app/control/assistantIpc';
+import viewBootstrap from '@synqroy/app/view-bootstrap?raw';
 import { createBridge, type WebBridge } from './bridge.js';
 import { dataClient, type WorkerLike } from './dataClient.js';
 import {
@@ -22,7 +22,7 @@ import { openLink, pickPackageFile, saveFile, shell } from './shell.js';
 import { redirectSignIn, returnPath, returned } from './signIn.js';
 import { sessionStore, textStore } from './stores.js';
 
-const WELCOMED = 'kalends.welcomed';
+const WELCOMED = 'synqroy.welcomed';
 
 function browserName(agent: string): string {
   if (agent.includes('Edg/')) return 'Edge';
@@ -35,14 +35,14 @@ function browserName(agent: string): string {
 async function ownTheDatabase(root: HTMLElement): Promise<void> {
   const hold = (options: LockOptions): Promise<boolean> =>
     new Promise((resolve) => {
-      void navigator.locks.request('kalends', options, (lock) => {
+      void navigator.locks.request('synqroy', options, (lock) => {
         resolve(lock !== null);
         // Held until the tab closes.
         return lock === null ? undefined : new Promise<never>(() => undefined);
       });
     });
   if (await hold({ ifAvailable: true })) return;
-  screen(root, 'Kalends is open in another tab', 'Close that tab and this one will carry on.');
+  screen(root, 'Synqroy is open in another tab', 'Close that tab and this one will carry on.');
   await hold({});
 }
 
@@ -71,22 +71,22 @@ function welcome(
     };
     screen(
       root,
-      'Welcome to Kalends',
+      'Welcome to Synqroy',
       problem ?? 'Sign in to see the same calendar here and in the desktop app.',
       [signIn, skip],
     );
   });
 }
 
-const RETURN_TO = 'kalends.returnTo';
-const AUTO_TRIED = 'kalends.autoSignIn';
+const RETURN_TO = 'synqroy.returnTo';
+const AUTO_TRIED = 'synqroy.autoSignIn';
 /** The web app's own address for a signed-in person: `/user/<name>/calendar`. */
 const CALENDAR_PAGE = /^\/user\/[^/]+\/calendar$/;
 
 export async function boot(root: HTMLElement, worker: WorkerLike): Promise<void> {
   const zone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone;
   await ownTheDatabase(root);
-  screen(root, 'Kalends', 'Opening your calendar…');
+  screen(root, 'Synqroy', 'Opening your calendar…');
 
   // Filled in below; the data worker and controllers can call before everything exists.
   const late: {
@@ -125,7 +125,7 @@ export async function boot(root: HTMLElement, worker: WorkerLike): Promise<void>
     data: aiData,
     api: () => controller.api(),
     account: () => controller.userId(),
-    store: textStore(localStorage, 'kalends.assistant'),
+    store: textStore(localStorage, 'synqroy.assistant'),
     zone,
     emit: (event) => {
       late.web?.emit({ type: 'assistant', payload: event });
@@ -200,7 +200,7 @@ export async function boot(root: HTMLElement, worker: WorkerLike): Promise<void>
     },
   });
   late.web = bridge;
-  Object.assign(window, { kalends: bridge.bridge });
+  Object.assign(window, { synqroy: bridge.bridge });
 
   await controller.start();
   const answer = returned(sessionStorage, new URL(location.href));
@@ -239,13 +239,13 @@ export async function boot(root: HTMLElement, worker: WorkerLike): Promise<void>
   // The screens ask what is installed as soon as they open. Failing here must not stop them.
   await extensions.manager.refresh().catch(() => undefined);
 
-  const { start } = await import('@kalends/app/ui');
+  const { start } = await import('@synqroy/app/ui');
   root.replaceChildren();
   start(root);
   // Joining an account with data already here needs an answer, which the account page asks for.
   if (controller.state().phase === 'choose') {
     setTimeout(() => {
-      bridge.emit({ type: 'navigate', payload: 'kalends://settings/account' });
+      bridge.emit({ type: 'navigate', payload: 'synqroy://settings/account' });
     }, 500);
   }
 

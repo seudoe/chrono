@@ -15,13 +15,13 @@ export function screen(
   actions: readonly Action[] = [],
 ): void {
   // The website's light or dark choice carries over; without one, the system decides.
-  const theme = localStorage.getItem('kalends.theme');
+  const theme = localStorage.getItem('synqroy.theme');
   if (theme !== null) document.documentElement.setAttribute('data-theme', theme);
 
   const main = document.createElement('main');
   main.className = 'start';
   const brand = Object.assign(document.createElement('a'), { className: 'brand', href: '/' });
-  brand.append(Object.assign(document.createElement('img'), { src: mark, alt: '' }), 'Kalends');
+  brand.append(Object.assign(document.createElement('img'), { src: mark, alt: '' }), 'Synqroy');
   const card = document.createElement('div');
   card.append(
     brand,

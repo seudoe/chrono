@@ -1,18 +1,18 @@
 {
-  "name": "@kalends/protocol",
+  "name": "@synqroy/protocol",
   "version": "0.0.0",
   "description": "RPC message schemas shared by the SDK and the extension host.",
   "type": "module",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/kalends-calendar/kalends.git",
+    "url": "https://github.com/synqroy-calendar/synqroy.git",
     "directory": "packages/protocol"
   },
   "sideEffects": false,
   "exports": {
     ".": {
-      "@kalends/source": "./src/index.ts",
+      "@synqroy/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
@@ -44,8 +44,8 @@
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@kalends/config": "workspace:*",
-    "@kalends/core": "workspace:*",
+    "@synqroy/config": "workspace:*",
+    "@synqroy/core": "workspace:*",
     "@vitest/coverage-v8": "catalog:",
     "eslint": "catalog:",
     "tsup": "catalog:",

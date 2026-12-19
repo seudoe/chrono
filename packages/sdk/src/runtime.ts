@@ -3,7 +3,7 @@
  *
  * ```ts
  * import * as extension from './extension.js';
- * import { runExtension } from '@kalends/sdk/runtime';
+ * import { runExtension } from '@synqroy/sdk/runtime';
  * runExtension(extension);
  * ```
  */

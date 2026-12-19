@@ -1,5 +1,5 @@
 /** Upcoming Codeforces contests as provided events: the same list for everyone, fetched again. */
-import { isKalendsError, time, type ExtensionContext, type ProvidedEvent } from 'kalends/sdk';
+import { isSynqroyError, time, type ExtensionContext, type ProvidedEvent } from 'synqroy/sdk';
 
 const LIST = 'https://codeforces.com/api/contest.list?gym=false';
 const COLLECTION = 'contests';
@@ -55,7 +55,7 @@ async function retireOldEvents(ctx: ExtensionContext): Promise<void> {
       await ctx.api.items.delete([id]);
     } catch (error) {
       // The person may have deleted it already.
-      if (!isKalendsError(error) || error.code !== 'NOT_FOUND') throw error;
+      if (!isSynqroyError(error) || error.code !== 'NOT_FOUND') throw error;
     }
   }
   await ctx.api.storage.local.delete(OLD_STATE);
@@ -78,7 +78,7 @@ async function say(ctx: ExtensionContext, text: string): Promise<void> {
   try {
     await ctx.api.window.showMessage(text);
   } catch (error) {
-    if (!isKalendsError(error) || error.code !== 'RATE_LIMITED') throw error;
+    if (!isSynqroyError(error) || error.code !== 'RATE_LIMITED') throw error;
   }
 }
 

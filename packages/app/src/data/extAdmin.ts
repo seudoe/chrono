@@ -3,13 +3,13 @@
  * Arguments are validated here again: the main process is trusted, but a typo must not corrupt
  * the installation table.
  */
-import { err, ok, domainError, type Capability, type Result } from '@kalends/core';
+import { err, ok, domainError, type Capability, type Result } from '@synqroy/core';
 import { z } from 'zod';
 import type { IpcError } from '../ipc/define.js';
-import type { ExtError } from '@kalends/host/errors';
-import type { InstallStatus } from '@kalends/host/authorize';
-import * as prefs from '@kalends/host/extPrefs';
-import { seedFixture } from '@kalends/host/fixtures';
+import type { ExtError } from '@synqroy/host/errors';
+import type { InstallStatus } from '@synqroy/host/authorize';
+import * as prefs from '@synqroy/host/extPrefs';
+import { seedFixture } from '@synqroy/host/fixtures';
 import type { DataService } from './service.js';
 
 export const toIpc = (r: Result<unknown, ExtError>): Result<unknown, IpcError> =>

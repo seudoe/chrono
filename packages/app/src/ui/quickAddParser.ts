@@ -1,5 +1,5 @@
 /** Quick add (prompt 04 §6.4): one line → structured fields, parsed locally. Pure and testable. */
-import * as kalends from 'chrono-node';
+import * as synqroy from 'chrono-node';
 import {
   addDays,
   instantFromEpochMs,
@@ -10,7 +10,7 @@ import {
   type ItemTemporal,
   type PlainDate,
   type SemanticType,
-} from '@kalends/core';
+} from '@synqroy/core';
 
 export interface QuickAddResult {
   readonly title: string;
@@ -122,7 +122,7 @@ export function parseQuickAdd(
   // Dates: parsed against the viewer's "now". chrono-node reads wall-clock components, which are
   // then placed in the viewer's zone (not the machine's) so the result matches what is displayed.
   const ref = new Date(ctx.now);
-  const found = kalends.parse(rest, ref, { forwardDate: true })[0];
+  const found = synqroy.parse(rest, ref, { forwardDate: true })[0];
   let temporal: ItemTemporal | undefined;
   let dateText: string | undefined;
   if (found !== undefined) {

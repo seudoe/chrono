@@ -1,7 +1,7 @@
 import { LockedDialog } from './LockedDialog.js';
 import { CaptureTextDialog } from './CaptureTextDialog.js';
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
-import { CommandPalette, AppShell, StatusBar, ToastRegion, type StatusItem } from '@kalends/ui-kit';
+import { CommandPalette, AppShell, StatusBar, ToastRegion, type StatusItem } from '@synqroy/ui-kit';
 import { t } from './i18n.js';
 import { api } from './api.js';
 import { notify, toasts, undo } from './actions.js';
@@ -183,7 +183,7 @@ export function App(): ReactNode {
   useLayout();
   useAutoCheckNewDirectories();
   useEffect(() => {
-    // `kalends install` opens straight on the installer.
+    // `synqroy install` opens straight on the installer.
     if (!installRequested) return;
     revealView('extensions');
     pickPackage('startup');
@@ -234,7 +234,7 @@ export function App(): ReactNode {
         if (e.type === 'quick-add') useUi.getState().set({ quickAddOpen: true });
         if (e.type === 'new-item') requestNewItem();
         if (e.type === 'notification') useUi.getState().set({ centreOpen: true });
-        if (e.type === 'navigate' && e.payload === 'kalends://settings/account') openSettings();
+        if (e.type === 'navigate' && e.payload === 'synqroy://settings/account') openSettings();
         if (e.type === 'update-ready' && typeof e.payload === 'string')
           notify({ title: e.payload });
         if (e.type === 'open-item' && typeof e.payload === 'string') {

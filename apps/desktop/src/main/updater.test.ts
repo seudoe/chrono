@@ -6,7 +6,7 @@ describe('updater policy', () => {
     expect(updatesAllowed(false, {}, {})).toBe(false);
     expect(updatesAllowed(true, {}, {})).toBe(true);
     expect(updatesAllowed(true, { 'updates.enabled': false }, {})).toBe(false);
-    expect(updatesAllowed(true, {}, { KALENDS_DISABLE_UPDATES: '1' })).toBe(false);
+    expect(updatesAllowed(true, {}, { SYNQROY_DISABLE_UPDATES: '1' })).toBe(false);
   });
   it('defaults to the stable channel', () => {
     expect(updateChannel({})).toBe('stable');

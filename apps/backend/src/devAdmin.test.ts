@@ -4,7 +4,7 @@ import { extensionPackage } from '../test/packages.js';
 
 let s: Awaited<ReturnType<typeof startServer>>;
 beforeAll(async () => {
-  s = await startServer({ KALENDS_ADMIN_EMAILS: 'boss@example.com' });
+  s = await startServer({ SYNQROY_ADMIN_EMAILS: 'boss@example.com' });
 });
 afterAll(async () => {
   await s.stop();

@@ -29,3 +29,6 @@ apps/backend/data/
 
 # Packaged extensions
 *.chx
+
+# Hand-written test fixtures, not build output.
+!apps/desktop/test/**/dist/

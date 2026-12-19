@@ -1,8 +1,8 @@
-import type { Status } from '@kalends/core';
+import type { Status } from '@synqroy/core';
 
 /**
  * Dashboard data shapes (prompt 03 §5.3). They are ui-kit-local (decision N36) because
- * `@kalends/core` has no counters or tracker-progress model yet: the app computes these values
+ * `@synqroy/core` has no counters or tracker-progress model yet: the app computes these values
  * from core state and passes them in.
  */
 

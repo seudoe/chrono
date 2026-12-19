@@ -1,5 +1,5 @@
 {
-  "name": "@kalends/host",
+  "name": "@synqroy/host",
   "version": "0.0.0",
   "description": "The extension host's rules: data access, permissions and request routing.",
   "private": true,
@@ -8,7 +8,7 @@
   "sideEffects": false,
   "exports": {
     "./*": {
-      "@kalends/source": "./src/*.ts",
+      "@synqroy/source": "./src/*.ts",
       "types": "./dist/*.d.ts",
       "import": "./dist/*.js"
     },
@@ -26,13 +26,13 @@
     "clean": "node ../../tools/scripts/rm.mjs dist coverage .turbo"
   },
   "dependencies": {
-    "@kalends/core": "workspace:*",
-    "@kalends/protocol": "workspace:*",
+    "@synqroy/core": "workspace:*",
+    "@synqroy/protocol": "workspace:*",
     "libsql": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@kalends/config": "workspace:*",
+    "@synqroy/config": "workspace:*",
     "@vitest/coverage-v8": "catalog:",
     "eslint": "catalog:",
     "tsup": "catalog:",

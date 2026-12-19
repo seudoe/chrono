@@ -1,13 +1,13 @@
 {
   "manifestVersion": 1,
-  "id": "kalends.github",
+  "id": "synqroy.github",
   "displayName": "GitHub",
   "version": "1.0.0",
   "description": "Your GitHub issues, pull requests and reviews as tasks.",
   "icon": "assets/icon.png",
   "license": "UNLICENSED",
   "engines": {
-    "kalends": ">=0.0.0",
+    "synqroy": ">=0.0.0",
     "api": "^1.0.0"
   },
   "main": "dist/extension.js",
@@ -44,25 +44,25 @@
   "activationEvents": [
     "onInstall",
     "onSettingChanged",
-    "onCommand:kalends.github.sync",
+    "onCommand:synqroy.github.sync",
     "onJob:refresh",
-    "onCommand:kalends.github.signIn",
-    "onCommand:kalends.github.signOut"
+    "onCommand:synqroy.github.signIn",
+    "onCommand:synqroy.github.signOut"
   ],
   "contributes": {
     "commands": [
       {
-        "id": "kalends.github.signIn",
+        "id": "synqroy.github.signIn",
         "category": "GitHub",
         "title": "Sign in"
       },
       {
-        "id": "kalends.github.sync",
+        "id": "synqroy.github.sync",
         "category": "GitHub",
         "title": "Update now"
       },
       {
-        "id": "kalends.github.signOut",
+        "id": "synqroy.github.signOut",
         "category": "GitHub",
         "title": "Sign out"
       }

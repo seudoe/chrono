@@ -12,7 +12,7 @@ if (location.hostname === 'localhost') {
 } else {
   const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
   boot(root, worker as unknown as WorkerLike).catch((e: unknown) => {
-    screen(root, 'Kalends could not start', e instanceof Error ? e.message : String(e), [
+    screen(root, 'Synqroy could not start', e instanceof Error ? e.message : String(e), [
       {
         label: 'Try again',
         primary: true,

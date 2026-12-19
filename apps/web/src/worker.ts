@@ -1,8 +1,8 @@
 /** The data service, in a worker: the same one the desktop app runs in its data process. */
 import './platform/install.js';
-import { buildHandlers, type Handler } from '@kalends/app/data/handlers';
-import { handleCall } from '@kalends/app/data/rpc';
-import { DataService } from '@kalends/app/data/service';
+import { buildHandlers, type Handler } from '@synqroy/app/data/handlers';
+import { handleCall } from '@synqroy/app/data/rpc';
+import { DataService } from '@synqroy/app/data/service';
 import { prepare } from './platform/db.js';
 import type { FromWorker, ToWorker } from './protocol.js';
 
@@ -22,7 +22,7 @@ addEventListener('message', (e: MessageEvent<ToWorker>) => {
     try {
       await prepare();
       const service = new DataService({
-        dir: '/kalends',
+        dir: '/synqroy',
         appVersion: '0.0.0',
         platform: 'web',
         systemZone: message.zone,

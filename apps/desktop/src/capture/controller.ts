@@ -2,10 +2,10 @@
  * Runs captures from "here is a picture or some text" to items in the calendar (prompt 10 §6–§8).
  * Nothing is added without a click, and nothing here writes to a log.
  */
-import { captureMessage } from '@kalends/ai';
-import { CAPTURE_JSON_SCHEMA, Temporal, type IanaZone, type Instant } from '@kalends/core';
-import { ApiError, type ApiClient } from '@kalends/api-client';
-import type { Review } from '@kalends/app/data/captureData';
+import { captureMessage } from '@synqroy/ai';
+import { CAPTURE_JSON_SCHEMA, Temporal, type IanaZone, type Instant } from '@synqroy/core';
+import { ApiError, type ApiClient } from '@synqroy/api-client';
+import type { Review } from '@synqroy/app/data/captureData';
 import type {
   CaptureSettings,
   CaptureState,
@@ -16,8 +16,8 @@ import type {
   CardView,
   FolderOption,
   ReviewEntry,
-} from '@kalends/app/capture';
-import type { IpcResult } from '@kalends/app/ipc/define';
+} from '@synqroy/app/capture';
+import type { IpcResult } from '@synqroy/app/ipc/define';
 import type { CaptureQueue, CaptureRequest } from './queue.js';
 import type { CaptureStore } from './store.js';
 
@@ -258,7 +258,7 @@ export class CaptureController {
     delete section.message;
     this.changed();
     if (api === undefined) {
-      await this.hold(section, 'Sign in to read captures. AI runs on Kalends’s server.', [
+      await this.hold(section, 'Sign in to read captures. AI runs on Synqroy’s server.', [
         'signIn',
       ]);
       this.record(section, 'signed-out');
@@ -372,7 +372,7 @@ export class CaptureController {
         ['retry'],
       );
     } else if (code === 'SESSION_ENDED' || (e instanceof ApiError && e.status === 401)) {
-      await this.hold(section, 'Sign in to read captures. AI runs on Kalends’s server.', [
+      await this.hold(section, 'Sign in to read captures. AI runs on Synqroy’s server.', [
         'signIn',
       ]);
     } else if (code === 'AI_QUOTA_EXCEEDED') {

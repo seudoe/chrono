@@ -10,7 +10,7 @@ import {
   type Item,
   type ItemId,
   type UserId,
-} from '@kalends/core';
+} from '@synqroy/core';
 import { randomBytes } from 'node:crypto';
 
 export const ids = createUuidV7Generator({

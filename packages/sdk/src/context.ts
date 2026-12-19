@@ -1,4 +1,4 @@
-import type { KalendsApi } from './api.js';
+import type { SynqroyApi } from './api.js';
 import type { Disposable } from './emitter.js';
 
 /** What `activate(ctx)` receives. */
@@ -9,7 +9,7 @@ export interface ExtensionContext {
     readonly mode: 'production' | 'development';
     readonly apiVersion: string;
   };
-  readonly api: KalendsApi;
+  readonly api: SynqroyApi;
   /** Everything here is disposed, last first, when the extension is deactivated. */
   readonly subscriptions: Disposable[];
   /** Your extension's own folder, or `null` if the manifest declares none. */

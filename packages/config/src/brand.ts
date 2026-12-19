@@ -7,17 +7,17 @@
  */
 export const BRAND = {
   /** Human-facing product name, e.g. window titles. `{{PRODUCT}}` */
-  product: 'Kalends',
+  product: 'Synqroy',
   /** npm scope without the `@`. `{{SCOPE}}` */
-  scope: 'kalends',
+  scope: 'synqroy',
   /** Command-line binary name. `{{CLI}}` */
-  cli: 'kalends',
+  cli: 'synqroy',
   /** Extension package file extension, including the dot. `{{PKG_EXT}}` */
   packageExtension: '.chx',
   /** Custom URL protocol for extension resources. `{{PROTOCOL}}` */
-  protocol: 'kalends-ext',
+  protocol: 'synqroy-ext',
   /** Reverse-DNS application id (Electron appId, macOS bundle id). `{{APP_ID}}` */
-  appId: 'dev.kalends.app',
+  appId: 'dev.synqroy.app',
 } as const;
 
 export type Brand = typeof BRAND;
@@ -25,7 +25,7 @@ export type Brand = typeof BRAND;
 /**
  * Returns the full npm package name for a workspace package folder.
  *
- * @example packageName('sdk') // '@kalends/sdk'
+ * @example packageName('sdk') // '@synqroy/sdk'
  */
 export function packageName(folder: string): string {
   return `@${BRAND.scope}/${folder}`;

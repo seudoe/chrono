@@ -1,4 +1,4 @@
-import { type IanaZone, UTC } from '@kalends/core';
+import { type IanaZone, UTC } from '@synqroy/core';
 import { createContext, type ReactNode, useContext } from 'react';
 
 /** Viewer settings shared by every calendar component (prompt 03 §5). */

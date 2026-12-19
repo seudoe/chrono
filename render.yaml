@@ -1,41 +1,41 @@
-# The Kalends server (website, web app and API) on Render.
+# The Synqroy server (website, web app and API) on Render.
 # Render dashboard > New > Blueprint > pick this repository. It asks for every `sync: false` value.
 services:
   - type: web
-    name: kalends
+    name: synqroy
     runtime: node
     plan: free
     region: singapore
     buildCommand: >-
       npx -y pnpm@12.26.0 install --frozen-lockfile --prod=false &&
-      npx -y pnpm@12.26.0 exec turbo run build --filter=@kalends/backend --filter=@kalends/web
+      npx -y pnpm@12.26.0 exec turbo run build --filter=@synqroy/backend --filter=@synqroy/web
     startCommand: cd apps/backend && node dist/server.js
     healthCheckPath: /v1/health
     envVars:
       - key: NODE_VERSION
         value: 26.14.0
-      - key: KALENDS_HOST
+      - key: SYNQROY_HOST
         value: 0.0.0.0
-      - key: KALENDS_PORT
+      - key: SYNQROY_PORT
         value: 10000
-      - key: KALENDS_DB
+      - key: SYNQROY_DB
         value: postgres
-      - key: KALENDS_FILES
+      - key: SYNQROY_FILES
         value: supabase
-      - key: KALENDS_STORAGE_BUCKET
-        value: kalends
-      - key: KALENDS_KEEP_ALIVE_MINUTES
+      - key: SYNQROY_STORAGE_BUCKET
+        value: synqroy
+      - key: SYNQROY_KEEP_ALIVE_MINUTES
         value: 10
       # Where the download page looks for the installers. Must be a public repository.
-      - key: KALENDS_RELEASES_REPO
-        value: seudoe/kalends
+      - key: SYNQROY_RELEASES_REPO
+        value: seudoe/synqroy
       # https://<name>.onrender.com, no slash at the end.
-      - key: KALENDS_PUBLIC_URL
+      - key: SYNQROY_PUBLIC_URL
         sync: false
-      - key: KALENDS_SECRET
+      - key: SYNQROY_SECRET
         sync: false
       # Supabase's pooler address: Render cannot reach the direct (IPv6) one.
-      - key: KALENDS_DATABASE_URL
+      - key: SYNQROY_DATABASE_URL
         sync: false
       - key: SUPABASE_URL
         sync: false
@@ -53,17 +53,17 @@ services:
         sync: false
       - key: LINKEDIN_CLIENT_SECRET
         sync: false
-      - key: KALENDS_ADMIN_EMAILS
+      - key: SYNQROY_ADMIN_EMAILS
         sync: false
-      - key: KALENDS_SMTP_HOST
+      - key: SYNQROY_SMTP_HOST
         sync: false
-      - key: KALENDS_SMTP_PORT
+      - key: SYNQROY_SMTP_PORT
         sync: false
-      - key: KALENDS_SMTP_USER
+      - key: SYNQROY_SMTP_USER
         sync: false
-      - key: KALENDS_SMTP_PASSWORD
+      - key: SYNQROY_SMTP_PASSWORD
         sync: false
-      - key: KALENDS_MAIL_FROM
+      - key: SYNQROY_MAIL_FROM
         sync: false
       - key: GROQ_API_KEYS
         sync: false

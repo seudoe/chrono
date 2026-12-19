@@ -1,9 +1,9 @@
-import type { PlainDate } from '@kalends/core';
+import type { PlainDate } from '@synqroy/core';
 
 /*
  * Fast plain-date arithmetic for rendering (prompt 03 §5). Views touch thousands of dates per
  * render; the Temporal polyfill costs microseconds per call, these cost nanoseconds. Zone logic
- * stays in `@kalends/core` (instants → dates happen once, in `toCalendarEntry`). Years 0000–9999.
+ * stays in `@synqroy/core` (instants → dates happen once, in `toCalendarEntry`). Years 0000–9999.
  */
 
 const MS_PER_DAY = 86_400_000;

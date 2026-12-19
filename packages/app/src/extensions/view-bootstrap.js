@@ -32,7 +32,7 @@
   }
   function onHandshake(e) {
     var d = e.data;
-    if (port || e.source !== window.parent || !d || d.type !== 'kalends-view-port' || !e.ports[0])
+    if (port || e.source !== window.parent || !d || d.type !== 'synqroy-view-port' || !e.ports[0])
       return;
     e.stopImmediatePropagation();
     window.removeEventListener('message', onHandshake, true);
@@ -54,7 +54,7 @@
     if (!palette && e.key !== 'F6' && e.key !== 'Escape') return;
     e.preventDefault();
     port.postMessage({
-      type: 'kalends-view-key',
+      type: 'synqroy-view-key',
       key: e.key,
       ctrlKey: e.ctrlKey,
       metaKey: e.metaKey,
@@ -62,7 +62,7 @@
     });
   });
 
-  Object.defineProperty(window, 'kalendsView', {
+  Object.defineProperty(window, 'synqroyView', {
     value: Object.freeze({
       postMessage: function (message) {
         if (port) port.postMessage(message);

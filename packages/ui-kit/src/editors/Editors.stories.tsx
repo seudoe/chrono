@@ -7,7 +7,7 @@ import type {
   ItemTemporal,
   PlainDate,
   Recurrence,
-} from '@kalends/core';
+} from '@synqroy/core';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { type ComponentType, type ReactElement, type ReactNode, useState } from 'react';
 import { expect, fn, userEvent, within } from 'storybook/test';
@@ -50,7 +50,7 @@ const settingsSchema: JsonSchema = {
 
 function SchemaFormDemo(): ReactNode {
   const [value, setValue] = useState<JsonValue>({
-    name: 'Kalends',
+    name: 'Synqroy',
     mode: 'fast',
     retries: 1,
     enabled: true,

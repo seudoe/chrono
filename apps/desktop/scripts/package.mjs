@@ -4,9 +4,9 @@
  *   pnpm package:dir    an unpacked app in release/ (fast; what the e2e check can launch)
  *   pnpm package --copy-as-well   also copies the installers to the server's download page
  *
- * The server the app talks to first is the one address the server itself uses: KALENDS_PUBLIC_URL,
+ * The server the app talks to first is the one address the server itself uses: SYNQROY_PUBLIC_URL,
  * from the environment or from apps/backend/.env.local (or .env). Set it there once and the server,
- * its sign-in links and this installer all agree. KALENDS_SERVER or --server=<address> override
+ * its sign-in links and this installer all agree. SYNQROY_SERVER or --server=<address> override
  * it for one build. With none of them the app uses the server on its own computer.
  *
  * electron-builder cannot read pnpm's `catalog:` specs, and the workspace layout is not what it
@@ -33,14 +33,14 @@ const dirOnly = process.argv.includes('--dir');
 const copyAsWell = process.argv.includes('--copy-as-well');
 const startedAt = Date.now();
 const serverArg = process.argv.find((a) => a.startsWith('--server='))?.slice('--server='.length);
-/** KALENDS_PUBLIC_URL as the server would read it: the environment first, then its env files. */
+/** SYNQROY_PUBLIC_URL as the server would read it: the environment first, then its env files. */
 function publicUrlFromServerSettings() {
-  if (process.env.KALENDS_PUBLIC_URL) return process.env.KALENDS_PUBLIC_URL;
+  if (process.env.SYNQROY_PUBLIC_URL) return process.env.SYNQROY_PUBLIC_URL;
   for (const name of ['.env.local', '.env']) {
     try {
       const value = parseEnv(
         readFileSync(join(here, '..', 'backend', name), 'utf8'),
-      ).KALENDS_PUBLIC_URL;
+      ).SYNQROY_PUBLIC_URL;
       if (value) return value;
     } catch {
       /* no such file */
@@ -48,7 +48,7 @@ function publicUrlFromServerSettings() {
   }
   return undefined;
 }
-const server = serverArg ?? process.env.KALENDS_SERVER ?? publicUrlFromServerSettings();
+const server = serverArg ?? process.env.SYNQROY_SERVER ?? publicUrlFromServerSettings();
 if (server !== undefined) process.stdout.write(`The app will talk to ${server} first.\n`);
 if (server !== undefined && !/^https?:\/\//.test(server)) {
   throw new Error(`The server address must start with http:// or https://, not "${server}".`);
@@ -79,13 +79,13 @@ writeFileSync(
   join(stage, 'package.json'),
   JSON.stringify(
     {
-      name: 'kalends',
-      productName: 'Kalends',
+      name: 'synqroy',
+      productName: 'Synqroy',
       version: pkg.version === '0.0.0' ? '0.1.0' : pkg.version,
       description: pkg.description,
-      author: 'Kalends contributors',
+      author: 'Synqroy contributors',
       main: 'dist/main/index.cjs',
-      ...(server === undefined ? {} : { kalends: { server: new URL(server).origin } }),
+      ...(server === undefined ? {} : { synqroy: { server: new URL(server).origin } }),
       dependencies: { libsql: pin('libsql'), 'electron-updater': pin('electron-updater') },
       devDependencies: { '@electron/fuses': pin('@electron/fuses') },
     },

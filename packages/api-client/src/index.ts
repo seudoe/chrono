@@ -1,9 +1,9 @@
 /**
- * @kalends/api-client: the typed calls to the Kalends server. The only way an app reaches it.
+ * @synqroy/api-client: the typed calls to the Synqroy server. The only way an app reaches it.
  */
 
 /** Package identifier, used by smoke tests and diagnostics. */
-export const PACKAGE_NAME = '@kalends/api-client';
+export const PACKAGE_NAME = '@synqroy/api-client';
 
 export {
   ApiError,

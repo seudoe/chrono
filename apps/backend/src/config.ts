@@ -28,25 +28,25 @@ function parseKeyList(...values: (string | undefined)[]): readonly string[] {
 }
 
 const EnvSchema = z.object({
-  KALENDS_HOST: z.string().default('127.0.0.1'),
-  KALENDS_PORT: count(8787),
-  KALENDS_DATA_DIR: z.string().default('data'),
-  KALENDS_PUBLIC_URL: optional,
+  SYNQROY_HOST: z.string().default('127.0.0.1'),
+  SYNQROY_PORT: count(8787),
+  SYNQROY_DATA_DIR: z.string().default('data'),
+  SYNQROY_PUBLIC_URL: optional,
   /** A public GitHub repository, `owner/name`, whose newest release holds the installers. */
-  KALENDS_RELEASES_REPO: optional,
-  KALENDS_SECRET: optional,
+  SYNQROY_RELEASES_REPO: optional,
+  SYNQROY_SECRET: optional,
   /** Where the database lives: a SQLite file here, or Postgres (Supabase, Neon …). */
-  KALENDS_DB: z.enum(['sqlite', 'postgres']).default('sqlite'),
-  KALENDS_DATABASE_URL: optional,
+  SYNQROY_DB: z.enum(['sqlite', 'postgres']).default('sqlite'),
+  SYNQROY_DATABASE_URL: optional,
   /** Where packages and the signing key live: this disk, or Supabase Storage. */
-  KALENDS_FILES: z.enum(['disk', 'supabase']).default('disk'),
+  SYNQROY_FILES: z.enum(['disk', 'supabase']).default('disk'),
   SUPABASE_URL: optional,
   SUPABASE_SERVICE_ROLE_KEY: optional,
-  KALENDS_STORAGE_BUCKET: z.string().default('kalends'),
+  SYNQROY_STORAGE_BUCKET: z.string().default('synqroy'),
   /** How often SQLite files are copied to file storage; unset means 10 when that makes sense. */
-  KALENDS_BACKUP_MINUTES: optional,
+  SYNQROY_BACKUP_MINUTES: optional,
   /** How often a public server calls itself; 0 turns that off. */
-  KALENDS_KEEP_ALIVE_MINUTES: count(10),
+  SYNQROY_KEEP_ALIVE_MINUTES: count(10),
   GOOGLE_CLIENT_ID: optional,
   GOOGLE_CLIENT_SECRET: optional,
   GITHUB_CLIENT_ID: optional,
@@ -54,12 +54,12 @@ const EnvSchema = z.object({
   LINKEDIN_CLIENT_ID: optional,
   LINKEDIN_CLIENT_SECRET: optional,
   /** Addresses that may sign in to /admin, comma separated. */
-  KALENDS_ADMIN_EMAILS: optional,
-  KALENDS_SMTP_HOST: optional,
-  KALENDS_SMTP_PORT: count(465),
-  KALENDS_SMTP_USER: optional,
-  KALENDS_SMTP_PASSWORD: optional,
-  KALENDS_MAIL_FROM: optional,
+  SYNQROY_ADMIN_EMAILS: optional,
+  SYNQROY_SMTP_HOST: optional,
+  SYNQROY_SMTP_PORT: count(465),
+  SYNQROY_SMTP_USER: optional,
+  SYNQROY_SMTP_PASSWORD: optional,
+  SYNQROY_MAIL_FROM: optional,
   GROQ_API_KEY: optional,
   GROQ_API_KEYS: optional,
   GROQ_MODEL: z.string().default('openai/gpt-oss-120b'),
@@ -74,7 +74,7 @@ const EnvSchema = z.object({
   AI_DAILY_ALL_USERS: count(2000),
 });
 
-export type Config = Omit<z.infer<typeof EnvSchema>, 'KALENDS_DATA_DIR'> & {
+export type Config = Omit<z.infer<typeof EnvSchema>, 'SYNQROY_DATA_DIR'> & {
   readonly dataDir: string;
   readonly publicUrl: string;
   readonly secret: string;
@@ -82,7 +82,7 @@ export type Config = Omit<z.infer<typeof EnvSchema>, 'KALENDS_DATA_DIR'> & {
   readonly groqApiKeys: readonly string[];
   /** Minutes between database backups; 0 when none are made. */
   readonly backupMinutes: number;
-  /** The addresses of KALENDS_ADMIN_EMAILS, small letters. */
+  /** The addresses of SYNQROY_ADMIN_EMAILS, small letters. */
   readonly adminEmails: readonly string[];
   /** Neither listening to nor published for other computers. */
   readonly localOnly: boolean;
@@ -108,38 +108,38 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
   }
   const e = parsed.data;
   const groqApiKeys = parseKeyList(e.GROQ_API_KEY, e.GROQ_API_KEYS);
-  const dataDir = resolve(e.KALENDS_DATA_DIR);
+  const dataDir = resolve(e.SYNQROY_DATA_DIR);
   mkdirSync(dataDir, { recursive: true });
   const problems: string[] = [];
-  if (e.KALENDS_DB === 'postgres' && e.KALENDS_DATABASE_URL === undefined) {
-    problems.push('KALENDS_DB=postgres needs KALENDS_DATABASE_URL.');
+  if (e.SYNQROY_DB === 'postgres' && e.SYNQROY_DATABASE_URL === undefined) {
+    problems.push('SYNQROY_DB=postgres needs SYNQROY_DATABASE_URL.');
   }
-  if (e.KALENDS_FILES === 'supabase') {
-    if (e.SUPABASE_URL === undefined) problems.push('KALENDS_FILES=supabase needs SUPABASE_URL.');
+  if (e.SYNQROY_FILES === 'supabase') {
+    if (e.SUPABASE_URL === undefined) problems.push('SYNQROY_FILES=supabase needs SUPABASE_URL.');
     if (e.SUPABASE_SERVICE_ROLE_KEY === undefined) {
-      problems.push('KALENDS_FILES=supabase needs SUPABASE_SERVICE_ROLE_KEY.');
+      problems.push('SYNQROY_FILES=supabase needs SUPABASE_SERVICE_ROLE_KEY.');
     }
   }
   const minutes =
-    e.KALENDS_BACKUP_MINUTES === undefined ? undefined : Number(e.KALENDS_BACKUP_MINUTES);
+    e.SYNQROY_BACKUP_MINUTES === undefined ? undefined : Number(e.SYNQROY_BACKUP_MINUTES);
   if (minutes !== undefined && !(Number.isInteger(minutes) && minutes >= 0)) {
-    problems.push('KALENDS_BACKUP_MINUTES must be a whole number of minutes (0 turns it off).');
+    problems.push('SYNQROY_BACKUP_MINUTES must be a whole number of minutes (0 turns it off).');
   }
   if (problems.length > 0) throw new Error(`Invalid server settings.\n${problems.join('\n')}`);
-  const publicUrl = e.KALENDS_PUBLIC_URL ?? `http://127.0.0.1:${String(e.KALENDS_PORT)}`;
+  const publicUrl = e.SYNQROY_PUBLIC_URL ?? `http://127.0.0.1:${String(e.SYNQROY_PORT)}`;
   return {
     ...e,
     GROQ_API_KEY: groqApiKeys[0],
     groqApiKeys,
     dataDir,
     publicUrl,
-    localOnly: [e.KALENDS_HOST, new URL(publicUrl).hostname].every((h) =>
+    localOnly: [e.SYNQROY_HOST, new URL(publicUrl).hostname].every((h) =>
       ['127.0.0.1', 'localhost', '::1'].includes(h),
     ),
-    secret: e.KALENDS_SECRET ?? storedSecret(dataDir),
+    secret: e.SYNQROY_SECRET ?? storedSecret(dataDir),
     backupMinutes:
-      minutes ?? (e.KALENDS_DB === 'sqlite' && e.KALENDS_FILES === 'supabase' ? 10 : 0),
-    adminEmails: (e.KALENDS_ADMIN_EMAILS ?? '')
+      minutes ?? (e.SYNQROY_DB === 'sqlite' && e.SYNQROY_FILES === 'supabase' ? 10 : 0),
+    adminEmails: (e.SYNQROY_ADMIN_EMAILS ?? '')
       .split(',')
       .map((a) => a.trim().toLowerCase())
       .filter((a) => a !== ''),

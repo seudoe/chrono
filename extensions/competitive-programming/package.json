@@ -1,25 +1,25 @@
 {
-  "name": "@kalends/ext-competitive-programming",
+  "name": "@synqroy/ext-competitive-programming",
   "version": "1.3.0",
   "description": "First-party extension: programming contests.",
   "private": true,
   "type": "module",
   "license": "UNLICENSED",
   "scripts": {
-    "build": "kalends build",
-    "dev": "kalends dev",
-    "validate": "kalends validate",
-    "package": "kalends package",
+    "build": "synqroy build",
+    "dev": "synqroy dev",
+    "validate": "synqroy validate",
+    "package": "synqroy package",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "eslint . --max-warnings=0",
     "test": "vitest run --coverage",
     "clean": "node ../../tools/scripts/rm.mjs dist coverage .turbo"
   },
   "dependencies": {
-    "kalends": "workspace:^"
+    "synqroy": "workspace:^"
   },
   "devDependencies": {
-    "@kalends/config": "workspace:*",
+    "@synqroy/config": "workspace:*",
     "@vitest/coverage-v8": "catalog:",
     "eslint": "catalog:",
     "typescript": "catalog:",

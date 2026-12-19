@@ -1,20 +1,20 @@
 import type { Decorator, Preview } from '@storybook/react-vite';
-import { KalendsProvider, type ThemePreference } from '../src/theme/KalendsProvider.js';
+import { SynqroyProvider, type ThemePreference } from '../src/theme/SynqroyProvider.js';
 import type { Density } from '../src/tokens/tokens.generated.js';
 import '../src/styles/index.css';
 
-const withKalends: Decorator = (Story, context) => {
+const withSynqroy: Decorator = (Story, context) => {
   const theme = (context.globals.theme ?? 'light') as ThemePreference;
   const density = (context.globals.density ?? 'compact') as Density;
   return (
-    <KalendsProvider theme={theme} density={density} locale="en-GB">
+    <SynqroyProvider theme={theme} density={density} locale="en-GB">
       <Story />
-    </KalendsProvider>
+    </SynqroyProvider>
   );
 };
 
 const preview: Preview = {
-  decorators: [withKalends],
+  decorators: [withSynqroy],
   globalTypes: {
     theme: {
       description: 'Colour theme',

@@ -4,7 +4,7 @@
   "displayName": "Containment attacks",
   "version": "1.0.0",
   "description": "Tries to escape the worker.",
-  "engines": { "kalends": "^1.0.0", "api": "^1.0.0" },
+  "engines": { "synqroy": "^1.0.0", "api": "^1.0.0" },
   "main": "dist/extension.js",
   "platforms": ["desktop"],
   "capabilities": { "required": [], "optional": [] }

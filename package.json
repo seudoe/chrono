@@ -1,5 +1,5 @@
 {
-  "name": "kalends-monorepo",
+  "name": "synqroy-monorepo",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@12.26.0",
@@ -9,8 +9,8 @@
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev --parallel",
-    "start:local": "turbo run build --filter=@kalends/backend --filter=@kalends/web && pnpm --filter @kalends/backend run start",
-    "dev:server": "turbo run build --filter=@kalends/backend^... && pnpm --filter @kalends/backend run dev",
+    "start:local": "turbo run build --filter=@synqroy/backend --filter=@synqroy/web && pnpm --filter @synqroy/backend run start",
+    "dev:server": "turbo run build --filter=@synqroy/backend^... && pnpm --filter @synqroy/backend run dev",
     "typecheck": "turbo run typecheck",
     "lint": "turbo run lint",
     "test": "turbo run test && pnpm test:security",
@@ -35,7 +35,7 @@
   },
   "devDependencies": {
     "@changesets/cli": "catalog:",
-    "@kalends/config": "workspace:*",
+    "@synqroy/config": "workspace:*",
     "@commitlint/cli": "catalog:",
     "@commitlint/config-conventional": "catalog:",
     "dependency-cruiser": "catalog:",

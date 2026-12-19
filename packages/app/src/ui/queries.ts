@@ -1,7 +1,7 @@
 /** TanStack Query hooks over the generated API; change events invalidate by entity type. */
 import { useEffect } from 'react';
 import { QueryClient, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
-import type { IanaZone, Instant } from '@kalends/core';
+import type { IanaZone, Instant } from '@synqroy/core';
 import type { IpcResult } from '../ipc/index.js';
 import { api, unwrap } from './api.js';
 

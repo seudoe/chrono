@@ -8,7 +8,7 @@ import {
   type Occurrence,
   type PlainDate,
   type SemanticType,
-} from '@kalends/core';
+} from '@synqroy/core';
 import type { ItemColorId } from '../tokens/tokens.generated.js';
 import type { TreeItemState } from '../tree/model.js';
 

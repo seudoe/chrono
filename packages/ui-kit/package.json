@@ -1,5 +1,5 @@
 {
-  "name": "@kalends/ui-kit",
+  "name": "@synqroy/ui-kit",
   "version": "0.0.0",
   "description": "Design tokens and accessible React components.",
   "private": true,
@@ -10,12 +10,12 @@
   ],
   "exports": {
     ".": {
-      "@kalends/source": "./src/index.ts",
+      "@synqroy/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
     "./styles.css": {
-      "@kalends/source": "./src/styles/index.css",
+      "@synqroy/source": "./src/styles/index.css",
       "default": "./dist/index.css"
     },
     "./extension-theme.css": "./src/theme/extension-theme.generated.css",
@@ -44,7 +44,7 @@
     "bench": "node scripts/bench.ts"
   },
   "dependencies": {
-    "@kalends/core": "workspace:*",
+    "@synqroy/core": "workspace:*",
     "@internationalized/date": "catalog:",
     "@tanstack/react-virtual": "catalog:",
     "intl-messageformat": "catalog:",
@@ -56,7 +56,7 @@
     "react-dom": "^19.3.0"
   },
   "devDependencies": {
-    "@kalends/config": "workspace:*",
+    "@synqroy/config": "workspace:*",
     "@storybook/addon-a11y": "catalog:",
     "@storybook/addon-vitest": "catalog:",
     "@storybook/react-vite": "catalog:",

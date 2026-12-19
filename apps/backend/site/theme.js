@@ -4,7 +4,7 @@
   const root = document.documentElement;
   const saved = () => {
     try {
-      return localStorage.getItem('kalends.theme');
+      return localStorage.getItem('synqroy.theme');
     } catch {
       return null;
     }
@@ -33,7 +33,7 @@
       (!root.dataset.theme && matchMedia('(prefers-color-scheme: light)').matches);
     root.dataset.theme = light ? 'dark' : 'light';
     try {
-      localStorage.setItem('kalends.theme', root.dataset.theme);
+      localStorage.setItem('synqroy.theme', root.dataset.theme);
     } catch {
       /* A browser that blocks storage keeps the choice for this page only. */
     }

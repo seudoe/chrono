@@ -1,6 +1,6 @@
 /** What someone sees when they try to change an event an extension keeps in sync. */
 import { useState, type ReactNode } from 'react';
-import { Button, Dialog } from '@kalends/ui-kit';
+import { Button, Dialog } from '@synqroy/ui-kit';
 import type { ItemProvider } from '../ipc/contract.js';
 import { api, unwrap } from './api.js';
 import { attempt, notify, undo } from './actions.js';

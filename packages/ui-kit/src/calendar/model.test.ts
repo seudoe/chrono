@@ -1,4 +1,4 @@
-import type { IanaZone, Instant, Item, ItemId, Occurrence, PlainDate } from '@kalends/core';
+import type { IanaZone, Instant, Item, ItemId, Occurrence, PlainDate } from '@synqroy/core';
 import { describe, expect, it } from 'vitest';
 import { at } from './fixtures.js';
 import { toCalendarEntry } from './model.js';

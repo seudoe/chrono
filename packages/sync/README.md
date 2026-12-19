@@ -1,4 +1,4 @@
-# @kalends/sync
+# @synqroy/sync
 
 Sync protocol types and client/server merge drivers.
 

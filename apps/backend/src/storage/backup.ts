@@ -60,7 +60,7 @@ export function backups(dataDir: string, blobs: Blobs, files: readonly string[])
 
   const once = async (): Promise<number> => {
     let copied = 0;
-    const scratch = await mkdtemp(join(tmpdir(), 'kalends-backup-'));
+    const scratch = await mkdtemp(join(tmpdir(), 'synqroy-backup-'));
     try {
       for (const file of files) {
         const path = join(dataDir, file);

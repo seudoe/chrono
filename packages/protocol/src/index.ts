@@ -1,15 +1,15 @@
 /**
- * @kalends/protocol: the contract between Kalends and every extension (prompt 06 §3). Manifest
+ * @synqroy/protocol: the contract between Synqroy and every extension (prompt 06 §3). Manifest
  * schema, envelope, method catalogue, events, capabilities and error codes. Shared by the SDK,
  * the desktop host, the CLI and (later) the marketplace validator.
  */
 
 /** Package identifier, used by smoke tests and diagnostics. */
-export const PACKAGE_NAME = '@kalends/protocol';
+export const PACKAGE_NAME = '@synqroy/protocol';
 
 // Stable error codes are part of the public SDK contract (prompt 01 §5.3). They are defined in
-// @kalends/core and bundled into this published package at build time (decision J2).
-export { ERROR_CODES, isErrorCode, type DomainError, type ErrorCode } from '@kalends/core';
+// @synqroy/core and bundled into this published package at build time (decision J2).
+export { ERROR_CODES, isErrorCode, type DomainError, type ErrorCode } from '@synqroy/core';
 
 export {
   API_VERSION,

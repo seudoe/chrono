@@ -11,7 +11,7 @@ import {
   type Instant,
   type Item,
   type Operation,
-} from '@kalends/core';
+} from '@synqroy/core';
 import { DataService } from './service.js';
 
 const EXT = 'acme.contests';
@@ -39,7 +39,7 @@ function install(approved: Capability[]): void {
 }
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'kalends-provided-'));
+  dir = mkdtempSync(join(tmpdir(), 'synqroy-provided-'));
   svc = new DataService({
     dir,
     appVersion: '0',
@@ -421,8 +421,8 @@ describe('who provides an event', () => {
   });
 
   it('calls only a store-signed package from us official', () => {
-    svc.db.run("UPDATE installations SET id = 'kalends.holidays' WHERE id = ?", [EXT]);
-    svc.ext.call('kalends.holidays', 'provided.set', {
+    svc.db.run("UPDATE installations SET id = 'synqroy.holidays' WHERE id = ?", [EXT]);
+    svc.ext.call('synqroy.holidays', 'provided.set', {
       collection: 'h',
       events: [{ id: 'a', title: 'A', temporal: when(10) }],
     });

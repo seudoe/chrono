@@ -5,7 +5,7 @@
 import { request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import { isIP } from 'node:net';
-import type { Transport } from '@kalends/host/network';
+import type { Transport } from '@synqroy/host/network';
 
 export const nodeTransport: Transport = (req) =>
   new Promise((resolve, reject) => {

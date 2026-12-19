@@ -1,5 +1,5 @@
 {
-  "name": "@kalends/marketplace-web",
+  "name": "@synqroy/marketplace-web",
   "version": "0.0.0",
   "description": "Extension marketplace website (phase 2). Placeholder only.",
   "private": true,
@@ -8,7 +8,7 @@
   "sideEffects": false,
   "exports": {
     ".": {
-      "@kalends/source": "./src/index.ts",
+      "@synqroy/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
@@ -26,10 +26,10 @@
     "clean": "node ../../tools/scripts/rm.mjs dist coverage .turbo"
   },
   "dependencies": {
-    "@kalends/core": "workspace:*"
+    "@synqroy/core": "workspace:*"
   },
   "devDependencies": {
-    "@kalends/config": "workspace:*",
+    "@synqroy/config": "workspace:*",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@vitest/coverage-v8": "catalog:",

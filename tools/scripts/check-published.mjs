@@ -1,5 +1,5 @@
 // Decision J2 check: every publishable package, packed exactly as npm would receive it, installs
-// and runs in an empty project, and never depends on a private @kalends package.
+// and runs in an empty project, and never depends on a private @synqroy package.
 //
 // Steps: pnpm pack each package → inspect the packed manifest → npm install all tarballs into a
 // fresh temp project → import each package at runtime → typecheck an import of each with strict
@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
-const PUBLISHABLE = ['sdk', 'protocol', 'test', 'cli', 'eslint-plugin', 'create-kalends-extension'];
+const PUBLISHABLE = ['sdk', 'protocol', 'test', 'cli', 'eslint-plugin', 'create-synqroy-extension'];
 
 /** Quotes one argument for the shell. Our arguments are fixed flags and temp paths. */
 const quote = (a) => (/^[\w@./:=-]+$/.test(a) ? a : `"${a.replace(/"/g, '\\"')}"`);
@@ -40,7 +40,7 @@ for (const group of ['packages', 'apps', 'extensions']) {
   }
 }
 
-const work = mkdtempSync(join(tmpdir(), 'kalends-published-'));
+const work = mkdtempSync(join(tmpdir(), 'synqroy-published-'));
 const tarballs = join(work, 'tarballs');
 const consumer = join(work, 'consumer');
 mkdirSync(tarballs);
@@ -68,8 +68,8 @@ try {
     if (m.private) problems.push(`${m.name}: marked private`);
     if (!info.files.some((f) => f.path === 'dist/index.js'))
       problems.push(`${m.name}: dist/index.js missing (run pnpm build)`);
-    if (JSON.stringify(m.exports ?? {}).includes('@kalends/source')) {
-      problems.push(`${m.name}: published exports still contain the @kalends/source condition`);
+    if (JSON.stringify(m.exports ?? {}).includes('@synqroy/source')) {
+      problems.push(`${m.name}: published exports still contain the @synqroy/source condition`);
     }
   }
 

@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ok } from '@kalends/core';
-import { DEFAULT_LIMITS } from '@kalends/host/config';
-import { RpcRouter, type ExtState } from '@kalends/host/router';
-import { HostSupervisor, type HostLike } from '@kalends/app/extensions/supervisor';
+import { ok } from '@synqroy/core';
+import { DEFAULT_LIMITS } from '@synqroy/host/config';
+import { RpcRouter, type ExtState } from '@synqroy/host/router';
+import { HostSupervisor, type HostLike } from '@synqroy/app/extensions/supervisor';
 
 class FakeHost implements HostLike {
   posted: unknown[] = [];

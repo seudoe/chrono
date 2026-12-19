@@ -1,8 +1,8 @@
 /** `utilityProcess` entry: the data service behind a message port to main (prompt 04 §2). */
 import type { MessageEvent } from 'electron';
-import { buildHandlers, type Handler } from '@kalends/app/data/handlers';
-import { handleCall } from '@kalends/app/data/rpc';
-import { DataService } from '@kalends/app/data/service';
+import { buildHandlers, type Handler } from '@synqroy/app/data/handlers';
+import { handleCall } from '@synqroy/app/data/rpc';
+import { DataService } from '@synqroy/app/data/service';
 
 interface InitMessage {
   readonly type: 'init';

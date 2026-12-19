@@ -1,8 +1,8 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { WriteRequest } from '@kalends/ai';
-import { createSequentialIdGenerator, type IanaZone, type Instant } from '@kalends/core';
+import type { WriteRequest } from '@synqroy/ai';
+import { createSequentialIdGenerator, type IanaZone, type Instant } from '@synqroy/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DataService } from './service.js';
 
@@ -15,7 +15,7 @@ const tick = () => new Date((clock += 1000)).toISOString().replace('.000Z', 'Z')
 
 beforeEach(() => {
   clock = Date.parse('2026-12-09T09:00:00Z');
-  dir = mkdtempSync(join(tmpdir(), 'kalends-ai-'));
+  dir = mkdtempSync(join(tmpdir(), 'synqroy-ai-'));
   svc = new DataService({
     dir,
     appVersion: '0.0.0',

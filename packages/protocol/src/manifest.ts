@@ -63,7 +63,7 @@ export const ICON_NAMES = [
 /** Prefixes extensions may not use in status text (prompt 05 §9). */
 export const RESERVED_STATUS_PREFIXES = [
   'system',
-  'kalends',
+  'synqroy',
   'sync',
   'security',
   'update',
@@ -192,7 +192,7 @@ export const ManifestSchema = z
     keywords: z.array(text(30)).max(10).optional(),
     engines: z
       .object({
-        kalends: z.string().refine(isValidRange, 'Use a version range such as ^1.0.0'),
+        synqroy: z.string().refine(isValidRange, 'Use a version range such as ^1.0.0'),
         api: z.string().refine(isValidRange, 'Use a version range such as ^1.0.0'),
       })
       .strict(),

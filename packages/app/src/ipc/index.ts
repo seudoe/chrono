@@ -2,7 +2,7 @@ export {
   contract,
   type AppContract,
   type ChangeBatchDto,
-  type KalendsApi,
+  type SynqroyApi,
   type DevEntryDto,
   type DevPanelDto,
   type DevRequest,

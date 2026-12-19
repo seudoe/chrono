@@ -1,5 +1,5 @@
 {
-  "name": "@kalends/desktop",
+  "name": "@synqroy/desktop",
   "version": "0.2.1",
   "description": "Electron desktop app.",
   "private": true,
@@ -8,7 +8,7 @@
   "sideEffects": false,
   "exports": {
     ".": {
-      "@kalends/source": "./src/index.ts",
+      "@synqroy/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
@@ -31,15 +31,15 @@
     "package": "pnpm run build && node scripts/package.mjs",
     "package:dir": "pnpm run build && node scripts/package.mjs --dir",
     "e2e": "node e2e/smoke.mjs",
-    "perf": "KALENDS_PERF=1 vitest run src/data/perf.test.ts",
+    "perf": "SYNQROY_PERF=1 vitest run src/data/perf.test.ts",
     "spike:sdb": "electron scripts/spike-sdb.cjs"
   },
   "dependencies": {
-    "@kalends/config": "workspace:*",
-    "@kalends/core": "workspace:*",
-    "@kalends/ui-kit": "workspace:*",
-    "@kalends/db": "workspace:*",
-    "@kalends/protocol": "workspace:*",
+    "@synqroy/config": "workspace:*",
+    "@synqroy/core": "workspace:*",
+    "@synqroy/ui-kit": "workspace:*",
+    "@synqroy/db": "workspace:*",
+    "@synqroy/protocol": "workspace:*",
     "@tanstack/react-query": "catalog:",
     "chrono-node": "catalog:",
     "drizzle-orm": "catalog:",
@@ -50,14 +50,14 @@
     "electron-updater": "catalog:",
     "intl-messageformat": "catalog:",
     "zustand": "catalog:",
-    "@kalends/sync": "workspace:*",
-    "@kalends/api-client": "workspace:*",
-    "@kalends/ai": "workspace:*",
-    "@kalends/host": "workspace:*",
-    "@kalends/app": "workspace:*"
+    "@synqroy/sync": "workspace:*",
+    "@synqroy/api-client": "workspace:*",
+    "@synqroy/ai": "workspace:*",
+    "@synqroy/host": "workspace:*",
+    "@synqroy/app": "workspace:*"
   },
   "devDependencies": {
-    "@kalends/cli": "workspace:*",
+    "@synqroy/cli": "workspace:*",
     "@types/node": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "eslint": "catalog:",
@@ -71,7 +71,7 @@
     "@vitejs/plugin-react": "catalog:",
     "@electron/fuses": "catalog:",
     "electron-builder": "catalog:",
-    "@kalends/sdk": "workspace:*"
+    "@synqroy/sdk": "workspace:*"
   },
   "main": "dist/main/index.cjs"
 }

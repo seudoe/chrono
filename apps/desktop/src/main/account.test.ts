@@ -9,16 +9,16 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { buildHandlers } from '@kalends/app/data/handlers';
-import { handleCall } from '@kalends/app/data/rpc';
-import { DataService } from '@kalends/app/data/service';
-import { AccountController, serverAddress } from '@kalends/app/control/account';
+import { buildHandlers } from '@synqroy/app/data/handlers';
+import { handleCall } from '@synqroy/app/data/rpc';
+import { DataService } from '@synqroy/app/data/service';
+import { AccountController, serverAddress } from '@synqroy/app/control/account';
 import { loopbackSignIn, sessionFile } from './signIn.js';
 
 const SERVER = fileURLToPath(new URL('../../../backend/dist/server.js', import.meta.url));
 const dirs: string[] = [];
 const temp = (): string => {
-  const dir = mkdtempSync(join(tmpdir(), 'kalends-account-'));
+  const dir = mkdtempSync(join(tmpdir(), 'synqroy-account-'));
   dirs.push(dir);
   return dir;
 };
@@ -143,8 +143,8 @@ it('offers the built-in server again after signing out of another one', async ()
 
 it('accepts https and local servers only', () => {
   expect(serverAddress('http://127.0.0.1:8787/')).toBe('http://127.0.0.1:8787');
-  expect(serverAddress('https://kalends.example.com/x')).toBe('https://kalends.example.com');
-  expect(serverAddress('http://kalends.example.com')).toBeUndefined();
+  expect(serverAddress('https://synqroy.example.com/x')).toBe('https://synqroy.example.com');
+  expect(serverAddress('http://synqroy.example.com')).toBeUndefined();
   expect(serverAddress('nonsense')).toBeUndefined();
 });
 
@@ -162,13 +162,13 @@ describe.skipIf(!existsSync(SERVER))('desktop sync against the real server', () 
     const cwd = temp();
     child = spawn(process.execPath, [SERVER], {
       cwd,
-      env: { ...process.env, KALENDS_PORT: String(port), KALENDS_DATA_DIR: cwd, GROQ_API_KEY: '' },
+      env: { ...process.env, SYNQROY_PORT: String(port), SYNQROY_DATA_DIR: cwd, GROQ_API_KEY: '' },
     });
     child.stdout?.on('data', (d) => (output += String(d)));
     child.stderr?.on('data', (d) => (output += String(d)));
     await vi.waitFor(
       () => {
-        if (!output.includes('Kalends server on')) throw new Error(`not started: ${output}`);
+        if (!output.includes('Synqroy server on')) throw new Error(`not started: ${output}`);
       },
       { timeout: 20_000 },
     );

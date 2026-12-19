@@ -1,5 +1,5 @@
 {
-  "name": "@kalends/config",
+  "name": "@synqroy/config",
   "version": "0.0.0",
   "description": "Brand tokens, tsconfig bases, ESLint config, Vitest preset, logger and redaction helpers, config loader.",
   "private": true,
@@ -8,7 +8,7 @@
   "sideEffects": false,
   "exports": {
     ".": {
-      "@kalends/source": "./src/index.ts",
+      "@synqroy/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },

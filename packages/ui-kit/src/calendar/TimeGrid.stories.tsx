@@ -1,4 +1,4 @@
-import type { IanaZone, PlainDate } from '@kalends/core';
+import type { IanaZone, PlainDate } from '@synqroy/core';
 import type { Decorator, Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';

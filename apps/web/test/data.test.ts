@@ -1,7 +1,7 @@
 // The same data service the desktop runs, on the browser's database engine.
-import { buildHandlers } from '@kalends/app/data/handlers';
-import { handleCall } from '@kalends/app/data/rpc';
-import { DataService } from '@kalends/app/data/service';
+import { buildHandlers } from '@synqroy/app/data/handlers';
+import { handleCall } from '@synqroy/app/data/rpc';
+import { DataService } from '@synqroy/app/data/service';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { openDb, prepare } from '../src/platform/db.js';
 
@@ -27,7 +27,7 @@ describe('the browser database', () => {
   it('runs the calendar: migrations, a folder, an item, search and undo', () => {
     const changes: unknown[] = [];
     const service = new DataService({
-      dir: '/kalends',
+      dir: '/synqroy',
       appVersion: '0.0.0',
       platform: 'web',
       systemZone: 'UTC',

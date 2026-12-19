@@ -2,18 +2,18 @@
 
 # Command line
 
-`kalends <command>`. Every command also takes `--help`. Exit code 0 is success, 1 a failed check, 2 a wrong command.
+`synqroy <command>`. Every command also takes `--help`. Exit code 0 is success, 1 a failed check, 2 a wrong command.
 
 ## dev
 
 Build on every change and run your extension in a separate development window.
 
-`kalends dev`
+`synqroy dev`
 
 | Option             | What it does                  |
 | ------------------ | ----------------------------- |
 | `--no-launch`      | Only build and watch.         |
-| `--app <path>`     | The Kalends app to use.       |
+| `--app <path>`     | The Synqroy app to use.       |
 | `--profile <name>` | Development profile name.     |
 | `--port <number>`  | Debugger port (default 9333). |
 | `--seed <file>`    | Test data for a new profile.  |
@@ -23,13 +23,13 @@ Build on every change and run your extension in a separate development window.
 
 Production build into dist/.
 
-`kalends build`
+`synqroy build`
 
 ## validate
 
 Check the manifest and the code the way the app will.
 
-`kalends validate`
+`synqroy validate`
 
 | Option       | What it does                     |
 | ------------ | -------------------------------- |
@@ -41,7 +41,7 @@ Check the manifest and the code the way the app will.
 
 Build, validate strictly and write <name>-<version>.chx.
 
-`kalends package`
+`synqroy package`
 
 | Option             | What it does                |
 | ------------------ | --------------------------- |
@@ -53,7 +53,7 @@ Build, validate strictly and write <name>-<version>.chx.
 
 Run your unit tests. Add --driver or --ui to test in the real app.
 
-`kalends test`
+`synqroy test`
 
 | Option               | What it does                                    |
 | -------------------- | ----------------------------------------------- |
@@ -62,52 +62,52 @@ Run your unit tests. Add --driver or --ui to test in the real app.
 | `--ui`               | Only test/ui.                                   |
 | `--headless`         | Hide the app window during driver and UI tests. |
 | `--update-snapshots` | Rewrite snapshots.                              |
-| `--app <path>`       | The Kalends app to use.                         |
+| `--app <path>`       | The Synqroy app to use.                         |
 
 ## doctor
 
 Check your setup and say how to fix what is wrong.
 
-`kalends doctor`
+`synqroy doctor`
 
 | Option         | What it does            |
 | -------------- | ----------------------- |
-| `--app <path>` | The Kalends app to use. |
+| `--app <path>` | The Synqroy app to use. |
 
 ## info
 
 Show the resolved settings, versions and paths.
 
-`kalends info`
+`synqroy info`
 
 | Option         | What it does            |
 | -------------- | ----------------------- |
-| `--app <path>` | The Kalends app to use. |
+| `--app <path>` | The Synqroy app to use. |
 
 ## install
 
 Open the app to install a .chx file, to try the packaged extension.
 
-`kalends install <file.chx>`
+`synqroy install <file.chx>`
 
 | Option             | What it does              |
 | ------------------ | ------------------------- |
-| `--app <path>`     | The Kalends app to use.   |
+| `--app <path>`     | The Synqroy app to use.   |
 | `--profile <name>` | Development profile name. |
 
 ## publish
 
 Upload a package to the marketplace, where it waits for approval.
 
-`kalends publish [file.chx]`
+`synqroy publish [file.chx]`
 
 ## login
 
 Save the publishing token you made on the store website.
 
-`kalends login --token <token>`
+`synqroy login --token <token>`
 
 | Option            | What it does                                               |
 | ----------------- | ---------------------------------------------------------- |
 | `--token <token>` | From the Publish page of the store.                        |
-| `--server <url>`  | The Kalends server (default https://kalends.onrender.com). |
+| `--server <url>`  | The Synqroy server (default https://synqroy.onrender.com). |

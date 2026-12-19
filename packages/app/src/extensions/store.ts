@@ -5,8 +5,8 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { ApiClient } from '@kalends/api-client';
-import { domainError, err, ok, type Result } from '@kalends/core';
+import type { ApiClient } from '@synqroy/api-client';
+import { domainError, err, ok, type Result } from '@synqroy/core';
 import type { PendingInstallDto, StoreStatusDto } from '../ipc/contract.js';
 import type { ExtensionManager } from './manager.js';
 

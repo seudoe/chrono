@@ -74,7 +74,7 @@ export function Tabs({
                 <span className={styles.badge} aria-hidden>
                   {tab.badge}
                 </span>
-                <span className="kalends-visually-hidden">
+                <span className="synqroy-visually-hidden">
                   {t('list.separator')}
                   {t('tabs.badge', { count: tab.badge })}
                 </span>

@@ -1,10 +1,10 @@
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { ApiError, type ApiClient } from '@kalends/api-client';
-import type { IanaZone, Instant } from '@kalends/core';
+import { ApiError, type ApiClient } from '@synqroy/api-client';
+import type { IanaZone, Instant } from '@synqroy/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { CardSection, ReviewEntry } from '@kalends/app/capture';
+import type { CardSection, ReviewEntry } from '@synqroy/app/capture';
 import { CaptureController, type CaptureDeps } from './controller.js';
 import { looksBlank, prepareImage, toPixels, type Picture } from './image.js';
 import { CaptureQueue, MAX_QUEUED, type Cipher } from './queue.js';
@@ -15,7 +15,7 @@ let dir: string;
 let clock: number;
 beforeEach(() => {
   clock = Date.parse(NOW);
-  dir = mkdtempSync(join(tmpdir(), 'kalends-cap-'));
+  dir = mkdtempSync(join(tmpdir(), 'synqroy-cap-'));
 });
 afterEach(() => {
   rmSync(dir, { recursive: true, force: true });

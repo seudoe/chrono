@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Button, Dialog, InlineMessage, TextField } from '@kalends/ui-kit';
+import { Button, Dialog, InlineMessage, TextField } from '@synqroy/ui-kit';
 import type { AccountDevices, AccountState, OtherExtension, SyncProblems } from '../ipc/account.js';
 import { attempt } from './actions.js';
 import { api, unwrap } from './api.js';

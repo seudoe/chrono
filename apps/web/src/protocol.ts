@@ -1,6 +1,6 @@
 /** Messages between the page and its data worker. */
-import type { ChangeBatchDto } from '@kalends/app/ipc/contract';
-import type { IpcResult } from '@kalends/app/ipc/define';
+import type { ChangeBatchDto } from '@synqroy/app/ipc/contract';
+import type { IpcResult } from '@synqroy/app/ipc/define';
 
 export type ToWorker =
   | { readonly type: 'init'; readonly zone: string }

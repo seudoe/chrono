@@ -8,7 +8,7 @@ describe('brand', () => {
   });
 
   it('builds scoped package names', () => {
-    expect(packageName('sdk')).toBe('@kalends/sdk');
+    expect(packageName('sdk')).toBe('@synqroy/sdk');
   });
 
   it('uses a dotted package extension and a reverse-DNS app id', () => {

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { AlertDialog, Button, EmptyState } from '@kalends/ui-kit';
+import { AlertDialog, Button, EmptyState } from '@synqroy/ui-kit';
 import { api, unwrap } from './api.js';
 import { attempt, notify, restoreDirectory, restoreItems } from './actions.js';
 import { t } from './i18n.js';

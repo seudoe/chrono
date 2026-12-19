@@ -110,7 +110,7 @@ export function NumberField({
     >
       <FieldLabel label={label} isRequired={isRequired} />
       <Group className={styles.box}>
-        <Input className={`${styles.input} kalends-tabular`} />
+        <Input className={`${styles.input} synqroy-tabular`} />
         <AriaButton slot="decrement" className={styles.inlineButton}>
           <Icon name="minus" size="sm" />
         </AriaButton>

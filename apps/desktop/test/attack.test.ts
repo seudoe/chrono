@@ -20,7 +20,7 @@ const electronBin = ((): string | undefined => {
   }
 })();
 const canRun =
-  existsSync(runner) && electronBin !== undefined && process.env.KALENDS_SKIP_ATTACK !== '1';
+  existsSync(runner) && electronBin !== undefined && process.env.SYNQROY_SKIP_ATTACK !== '1';
 
 interface Run {
   readonly results: readonly {
@@ -31,7 +31,7 @@ interface Run {
 }
 
 function runPlan(plan: readonly { fixture: string; waitMs?: number }[]): Run {
-  const work = mkdtempSync(join(tmpdir(), 'kalends-attack-'));
+  const work = mkdtempSync(join(tmpdir(), 'synqroy-attack-'));
   const out = join(work, 'out.json');
   // Electron treats the variable as set even when empty, so it has to be removed.
   const { ELECTRON_RUN_AS_NODE: _unused, ...inherited } = process.env;

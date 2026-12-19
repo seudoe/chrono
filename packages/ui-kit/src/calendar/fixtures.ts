@@ -1,4 +1,4 @@
-import { instantToEpochMs, localToInstant, type IanaZone, type PlainDate } from '@kalends/core';
+import { instantToEpochMs, localToInstant, type IanaZone, type PlainDate } from '@synqroy/core';
 import { type CalendarEntry, timedRange } from './model.js';
 
 /** Epoch ms of a local wall time ("2026-03-10T09:30") in `zone`. */

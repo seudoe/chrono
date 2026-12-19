@@ -1,4 +1,4 @@
-import type { IanaZone, PlainDate } from '@kalends/core';
+import type { IanaZone, PlainDate } from '@synqroy/core';
 import { describe, expect, it } from 'vitest';
 import { allDay, at, timed } from './fixtures.js';
 import { layoutAllDayLane } from './layout/all-day.js';

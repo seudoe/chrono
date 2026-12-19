@@ -1,6 +1,6 @@
 /** Only in a development window: what the extension is doing, and ways to make life hard for it. */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Button } from '@kalends/ui-kit';
+import { Button } from '@synqroy/ui-kit';
 import type { DevEntryDto, DevPanelDto, DevRequest } from '../ipc/index.js';
 import { api, unwrap } from './api.js';
 import { attempt } from './actions.js';

@@ -1,6 +1,6 @@
 import { utilityProcess, type UtilityProcess } from 'electron';
-import type { ChangeBatchDto } from '@kalends/app/ipc/contract';
-import type { IpcResult } from '@kalends/app/ipc/define';
+import type { ChangeBatchDto } from '@synqroy/app/ipc/contract';
+import type { IpcResult } from '@synqroy/app/ipc/define';
 
 interface Pending {
   readonly resolve: (r: IpcResult<unknown>) => void;
@@ -47,7 +47,7 @@ export class DataClient {
   start(): Promise<void> {
     this.ready = new Promise<void>((resolve, reject) => {
       const proc = utilityProcess.fork(this.opts.entry, [], {
-        serviceName: 'kalends-data',
+        serviceName: 'synqroy-data',
         stdio: 'pipe',
       });
       this.proc = proc;

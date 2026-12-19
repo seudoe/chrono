@@ -20,7 +20,7 @@ export function fakeSupabase(options: { failFirst?: number; bucketExists?: boole
         ? new Response(JSON.stringify({ message: 'The resource already exists' }), { status: 409 })
         : new Response('{}', { status: 200 });
     }
-    const key = decodeURIComponent(url.pathname.replace('/storage/v1/object/kalends/', ''));
+    const key = decodeURIComponent(url.pathname.replace('/storage/v1/object/synqroy/', ''));
     if (method === 'POST' || method === 'PUT') {
       if (method === 'POST' && objects.has(key) && headers.get('x-upsert') !== 'true') {
         return new Response('{"error":"Duplicate"}', { status: 400 });

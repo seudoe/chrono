@@ -1,5 +1,5 @@
 /*
- * Base layer for every Kalends surface: box model, typography defaults, focus ring, scrollbars and
+ * Base layer for every Synqroy surface: box model, typography defaults, focus ring, scrollbars and
  * the global motion / contrast fallbacks. Component styles live in CSS Modules next to each
  * component. Logical properties only (RTL is a theme switch later).
  */
@@ -51,7 +51,7 @@
 }
 
 /* Times, dates and counts never jitter (prompt 03 §2.6). */
-:where(time, .kalends-tabular) {
+:where(time, .synqroy-tabular) {
   font-variant-numeric: tabular-nums;
 }
 
@@ -79,7 +79,7 @@
 }
 
 /* Visually hidden but announced. */
-.kalends-visually-hidden {
+.synqroy-visually-hidden {
   position: absolute !important;
   inline-size: 1px !important;
   block-size: 1px !important;

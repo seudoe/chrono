@@ -3,8 +3,8 @@
  * data process holds the outbox and applies what comes back. Nothing here needs Electron, so the
  * whole flow runs in tests.
  */
-import { ApiError, createApiClient, type ApiClient, type Tokens } from '@kalends/api-client';
-import { syncOnce, type LocalStore, type PullPage, type PushResult } from '@kalends/sync';
+import { ApiError, createApiClient, type ApiClient, type Tokens } from '@synqroy/api-client';
+import { syncOnce, type LocalStore, type PullPage, type PushResult } from '@synqroy/sync';
 import type { AccountDevices, AccountState, OtherExtension, SyncProblems } from '../ipc/account.js';
 import type { Session, SessionStore, SignInAttempt } from './stores.js';
 import type { IpcResult } from '../ipc/define.js';
@@ -216,7 +216,7 @@ export class AccountController {
     // A browser tab that cannot load explains nothing, so check before opening one.
     if (!(await this.reachable(server))) {
       throw new Error(
-        `No Kalends server answers at ${server}. For a server on this computer run: pnpm start:local`,
+        `No Synqroy server answers at ${server}. For a server on this computer run: pnpm start:local`,
       );
     }
     this.waiting?.close();
@@ -289,7 +289,7 @@ export class AccountController {
   ): Promise<void> {
     this.server = server;
     if (!(await this.deps.session.available())) {
-      throw new Error('This computer has no secure storage, so Kalends cannot stay signed in.');
+      throw new Error('This computer has no secure storage, so Synqroy cannot stay signed in.');
     }
     const tokens = await this.client(server).exchange(body);
     this.keepAccess(tokens);

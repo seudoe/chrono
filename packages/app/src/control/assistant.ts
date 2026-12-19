@@ -13,8 +13,8 @@ import {
   type ChatMessage,
   type ToolCall,
   type WriteRequest,
-} from '@kalends/ai';
-import type { ApiClient, AiInfo } from '@kalends/api-client';
+} from '@synqroy/ai';
+import type { ApiClient, AiInfo } from '@synqroy/api-client';
 import type {
   AssistantEvent,
   AssistantSettings,

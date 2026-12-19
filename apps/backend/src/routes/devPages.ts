@@ -22,15 +22,15 @@ const csrf = (v: DevViewer): Part => html`<input type="hidden" name="csrf" value
 
 export const devLanding = (signedInAs: string | undefined): Part =>
   sitePage({
-    title: 'Build for Kalends',
-    description: 'Write extensions for Kalends and publish them to the extensions catalogue.',
+    title: 'Build for Synqroy',
+    description: 'Write extensions for Synqroy and publish them to the extensions catalogue.',
     audience: 'dev',
     account:
       signedInAs === undefined ? undefined : { href: `/dev/${signedInAs}`, label: 'Dashboard' },
     body: html`<section class="hero">
       <div class="wrap">
         <p class="eyebrow">For developers</p>
-        <h1>Build for Kalends</h1>
+        <h1>Build for Synqroy</h1>
         <p class="lede">
           Extensions add views, commands and ideas to the calendar. Write one with the SDK, upload
           it, and once it is approved anyone can install it from the extensions catalogue.
@@ -55,13 +55,13 @@ export const devLanding = (signedInAs: string | undefined): Part =>
 export const authPage = (
   title: string,
   content: unknown,
-  aside: unknown = html`<strong>For people who build extensions.</strong> Publish to the Kalends
+  aside: unknown = html`<strong>For people who build extensions.</strong> Publish to the Synqroy
     extensions catalogue.`,
   side: 'user' | 'dev' = 'dev',
 ): Part =>
   html`<!doctype html>
     <html lang="en" data-side="${side}">
-      ${head(`${title} · Kalends`)}
+      ${head(`${title} · Synqroy`)}
       <body>
         <div class="auth">
           <aside class="auth-side">
@@ -270,7 +270,7 @@ const uploadForm = (v: DevViewer): Part =>
       <input type="file" name="package" accept=".chx" required aria-label="Package" />
       <button class="primary">Upload</button>
     </form>
-    <p class="meta">Make the file with <code>npx kalends package</code>.</p>`;
+    <p class="meta">Make the file with <code>npx synqroy package</code>.</p>`;
 
 export const extensionsBody = (
   v: DevViewer,
@@ -429,7 +429,7 @@ export const tokensBody = (v: DevViewer, server: string, token?: string, error?:
         token === undefined
           ? ''
           : html`<p>Copy this now; it is not shown again.</p>
-              <pre>npx kalends login --token ${token} --server ${server}</pre>`
+              <pre>npx synqroy login --token ${token} --server ${server}</pre>`
       }
       <form method="post" action="${base(v)}/access-tokens">
         ${csrf(v)}<button class="primary">Make a new publishing token</button>

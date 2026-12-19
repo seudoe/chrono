@@ -2,8 +2,8 @@
  * User actions as plain async functions over the generated API. Commands, menus, drag handlers
  * and shortcuts all call these (prompt 04 §9: every action is a command).
  */
-import type { Directory } from '@kalends/core';
-import { createToastQueue, TOAST_TIMEOUT_MS, type ToastContentData } from '@kalends/ui-kit';
+import type { Directory } from '@synqroy/core';
+import { createToastQueue, TOAST_TIMEOUT_MS, type ToastContentData } from '@synqroy/ui-kit';
 import { api, ApiError, unwrap } from './api.js';
 import { useUi } from './store.js';
 import { t } from './i18n.js';
@@ -174,7 +174,7 @@ export async function exportData(
   }, t('data.exportFailed'));
 }
 
-/** Asks for a Kalends export file and imports it (a snapshot is taken first). */
+/** Asks for a Synqroy export file and imports it (a snapshot is taken first). */
 export async function importData(): Promise<void> {
   await attempt(async () => {
     const file = await unwrap(api.shell.openTextFile({ extensions: ['json'] }));

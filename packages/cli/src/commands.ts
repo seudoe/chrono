@@ -6,7 +6,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { createServer } from 'node:net';
 import { dirname, join, resolve } from 'node:path';
-import { API_VERSION, satisfies } from '@kalends/protocol';
+import { API_VERSION, satisfies } from '@synqroy/protocol';
 import { checkVersion, launch, locateApp, type AppLocation, type Launch } from './app.js';
 import { build, watch, type Watcher } from './build.js';
 import { CliError, kb, line, type Io } from './output.js';
@@ -60,7 +60,7 @@ const findApp = (ctx: Context, p: Project): AppLocation =>
     from: p.root,
   });
 
-const APP: Option = { name: 'app', value: 'path', help: 'The Kalends app to use.' };
+const APP: Option = { name: 'app', value: 'path', help: 'The Synqroy app to use.' };
 const PROFILE: Option = { name: 'profile', value: 'name', help: 'Development profile name.' };
 
 const profileOf = (ctx: Context, p: Project): string => {
@@ -108,7 +108,7 @@ const devCommand: Command = {
     const p = project(ctx);
     const manifest = requireManifest(p.root, { dev: true });
     const app = on(ctx, 'no-launch') ? undefined : findApp(ctx, p);
-    if (app !== undefined) checkVersion(app, manifest.engines.kalends);
+    if (app !== undefined) checkVersion(app, manifest.engines.synqroy);
     const port = Number(flag(ctx, 'port') ?? p.config.debugPort);
     if (!Number.isInteger(port) || port < 1024 || port > 65535) {
       throw new CliError('--port is a number from 1024 to 65535.');
@@ -120,7 +120,7 @@ const devCommand: Command = {
     });
     const watcher: Watcher = await watch(p, (text) => {
       line(ctx.stdout, text);
-      if (text.startsWith('[kalends] build finished')) first?.();
+      if (text.startsWith('[synqroy] build finished')) first?.();
     });
     try {
       await built;
@@ -137,8 +137,8 @@ const devCommand: Command = {
         ...(on(ctx, 'clean-profile') ? ['--clean-profile'] : []),
       ];
       const child = (ctx.launch ?? launch)(app, args);
-      line(ctx.stdout, `[kalends] app started; debugger on http://127.0.0.1:${String(port)}`);
-      line(ctx.stdout, '[kalends] other editors: open chrome://inspect in a Chromium browser');
+      line(ctx.stdout, `[synqroy] app started; debugger on http://127.0.0.1:${String(port)}`);
+      line(ctx.stdout, '[synqroy] other editors: open chrome://inspect in a Chromium browser');
       const code = await Promise.race([
         exited(child),
         untilStopped(ctx.signal).then(() => {
@@ -261,14 +261,14 @@ const testCommand: Command = {
     const env: NodeJS.ProcessEnv = { ...ctx.env };
     if (kinds.some((k) => k !== 'unit')) {
       const app = findApp(ctx, p);
-      checkVersion(app, requireManifest(p.root, { dev: true }).engines.kalends);
-      env.KALENDS_APP_PATH = app.path;
-      env.KALENDS_EXTENSION_PATH = p.root;
-      if (on(ctx, 'headless')) env.KALENDS_HEADLESS = '1';
+      checkVersion(app, requireManifest(p.root, { dev: true }).engines.synqroy);
+      env.SYNQROY_APP_PATH = app.path;
+      env.SYNQROY_EXTENSION_PATH = p.root;
+      if (on(ctx, 'headless')) env.SYNQROY_HEADLESS = '1';
       await build(p, { production: false });
     }
     for (const kind of kinds) {
-      line(ctx.stdout, `[kalends] ${kind} tests`);
+      line(ctx.stdout, `[synqroy] ${kind} tests`);
       const run = spawnSync(
         process.execPath,
         [
@@ -344,15 +344,15 @@ const doctorCommand: Command = {
     try {
       const app = findApp(ctx, p);
       report(true, `App ${app.path}${app.version === undefined ? '' : ` (${app.version})`}`);
-      if (manifest !== undefined) checkVersion(app, manifest.engines.kalends);
+      if (manifest !== undefined) checkVersion(app, manifest.engines.synqroy);
     } catch (e) {
-      report(false, 'Kalends app', (e as Error).message);
+      report(false, 'Synqroy app', (e as Error).message);
     }
-    const version = versionOf(p.root, 'kalends') ?? versionOf(p.root, '@kalends/sdk');
+    const version = versionOf(p.root, 'synqroy') ?? versionOf(p.root, '@synqroy/sdk');
     report(
       version !== undefined,
-      `kalends ${version ?? 'is not installed'}`,
-      'npm install -D kalends',
+      `synqroy ${version ?? 'is not installed'}`,
+      'npm install -D synqroy',
     );
     if (manifest !== undefined) {
       report(
@@ -366,13 +366,13 @@ const doctorCommand: Command = {
       report(
         readFileSync(launchFile, 'utf8').includes(String(p.config.debugPort)),
         `VS Code launch.json uses port ${String(p.config.debugPort)}`,
-        'Make "port" in .vscode/launch.json match debugPort in kalends.config.json.',
+        'Make "port" in .vscode/launch.json match debugPort in synqroy.config.json.',
       );
     }
     report(
       await portFree(p.config.debugPort),
       `Port ${String(p.config.debugPort)} is free`,
-      'Close the other development window, or use: kalends dev --port <number>',
+      'Close the other development window, or use: synqroy dev --port <number>',
     );
     line(ctx.stdout, problems === 0 ? 'Everything looks fine.' : `${String(problems)} to fix.`);
     return problems === 0 ? 0 : 1;
@@ -395,7 +395,7 @@ const infoCommand: Command = {
     const rows: [string, string][] = [
       ['cli', VERSION],
       ['extension API', API_VERSION],
-      ['sdk', versionOf(p.root, 'kalends') ?? versionOf(p.root, '@kalends/sdk') ?? 'not installed'],
+      ['sdk', versionOf(p.root, 'synqroy') ?? versionOf(p.root, '@synqroy/sdk') ?? 'not installed'],
       ['project', p.root],
       ['entry', p.entry],
       ['views', p.ui ?? 'none'],
@@ -417,12 +417,12 @@ const installCommand: Command = {
   options: [APP, PROFILE],
   async run(ctx) {
     const file = ctx.args.positional[0];
-    if (file === undefined) throw new CliError('Say which file: kalends install <file.chx>');
+    if (file === undefined) throw new CliError('Say which file: synqroy install <file.chx>');
     const path = resolve(ctx.cwd, file);
     if (!existsSync(path)) throw new CliError(`${path} does not exist.`);
     const profile = flag(ctx, 'profile') ?? 'dev';
     const app = locateApp({ flag: flag(ctx, 'app'), env: ctx.env, from: ctx.cwd });
-    line(ctx.stdout, `Opening Kalends (profile "${profile}"). Approve the installation there.`);
+    line(ctx.stdout, `Opening Synqroy (profile "${profile}"). Approve the installation there.`);
     const child = (ctx.launch ?? launch)(app, [`--install=${path}`, `--profile=${profile}`]);
     return exited(child);
   },
@@ -434,13 +434,13 @@ const loginCommand: Command = {
   usage: 'login --token <token>',
   options: [
     { name: 'token', value: 'token', help: 'From the Publish page of the store.' },
-    { name: 'server', value: 'url', help: `The Kalends server (default ${DEFAULT_SERVER}).` },
+    { name: 'server', value: 'url', help: `The Synqroy server (default ${DEFAULT_SERVER}).` },
   ],
   run(ctx) {
     const token = flag(ctx, 'token');
-    if (token === undefined) throw new CliError('Say which token: kalends login --token <token>');
+    if (token === undefined) throw new CliError('Say which token: synqroy login --token <token>');
     const server = login(ctx.env, token, flag(ctx, 'server'));
-    line(ctx.stdout, `Saved. 'kalends publish' will upload to ${server}.`);
+    line(ctx.stdout, `Saved. 'synqroy publish' will upload to ${server}.`);
     return Promise.resolve(0);
   },
 };

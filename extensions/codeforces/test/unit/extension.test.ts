@@ -1,5 +1,5 @@
-import { time } from 'kalends/sdk';
-import { createMockContext, type Mock } from 'kalends/test';
+import { time } from 'synqroy/sdk';
+import { createMockContext, type Mock } from 'synqroy/test';
 import { afterEach, describe, expect, it } from 'vitest';
 import { activate, kinds } from '../../src/extension.js';
 

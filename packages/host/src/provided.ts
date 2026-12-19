@@ -22,8 +22,8 @@ import {
   type Operation,
   type Principal,
   type UserId,
-} from '@kalends/core';
-import type { ProvidedEvent, ProvidedResult } from '@kalends/protocol';
+} from '@synqroy/core';
+import type { ProvidedEvent, ProvidedResult } from '@synqroy/protocol';
 import type { Db } from './db.js';
 import { extError, type ExtError, type ExtResult } from './errors.js';
 import { applyOperations, type PipelineDeps } from './pipeline.js';

@@ -1,8 +1,8 @@
 // @ts-check
 // Plain JavaScript gets the same completions and checks through JSDoc.
-import { time } from '@kalends/sdk';
+import { time } from '@synqroy/sdk';
 
-/** @param {import('@kalends/sdk').ExtensionContext} ctx */
+/** @param {import('@synqroy/sdk').ExtensionContext} ctx */
 export function activate({ api, subscriptions }) {
   subscriptions.push(
     api.commands.register('example.hello.add', async () => {

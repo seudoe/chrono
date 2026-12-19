@@ -48,13 +48,13 @@ jobs:
     runs-on: windows-latest
     env:
       # The server the installed app talks to. A repository variable, not a secret.
-      KALENDS_SERVER: ${{ vars.KALENDS_PUBLIC_URL }}
+      SYNQROY_SERVER: ${{ vars.SYNQROY_PUBLIC_URL }}
     steps:
       - name: Check the server address is set
         shell: bash
         run: |
-          if [ -z "$KALENDS_SERVER" ]; then
-            echo "::error::Add a repository variable KALENDS_PUBLIC_URL (Settings > Secrets and variables > Actions > Variables), e.g. https://kalends.onrender.com"
+          if [ -z "$SYNQROY_SERVER" ]; then
+            echo "::error::Add a repository variable SYNQROY_PUBLIC_URL (Settings > Secrets and variables > Actions > Variables), e.g. https://synqroy.onrender.com"
             exit 1
           fi
       - uses: actions/checkout@v4
@@ -63,8 +63,8 @@ jobs:
           node-version-file: .nvmrc
       - run: npm install -g pnpm@12.26.0
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec turbo run build --filter=@kalends/desktop
-      - run: pnpm --filter @kalends/desktop run package
+      - run: pnpm exec turbo run build --filter=@synqroy/desktop
+      - run: pnpm --filter @synqroy/desktop run package
       - name: Publish the release
         shell: bash
         env:
@@ -72,4 +72,4 @@ jobs:
           TAG: ${{ needs.check.outputs.tag }}
         run: |
           gh release create "$TAG" apps/desktop/release/*.exe \
-            --target "$GITHUB_SHA" --title "Kalends $TAG" --generate-notes
+            --target "$GITHUB_SHA" --title "Synqroy $TAG" --generate-notes

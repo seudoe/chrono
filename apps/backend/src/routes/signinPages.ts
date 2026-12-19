@@ -11,7 +11,7 @@ type Page = ReturnType<typeof html>;
 const page = (title: string, content: unknown) =>
   html`<!doctype html>
     <html lang="en">
-      ${head(`${title} · Kalends`)}
+      ${head(`${title} · Synqroy`)}
       <body>
         <div class="auth">
           <aside class="auth-side">

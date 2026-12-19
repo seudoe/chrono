@@ -1,6 +1,6 @@
 /** The colour a directory gives its items, and how their status changes it. */
-import type { Directory, Status } from '@kalends/core';
-import type { ItemColorId } from '@kalends/ui-kit';
+import type { Directory, Status } from '@synqroy/core';
+import type { ItemColorId } from '@synqroy/ui-kit';
 import { fallbackColor, nearestColorId } from './time.js';
 
 export type ShadeGroup = 'open' | 'done' | 'dropped';

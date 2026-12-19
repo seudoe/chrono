@@ -4,7 +4,7 @@ import type { Db } from './storage/index.js';
 
 export const PERSON_SESSION_MS = 30 * 24 * 3_600_000;
 /** The cookie that says who is browsing; it never opens a developer or admin page. */
-export const PERSON_COOKIE = 'kalends_user';
+export const PERSON_COOKIE = 'synqroy_user';
 
 // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types -- the shape is the contract
 export function peopleStore(db: Db, now: () => number) {

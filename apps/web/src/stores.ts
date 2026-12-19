@@ -2,7 +2,7 @@
  * Where the browser keeps the sign-in and the assistant's history: this site's own storage. The
  * server sends a policy that lets only its own scripts run here.
  */
-import type { Session, SessionStore, TextStore } from '@kalends/app/control/stores';
+import type { Session, SessionStore, TextStore } from '@synqroy/app/control/stores';
 
 export type KeyValue = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
@@ -15,7 +15,7 @@ export const textStore = (storage: KeyValue, key: string): TextStore => ({
 });
 
 export function sessionStore(storage: KeyValue): SessionStore {
-  const KEY = 'kalends.session';
+  const KEY = 'synqroy.session';
   return {
     available: () => Promise.resolve(true),
     load: () => {

@@ -33,7 +33,7 @@ export async function pickPackageFile(): Promise<{
   size: number;
   bytes: () => Promise<Uint8Array>;
 } | null> {
-  const file = await chooseFile(['chx', 'zip', 'kalendsext']);
+  const file = await chooseFile(['chx', 'zip', 'synqroyext']);
   return file === null
     ? null
     : { size: file.size, bytes: async () => new Uint8Array(await file.arrayBuffer()) };

@@ -1,5 +1,5 @@
-import { pathOf, treeOf, type Directory, type IanaZone } from '@kalends/core';
-import { toCalendarEntry, type CalendarEntry } from '@kalends/ui-kit';
+import { pathOf, treeOf, type Directory, type IanaZone } from '@synqroy/core';
+import { toCalendarEntry, type CalendarEntry } from '@synqroy/ui-kit';
 import type { WindowEntryDto } from '../ipc/index.js';
 import { madeBy, type ExtensionLogos } from './extensionLogos.js';
 import { folderLook, itemLook } from './folderLook.js';

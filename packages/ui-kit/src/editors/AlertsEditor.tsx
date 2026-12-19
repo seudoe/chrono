@@ -7,7 +7,7 @@ import {
   type AlertTrigger,
   type IanaZone,
   type Instant,
-} from '@kalends/core';
+} from '@synqroy/core';
 import type { ReactNode } from 'react';
 import { Button, IconButton } from '../forms/Button.js';
 import { SegmentedControl, Switch } from '../forms/Choices.js';

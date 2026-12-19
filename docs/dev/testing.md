@@ -6,8 +6,8 @@
 test that passes here does not fail in the app for a rule.
 
 ```ts
-import { createMockContext } from 'kalends/test';
-import type { ExtensionContext } from 'kalends/sdk';
+import { createMockContext } from 'synqroy/test';
+import type { ExtensionContext } from 'synqroy/sdk';
 
 export async function check(activate: (ctx: ExtensionContext) => void): Promise<number> {
   const { ctx, host } = createMockContext({
@@ -43,11 +43,11 @@ A JSON file (or folder of them) with a list like this. The Development panel use
 
 ## Tests in the real app
 
-Put them in `test/driver` and run `kalends test --driver`. Each launch gets an empty, temporary
+Put them in `test/driver` and run `synqroy test --driver`. Each launch gets an empty, temporary
 profile.
 
 ```ts
-import { launchApp } from 'kalends/test/app';
+import { launchApp } from 'synqroy/test/app';
 
 export async function smoke(): Promise<string[]> {
   const app = await launchApp();
@@ -60,5 +60,5 @@ export async function smoke(): Promise<string[]> {
 ```
 
 `app` also has `setCapabilities`, `network.mock`, `network.offline`, `runJob`, `reload`,
-`entries` and `getViewFrame(viewId)`, which returns a Playwright frame. `kalends test --headless`
+`entries` and `getViewFrame(viewId)`, which returns a Playwright frame. `synqroy test --headless`
 keeps the window hidden. The app's clock cannot be moved from a test; use the mock for that.

@@ -78,5 +78,5 @@ export function SpokenDetails({
   if (parts.length === 0) return null;
   const sep = t('list.separator');
   const text = sep + parts.join(sep);
-  return <span className="kalends-visually-hidden">{text}</span>;
+  return <span className="synqroy-visually-hidden">{text}</span>;
 }

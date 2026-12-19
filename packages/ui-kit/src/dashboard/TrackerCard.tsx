@@ -1,4 +1,4 @@
-import type { Status } from '@kalends/core';
+import type { Status } from '@synqroy/core';
 import type { ReactNode } from 'react';
 import { Button } from 'react-aria-components';
 import { ProgressBar } from '../feedback/Messages.js';

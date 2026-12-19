@@ -50,7 +50,7 @@ export const MoreEntries = memo(function MoreEntries({
         }}
       >
         {t('calendar.moreVisible', { count: entries.length })}
-        <span className="kalends-visually-hidden">{spoken}</span>
+        <span className="synqroy-visually-hidden">{spoken}</span>
       </button>
       {open && (
         <Popover

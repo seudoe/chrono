@@ -1,6 +1,6 @@
 /** The list of conversations, and what can be done with one. */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AlertDialog, Button, IconButton, MenuButton, type MenuEntry } from '@kalends/ui-kit';
+import { AlertDialog, Button, IconButton, MenuButton, type MenuEntry } from '@synqroy/ui-kit';
 import type { AssistantState } from '../ipc/assistant.js';
 import { attempt, notify, reportError } from './actions.js';
 import { api, unwrap } from './api.js';
@@ -202,19 +202,19 @@ export function ThreadDrawer({
     <>
       <button
         type="button"
-        className="kalends-chat-shade"
+        className="synqroy-chat-shade"
         aria-label={t('ai.closeList')}
         tabIndex={-1}
         onClick={onClose}
       />
-      <nav className="kalends-chat-drawer" aria-label={t('ai.conversations')}>
-        <div className="kalends-chat-head">
+      <nav className="synqroy-chat-drawer" aria-label={t('ai.conversations')}>
+        <div className="synqroy-chat-head">
           <IconButton label={t('ai.closeList')} icon="x" onPress={onClose} />
-          <h2 className="kalends-chat-title">{t('ai.conversations')}</h2>
+          <h2 className="synqroy-chat-title">{t('ai.conversations')}</h2>
           <IconButton
             label={t('ai.refresh')}
             icon="refresh"
-            className={syncing ? 'kalends-chat-spinning' : undefined}
+            className={syncing ? 'synqroy-chat-spinning' : undefined}
             isDisabled={syncing}
             onPress={refresh}
           />
@@ -226,17 +226,17 @@ export function ThreadDrawer({
             }}
           />
         </div>
-        <ul className="kalends-chat-list">
-          {threads.length === 0 && <li className="kalends-chat-group">{t('ai.noThreads')}</li>}
+        <ul className="synqroy-chat-list">
+          {threads.length === 0 && <li className="synqroy-chat-group">{t('ai.noThreads')}</li>}
           {threads.map((x, i) => {
             const group = groupOf(x, today);
             const before = threads[i - 1];
             return (
               <li key={x.id}>
                 {(before === undefined || groupOf(before, today) !== group) && (
-                  <div className="kalends-chat-group">{group}</div>
+                  <div className="synqroy-chat-group">{group}</div>
                 )}
-                <div className="kalends-chat-row" data-current={x.id === current || undefined}>
+                <div className="synqroy-chat-row" data-current={x.id === current || undefined}>
                   {renaming === x.id ? (
                     <NameField
                       initial={x.title}
@@ -248,7 +248,7 @@ export function ThreadDrawer({
                   ) : (
                     <button
                       type="button"
-                      className="kalends-chat-pick"
+                      className="synqroy-chat-pick"
                       title={x.title}
                       aria-current={x.id === current || undefined}
                       onClick={() => {
@@ -271,7 +271,7 @@ export function ThreadDrawer({
           })}
         </ul>
         {threads.length > 0 && (
-          <div className="kalends-chat-foot">
+          <div className="synqroy-chat-foot">
             <Button variant="secondary" onPress={actions.clear}>
               {t('ai.deleteAll')}
             </Button>

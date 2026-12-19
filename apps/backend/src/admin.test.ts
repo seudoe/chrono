@@ -3,7 +3,7 @@ import { startServer } from '../test/harness.js';
 
 let s: Awaited<ReturnType<typeof startServer>>;
 beforeAll(async () => {
-  s = await startServer({ KALENDS_ADMIN_EMAILS: 'Boss@Example.com, second@example.com' });
+  s = await startServer({ SYNQROY_ADMIN_EMAILS: 'Boss@Example.com, second@example.com' });
 });
 afterAll(async () => {
   await s.stop();
@@ -74,7 +74,7 @@ describe('the admin page', () => {
     expect((await s.request('/admin/boss', { headers: { cookie: theirs } })).status).toBe(302);
     expect((await s.request('/admin/boss')).status).toBe(302);
     expect(
-      (await s.request('/admin/boss', { headers: { cookie: 'kalends_admin=forged' } })).status,
+      (await s.request('/admin/boss', { headers: { cookie: 'synqroy_admin=forged' } })).status,
     ).toBe(302);
   });
 

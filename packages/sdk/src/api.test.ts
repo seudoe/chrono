@@ -1,6 +1,6 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
-import { METHODS, isMethodName } from '@kalends/protocol';
-import { chunks, createApi, createEvents, type KalendsApi } from './api.js';
+import { METHODS, isMethodName } from '@synqroy/protocol';
+import { chunks, createApi, createEvents, type SynqroyApi } from './api.js';
 import { recurrence, time } from './time.js';
 import type { ProjectedItem } from './types.js';
 
@@ -27,7 +27,7 @@ const input = {
 };
 
 /** One realistic use of every function in `ctx.api`. */
-const everything = (api: KalendsApi): unknown[] => [
+const everything = (api: SynqroyApi): unknown[] => [
   api.items.get('i'),
   api.items.query({ window: { start: AT, end: LATER }, limit: 5 }),
   api.items.create(input),

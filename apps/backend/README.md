@@ -1,4 +1,4 @@
-# @kalends/backend
+# @synqroy/backend
 
 Hono API server.
 

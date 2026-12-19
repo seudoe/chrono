@@ -21,7 +21,7 @@ Add `items.lock` to your manifest and set `locked: true` on the events that need
 per event, so leave it off anything the user should be free to reschedule.
 
 ```ts
-import { time, type ExtensionContext } from 'kalends/sdk';
+import { time, type ExtensionContext } from 'synqroy/sdk';
 
 export async function save(
   { api, mount }: ExtensionContext,
@@ -50,12 +50,12 @@ don't check it again.
 
 Use these for a list that is the same for everyone and that you can fetch or ship again at any
 time: public holidays, exam dates, a league's fixtures. They are kept on the user's device and are
-never sent to the Kalends server.
+never sent to the Synqroy server.
 
 Add `items.provide` to your manifest, then hand over the whole list:
 
 ```ts
-import { time, type ExtensionContext } from 'kalends/sdk';
+import { time, type ExtensionContext } from 'synqroy/sdk';
 
 export async function refresh({ api }: ExtensionContext): Promise<void> {
   const response = await api.network.fetch('https://example.com/holidays.json');

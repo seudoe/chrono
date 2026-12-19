@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Button, InlineMessage, JsonSchemaForm, TextField, type JsonObject } from '@kalends/ui-kit';
+import { Button, InlineMessage, JsonSchemaForm, TextField, type JsonObject } from '@synqroy/ui-kit';
 import { AccountSection } from './AccountSection.js';
 import { api } from './api.js';
 import { AssistantSettings } from './AssistantSettings.js';

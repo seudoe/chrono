@@ -1,4 +1,4 @@
-# @kalends/interop
+# @synqroy/interop
 
 ICS / CSV / native JSON codecs.
 

@@ -3,7 +3,7 @@
  * The request is the server's own: nothing about the person asking goes with it.
  */
 import { isIP } from 'node:net';
-import { isBlockedAddress, type Resolver, type Transport } from '@kalends/host/network';
+import { isBlockedAddress, type Resolver, type Transport } from '@synqroy/host/network';
 
 export interface Reach {
   readonly resolve: Resolver;
@@ -38,7 +38,7 @@ export function sharedCache(reach: Reach, now: () => number, appVersion: string)
     const res = await reach.transport({
       url,
       method: 'GET',
-      headers: { accept: '*/*', 'user-agent': `Kalends/${appVersion} shared-fetch` },
+      headers: { accept: '*/*', 'user-agent': `Synqroy/${appVersion} shared-fetch` },
       body: undefined,
       ip,
       signal: AbortSignal.timeout(TIMEOUT_MS),

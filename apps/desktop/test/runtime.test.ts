@@ -19,7 +19,7 @@ const electronBin = ((): string | undefined => {
   }
 })();
 const canRun =
-  existsSync(runner) && electronBin !== undefined && process.env.KALENDS_SKIP_ATTACK !== '1';
+  existsSync(runner) && electronBin !== undefined && process.env.SYNQROY_SKIP_ATTACK !== '1';
 
 interface Run {
   readonly fatal?: string;
@@ -38,7 +38,7 @@ interface Run {
 describe.skipIf(!canRun)('@security runtime end to end', () => {
   let run: Run;
   beforeAll(() => {
-    const work = mkdtempSync(join(tmpdir(), 'kalends-runtime-'));
+    const work = mkdtempSync(join(tmpdir(), 'synqroy-runtime-'));
     const out = join(work, 'out.json');
     const { ELECTRON_RUN_AS_NODE: _unused, ...inherited } = process.env;
     const r = spawnSync(electronBin ?? '', [runner], {
