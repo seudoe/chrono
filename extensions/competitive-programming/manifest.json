@@ -1,0 +1,158 @@
+{
+  "manifestVersion": 1,
+  "id": "usen.competitive-programming",
+  "displayName": "Competitive Programming",
+  "version": "1.0.0",
+  "description": "Upcoming Codeforces, CodeChef, AtCoder and LeetCode contests on your calendar.",
+  "icon": "assets/icon.png",
+  "license": "UNLICENSED",
+  "engines": {
+    "kalends": ">=0.0.0",
+    "api": "^1.0.0"
+  },
+  "main": "dist/extension.js",
+  "platforms": ["desktop"],
+  "capabilities": {
+    "required": ["commands", "network", "storage", "items.provide", "scheduler.background"]
+  },
+  "network": {
+    "origins": [
+      "https://codeforces.com",
+      "https://www.codechef.com",
+      "https://atcoder.jp",
+      "https://leetcode.com"
+    ]
+  },
+  "privacy": {
+    "transmits": [
+      {
+        "origin": "https://codeforces.com",
+        "purpose": "Download the public contest list",
+        "dataCategories": ["none"]
+      },
+      {
+        "origin": "https://www.codechef.com",
+        "purpose": "Download the public contest list",
+        "dataCategories": ["none"]
+      },
+      {
+        "origin": "https://atcoder.jp",
+        "purpose": "Download the public contest list",
+        "dataCategories": ["none"]
+      },
+      {
+        "origin": "https://leetcode.com",
+        "purpose": "Download the public contest list",
+        "dataCategories": ["none"]
+      }
+    ]
+  },
+  "sharedData": [
+    {
+      "url": "https://codeforces.com/api/contest.list?gym=false",
+      "maxAgeMinutes": 60
+    },
+    {
+      "url": "https://www.codechef.com/api/list/contests/all",
+      "maxAgeMinutes": 60
+    },
+    {
+      "url": "https://atcoder.jp/contests/?lang=en",
+      "maxAgeMinutes": 60
+    },
+    {
+      "url": "https://leetcode.com/graphql?query=%7BtopTwoContests%7Btitle%20titleSlug%20startTime%20duration%7D%7D",
+      "maxAgeMinutes": 60
+    }
+  ],
+  "activationEvents": [
+    "onInstall",
+    "onSettingChanged",
+    "onCommand:usen.competitive-programming.sync",
+    "onJob:refresh"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "id": "usen.competitive-programming.sync",
+        "category": "Competitive Programming",
+        "title": "Update now"
+      }
+    ],
+    "mount": {
+      "displayName": "Competitive Programming"
+    },
+    "jobs": [
+      {
+        "id": "refresh",
+        "every": "PT6H",
+        "requires": "network"
+      }
+    ],
+    "settings": {
+      "type": "object",
+      "properties": {
+        "codeforces": {
+          "type": "boolean",
+          "title": "Codeforces",
+          "default": true
+        },
+        "codechef": {
+          "type": "boolean",
+          "title": "CodeChef",
+          "default": true
+        },
+        "atcoder": {
+          "type": "boolean",
+          "title": "AtCoder",
+          "default": true
+        },
+        "leetcode": {
+          "type": "boolean",
+          "title": "LeetCode",
+          "default": true
+        },
+        "cfDiv1": {
+          "type": "boolean",
+          "title": "Codeforces: Div. 1",
+          "default": true
+        },
+        "cfDiv2": {
+          "type": "boolean",
+          "title": "Codeforces: Div. 2",
+          "default": true
+        },
+        "cfDiv3": {
+          "type": "boolean",
+          "title": "Codeforces: Div. 3",
+          "default": true
+        },
+        "cfDiv4": {
+          "type": "boolean",
+          "title": "Codeforces: Div. 4",
+          "default": true
+        },
+        "cfEducational": {
+          "type": "boolean",
+          "title": "Codeforces: Educational rounds",
+          "default": true
+        },
+        "cfOther": {
+          "type": "boolean",
+          "title": "Codeforces: other contests",
+          "default": true
+        },
+        "atcoderHeuristic": {
+          "type": "boolean",
+          "title": "AtCoder: heuristic contests",
+          "default": true
+        },
+        "atcoderWeekday": {
+          "type": "boolean",
+          "title": "AtCoder: weekday contests",
+          "default": false
+        }
+      }
+    }
+  }
+}

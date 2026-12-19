@@ -1475,3 +1475,17 @@ logo, or a puzzle piece when it has none.
 
 **Left.** Publish `kalends` 0.2.0; move the Codeforces extension over (after review). Clients older
 than this reject an item that has `locked`, so update them before an extension starts using it.
+
+## Competitive Programming extension (2026-12-19)
+
+**Built.** `extensions/competitive-programming`: Codeforces, CodeChef, AtCoder and LeetCode as
+provided events (only the extension changes them), one collection per site, so a site that breaks
+keeps its old events. A contest stays 30 days after it starts. Settings per site, Codeforces
+division and AtCoder sort. No Selenium: plain GET requests; parsers checked against the live sites.
+
+**Errors + fixes.** Several settings changes in a row hit the host's rate limit; queued syncs are now
+shared.
+
+**Left.** Try it in the app, publish to the store, then retire the Codeforces extension (both at once
+show Codeforces contests twice). Next: voice in capture (starts after the first selection and keeps
+recording while the area changes) and Ctrl+Alt+A, then Unstop.
