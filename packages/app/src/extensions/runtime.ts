@@ -657,6 +657,11 @@ export abstract class ExtensionRuntime {
     if (JSON.stringify(message ?? null).length > DEFAULT_LIMITS.maxMessageBytes) {
       return err({ code: 'VALIDATION_FAILED', message: 'The message is too large.' });
     }
+    // A page can speak before its extension is running (just opened, restarted or idled out), and
+    // a message for a worker that is not there is lost.
+    if ((message as { method?: unknown } | null)?.method === 'views.postMessage') {
+      await this.activate(id, 'onView');
+    }
     const conn = { extensionId: id, kind: 'view' as const, viewId, connId: `v:${viewId}` };
     return ok({ reply: (await this.router.handle(conn, message)) ?? null });
   }
