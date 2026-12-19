@@ -72,7 +72,8 @@ for (const d of ['main', 'preload', 'data', 'extensions', 'renderer'])
 cpSync(join(here, 'electron-builder.yml'), join(stage, 'electron-builder.yml'));
 cpSync(join(here, 'build'), join(stage, 'build'), { recursive: true });
 // The window and tray icon, read at runtime from beside the main bundle.
-cpSync(join(here, 'build', 'icon.png'), join(stage, 'dist', 'main', 'icon.png'));
+for (const file of ['icon.png', 'icon-light.png'])
+  cpSync(join(here, 'build', file), join(stage, 'dist', 'main', file));
 mkdirSync(join(stage, 'scripts'), { recursive: true });
 cpSync(join(here, 'scripts', 'fuses.cjs'), join(stage, 'scripts', 'fuses.cjs'));
 writeFileSync(

@@ -1,5 +1,10 @@
 # Synqroy
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="brand/logo-dark.svg">
+  <img alt="Synqroy" src="brand/logo-light.svg" width="280">
+</picture>
+
 A calendar for events, tasks and deadlines, built around extensions. Everything here runs on your
 own computer.
 

@@ -227,6 +227,10 @@ function showMainWindow(): void {
 
 function createTray(): void {
   tray = new Tray(appIcon(32));
+  nativeTheme.on('updated', () => {
+    tray?.setImage(appIcon(32));
+    if (mainWindow !== undefined && !mainWindow.isDestroyed()) mainWindow.setIcon(appIcon(256));
+  });
   tray.setToolTip('Synqroy');
   const menu = Menu.buildFromTemplate([
     { label: 'Open Synqroy', click: showMainWindow },

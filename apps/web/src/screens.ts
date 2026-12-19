@@ -1,6 +1,6 @@
 /** The few screens that exist before the app does. Plain DOM, so they cannot fail to load. */
 
-import mark from './mark.svg';
+import { BRAND_MARK } from './brandMark.js';
 
 export interface Action {
   readonly label: string;
@@ -21,7 +21,8 @@ export function screen(
   const main = document.createElement('main');
   main.className = 'start';
   const brand = Object.assign(document.createElement('a'), { className: 'brand', href: '/' });
-  brand.append(Object.assign(document.createElement('img'), { src: mark, alt: '' }), 'Synqroy');
+  brand.innerHTML = BRAND_MARK;
+  brand.append('Synqroy');
   const card = document.createElement('div');
   card.append(
     brand,

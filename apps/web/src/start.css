@@ -21,6 +21,8 @@ body,
   --text: #f3f4f7;
   --muted: #a3a9ba;
   --accent: #aac8ff;
+  --mark-accent: #ffc566;
+  --mark-ink: #f7f1e6;
   --button: #f3f4f7;
   --button-ink: #0c0e14;
 
@@ -56,9 +58,15 @@ body,
   font-weight: 600;
   text-decoration: none;
 }
-.start .brand img {
+.start .brand svg {
   inline-size: 28px;
   block-size: 28px;
+}
+.start .mark-accent {
+  fill: var(--mark-accent);
+}
+.start .mark-ink {
+  fill: var(--mark-ink);
 }
 .start h1 {
   margin: 1.75rem 0 0.5rem;
@@ -106,6 +114,8 @@ body,
     --text: #12141b;
     --muted: #545b6e;
     --accent: #1853c6;
+    --mark-accent: #b4500a;
+    --mark-ink: #1f1a33;
     --button: #12141b;
     --button-ink: #ffffff;
     color-scheme: light;
@@ -119,6 +129,8 @@ body,
   --text: #12141b;
   --muted: #545b6e;
   --accent: #1853c6;
+  --mark-accent: #b4500a;
+  --mark-ink: #1f1a33;
   --button: #12141b;
   --button-ink: #ffffff;
   color-scheme: light;

@@ -1529,3 +1529,11 @@ desktop app, the web app and local server files start empty under the new names.
   originals), and un-ignored with `!apps/desktop/test/**/dist/`.
 - **Left:** `e2e/smoke.mjs` looks for an activity-bar entry for a `main` view, which the app no
   longer adds, so its two "view:" entry checks fail. They passed with the view moved to the sidebar.
+
+### New logo: Time Grid (2026-12-20)
+
+- **Idea:** a calendar header over event bars and a deadline dot. Masters and variants are in `brand/`.
+- **Built:** used by the website header and favicon, the web app sign-in screens and favicon, the
+  desktop icons and the README, each with a dark and a light form. The desktop window and tray
+  switch badge with the theme; the installer and shortcut icon cannot, so they keep the bright one.
+- **Left:** a desktop release and a Render redeploy to show it. Trademark and look-alike search.

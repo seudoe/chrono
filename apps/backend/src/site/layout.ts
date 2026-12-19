@@ -14,9 +14,9 @@ export const SITE_POLICY = [
   "frame-ancestors 'none'",
 ].join('; ');
 
-/** An S, drawn as one rounded stroke. */
+/** A calendar header over event bars and a deadline dot; site.css colours it per theme. */
 export const mark = raw(
-  '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="km" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#aac8ff"/><stop offset="1" stop-color="#b79cff"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#km)"/><path d="M43 20c-3-4-7-6-12-6-7 0-12 4-12 9 0 12 26 6 26 18 0 5-6 9-13 9-5 0-10-2-13-6" fill="none" stroke="#10121a" stroke-width="8.5" stroke-linecap="round"/></svg>',
+  '<svg viewBox="0 0 256 256" aria-hidden="true"><g class="mark-accent"><rect x="70" y="20" width="28" height="32" rx="14"/><rect x="158" y="20" width="28" height="32" rx="14"/><path d="M28 68A26 26 0 0 1 54 42H202A26 26 0 0 1 228 68V78A10 10 0 0 1 218 88H38A10 10 0 0 1 28 78Z"/><circle cx="201" cy="132" r="27"/></g><g class="mark-ink"><rect x="28" y="106" width="124" height="52" rx="14"/><path d="M28 190A14 14 0 0 1 42 176H74A14 14 0 0 1 88 190V214A14 14 0 0 1 74 228H54A26 26 0 0 1 28 202Z"/><path d="M106 190A14 14 0 0 1 120 176H214A14 14 0 0 1 228 190V202A26 26 0 0 1 202 228H120A14 14 0 0 1 106 214Z"/></g></svg>',
 );
 
 export const themeToggle = raw(

@@ -38,6 +38,8 @@
   --ok: #8fdcb0;
   --glow: #ffc56626;
   --shadow: 0 30px 80px -30px #000000d9;
+  --mark-accent: #ffc566;
+  --mark-ink: #f7f1e6;
 }
 @media (prefers-color-scheme: light) {
   :root:not([data-theme='dark']) {
@@ -59,6 +61,8 @@
     --ok: #11693f;
     --glow: #e0902033;
     --shadow: 0 30px 70px -35px #4a2f1055;
+    --mark-accent: #b4500a;
+    --mark-ink: #1f1a33;
   }
 }
 :root[data-theme='light'] {
@@ -80,6 +84,8 @@
   --ok: #11693f;
   --glow: #e0902033;
   --shadow: 0 30px 70px -35px #4a2f1055;
+  --mark-accent: #b4500a;
+  --mark-ink: #1f1a33;
 }
 
 * {
@@ -193,6 +199,12 @@ kbd {
 .logo svg {
   width: 1.75rem;
   height: 1.75rem;
+}
+.mark-accent {
+  fill: var(--mark-accent);
+}
+.mark-ink {
+  fill: var(--mark-ink);
 }
 .top nav {
   display: flex;
